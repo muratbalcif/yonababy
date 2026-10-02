@@ -32,6 +32,29 @@ describe('pregnancy timeline', () => {
     }
   });
 
+  it('lands on week 0 day 0 and week 41 day 6 at the edges', () => {
+    const start = pregnancyTimeline({ kind: 'lastPeriod', date: today }, today);
+    const end = pregnancyTimeline(
+      { kind: 'lastPeriod', date: addCalendarDays(today, -293) },
+      today,
+    );
+    expect(start.ok && start.timeline.week === 0 && start.timeline.day === 0).toBe(true);
+    expect(end.ok && end.timeline.week === 41 && end.timeline.day === 6).toBe(true);
+  });
+
+  it('changes the week when the seventh day completes', () => {
+    const daySix = pregnancyTimeline(
+      { kind: 'lastPeriod', date: addCalendarDays(today, -6) },
+      today,
+    );
+    const daySeven = pregnancyTimeline(
+      { kind: 'lastPeriod', date: addCalendarDays(today, -7) },
+      today,
+    );
+    expect(daySix.ok && daySix.timeline).toMatchObject({ week: 0, day: 6 });
+    expect(daySeven.ok && daySeven.timeline).toMatchObject({ week: 1, day: 0 });
+  });
+
   it('rejects a future last period and a date past 41 weeks and 6 days', () => {
     expect(pregnancyTimeline({ kind: 'lastPeriod', date: addCalendarDays(today, 1) }, today)).toEqual({
       ok: false,

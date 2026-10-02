@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { ContentPreferences } from '@yonababy/shared';
+import type { ContentPreferences, WeekDevelopment } from '@yonababy/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { PregnancyStore, StoredPregnancy } from './pregnancy.store.js';
 
@@ -57,6 +57,45 @@ export class PrismaPregnancyStore implements PregnancyStore {
       spirit: enabled.get('spirit') === true,
       care: enabled.get('care') === true,
       journal: enabled.get('journal') === true,
+    };
+  }
+
+  async findPublishedWeek(week: number): Promise<WeekDevelopment | null> {
+    const row = await this.prisma.content.findFirst({
+      where: { week, status: 'published' },
+      include: { sources: true },
+      orderBy: { version: 'desc' },
+    });
+    if (!row?.summary || !row.babyDevelopment || !row.motherChanges) {
+      return null;
+    }
+    const sources = row.sources.flatMap((source) => {
+      const title = source.title?.trim() || source.reference.trim();
+      if (!title && !source.url) {
+        return [];
+      }
+      return [
+        {
+          title: title || 'Kaynak',
+          url: source.url,
+          organization: source.organization ?? source.sourceType,
+        },
+      ];
+    });
+    if (sources.length === 0) {
+      return null;
+    }
+    return {
+      week,
+      title: row.title,
+      summary: row.summary,
+      babyDevelopment: row.babyDevelopment,
+      motherChanges: row.motherChanges,
+      notes: row.body,
+      contentVersion: row.version,
+      reviewStatus: 'published',
+      reviewedAt: row.reviewedAt ? row.reviewedAt.toISOString() : null,
+      sources,
     };
   }
 

@@ -108,24 +108,34 @@ model UserPreference {
 }
 
 model Content {
-  id      String @id @default(uuid()) @db.Uuid
-  title   String
-  body    String
-  type    String
-  status  String
-  version Int    @default(1)
+  id              String    @id @default(uuid()) @db.Uuid
+  title           String
+  body            String
+  type            String
+  status          String
+  version         Int       @default(1)
+  week            Int?
+  summary         String?
+  babyDevelopment String?
+  motherChanges   String?
+  reviewedAt      DateTime?
 
   sources    ContentSource[]
   dailySlots DailyContent[]
   favorites  Favorite[]
+
+  @@index([week, status])
 }
 
 model ContentSource {
-  id         String  @id @default(uuid()) @db.Uuid
-  contentId  String  @db.Uuid
-  sourceType String
-  reference  String
-  content    Content @relation(fields: [contentId], references: [id], onDelete: Restrict)
+  id           String  @id @default(uuid()) @db.Uuid
+  contentId    String  @db.Uuid
+  sourceType   String
+  reference    String
+  title        String?
+  url          String?
+  organization String?
+  content      Content @relation(fields: [contentId], references: [id], onDelete: Restrict)
 }
 
 model DailyContent {

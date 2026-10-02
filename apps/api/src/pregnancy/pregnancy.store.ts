@@ -1,4 +1,4 @@
-import type { ContentPreferences, PregnancyProfile } from '@yonababy/shared';
+import type { ContentPreferences, PregnancyProfile, WeekDevelopment } from '@yonababy/shared';
 
 export const PREGNANCY_STORE = Symbol('PREGNANCY_STORE');
 
@@ -13,6 +13,7 @@ export interface PregnancyStore {
   saveActive(row: StoredPregnancy): Promise<void>;
   readPreferences(userId: string): Promise<ContentPreferences | null>;
   savePreferences(userId: string, preferences: ContentPreferences): Promise<void>;
+  findPublishedWeek(week: number): Promise<WeekDevelopment | null>;
 }
 
 export type OnboardingRecord = {

@@ -14,7 +14,7 @@ Faz 1 envanteridir. İş mantığı içermez. Figma veya başka bir görsel prot
 | İçerik tercihleri | Ekranı var. Seçim saklanmaz |
 | Bildirim tercihleri | Ekranı var. Bildirim kurulmaz |
 | Ana sayfa | Var. Karşılama dilinde düzen. Hafta sayısı yok; tarih alanı boş |
-| Gebelik haftası, haftalık gelişim | Hafta ve gün hesaplanır. Haftalık gelişim metni yoktur |
+| Gebelik haftası, haftalık gelişim | Hafta, gün ve ilerleme ana sayfada. Hafta ekranında önceki, sonraki ve güncel hafta. Yayımlanmış kaynaklı not yoksa boş durum gösterilir |
 | Manevi içerik, günlük içerik | Yok |
 | Anı defteri, favoriler | Yok |
 | Profil | Var. Yalnız görünen ad |

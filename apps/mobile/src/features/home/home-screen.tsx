@@ -9,6 +9,7 @@ import type { MeResult } from '@/features/identity/auth-api';
 import { colors, control, radius, spacing, typography } from '@/theme/tokens';
 import { BellGlyph, CareGlyph, ExploreGlyph, HomeGlyph, JournalGlyph, PersonGlyph, SpiritGlyph } from './home-glyphs';
 import { HomeMark } from './home-mark';
+import { WeekSummary } from './week-summary';
 
 export function HomeScreen({
   user,
@@ -79,17 +80,7 @@ export function HomeScreen({
           <HomeMark />
         </Pressable>
 
-        <View style={styles.noteCard}>
-          <HomeMark size={72} />
-          <View style={styles.noteCopy}>
-            <Text style={styles.cardTitle}>Bu hafta bebeğinin gelişimi</Text>
-            <Text style={styles.cardBody}>
-              {pregnancy
-                ? 'Haftalık gelişim notu henüz yok.'
-                : 'Haftalık not, gebelik tarihi eklendiğinde hazırlanacak.'}
-            </Text>
-          </View>
-        </View>
+        <WeekSummary growthEnabled={preferences.growth} pregnancy={pregnancy} />
 
         <View style={styles.grid}>
           <Tile
@@ -248,18 +239,6 @@ const styles = StyleSheet.create({
     fontSize: typography.helper,
     lineHeight: typography.helperLine,
     marginTop: spacing.sm,
-  },
-  noteCard: {
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    flexDirection: 'row',
-    gap: spacing.md,
-    marginTop: spacing.lg,
-    padding: spacing.lg,
-  },
-  noteCopy: {
-    flex: 1,
   },
   grid: {
     flexDirection: 'row',

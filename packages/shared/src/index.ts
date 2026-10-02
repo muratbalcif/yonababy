@@ -36,6 +36,10 @@ export type {
   PregnancyDateKind,
   PregnancyProfile,
   PregnancyTimeline,
+  WeekDevelopment,
+  WeekDevelopmentView,
+  WeekSource,
+  WeekTiming,
 } from './pregnancy.js';
 
 export {
@@ -58,4 +62,8 @@ export {
   pregnancyProfileFromDates,
   pregnancyTimeline,
   selectableBounds,
+  isGestationalWeek,
+  pregnancyProgress,
+  weekTiming,
+  MAX_GESTATIONAL_WEEK,
 } from './pregnancy.js';

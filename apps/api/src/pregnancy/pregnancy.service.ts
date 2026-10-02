@@ -8,9 +8,12 @@ import {
   pregnancyTimeline,
   istanbulToday,
   formatIsoDate,
+  isGestationalWeek,
+  weekTiming,
   type ContentPreferences,
   type PregnancyDateKind,
   type PregnancyProfile,
+  type WeekDevelopmentView,
 } from '@yonababy/shared';
 import { ApiError } from '../common/api-error.js';
 import { PREGNANCY_STORE, type PregnancyStore } from './pregnancy.store.js';
@@ -56,6 +59,21 @@ export class PregnancyService {
       result.timeline.dueDate,
       today,
     );
+  }
+
+  async readWeek(userId: string, rawWeek: string, now = new Date()): Promise<WeekDevelopmentView> {
+    const week = Number(rawWeek);
+    if (!isGestationalWeek(week)) {
+      throw new ApiError(400, 'validation_error', 'Hafta 0 ile 41 arasında olmalı.');
+    }
+    const profile = await this.read(userId, now);
+    const currentWeek = profile?.week ?? null;
+    return {
+      week,
+      currentWeek,
+      timing: weekTiming(week, currentWeek),
+      content: await this.store.findPublishedWeek(week),
+    };
   }
 
   async readPreferences(userId: string): Promise<ContentPreferences> {

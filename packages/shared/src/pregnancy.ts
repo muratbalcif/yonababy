@@ -34,6 +34,7 @@ export type ContentPreferences = {
 
 export const GESTATION_DAYS = 280;
 export const MAX_GESTATIONAL_DAYS = 293;
+export const MAX_GESTATIONAL_WEEK = 41;
 
 export const defaultContentPreferences: ContentPreferences = {
   growth: true,
@@ -213,6 +214,58 @@ export function pregnancyProfileFromDates(
     day: totalDays % 7,
     message: null,
   };
+}
+
+export type WeekSource = {
+  title: string;
+  url: string | null;
+  organization: string | null;
+};
+
+export type WeekDevelopment = {
+  week: number;
+  title: string;
+  summary: string;
+  babyDevelopment: string;
+  motherChanges: string;
+  notes: string;
+  contentVersion: number;
+  reviewStatus: 'published';
+  reviewedAt: string | null;
+  sources: WeekSource[];
+};
+
+export type WeekTiming = 'current' | 'past' | 'future' | 'unknown';
+
+export type WeekDevelopmentView = {
+  week: number;
+  currentWeek: number | null;
+  timing: WeekTiming;
+  content: WeekDevelopment | null;
+};
+
+export function isGestationalWeek(week: number): boolean {
+  return Number.isInteger(week) && week >= 0 && week <= MAX_GESTATIONAL_WEEK;
+}
+
+export function pregnancyProgress(totalDays: number): number {
+  if (!Number.isFinite(totalDays) || totalDays <= 0) {
+    return 0;
+  }
+  if (totalDays >= MAX_GESTATIONAL_DAYS) {
+    return 1;
+  }
+  return totalDays / MAX_GESTATIONAL_DAYS;
+}
+
+export function weekTiming(week: number, currentWeek: number | null): WeekTiming {
+  if (currentWeek === null) {
+    return 'unknown';
+  }
+  if (week === currentWeek) {
+    return 'current';
+  }
+  return week > currentWeek ? 'future' : 'past';
 }
 
 export function homePregnancyCopy(

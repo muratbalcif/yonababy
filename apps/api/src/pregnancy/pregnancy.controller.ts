@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { AccessTokenGuard } from '../identity/access-token.guard.js';
 import { CurrentAuth } from '../identity/current-auth.decorator.js';
@@ -25,5 +25,10 @@ export class PregnancyController {
   @HttpCode(201)
   save(@CurrentAuth() principal: AccessPrincipal, @Body() dto: SavePregnancyDto) {
     return this.pregnancy.save(principal.userId, dto);
+  }
+
+  @Get('weeks/:week')
+  readWeek(@CurrentAuth() principal: AccessPrincipal, @Param('week') week: string) {
+    return this.pregnancy.readWeek(principal.userId, week);
   }
 }

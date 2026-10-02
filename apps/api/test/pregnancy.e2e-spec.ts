@@ -120,5 +120,66 @@ describe('pregnancy HTTP', () => {
       .expect(200);
     expect(read.body.week).toBe(37);
     expect(read.body.day).toBe(1);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/pregnancy')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ kind: 'lastPeriod', date: formatIsoDate(today) })
+      .expect(201);
+    expect(pregnancies.pregnancies.size).toBe(1);
+  });
+
+  it('returns sourced week notes and hides a week without a source', async () => {
+    const guest = await request(app.getHttpServer()).post('/api/v1/auth/guest').expect(201);
+    const token = guest.body.tokens.accessToken as string;
+    await request(app.getHttpServer())
+      .get('/api/v1/pregnancy/weeks/42')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(400);
+    await request(app.getHttpServer()).get('/api/v1/pregnancy/weeks/12').expect(401);
+
+    const missing = await request(app.getHttpServer())
+      .get('/api/v1/pregnancy/weeks/12')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+    expect(missing.body.content).toBeNull();
+
+    pregnancies.weeks.set(12, {
+      week: 12,
+      title: 'Kaynaklı not',
+      summary: 'Genel özet.',
+      babyDevelopment: 'Genel bebek notu.',
+      motherChanges: 'Genel anne notu.',
+      notes: 'Teşhis değildir.',
+      contentVersion: 1,
+      reviewStatus: 'published',
+      reviewedAt: null,
+      sources: [{ title: 'Örnek kaynak', url: 'https://example.org/week', organization: 'Örnek kurum' }],
+    });
+    pregnancies.weeks.set(13, {
+      week: 13,
+      title: 'Kaynaksız',
+      summary: 'Gizli kalmalı.',
+      babyDevelopment: 'Gizli.',
+      motherChanges: 'Gizli.',
+      notes: 'Gizli.',
+      contentVersion: 1,
+      reviewStatus: 'published',
+      reviewedAt: null,
+      sources: [],
+    });
+
+    const published = await request(app.getHttpServer())
+      .get('/api/v1/pregnancy/weeks/12')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+    expect(published.body.content.sources[0].title).toBe('Örnek kaynak');
+    expect(published.body.content.babyDevelopment).toBe('Genel bebek notu.');
+
+    const hidden = await request(app.getHttpServer())
+      .get('/api/v1/pregnancy/weeks/13')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+    expect(hidden.body.content).toBeNull();
   });
 });

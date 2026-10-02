@@ -23,7 +23,7 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | POST | `/api/v1/account-deletion-requests/me/cancel` | Bekleyen talebi iptal |
 | GET/POST | `/api/v1/pregnancy` | Aktif gebelik. Gövde `kind` (`lastPeriod` veya `due`) ve `YYYY-MM-DD` tarih. Kayıt yoksa GET 204 döner |
 | GET/PATCH | `/api/v1/preferences` | İçerik tercihleri: `growth`, `spirit`, `care`, `journal` |
-| GET | `/api/v1/pregnancy/weeks/{week}` | Haftalık içerik |
+| GET | `/api/v1/pregnancy/weeks/{week}` | 0–41. yayımlanmış ve kaynaklı gelişim notu. Not yoksa `content` null. Aralık dışı hafta 400 |
 | GET | `/api/v1/home` | Ana sayfa |
 | GET | `/api/v1/content` | İçerik listesi |
 | GET | `/api/v1/content/{id}` | İçerik detayı |

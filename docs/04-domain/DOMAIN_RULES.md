@@ -18,7 +18,7 @@
 - Ayet, hadis, dua ve editoryal manevi öneri birbirinden ayrılır.
 - Kaynağı doğrulanamayan dini içerik yayımlanmaz.
 - Tıbbi içerik uzman incelemesinden geçer.
-- İçerik türü, kaynak, inceleyen/onaylayan, sürüm ve yayın tarihi saklanır.
+- İçerik türü, kaynak, inceleyen/onaylayan, sürüm ve yayın tarihi saklanır. Haftalık gelişim notu ancak `published` durumdaysa, özet ve kaynak varken uygulamada görünür. Kaynaksız veya incelenmemiş metin yayımlanmış sayılmaz.
 - İçerik kişisel tıbbi öneri veya bağlayıcı dinî hüküm gibi sunulmaz.
 
 ## Günlük ve medya

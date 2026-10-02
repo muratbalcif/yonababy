@@ -11,8 +11,8 @@
 | AccountDeletionRequest | id, userId, status, requestedAt, completedAt, processedAt, processedBy, internalNote | Silme talebi. Durumlar pending, in_progress, completed, rejected, cancelled. internalNote kullanıcıya dönmez |
 | Pregnancy | id, userId, dueDate, startDate, status | Aktif gebelik. Aynı kullanıcıda mevcut aktif satır güncellenir |
 | UserPreference | userId, key, enabled | İçerik tercihi. Bildirim kaydı değildir |
-| Content | id, title, body, type, status, version | Gebelik ve manevi içerik |
-| ContentSource | id, contentId, sourceType, reference | Kaynak |
+| Content | id, title, body, type, status, version, week, summary, babyDevelopment, motherChanges, reviewedAt | Gebelik ve manevi içerik. Haftalık not `week` ile bağlanır. İnceleyen kimliği henüz yoktur |
+| ContentSource | id, contentId, sourceType, reference, title, url, organization | Kaynak |
 | DailyContent | id, contentId, publishDate | Günlük içerik |
 | JournalEntry | id, userId, title, body, mood, createdAt | Özel kayıt |
 | JournalMedia | id, entryId, storageKey | Anı medyası |
