@@ -1,0 +1,135 @@
+import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { AccessTokenGuard } from './access-token.guard.js';
+import {
+  AttemptLimiter,
+  IP_ATTEMPTS,
+  LOGIN_ATTEMPTS,
+} from './attempt-limiter.js';
+import { AuthRateLimitGuard } from './auth-rate-limit.guard.js';
+import { AccountDeletionController } from './account-deletion.controller.js';
+import { AuthController } from './auth.controller.js';
+import { AuthService } from './auth.service.js';
+import {
+  EMAIL_SENDER,
+  UnconfiguredEmailSender,
+  type EmailSender,
+} from './email-sender.js';
+import { IDENTITY_STORE, type IdentityStore } from './identity.store.js';
+import { PasswordResetController } from './password-reset.controller.js';
+import { PasswordResetService } from './password-reset.service.js';
+import {
+  GoogleAuthLibraryVerifier,
+  GOOGLE_VERIFIER,
+} from './google-id-token-verifier.js';
+import { MeController } from './me.controller.js';
+import { UsersController } from './users.controller.js';
+import { PasswordService } from './password.service.js';
+import { PrismaIdentityStore } from './prisma-identity.store.js';
+import { TokenService } from './token.service.js';
+
+@Module({
+  controllers: [
+    AuthController,
+    MeController,
+    UsersController,
+    AccountDeletionController,
+    PasswordResetController,
+  ],
+  providers: [
+    AuthService,
+    {
+      provide: PasswordResetService,
+      inject: [
+        IDENTITY_STORE,
+        PasswordService,
+        EMAIL_SENDER,
+        LOGIN_ATTEMPTS,
+        ConfigService,
+      ],
+      useFactory: (
+        store: IdentityStore,
+        passwords: PasswordService,
+        email: EmailSender,
+        attempts: AttemptLimiter,
+        config: ConfigService,
+      ) =>
+        new PasswordResetService(
+          store,
+          passwords,
+          email,
+          attempts,
+          Number(config.getOrThrow<string>('PASSWORD_RESET_TTL_SECONDS')),
+        ),
+    },
+    AccessTokenGuard,
+    AuthRateLimitGuard,
+    {
+      provide: PasswordService,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) =>
+        new PasswordService({
+          memoryCost: Number(config.getOrThrow<string>('ARGON2_MEMORY_KIB')),
+          timeCost: Number(config.getOrThrow<string>('ARGON2_TIME_COST')),
+          parallelism: Number(config.getOrThrow<string>('ARGON2_PARALLELISM')),
+        }),
+    },
+    {
+      provide: TokenService,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) =>
+        new TokenService({
+          secret: config.getOrThrow<string>('AUTH_ACCESS_TOKEN_SECRET'),
+          accessTtlSeconds: Number(
+            config.getOrThrow<string>('AUTH_ACCESS_TOKEN_TTL_SECONDS'),
+          ),
+          refreshTtlSeconds: Number(
+            config.getOrThrow<string>('AUTH_REFRESH_TOKEN_TTL_SECONDS'),
+          ),
+        }),
+    },
+    {
+      provide: LOGIN_ATTEMPTS,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) =>
+        new AttemptLimiter(
+          Number(config.getOrThrow<string>('LOGIN_MAX_ATTEMPTS')),
+          Number(config.getOrThrow<string>('LOGIN_WINDOW_SECONDS')) * 1000,
+        ),
+    },
+    {
+      provide: IP_ATTEMPTS,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) =>
+        new AttemptLimiter(
+          Number(config.getOrThrow<string>('AUTH_IP_MAX_ATTEMPTS')),
+          Number(config.getOrThrow<string>('AUTH_IP_WINDOW_SECONDS')) * 1000,
+        ),
+    },
+    {
+      provide: EMAIL_SENDER,
+      useClass: UnconfiguredEmailSender,
+    },
+    {
+      provide: GOOGLE_VERIFIER,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) =>
+        new GoogleAuthLibraryVerifier(readClientIds(config)),
+    },
+    {
+      provide: IDENTITY_STORE,
+      inject: [PrismaService],
+      useFactory: (prisma: PrismaService) => new PrismaIdentityStore(prisma),
+    },
+  ],
+})
+export class IdentityModule {}
+
+function readClientIds(config: ConfigService): string[] {
+  return config
+    .getOrThrow<string>('GOOGLE_CLIENT_IDS')
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+}

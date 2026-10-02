@@ -1,0 +1,31 @@
+# Mobil Uygulama Spesifikasyonu
+
+## Teknoloji
+React Native + Expo + TypeScript; tek kod tabanıyla iOS ve Android.
+
+## Temel gezinme
+- Onboarding ve hesap akışı
+- Ana sayfa
+- Gebelik haftası detayları
+- Manevi/günlük içerik
+- Anı defteri
+- Premium
+- Ayarlar ve gizlilik
+
+## Ana sayfa
+Bilgi yoğunluğu sınırlı tutulur. Gebelik haftası, ilgili gelişim içeriği, günlük içerik ve anı alanına erişim sunulur. Temel işlevler ücretsiz kullanıcı tarafından erişilebilir olmalıdır.
+
+## İçerik sunumu
+Gebelik bilgisi ile manevi içerik görsel ve metinsel olarak ayrıştırılır. Manevi modül tercihe bağlıdır. Kaynak bilgisi içerik detayında görülebilir.
+
+## Günlük/Anı
+Kayıt oluşturma, düzenleme, silme ve medya ekleme desteklenir. Kayıtlar varsayılan olarak özeldir; paylaşım için açık kullanıcı eylemi gerekir.
+
+## Bildirimler
+Bildirim izni gerekçesiyle birlikte ve ihtiyaç anında istenir. Tercihler kolayca kapatılabilir; düşük sıklık ve kullanıcı kontrolü esastır.
+
+## Premium
+Fiyat, dönem, yenileme ve iptal koşulları satın alma öncesinde gösterilir. Satın alma/restore işlemlerinde sunucu doğrulaması esas alınır.
+
+## Kalite
+Erişilebilirlik, dinamik yazı boyutu, ekran okuyucu, ağ kesintisi ve sınırlı önbellek davranışı dikkate alınır.

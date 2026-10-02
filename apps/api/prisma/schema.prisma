@@ -1,0 +1,191 @@
+// Çekirdek alanlar docs/05-data/DATABASE_MODEL.md ile sınırlıdır.
+// Durum, tür ve plan değerleri kararlaştırılmadığı için String tutulur.
+// Kimlik sağlayıcısı, oturum ve silme talebi Identity modülü için eklendi.
+// Parola düz metin değildir. Hash yalnızca parola sağlayıcısı satırında durur.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id          String    @id @default(uuid()) @db.Uuid
+  email       String?   @unique
+  displayName String?
+  avatarUrl   String?
+  status      String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt @default(now())
+
+  identities              IdentityProviderAccount[]
+  sessions                RefreshSession[]
+  deletionRequests        AccountDeletionRequest[]
+  passwordResets          PasswordResetToken[]
+  pregnancies             Pregnancy[]
+  journalEntries          JournalEntry[]
+  favorites               Favorite[]
+  notificationPreferences NotificationPreference[]
+  subscriptions           Subscription[]
+  auditLogs               AuditLog[]
+}
+
+model IdentityProviderAccount {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @db.Uuid
+  provider        String
+  providerSubject String
+  passwordHash    String?
+  emailVerified   Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  user            User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([provider, providerSubject])
+  @@index([userId])
+}
+
+model RefreshSession {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @db.Uuid
+  tokenHash    String    @unique
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  replacedById String?   @db.Uuid
+  createdAt    DateTime  @default(now())
+  user         User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+}
+
+model AccountDeletionRequest {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @db.Uuid
+  status       String
+  requestedAt  DateTime  @default(now())
+  completedAt  DateTime?
+  processedAt  DateTime?
+  processedBy  String?   @db.Uuid
+  internalNote String?
+  user         User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, status])
+}
+
+model Pregnancy {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  dueDate   DateTime @db.Date
+  startDate DateTime @db.Date
+  status    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+}
+
+model Content {
+  id      String @id @default(uuid()) @db.Uuid
+  title   String
+  body    String
+  type    String
+  status  String
+  version Int    @default(1)
+
+  sources    ContentSource[]
+  dailySlots DailyContent[]
+  favorites  Favorite[]
+}
+
+model ContentSource {
+  id         String  @id @default(uuid()) @db.Uuid
+  contentId  String  @db.Uuid
+  sourceType String
+  reference  String
+  content    Content @relation(fields: [contentId], references: [id], onDelete: Restrict)
+}
+
+model DailyContent {
+  id          String   @id @default(uuid()) @db.Uuid
+  contentId   String   @db.Uuid
+  publishDate DateTime @db.Date
+  content     Content  @relation(fields: [contentId], references: [id], onDelete: Restrict)
+}
+
+model JournalEntry {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  title     String
+  body      String
+  mood      String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  media     JournalMedia[]
+}
+
+model JournalMedia {
+  id         String       @id @default(uuid()) @db.Uuid
+  entryId    String       @db.Uuid
+  storageKey String
+  entry      JournalEntry @relation(fields: [entryId], references: [id], onDelete: Restrict)
+}
+
+model Favorite {
+  id        String  @id @default(uuid()) @db.Uuid
+  userId    String  @db.Uuid
+  contentId String  @db.Uuid
+  user      User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  content   Content @relation(fields: [contentId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, contentId])
+}
+
+model NotificationPreference {
+  userId  String  @db.Uuid
+  type    String
+  enabled Boolean
+  time    String?
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([userId, type])
+}
+
+model Subscription {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @db.Uuid
+  plan         String
+  status       String
+  expiresAt    DateTime?
+  user         User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  transactions PurchaseTransaction[]
+}
+
+model PurchaseTransaction {
+  id             String       @id @default(uuid()) @db.Uuid
+  subscriptionId String       @db.Uuid
+  store          String
+  transactionId  String
+  status         String
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+
+  @@unique([store, transactionId])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  actorId   String   @db.Uuid
+  action    String
+  createdAt DateTime @default(now())
+  actor     User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+}

@@ -1,0 +1,45 @@
+---
+
+description: yonababy genel mimari ve katman sınırları
+globs: **/*
+alwaysApply: false
+------------------
+
+# yonababy Architecture Rules
+
+## Genel Mimari
+
+* Katmanların sorumluluklarını ayır; UI katmanına iş kuralı veya veri erişimi yığma.
+* İş kuralları mümkün olduğunca framework bağımsız ve test edilebilir olsun.
+* Modüller arası bağımlılığı tek yönlü tut; döngüsel bağımlılık oluşturma.
+* API, mobil ve admin arasında tutarlı veri sözleşmeleri kullan.
+* Ortak iş kurallarını farklı platformlarda tekrar tekrar uygulama.
+
+## Domain Kuralları
+
+* Tarih, gebelik haftası ve abonelik durumlarını tek bir doğrulanmış kaynaktan hesapla.
+* Gebelik haftası hesaplamalarını UI katmanlarında yapma.
+* İş kurallarını servis veya domain katmanında tut.
+* Tarih ve saat işlemlerinde saat dilimi farklarını dikkate al.
+* Para ve abonelik işlemlerinde yuvarlama ve para birimi kurallarını açıkça tanımla.
+
+## Modülerlik
+
+* Identity, Pregnancy, Content, Journal, Subscription, Notification, Admin ve Analytics modüllerinin sorumluluklarını ayır.
+* Modüller arası doğrudan veritabanı erişimini sınırla.
+* Ortak kodları yalnızca gerçekten birden fazla modül tarafından kullanılıyorsa ortaklaştır.
+* Gereksiz soyutlama ve erken optimizasyondan kaçın.
+
+## API ve Veri Sözleşmeleri
+
+* API sözleşmelerini değiştirdiğinde ilgili dokümantasyonu güncelle.
+* Geriye uyumluluk ihtiyacını değerlendir.
+* İstemci ve sunucu arasında veri tiplerinin tutarlı olmasını sağla.
+* Hataları standart bir yanıt yapısıyla döndür.
+
+## Değişiklik Yönetimi
+
+* Mevcut sistemin mimarisi bu kurallardan farklıysa otomatik yeniden tasarlama.
+* Büyük mimari değişikliklerden önce gerekçeyi ve etkileri açıkla.
+* Kesinleşmiş kararları `docs/14-decisions/DECISIONS.md` dosyasına ekle.
+* Ayrıntılar için `docs/03-architecture/SYSTEM_ARCHITECTURE.md` dosyasına bak.

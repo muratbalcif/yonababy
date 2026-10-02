@@ -1,0 +1,65 @@
+---
+
+description: yonababy güvenlik, mahremiyet ve KVKK odaklı kurallar
+globs: **/*
+alwaysApply: false
+------------------
+
+# yonababy Security & Privacy Rules
+
+## Veri Minimizasyonu
+
+* Yalnızca özellik için gerekli kişisel veriyi topla.
+* Her veri alanının kullanım amacını ve saklama gereksinimini değerlendir.
+* Gebelik bilgilerini ve kişisel günlükleri hassas veri olarak ele al.
+* Gereksiz kişisel veri kopyaları oluşturma.
+* Üçüncü taraf servislerle veri paylaşımını sınırla.
+
+## Kimlik ve Erişim
+
+* Kimlik doğrulamayı sunucu tarafında uygula.
+* Her kullanıcıya ait kayıtta sahiplik kontrolü yap.
+* Admin işlemlerinde rol bazlı erişim uygula.
+* Oturum ve token yaşam döngüsünü güvenli yönet.
+* Yetkisiz erişim ve IDOR senaryolarını test et.
+
+## Gizli Bilgiler
+
+* Gizli anahtarları ve erişim tokenlarını repoya koyma.
+* Ortam değişkenleri veya uygun secret yönetimi kullan.
+* Gerçek kimlik bilgilerini örnek dosyalara yazma.
+* Loglarda token, parola veya kişisel veri bulundurma.
+
+## Hassas Veri Koruması
+
+* Günlük ve not içeriklerini log, analytics ve crash raporlarına gönderme.
+* Hassas verilerin istemci ve sunucu arasındaki aktarımını koru.
+* Yerel depolama tercihlerini veri hassasiyetine göre belirle.
+* Kullanıcı verilerinin dışa aktarılması ve silinmesi için açık akışlar tasarla.
+* Yedekleme ve saklama süreçlerinde silme taleplerinin etkisini değerlendir.
+
+## API Güvenliği
+
+* İstek verilerini doğrula.
+* Rate limiting ve kötüye kullanım koruması uygula.
+* Yetkilendirmeyi her kaynak erişiminde kontrol et.
+* Hata mesajlarında iç sistem ayrıntısı veya kişisel veri gösterme.
+* Webhook ve harici entegrasyonlarda imza/doğrulama mekanizmalarını kullan.
+
+## KVKK ve Uyumluluk
+
+* Veri sorumluluğu, işleme amaçları ve hukuki dayanakları uzman incelemesiyle netleştir.
+* Aydınlatma, açık rıza gerekliliği ve saklama sürelerini ürün akışlarına yansıt.
+* Yurt dışına veri aktarımı ve üçüncü taraf sağlayıcıları ayrıca değerlendir.
+* Mağaza politikaları ve ilgili mevzuat için hukuki inceleme gereken konuları işaretle.
+* Bu kuralları kesin hukuki görüş olarak sunma.
+
+## Analitik
+
+* Yalnızca ürün kararları için gerekli olayları ölç.
+* Mümkün olduğunda toplulaştırılmış veya anonimleştirilmiş veri kullan.
+* Günlük metni, dini tercih çıkarımı veya gereksiz sağlık ayrıntısını analitik olayı yapma.
+
+## İlgili Doküman
+
+* `docs/10-security/SECURITY_PRIVACY.md`
