@@ -11,8 +11,9 @@
 | AccountDeletionRequest | id, userId, status, requestedAt, completedAt, processedAt, processedBy, internalNote | Silme talebi. Durumlar pending, in_progress, completed, rejected, cancelled. internalNote kullanıcıya dönmez |
 | Pregnancy | id, userId, dueDate, startDate, status | Aktif gebelik. Aynı kullanıcıda mevcut aktif satır güncellenir |
 | UserPreference | userId, key, enabled | İçerik tercihi. Bildirim kaydı değildir |
-| Content | id, title, body, type, status, version, week, summary, babyDevelopment, motherChanges, reviewedAt | Gebelik ve manevi içerik. Haftalık not `week` ile bağlanır. İnceleyen kimliği henüz yoktur |
-| ContentSource | id, contentId, sourceType, reference, title, url, organization | Kaynak |
+| Content | id, title, body, type, status, version, week, summary, babyDevelopment, motherChanges, reviewedAt, authorId, approvedById, publishedAt, updatedAt | Haftalık not `week` ile bağlanır. Yazarı ve onaylayanı gerçek kullanıcıdır |
+| ContentSource | id, contentId, sourceType, reference, title, url, organization, publishedOn, accessedOn | Kaynak |
+| StaffPermission | userId, permission | İçerik yetkisi. Satır yoksa yayın yapılamaz |
 | DailyContent | id, contentId, publishDate | Günlük içerik |
 | JournalEntry | id, userId, title, body, mood, createdAt | Özel kayıt |
 | JournalMedia | id, entryId, storageKey | Anı medyası |
@@ -20,7 +21,7 @@
 | NotificationPreference | userId, type, enabled, time | Bildirim tercihi |
 | Subscription | id, userId, plan, status, expiresAt | Abonelik hakkı |
 | PurchaseTransaction | id, subscriptionId, store, transactionId, status | Mağaza işlemi |
-| AuditLog | id, actorId, action, createdAt | Yönetim denetimi |
+| AuditLog | id, actorId, action, targetType, targetId, note, createdAt | Yönetim denetimi |
 
 ## Veri bütünlüğü
 - Kullanıcıya ait kayıtlar kullanıcı sahipliğiyle sorgulanır.
@@ -34,6 +35,6 @@ Kimlik tablolarının ayrıntısı `docs/03-architecture/IDENTITY.md` içindedir
 Bu model çekirdek başlangıç modelidir. Uygulama seviyesinde kolon tipleri, indeksler, ilişkiler ve kısıtlar Prisma şeması ve migration tasarımında ayrıntılandırılır.
 
 ## Alan kurallarının veriye yansıması
-`docs/04-domain/DOMAIN_RULES.md` içerik türü, kaynak, inceleyen/onaylayan, sürüm ve yayın tarihinin saklanmasını gerektirir. Kaynak `ContentSource` satırındadır. İnceleyen, onaylayan ve yayın tarihi bu tabloda ayrı kolon değildir; yayın modeli kurulurken bu ihtiyaç karşılanır.
+Haftalık içerik `Content` satırında kalır. `authorId` ve `approvedById` gerçek kullanıcıyı gösterir. İnceleyen kişinin operasyonel ataması hâlâ açıktır; veritabanına örnek inceleyen konmaz. Yetkiler `StaffPermission` satırıdır.
 
 `docs/01-business/BUSINESS_MODEL.md` abonelik kaydının yenileme, iptal, grace period, iade, revoke ve restore ile uyumlu olmasını gerektirir. `Subscription.status` bu ayrımları taşıyabilmelidir. Ekran bazında ücretsiz/premium sınırı karar değildir.

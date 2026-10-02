@@ -23,7 +23,17 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | POST | `/api/v1/account-deletion-requests/me/cancel` | Bekleyen talebi iptal |
 | GET/POST | `/api/v1/pregnancy` | Aktif gebelik. Gövde `kind` (`lastPeriod` veya `due`) ve `YYYY-MM-DD` tarih. Kayıt yoksa GET 204 döner |
 | GET/PATCH | `/api/v1/preferences` | İçerik tercihleri: `growth`, `spirit`, `care`, `journal` |
-| GET | `/api/v1/pregnancy/weeks/{week}` | 0–41. yayımlanmış ve kaynaklı gelişim notu. Not yoksa `content` null. Aralık dışı hafta 400 |
+| GET | `/api/v1/pregnancy/weeks/{week}` | 0–41. Yalnız `published`, özetli, bebek ve anne metinli ve kaynaklı not. Aksi halde `content` null. Aralık dışı hafta 400 |
+| GET | `/api/v1/admin/content/access` | Oturumdaki kullanıcının içerik yetkileri |
+| GET | `/api/v1/admin/content/weeks` | 0–41 haftanın durum listesi. `content.view` gerekir |
+| GET/PUT | `/api/v1/admin/content/weeks/{week}` | Taslak okuma ve kaydetme. Yayımlanmış satır yerinde değişmez |
+| POST | `/api/v1/admin/content/weeks/{week}/submit` | İncelemeye gönderme. `content.edit` |
+| POST | `/api/v1/admin/content/weeks/{week}/review` | İncelemeye alma. `content.review` |
+| POST | `/api/v1/admin/content/weeks/{week}/revision` | Revizyon isteme. Not gerekir |
+| POST | `/api/v1/admin/content/weeks/{week}/comments` | İnceleme yorumu |
+| POST | `/api/v1/admin/content/weeks/{week}/approve` | Onay. Yazan onaylayamaz. `content.approve` |
+| POST | `/api/v1/admin/content/weeks/{week}/publish` | Yayın. Onaylayan yayımlayamaz. Özet, her iki metin ve kaynak zorunlu. `content.publish` |
+| POST | `/api/v1/admin/content/weeks/{week}/archive` | Arşiv. `content.archive` |
 | GET | `/api/v1/home` | Ana sayfa |
 | GET | `/api/v1/content` | İçerik listesi |
 | GET | `/api/v1/content/{id}` | İçerik detayı |

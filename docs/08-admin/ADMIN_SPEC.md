@@ -19,8 +19,19 @@ Next.js tabanlı yönetim paneli; içerik editoryal sürecini, rol ve operasyon 
 - Ayet, hadis, dua ve editoryal manevi öneriler etiketlenir.
 - Kaynağı doğrulanamayan içerik yayımlanmaz.
 
+## Haftalık gelişim
+Yönetim ekranları `/content` ve `/content/{hafta}` altındadır. Hafta aralığı mobil hesapla aynıdır: tamamlanan hafta 0–41. Liste boş haftayı “içerik yok” diye gösterir.
+
+Durumlar: taslak, inceleme bekliyor, incelemede, revizyon gerekli, onaylandı, yayımlandı, arşivlendi. Karşılıkları `draft`, `review_requested`, `in_review`, `revision_requested`, `approved`, `published`, `archived`.
+
+Metin alanı düz yazıdır. Kaynak adresi yalnızca http veya https biçiminde kontrol edilir. Bu kontrol bilimsel doğrulama değildir.
+
+Yayımlanmış metin kaydedilince yeni taslak sürüm açılır. Mobil uygulama önceki `published` sürümü göstermeye devam eder.
+
 ## Yetki ve denetim
-- Rol tabanlı erişim uygulanır.
-- İçerik onayı ve kritik yönetim işlemleri denetim kaydına alınır.
-- Yetkisiz onay girişimleri reddedilir.
-- Admin erişimleri en az yetki ilkesiyle sınırlandırılır.
+- Yetkiler: `content.view`, `content.edit`, `content.review`, `content.approve`, `content.publish`, `content.archive`.
+- Yetki `StaffPermission` satırıdır ve API’de doğrulanır. Giriş yapmak yayın hakkı vermez.
+- Örnek veya sahte inceleyen kimliği yoktur. Satır, mevcut bir kullanıcıya elle bağlanır.
+- Yazan kişi kendi içeriğini onaylayamaz. Onaylayan kişi aynı içeriği yayımlayamaz.
+- Durum değişiklikleri `AuditLog` içine hedef ve not ile yazılır.
+- Hesap silme talebi listesi yönetici rolü seçilmediği için kapalı kalır.

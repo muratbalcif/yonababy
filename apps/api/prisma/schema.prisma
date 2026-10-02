@@ -32,6 +32,9 @@ model User {
   notificationPreferences NotificationPreference[]
   subscriptions           Subscription[]
   auditLogs               AuditLog[]
+  staffPermissions        StaffPermission[]
+  authoredContent         Content[] @relation("ContentAuthor")
+  approvedContent         Content[] @relation("ContentApprover")
 }
 
 model IdentityProviderAccount {
@@ -119,10 +122,16 @@ model Content {
   babyDevelopment String?
   motherChanges   String?
   reviewedAt      DateTime?
+  authorId        String?   @db.Uuid
+  approvedById    String?   @db.Uuid
+  publishedAt     DateTime?
+  updatedAt       DateTime  @updatedAt @default(now())
 
   sources    ContentSource[]
   dailySlots DailyContent[]
   favorites  Favorite[]
+  author     User?            @relation("ContentAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  approver   User?            @relation("ContentApprover", fields: [approvedById], references: [id], onDelete: Restrict)
 
   @@index([week, status])
 }
@@ -135,7 +144,17 @@ model ContentSource {
   title        String?
   url          String?
   organization String?
+  publishedOn  DateTime? @db.Date
+  accessedOn   DateTime? @db.Date
   content      Content @relation(fields: [contentId], references: [id], onDelete: Restrict)
+}
+
+model StaffPermission {
+  userId     String @db.Uuid
+  permission String
+  user       User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([userId, permission])
 }
 
 model DailyContent {
@@ -205,9 +224,12 @@ model PurchaseTransaction {
 }
 
 model AuditLog {
-  id        String   @id @default(uuid()) @db.Uuid
-  actorId   String   @db.Uuid
-  action    String
-  createdAt DateTime @default(now())
-  actor     User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String   @db.Uuid
+  action     String
+  targetType String?
+  targetId   String?
+  note       String?
+  createdAt  DateTime @default(now())
+  actor      User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
 }

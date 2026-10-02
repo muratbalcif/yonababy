@@ -6,6 +6,10 @@ export class InMemoryPregnancyStore implements PregnancyStore {
   readonly preferences = new Map<string, ContentPreferences>();
   readonly weeks = new Map<number, WeekDevelopment>();
 
+  constructor(
+    private readonly publishedCatalog?: (week: number) => WeekDevelopment | null,
+  ) {}
+
   async findActive(userId: string): Promise<StoredPregnancy | null> {
     return this.pregnancies.get(userId) ?? null;
   }
@@ -23,6 +27,9 @@ export class InMemoryPregnancyStore implements PregnancyStore {
   }
 
   async findPublishedWeek(week: number): Promise<WeekDevelopment | null> {
+    if (this.publishedCatalog) {
+      return this.publishedCatalog(week);
+    }
     const found = this.weeks.get(week);
     if (!found || found.sources.length === 0) {
       return null;

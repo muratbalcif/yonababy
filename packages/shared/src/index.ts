@@ -42,6 +42,32 @@ export type {
   WeekTiming,
 } from './pregnancy.js';
 
+export type {
+  EditorialContent,
+  EditorialSource,
+  EditorialStatus,
+  SourceType,
+  StaffPermission,
+  WeekContentListItem,
+} from './editorial.js';
+
+export {
+  EDITORIAL_STATUS_LABELS,
+  EDITORIAL_STATUSES,
+  SOURCE_TYPE_LABELS,
+  SOURCE_TYPES,
+  STAFF_PERMISSIONS,
+  canEditStatus,
+  contentGaps,
+  filterWeekRows,
+  highestPublished,
+  isEditorialStatus,
+  isHttpUrl,
+  isPlainText,
+  isSourceType,
+  mobileWeekView,
+} from './editorial.js';
+
 export {
   GESTATION_DAYS,
   MAX_GESTATIONAL_DAYS,

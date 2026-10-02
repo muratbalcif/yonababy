@@ -55,6 +55,9 @@ suite('Identity PostgreSQL', () => {
       '20261002140000_identity',
       '20261002150000_profile_and_deletion_ops',
       '20261002160000_password_reset',
+      '20261003120000_user_preference',
+      '20261003123000_week_content',
+      '20261003140000_editorial_workflow',
     ]);
 
     const email = await prisma.$queryRaw<Array<{ is_nullable: string }>>(
@@ -231,6 +234,9 @@ suite('Identity PostgreSQL', () => {
 
 async function clearIdentityRows(prisma: PrismaService): Promise<void> {
   await prisma.pregnancy.deleteMany();
+  await prisma.userPreference.deleteMany();
+  await prisma.staffPermission.deleteMany();
+  await prisma.content.updateMany({ data: { authorId: null, approvedById: null } });
   await prisma.passwordResetToken.deleteMany();
   await prisma.auditLog.deleteMany();
   await prisma.accountDeletionRequest.deleteMany();

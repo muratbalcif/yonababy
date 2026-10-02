@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { ContentPreferences, WeekDevelopment } from '@yonababy/shared';
+import { isSourceType, mobileWeekView, type ContentPreferences, type WeekDevelopment } from '@yonababy/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { PregnancyStore, StoredPregnancy } from './pregnancy.store.js';
 
@@ -66,37 +66,35 @@ export class PrismaPregnancyStore implements PregnancyStore {
       include: { sources: true },
       orderBy: { version: 'desc' },
     });
-    if (!row?.summary || !row.babyDevelopment || !row.motherChanges) {
+    if (!row || row.week === null) {
       return null;
     }
-    const sources = row.sources.flatMap((source) => {
-      const title = source.title?.trim() || source.reference.trim();
-      if (!title && !source.url) {
-        return [];
-      }
-      return [
-        {
-          title: title || 'Kaynak',
-          url: source.url,
-          organization: source.organization ?? source.sourceType,
-        },
-      ];
-    });
-    if (sources.length === 0) {
-      return null;
-    }
-    return {
-      week,
+    return mobileWeekView({
+      id: row.id,
+      week: row.week,
       title: row.title,
-      summary: row.summary,
-      babyDevelopment: row.babyDevelopment,
-      motherChanges: row.motherChanges,
+      summary: row.summary ?? '',
+      babyDevelopment: row.babyDevelopment ?? '',
+      motherChanges: row.motherChanges ?? '',
       notes: row.body,
-      contentVersion: row.version,
-      reviewStatus: 'published',
+      status: 'published',
+      version: row.version,
+      authorId: row.authorId ?? '',
+      approvedById: row.approvedById,
+      publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
       reviewedAt: row.reviewedAt ? row.reviewedAt.toISOString() : null,
-      sources,
-    };
+      updatedAt: row.updatedAt.toISOString(),
+      sources: row.sources.map((source) => ({
+        id: source.id,
+        title: source.title?.trim() || source.reference.trim(),
+        organization: source.organization ?? '',
+        url: source.url ?? '',
+        publishedOn: null,
+        accessedOn: source.accessedOn ? isoDate(source.accessedOn) : '1970-01-01',
+        sourceType: isSourceType(source.sourceType) ? source.sourceType : 'other',
+        note: source.reference,
+      })),
+    });
   }
 
   async savePreferences(userId: string, preferences: ContentPreferences): Promise<void> {

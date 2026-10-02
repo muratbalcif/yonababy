@@ -3,7 +3,9 @@ import type { ReactNode } from 'react';
 
 const items = [
   { href: '/', label: 'Genel bakış' },
+  { href: '/content', label: 'Haftalık gelişim' },
   { href: '/deletion-requests', label: 'Silme talepleri' },
+  { href: '/login', label: 'Giriş' },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {

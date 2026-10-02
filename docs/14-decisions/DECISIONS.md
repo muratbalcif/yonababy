@@ -41,13 +41,13 @@ Bunlar ürün vizyonunu yeniden açmaz. Faz 0 kapanış şartı değildir. Hedef
 - Gebelik tarih hesaplama sınırları, tarih ve saat dilimi davranışı. Faz 4.
 - Ücretsiz/premium özelliklerin ekran bazında kesin sınırı. Faz 8. Premium’un MVP’de olması bu kayıtta kapalıdır.
 - Fiyat ve paketlerin kullanıcı testi sonucu. Faz 8. Tablodaki 129 TL, 999 TL ve 7 gün hipotezdir.
-- İçerik danışmanlarının/inceleyicilerin operasyonel seçimi. Faz 7.
+- İçerik danışmanlarının/inceleyicilerin operasyonel seçimi. Faz 7. Yetki satırı gerçek kullanıcıya bağlanır; kişi ataması bu kayıtla seçilmiş değildir.
 - KVKK ve mağaza koşullarına ilişkin yayın öncesi uzman görüşü. Faz 10.
 - ERD, OpenAPI şemaları, indeksler, hata kodları ve dağıtım sağlayıcılarının uygulama ayrıntıları. Dağıtım Faz 2 ve Faz 11.
 
 Analiz kaydı şunları kapatmaz; yeni karar üretilmedi:
 - Birden fazla eşzamanlı gebelik kaydı.
-- İçerik durum enum'u ve inceleyen/onaylayan alanlarının kolon karşılığı veri modelinde henüz ayrılmamıştır. Süreç `docs/08-admin/ADMIN_SPEC.md` ve `docs/04-domain/DOMAIN_RULES.md` içindedir.
+- Haftalık gelişim durum kodları ve yazan/onaylayan kolonları bu iş için eklendi. Kodlar `docs/08-admin/ADMIN_SPEC.md` içindedir. İnceleyen kişinin kim olacağı hâlâ açık operasyon kararıdır. Örnek tıbbi metin yayımlanmaz.
 
 Kimlik için kapanmamış teknik konular yonababy-ID-001, yonababy-ID-002 ve yonababy-ID-003 altındadır. Bunlar onaylanmış ürün kararı değildir. `docs/03-architecture/IDENTITY.md` içindeki süre, hash parametresi ve hesap bağlama seçimleri geri alınabilir teknik varsayımdır.
 
