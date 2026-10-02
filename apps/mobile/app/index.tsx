@@ -16,12 +16,5 @@ export default function IndexRoute() {
   if (destination === 'welcome' || !auth.user) {
     return <WelcomeScreen />;
   }
-  return (
-    <HomeScreen
-      onLogout={() => {
-        void auth.signOut();
-      }}
-      user={auth.user}
-    />
-  );
+  return <HomeScreen user={auth.user} />;
 }

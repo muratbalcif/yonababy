@@ -37,4 +37,15 @@ describe('NUR-DS-001 contrast', () => {
     expect(contrast(colors.onAccent, colors.accentPressed)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(colors.accent, colors.background)).toBeLessThan(3);
   });
+
+  it('keeps the semantic names on the same Soft Clay values', () => {
+    expect(colors.primary).toBe(colors.accent);
+    expect(colors.primaryPressed).toBe(colors.accentPressed);
+    expect(colors.primarySoft).toBe(colors.accentWash);
+    expect(colors.textPrimary).toBe(colors.text);
+    expect(colors.textSecondary).toBe(colors.muted);
+    expect(colors.border).toBe(colors.muted);
+    expect(contrast(colors.textPrimary, colors.primarySoft)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colors.textSecondary, colors.primarySoft)).toBeGreaterThanOrEqual(4.5);
+  });
 });

@@ -4,14 +4,7 @@ import { router } from 'expo-router';
 import { Screen } from '@/components/screen';
 import { colors, spacing, typography } from '@/theme/tokens';
 import { useAuth } from './auth-context';
-import {
-  ActionButton,
-  AuthFooter,
-  BrandMark,
-  Field,
-  InlineError,
-  TextLink,
-} from './auth-ui';
+import { ActionButton, AuthFooter, Field, InlineError, TextLink } from './auth-ui';
 import { GoogleContinue } from './google-continue';
 import { credentialFieldErrors } from './identity-rules';
 
@@ -23,6 +16,12 @@ export function CredentialsScreen({ mode }: { mode: 'login' | 'register' }) {
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const login = mode === 'login';
 
+  function finish(ok: boolean) {
+    if (ok) {
+      router.replace(login ? '/' : '/setup');
+    }
+  }
+
   async function submit() {
     const fields = credentialFieldErrors(email, password);
     setEmailError(fields.email);
@@ -30,46 +29,41 @@ export function CredentialsScreen({ mode }: { mode: 'login' | 'register' }) {
     if (fields.email || fields.password) {
       return;
     }
-    const ok = login
-      ? await auth.signIn(email, password)
-      : await auth.createAccount(email, password);
-    if (ok) {
-      router.replace('/');
-    }
+    const ok = login ? await auth.signIn(email, password) : await auth.createAccount(email, password);
+    finish(ok);
   }
 
   return (
     <Screen align="start">
-      <BrandMark compact />
-      <TextLink
-        align="start"
-        disabled={auth.busy}
-        label="Geri"
-        onPress={() => router.back()}
-      />
-      <Text style={styles.title}>
-        {login ? 'Yeniden merhaba.' : 'Kendine küçük bir alan aç.'}
-      </Text>
+      <TextLink align="start" disabled={auth.busy} label="Geri" onPress={() => router.back()} />
+      <Text style={styles.title}>{login ? 'Giriş yap' : 'Hesabını oluştur'}</Text>
       <Text style={styles.body}>
         {login
-          ? 'E-postanla devam edebilirsin.'
-          : 'E-postanla hesabını oluştur. Dilersen daha sonra Google hesabını da bağlayabilirsin.'}
+          ? 'E-postanla veya Google ile devam edebilirsin.'
+          : 'Yolculuğunu güvene saklamak için hesabını oluştur.'}
       </Text>
       {mode === 'register' && auth.user?.status === 'guest' ? (
-        <Text style={styles.body}>
-          Misafir kaydın bu hesaba bağlanır. Veriler aynı kullanıcıda kalır.
-        </Text>
+        <Text style={styles.body}>Misafir kaydın bu hesaba bağlanır. Veriler aynı kullanıcıda kalır.</Text>
       ) : null}
       {login && auth.user?.status === 'guest' ? (
-        <Text style={styles.body}>
-          Var olan bir hesaba giriş, misafir verisini o hesaba taşımaz.
-        </Text>
+        <Text style={styles.body}>Var olan bir hesaba giriş, misafir verisini o hesaba taşımaz.</Text>
       ) : null}
+      <GoogleContinue
+        disabled={auth.busy}
+        onError={auth.reportError}
+        onIdToken={(idToken) => {
+          void (async () => {
+            const ok = await auth.continueWithGoogle(idToken);
+            finish(ok);
+          })();
+        }}
+      />
+      <Text style={styles.or}>veya</Text>
       <Field
         autoComplete="email"
         error={emailError}
         keyboardType="email-address"
-        label="E-posta"
+        label="E-posta adresi"
         onChangeText={setEmail}
         textContentType="emailAddress"
         value={email}
@@ -100,31 +94,8 @@ export function CredentialsScreen({ mode }: { mode: 'login' | 'register' }) {
           void submit();
         }}
       />
-      <GoogleContinue
-        disabled={auth.busy}
-        onError={auth.reportError}
-        onIdToken={(idToken) => {
-          void (async () => {
-            const ok = await auth.continueWithGoogle(idToken);
-            if (ok) {
-              router.replace('/');
-            }
-          })();
-        }}
-      />
       {login ? (
-        <TextLink
-          disabled={auth.busy}
-          label="Misafir olarak devam et"
-          onPress={() => {
-            void (async () => {
-              const ok = await auth.continueAsGuest();
-              if (ok) {
-                router.replace('/');
-              }
-            })();
-          }}
-        />
+        <TextLink disabled={auth.busy} label="Misafir olarak devam et" onPress={() => router.push('/guest')} />
       ) : null}
       <AuthFooter
         actionLabel={login ? 'Hesap oluştur' : 'Giriş yap'}
@@ -138,14 +109,22 @@ export function CredentialsScreen({ mode }: { mode: 'login' | 'register' }) {
 
 const styles = StyleSheet.create({
   title: {
-    color: colors.text,
+    color: colors.textPrimary,
     fontSize: typography.title,
     fontWeight: '600',
+    lineHeight: typography.titleLine,
     marginTop: spacing.md,
   },
   body: {
-    color: colors.muted,
+    color: colors.textSecondary,
     fontSize: typography.body,
+    lineHeight: typography.bodyLine,
     marginTop: spacing.md,
+  },
+  or: {
+    color: colors.textSecondary,
+    fontSize: typography.body,
+    marginTop: spacing.lg,
+    textAlign: 'center',
   },
 });

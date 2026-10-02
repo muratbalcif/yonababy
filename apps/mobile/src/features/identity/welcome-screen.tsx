@@ -1,57 +1,113 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '@/components/screen';
-import { colors, radius, spacing, typography } from '@/theme/tokens';
+import { colors, layout, spacing, typography } from '@/theme/tokens';
 import { useAuth } from './auth-context';
-import { ActionButton, BrandMark, InlineError, TextLink } from './auth-ui';
+import { ActionButton, AuthFooter, BrandMark, InlineError } from './auth-ui';
 
 export function WelcomeScreen() {
   const auth = useAuth();
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const minHeight = Math.max(
+    0,
+    height - (insets.top + spacing.lg) - (spacing.xl + insets.bottom),
+  );
+  const markSize = height < layout.compactHeight ? 156 : 220;
 
   return (
     <Screen align="start">
-      <BrandMark />
-      <JourneyMark />
-      <Text style={styles.title}>Bu yolculukta yanındayız.</Text>
-      <Text style={styles.body}>
-        Gebeliğinin bu döneminde sakin bir başlangıç. Hesabını açabilir veya
-        misafir olarak devam edebilirsin.
-      </Text>
-      {auth.error ? <InlineError>{auth.error}</InlineError> : null}
-      <ActionButton
-        busy={auth.busy}
-        emphasis="primary"
-        label="Başlayalım"
-        onPress={() => router.push('/register')}
-      />
-      <TextLink
-        disabled={auth.busy}
-        label="Misafir olarak devam et"
-        onPress={() => {
-          void auth.continueAsGuest();
-        }}
-      />
-      <TextLink
-        disabled={auth.busy}
-        label="Hesabım var, giriş yap"
-        onPress={() => router.push('/login')}
-      />
+      <View style={[styles.layout, { minHeight }]}>
+        <View>
+          <BrandMark />
+          <Text style={styles.eyebrow}>BİRLİKTE BÜYÜYEN BİR YOLCULUK</Text>
+        </View>
+        <JourneyMark size={markSize} />
+        <View>
+          <Text style={styles.title}>İçindeki mucizeyle tanışmaya hazır mısın?</Text>
+          <Text style={styles.body}>
+            Gebelik yolculuğunu hafta hafta keşfet. Bebeğinin gelişimini takip et,
+            güzel anlarını biriktir ve kendine iyi bak.
+          </Text>
+          {auth.error ? <InlineError>{auth.error}</InlineError> : null}
+          <ActionButton
+            disabled={auth.busy}
+            emphasis="primary"
+            label="Yolculuğa başla"
+            onPress={() => router.push('/onboarding')}
+          />
+          <ActionButton
+            disabled={auth.busy}
+            label="Misafir olarak devam et"
+            onPress={() => router.push('/guest')}
+          />
+          <AuthFooter
+            actionLabel="Giriş yap"
+            disabled={auth.busy}
+            onPress={() => router.push('/login')}
+            prompt="Zaten hesabın var mı?"
+          />
+        </View>
+      </View>
     </Screen>
   );
 }
 
-function JourneyMark() {
+const markParts = {
+  halo: { backgroundColor: colors.accentWash, borderRadius: 100, height: 200, left: 10, top: 10, width: 200 },
+  moon: { backgroundColor: colors.accent, borderRadius: 58, height: 116, left: 42, top: 52, width: 116 },
+  moonCut: { backgroundColor: colors.accentWash, borderRadius: 48, height: 96, left: 78, top: 62, width: 96 },
+  leaf: {
+    backgroundColor: colors.leaf,
+    borderRadius: 18,
+    height: 54,
+    left: 146,
+    top: 28,
+    transform: [{ rotate: '-36deg' }],
+    width: 26,
+  },
+  seed: { backgroundColor: colors.surface, borderRadius: 10, height: 20, left: 154, top: 42, width: 20 },
+} as const;
+
+function JourneyMark({ size }: { size: number }) {
+  const scale = size / 220;
+
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={styles.mark}
+      style={[
+        styles.mark,
+        {
+          height: size,
+          marginVertical: size < 200 ? spacing.md : spacing.lg,
+          width: size,
+        },
+      ]}
     >
-      <View style={styles.halo} />
-      <View style={styles.moon} />
-      <View style={styles.seed} />
+      <View style={piece(markParts.halo, scale)} />
+      <View style={piece(markParts.moon, scale)} />
+      <View style={piece(markParts.moonCut, scale)} />
+      <View style={piece(markParts.leaf, scale)} />
+      <View style={piece(markParts.seed, scale)} />
     </View>
   );
+}
+
+function piece<T extends { borderRadius: number; height: number; left: number; top: number; width: number }>(
+  style: T,
+  scale: number,
+) {
+  return {
+    ...style,
+    borderRadius: style.borderRadius * scale,
+    height: style.height * scale,
+    left: style.left * scale,
+    position: 'absolute' as const,
+    top: style.top * scale,
+    width: style.width * scale,
+  };
 }
 
 export function SessionLoading() {
@@ -64,48 +120,28 @@ export function SessionLoading() {
 }
 
 const styles = StyleSheet.create({
+  layout: {
+    justifyContent: 'space-between',
+  },
+  eyebrow: {
+    color: colors.muted,
+    fontSize: typography.body,
+    letterSpacing: 1.2,
+    marginTop: spacing.md,
+  },
   title: {
     color: colors.text,
     fontSize: typography.title,
     fontWeight: '600',
-    marginTop: spacing.lg,
+    lineHeight: typography.titleLine,
   },
   body: {
     color: colors.muted,
     fontSize: typography.body,
+    lineHeight: typography.bodyLine,
     marginTop: spacing.md,
   },
   mark: {
     alignSelf: 'center',
-    height: 168,
-    marginTop: spacing.xl,
-    width: 168,
-  },
-  halo: {
-    backgroundColor: colors.accentWash,
-    borderRadius: radius.md * 7,
-    height: 148,
-    left: 10,
-    position: 'absolute',
-    top: 10,
-    width: 148,
-  },
-  moon: {
-    backgroundColor: colors.accent,
-    borderRadius: radius.md * 5,
-    height: 92,
-    left: 28,
-    position: 'absolute',
-    top: 38,
-    width: 92,
-  },
-  seed: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md * 3,
-    height: 36,
-    left: 78,
-    position: 'absolute',
-    top: 66,
-    width: 36,
   },
 });
