@@ -2,6 +2,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { ReactNode } from 'react';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { homePregnancyCopy, type ContentPreferences, type PregnancyProfile } from '@yonababy/shared';
 import { TabBar } from '@/components/ui/tab-bar';
 import { TextLink } from '@/features/identity/auth-ui';
 import type { MeResult } from '@/features/identity/auth-api';
@@ -9,10 +10,19 @@ import { colors, control, radius, spacing, typography } from '@/theme/tokens';
 import { BellGlyph, CareGlyph, ExploreGlyph, HomeGlyph, JournalGlyph, PersonGlyph, SpiritGlyph } from './home-glyphs';
 import { HomeMark } from './home-mark';
 
-export function HomeScreen({ user }: { user: MeResult }) {
+export function HomeScreen({
+  user,
+  pregnancy,
+  preferences,
+}: {
+  user: MeResult;
+  pregnancy: PregnancyProfile | null;
+  preferences: ContentPreferences;
+}) {
   const insets = useSafeAreaInsets();
   const name = displayName(user);
   const iconColor = colors.textPrimary;
+  const dateCopy = homePregnancyCopy(pregnancy);
 
   return (
     <View style={styles.screen}>
@@ -55,32 +65,53 @@ export function HomeScreen({ user }: { user: MeResult }) {
           </View>
         </View>
 
-        <View style={styles.week}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={pregnancy ? 'Gebelik tarihini değiştir' : 'Gebelik tarihi ekle'}
+          onPress={() => router.push('/setup')}
+          style={styles.week}
+        >
           <View style={styles.weekCopy}>
-            <Text style={styles.kicker}>Gebelik haftan</Text>
-            <Text style={styles.weekTitle}>Tarihini eklediğinde</Text>
-            <Text style={styles.weekNote}>
-              Hafta, gün ve tahmini doğum tarihi burada görünecek.
-            </Text>
+            <Text style={styles.kicker}>{dateCopy.kicker}</Text>
+            <Text style={styles.weekTitle}>{dateCopy.title}</Text>
+            <Text style={styles.weekNote}>{dateCopy.note}</Text>
           </View>
           <HomeMark />
-        </View>
+        </Pressable>
 
         <View style={styles.noteCard}>
           <HomeMark size={72} />
           <View style={styles.noteCopy}>
             <Text style={styles.cardTitle}>Bu hafta bebeğinin gelişimi</Text>
             <Text style={styles.cardBody}>
-              Haftalık not, gebelik tarihi eklendiğinde hazırlanacak.
+              {pregnancy
+                ? 'Haftalık gelişim notu henüz yok.'
+                : 'Haftalık not, gebelik tarihi eklendiğinde hazırlanacak.'}
             </Text>
           </View>
         </View>
 
         <View style={styles.grid}>
-          <Tile title="Günün manevi içeriği" body="İsteğe bağlı. Hazır olduğunda burada." mark={<SpiritGlyph color={colors.leaf} />} />
-          <Tile title="Bu haftanın rehberi" body="Anne ve bebek notu, tarihten sonra." mark={<ExploreGlyph color={colors.accentInk} />} />
-          <Tile title="Anı defterim" body="Güzel anlarını biriktir." mark={<JournalGlyph color={colors.accentInk} />} />
-          <Tile title="Kendine iyi bak" body="Bugünün küçük notu sonra eklenecek." mark={<CareGlyph color={colors.accentInk} />} />
+          <Tile
+            title="Günün manevi içeriği"
+            body={preferences.spirit ? 'İsteğe bağlı. Hazır olduğunda burada.' : 'Kapalı.'}
+            mark={<SpiritGlyph color={colors.leaf} />}
+          />
+          <Tile
+            title="Bu haftanın rehberi"
+            body={preferences.growth ? 'Anne ve bebek notu, tarihten sonra.' : 'Kapalı.'}
+            mark={<ExploreGlyph color={colors.accentInk} />}
+          />
+          <Tile
+            title="Anı defterim"
+            body={preferences.journal ? 'Tercih açık. Bildirim gönderilmez.' : 'Hatırlatma kapalı.'}
+            mark={<JournalGlyph color={colors.accentInk} />}
+          />
+          <Tile
+            title="Kendine iyi bak"
+            body={preferences.care ? 'Bugünün küçük notu sonra eklenecek.' : 'Kapalı.'}
+            mark={<CareGlyph color={colors.accentInk} />}
+          />
         </View>
 
         <View style={styles.banner}>

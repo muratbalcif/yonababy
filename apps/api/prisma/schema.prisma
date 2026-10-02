@@ -26,6 +26,7 @@ model User {
   deletionRequests        AccountDeletionRequest[]
   passwordResets          PasswordResetToken[]
   pregnancies             Pregnancy[]
+  preferences             UserPreference[]
   journalEntries          JournalEntry[]
   favorites               Favorite[]
   notificationPreferences NotificationPreference[]
@@ -93,6 +94,17 @@ model Pregnancy {
   startDate DateTime @db.Date
   status    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, status])
+}
+
+model UserPreference {
+  userId  String  @db.Uuid
+  key     String
+  enabled Boolean
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([userId, key])
 }
 
 model Content {

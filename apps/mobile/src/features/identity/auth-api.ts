@@ -2,6 +2,9 @@ import type {
   AccountDeletionRequest,
   AuthResponse,
   AuthTokens,
+  ContentPreferences,
+  PregnancyDateKind,
+  PregnancyProfile,
   UpdateProfileRequest,
   UserProfile,
 } from '@yonababy/shared';
@@ -184,4 +187,53 @@ export function cancelDeletion(accessToken: string): Promise<DeletionRequest> {
     {},
     accessToken,
   );
+}
+
+export async function fetchPregnancy(accessToken: string): Promise<PregnancyProfile | null> {
+  const response = await request('/api/v1/pregnancy', {
+    headers: { authorization: `Bearer ${accessToken}` },
+  });
+  if (response.status === 204) {
+    return null;
+  }
+  if (!response.ok) {
+    throw new AuthRequestError(await errorMessage(response), response.status);
+  }
+  return (await response.json()) as PregnancyProfile;
+}
+
+export function savePregnancy(
+  accessToken: string,
+  body: { kind: PregnancyDateKind; date: string },
+): Promise<PregnancyProfile> {
+  return postJson('/api/v1/pregnancy', body, accessToken);
+}
+
+export async function fetchPreferences(accessToken: string): Promise<ContentPreferences> {
+  const response = await request('/api/v1/preferences', {
+    headers: { authorization: `Bearer ${accessToken}` },
+  });
+  if (!response.ok) {
+    throw new AuthRequestError(await errorMessage(response), response.status);
+  }
+  return (await response.json()) as ContentPreferences;
+}
+
+export function saveContentPreferences(
+  accessToken: string,
+  body: ContentPreferences,
+): Promise<ContentPreferences> {
+  return patchJson('/api/v1/preferences', body, accessToken);
+}
+
+async function patchJson<T>(path: string, body: unknown, accessToken?: string): Promise<T> {
+  const response = await request(path, {
+    method: 'PATCH',
+    headers: headers(accessToken),
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    throw new AuthRequestError(await errorMessage(response), response.status);
+  }
+  return (await response.json()) as T;
 }

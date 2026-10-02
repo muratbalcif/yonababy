@@ -1,66 +1,94 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import {
+  defaultContentPreferences,
+  formatGestationalAge,
+  istanbulToday,
+  pregnancyDateMessages,
+  pregnancyTimeline,
+  selectableBounds,
+  type ContentPreferences,
+  type PregnancyDateKind,
+} from '@yonababy/shared';
 import { Screen } from '@/components/screen';
 import { colors, control, radius, spacing, typography } from '@/theme/tokens';
-import { ActionButton, TextLink } from './auth-ui';
+import { ActionButton, InlineError, TextLink } from './auth-ui';
+import { useAuth } from './auth-context';
+import { DatePicker } from './date-picker';
+import type { ChosenDate } from './date-picker';
 
-export function SetupScreen() {
+export function SetupScreen({ embedded = false }: { embedded?: boolean }) {
+  const auth = useAuth();
+  const today = istanbulToday(new Date());
   const [step, setStep] = useState(0);
-  const [dueMode, setDueMode] = useState(false);
-  const [growth, setGrowth] = useState(true);
-  const [spirit, setSpirit] = useState(true);
-  const [care, setCare] = useState(true);
-  const [daily, setDaily] = useState(true);
-  const [weekly, setWeekly] = useState(true);
-  const [spiritReminder, setSpiritReminder] = useState(true);
-  const [personal, setPersonal] = useState(false);
+  const [kind, setKind] = useState<PregnancyDateKind>('lastPeriod');
+  const [chosenDate, setChosenDate] = useState<ChosenDate | null>(null);
+  const [preferences, setPreferences] = useState<ContentPreferences>(defaultContentPreferences);
+  const timeline = chosenDate ? pregnancyTimeline({ kind, date: chosenDate }, today) : null;
+  const dateReady = timeline?.ok === true;
 
-  function home() {
-    router.replace('/');
+  async function finish() {
+    if (!chosenDate || !dateReady) {
+      return;
+    }
+    const ok = await auth.saveOnboarding({ kind, date: chosenDate, preferences });
+    if (!ok) {
+      return;
+    }
+    if (!embedded) {
+      router.replace('/');
+    }
   }
 
   function back() {
-    if (step === 0) {
-      router.back();
+    if (step > 0) {
+      setStep(step - 1);
       return;
     }
-    setStep(step - 1);
+    if (embedded) {
+      void auth.signOut();
+      return;
+    }
+    router.back();
+  }
+
+  function chooseKind(next: PregnancyDateKind) {
+    setKind(next);
+    if (chosenDate && !pregnancyTimeline({ kind: next, date: chosenDate }, today).ok) {
+      setChosenDate(null);
+    }
   }
 
   return (
     <Screen align="start">
-      {step < 3 ? (
-        <TextLink align="start" label="Geri" onPress={back} />
-      ) : null}
+      <TextLink align="start" disabled={auth.busy} label="Geri" onPress={back} />
+      <StepDots step={step} />
       {step === 0 ? (
-        <DateStep dueMode={dueMode} onDueMode={setDueMode} />
+        <DateStep
+          date={chosenDate}
+          error={timeline && !timeline.ok ? pregnancyDateMessages[timeline.error] : null}
+          kind={kind}
+          preview={timeline?.ok ? formatGestationalAge(timeline.timeline.week, timeline.timeline.day) : null}
+          today={today}
+          onDate={setChosenDate}
+          onKind={chooseKind}
+        />
       ) : null}
       {step === 1 ? (
-        <PrefStep
-          care={care}
-          growth={growth}
-          onCare={setCare}
-          onGrowth={setGrowth}
-          onSpirit={setSpirit}
-          spirit={spirit}
-        />
+        <PreferenceStep preferences={preferences} onChange={setPreferences} />
       ) : null}
       {step === 2 ? (
-        <ReminderStep
-          daily={daily}
-          onDaily={setDaily}
-          onPersonal={setPersonal}
-          onSpirit={setSpiritReminder}
-          onWeekly={setWeekly}
-          personal={personal}
-          spirit={spiritReminder}
-          weekly={weekly}
+        <DoneStep
+          busy={auth.busy}
+          guest={auth.user?.status === 'guest'}
+          onHome={() => void finish()}
         />
       ) : null}
-      {step === 3 ? <DoneStep onHome={home} /> : null}
-      {step < 3 ? (
+      {auth.error ? <InlineError>{auth.error}</InlineError> : null}
+      {step < 2 ? (
         <ActionButton
+          disabled={step === 0 && !dateReady}
           emphasis="primary"
           label="Devam et"
           onPress={() => setStep(step + 1)}
@@ -70,26 +98,92 @@ export function SetupScreen() {
   );
 }
 
+function StepDots({ step }: { step: number }) {
+  return (
+    <View accessibilityLabel={`Adım ${step + 1} / 3`} style={styles.dots}>
+      {[0, 1, 2].map((item) => (
+        <View key={item} style={item === step ? styles.dotOn : styles.dot} />
+      ))}
+    </View>
+  );
+}
+
 function DateStep({
-  dueMode,
-  onDueMode,
+  date,
+  error,
+  kind,
+  preview,
+  today,
+  onDate,
+  onKind,
 }: {
-  dueMode: boolean;
-  onDueMode: (value: boolean) => void;
+  date: ChosenDate | null;
+  error: string | null;
+  kind: PregnancyDateKind;
+  preview: string | null;
+  today: ChosenDate;
+  onDate: (value: ChosenDate) => void;
+  onKind: (kind: PregnancyDateKind) => void;
+}) {
+  const bounds = selectableBounds(kind, today);
+  return (
+    <View>
+      <Text style={styles.title}>Yolculuğunun başlangıcını belirleyelim.</Text>
+      <Text style={styles.body}>Bebeğinin gelişimini doğru haftada takip edebilmen için bir tarih seç.</Text>
+      <View style={styles.modes}>
+        <ModeChip label="Son adet tarihi" onPress={() => onKind('lastPeriod')} selected={kind === 'lastPeriod'} />
+        <ModeChip label="Tahmini doğum tarihi" onPress={() => onKind('due')} selected={kind === 'due'} />
+      </View>
+      <DatePicker earliest={bounds.earliest} latest={bounds.latest} onChange={onDate} value={date} />
+      {preview ? <Text style={styles.preview}>{preview}</Text> : null}
+      {error ? <InlineError>{error}</InlineError> : null}
+    </View>
+  );
+}
+
+function PreferenceStep({
+  preferences,
+  onChange,
+}: {
+  preferences: ContentPreferences;
+  onChange: (value: ContentPreferences) => void;
+}) {
+  function set<Key extends keyof ContentPreferences>(key: Key, value: boolean) {
+    onChange({ ...preferences, [key]: value });
+  }
+  return (
+    <View>
+      <Text style={styles.title}>Sana neler eşlik etsin?</Text>
+      <Text style={styles.body}>İstediğini kapatabilirsin. Bildirim izni istenmez.</Text>
+      <Choice label="Gebelik gelişimi" body="Haftalık takip." onChange={(value) => set('growth', value)} value={preferences.growth} />
+      <Choice label="Manevi içerikler" body="İsteğe bağlı." onChange={(value) => set('spirit', value)} value={preferences.spirit} />
+      <Choice label="Sağlıklı yaşam önerileri" body="Kaynaklı notlar sonraki aşamada." onChange={(value) => set('care', value)} value={preferences.care} />
+      <Choice label="Anı defteri hatırlatmaları" body="Kayıt tutulur. Bildirim gönderilmez." onChange={(value) => set('journal', value)} value={preferences.journal} />
+    </View>
+  );
+}
+
+function DoneStep({
+  busy,
+  guest,
+  onHome,
+}: {
+  busy: boolean;
+  guest: boolean;
+  onHome: () => void;
 }) {
   return (
     <View>
-      <Text style={styles.title}>Gebelik başlangıç tarihini seç</Text>
-      <Text style={styles.body}>
-        Hafta hesabı bu adımda yapılmaz. Tarih, gebelik takibi bağlandığında kullanılacak.
-      </Text>
-      <View style={styles.modes}>
-        <ModeChip label="Son adet tarihi" onPress={() => onDueMode(false)} selected={!dueMode} />
-        <ModeChip label="Tahmini doğum" onPress={() => onDueMode(true)} selected={dueMode} />
+      <View style={styles.plant}>
+        <View style={styles.stem} />
+        <View style={styles.sprout} />
       </View>
-      <View style={styles.dateRow}>
-        <Text style={styles.rowTitle}>Tarih seçilmedi</Text>
-      </View>
+      <Text style={styles.title}>Her şey hazır.</Text>
+      <Text style={styles.body}>Gebelik yolculuğunu birlikte keşfetmeye başlayabilirsin.</Text>
+      {guest ? (
+        <Text style={styles.body}>Dilersen daha sonra hesap oluşturarak bilgilerini güvenle saklayabilirsin.</Text>
+      ) : null}
+      <ActionButton busy={busy} emphasis="primary" label="Ana sayfaya git" onPress={onHome} />
     </View>
   );
 }
@@ -110,66 +204,8 @@ function ModeChip({
       onPress={onPress}
       style={[styles.chip, selected ? styles.chipOn : null]}
     >
-      <Text style={styles.rowTitle}>{label}</Text>
+      <Text style={styles.chipLabel}>{label}</Text>
     </Pressable>
-  );
-}
-
-function PrefStep(props: {
-  growth: boolean;
-  spirit: boolean;
-  care: boolean;
-  onGrowth: (value: boolean) => void;
-  onSpirit: (value: boolean) => void;
-  onCare: (value: boolean) => void;
-}) {
-  return (
-    <View>
-      <Text style={styles.title}>Günlük içerik tercihlerin</Text>
-      <Text style={styles.body}>Bu seçimler henüz kaydedilmez.</Text>
-      <Choice label="Gebelik gelişim bilgileri" body="Haftalık not, tarih girilince." onChange={props.onGrowth} value={props.growth} />
-      <Choice label="Manevi içerikler" body="İsteğe bağlı." onChange={props.onSpirit} value={props.spirit} />
-      <Choice label="Sağlık ve yaşam önerileri" body="Kaynaklı notlar sonraki aşamada." onChange={props.onCare} value={props.care} />
-    </View>
-  );
-}
-
-function ReminderStep(props: {
-  daily: boolean;
-  weekly: boolean;
-  spirit: boolean;
-  personal: boolean;
-  onDaily: (value: boolean) => void;
-  onWeekly: (value: boolean) => void;
-  onSpirit: (value: boolean) => void;
-  onPersonal: (value: boolean) => void;
-}) {
-  return (
-    <View>
-      <Text style={styles.title}>Hatırlatmalar</Text>
-      <Text style={styles.body}>Bildirim kurulmaz ve saat seçilmez.</Text>
-      <Choice label="Günlük içerik hatırlatması" body="Tasarım örneği: sabah." onChange={props.onDaily} value={props.daily} />
-      <Choice label="Haftalık gelişim özeti" body="Haftada bir." onChange={props.onWeekly} value={props.weekly} />
-      <Choice label="Manevi içerik hatırlatması" body="İsteğe bağlı." onChange={props.onSpirit} value={props.spirit} />
-      <Choice label="Kişisel hatırlatmalar" body="Özel günler ve notlar." onChange={props.onPersonal} value={props.personal} />
-    </View>
-  );
-}
-
-function DoneStep({ onHome }: { onHome: () => void }) {
-  return (
-    <View>
-      <View style={styles.plant}>
-        <View style={styles.stem} />
-        <View style={styles.sprout} />
-      </View>
-      <Text style={styles.title}>Kurulum tamam</Text>
-      <Text style={styles.body}>
-        Tercihler saklanmadı. Ana sayfada gebelik haftası, tarih eklenene kadar boş kalır.
-      </Text>
-      <ActionButton emphasis="primary" label="Ana sayfaya git" onPress={onHome} />
-      <ActionButton label="Daha sonra" onPress={onHome} />
-    </View>
   );
 }
 
@@ -202,17 +238,40 @@ function Choice({
 }
 
 const styles = StyleSheet.create({
+  dots: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.lg,
+  },
+  dot: {
+    backgroundColor: colors.primarySoft,
+    borderRadius: 4,
+    height: 8,
+    width: 8,
+  },
+  dotOn: {
+    backgroundColor: colors.primary,
+    borderRadius: 4,
+    height: 8,
+    width: 22,
+  },
   title: {
     color: colors.textPrimary,
     fontSize: typography.title,
     fontWeight: '600',
     lineHeight: typography.titleLine,
-    marginTop: spacing.md,
+    marginTop: spacing.lg,
   },
   body: {
     color: colors.textSecondary,
     fontSize: typography.body,
     lineHeight: typography.bodyLine,
+    marginTop: spacing.md,
+  },
+  preview: {
+    color: colors.accentInk,
+    fontSize: typography.body,
+    fontWeight: '600',
     marginTop: spacing.md,
   },
   modes: {
@@ -232,13 +291,11 @@ const styles = StyleSheet.create({
   chipOn: {
     backgroundColor: colors.primarySoft,
   },
-  dateRow: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    justifyContent: 'center',
-    marginTop: spacing.md,
-    minHeight: control.minHeight,
-    paddingHorizontal: spacing.md,
+  chipLabel: {
+    color: colors.textPrimary,
+    fontSize: typography.body,
+    fontWeight: '600',
+    textAlign: 'center',
   },
   rowTitle: {
     color: colors.textPrimary,

@@ -36,18 +36,25 @@ function passwordFieldError(password: string): string | null {
   return null;
 }
 
-export type SessionDestination = 'loading' | 'welcome' | 'home';
+export type SessionDestination = 'loading' | 'welcome' | 'onboarding' | 'home';
 
 export function sessionDestination(
   status: 'loading' | 'anonymous' | 'ready',
+  session?: { role: string; onboarded: boolean | null },
 ): SessionDestination {
   if (status === 'loading') {
     return 'loading';
   }
-  if (status === 'ready') {
-    return 'home';
+  if (status !== 'ready') {
+    return 'welcome';
   }
-  return 'welcome';
+  if (session?.role === 'guest' && session.onboarded === null) {
+    return 'loading';
+  }
+  if (session?.role === 'guest' && session.onboarded === false) {
+    return 'onboarding';
+  }
+  return 'home';
 }
 
 export function keepStoredSessionOnRestoreFailure(

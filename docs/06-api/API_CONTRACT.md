@@ -21,7 +21,8 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | PATCH | `/api/v1/users/me` | Görünen ad ve avatar |
 | GET | `/api/v1/account-deletion-requests/me` | Açık silme talebi. Talep yoksa gövde JSON `null` |
 | POST | `/api/v1/account-deletion-requests/me/cancel` | Bekleyen talebi iptal |
-| GET/POST/PATCH | `/api/v1/pregnancy` | Gebelik kaydı |
+| GET/POST | `/api/v1/pregnancy` | Aktif gebelik. Gövde `kind` (`lastPeriod` veya `due`) ve `YYYY-MM-DD` tarih. Kayıt yoksa GET 204 döner |
+| GET/PATCH | `/api/v1/preferences` | İçerik tercihleri: `growth`, `spirit`, `care`, `journal` |
 | GET | `/api/v1/pregnancy/weeks/{week}` | Haftalık içerik |
 | GET | `/api/v1/home` | Ana sayfa |
 | GET | `/api/v1/content` | İçerik listesi |
@@ -33,7 +34,6 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | GET | `/api/v1/subscriptions/me` | Abonelik durumu |
 | POST | `/api/v1/subscriptions/verify` | Satın alma doğrulama |
 | POST | `/api/v1/subscriptions/restore` | Geri yükleme |
-| GET/PATCH | `/api/v1/preferences` | Tercihler |
 | POST | `/api/v1/notifications/device` | Cihaz bildirimi kaydı |
 
 ## API ilkeleri

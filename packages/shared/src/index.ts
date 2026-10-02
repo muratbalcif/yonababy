@@ -28,3 +28,34 @@ export type {
 } from './identity.js';
 
 export { googleEmailLinkDecision } from './identity.js';
+
+export type {
+  CalendarDate,
+  ContentPreferences,
+  PregnancyDateError,
+  PregnancyDateKind,
+  PregnancyProfile,
+  PregnancyTimeline,
+} from './pregnancy.js';
+
+export {
+  GESTATION_DAYS,
+  MAX_GESTATIONAL_DAYS,
+  addCalendarDays,
+  calendarDaysBetween,
+  defaultContentPreferences,
+  formatCalendarDateTr,
+  formatGestationalAge,
+  formatIsoDate,
+  homePregnancyCopy,
+  isContentPreferences,
+  isValidCalendarDate,
+  istanbulToday,
+  onboardingRequestsNotificationPermission,
+  onboardingSteps,
+  parseIsoDate,
+  pregnancyDateMessages,
+  pregnancyProfileFromDates,
+  pregnancyTimeline,
+  selectableBounds,
+} from './pregnancy.js';

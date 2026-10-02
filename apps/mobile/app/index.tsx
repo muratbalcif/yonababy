@@ -1,6 +1,7 @@
 import { HomeScreen } from '@/features/home/home-screen';
 import { useAuth } from '@/features/identity/auth-context';
 import { sessionDestination } from '@/features/identity/identity-rules';
+import { SetupScreen } from '@/features/identity/setup-screen';
 import {
   SessionLoading,
   WelcomeScreen,
@@ -8,13 +9,25 @@ import {
 
 export default function IndexRoute() {
   const auth = useAuth();
+  const destination = sessionDestination(auth.status, {
+    role: auth.user?.status ?? 'active',
+    onboarded: auth.onboarded,
+  });
 
-  const destination = sessionDestination(auth.status);
   if (destination === 'loading') {
     return <SessionLoading />;
   }
   if (destination === 'welcome' || !auth.user) {
     return <WelcomeScreen />;
   }
-  return <HomeScreen user={auth.user} />;
+  if (destination === 'onboarding') {
+    return <SetupScreen embedded />;
+  }
+  return (
+    <HomeScreen
+      preferences={auth.preferences}
+      pregnancy={auth.pregnancy}
+      user={auth.user}
+    />
+  );
 }

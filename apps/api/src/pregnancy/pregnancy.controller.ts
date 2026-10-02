@@ -1,0 +1,29 @@
+import { Body, Controller, Get, HttpCode, Post, Res, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
+import { AccessTokenGuard } from '../identity/access-token.guard.js';
+import { CurrentAuth } from '../identity/current-auth.decorator.js';
+import type { AccessPrincipal } from '../identity/token.service.js';
+import { SavePregnancyDto } from './dto/pregnancy.dto.js';
+import { PregnancyService } from './pregnancy.service.js';
+
+@Controller('pregnancy')
+@UseGuards(AccessTokenGuard)
+export class PregnancyController {
+  constructor(private readonly pregnancy: PregnancyService) {}
+
+  @Get()
+  async read(@CurrentAuth() principal: AccessPrincipal, @Res({ passthrough: true }) response: Response) {
+    const profile = await this.pregnancy.read(principal.userId);
+    if (!profile) {
+      response.status(204);
+      return;
+    }
+    return profile;
+  }
+
+  @Post()
+  @HttpCode(201)
+  save(@CurrentAuth() principal: AccessPrincipal, @Body() dto: SavePregnancyDto) {
+    return this.pregnancy.save(principal.userId, dto);
+  }
+}

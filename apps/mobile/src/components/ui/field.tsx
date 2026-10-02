@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { ReactNode } from 'react';
+import { useInputFocusScroll } from '@/components/screen';
 import { colors, control, radius, spacing, typography } from '@/theme/tokens';
 
 export function Field({
@@ -24,6 +25,7 @@ export function Field({
   autoComplete?: 'email' | 'password' | 'new-password' | 'off';
   textContentType?: 'emailAddress' | 'password' | 'newPassword' | 'none';
 }) {
+  const reveal = useInputFocusScroll();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const hidden = Boolean(secureTextEntry) && !revealed;
@@ -40,7 +42,10 @@ export function Field({
           keyboardType={keyboardType ?? 'default'}
           onBlur={() => setFocused(false)}
           onChangeText={onChangeText}
-          onFocus={() => setFocused(true)}
+          onFocus={() => {
+            setFocused(true);
+            reveal?.();
+          }}
           secureTextEntry={hidden}
           style={styles.input}
           textContentType={textContentType}

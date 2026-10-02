@@ -9,7 +9,8 @@
 | RefreshSession | id, userId, tokenHash, expiresAt, revokedAt, replacedById | Yenileme oturumu. Düz metin refresh token saklanmaz |
 | PasswordResetToken | id, userId, tokenHash, expiresAt, usedAt, createdAt | Parola sıfırlama. Düz metin token saklanmaz. Canlı e-posta sağlayıcısı yoktur |
 | AccountDeletionRequest | id, userId, status, requestedAt, completedAt, processedAt, processedBy, internalNote | Silme talebi. Durumlar pending, in_progress, completed, rejected, cancelled. internalNote kullanıcıya dönmez |
-| Pregnancy | id, userId, dueDate, startDate, status | Gebelik |
+| Pregnancy | id, userId, dueDate, startDate, status | Aktif gebelik. Aynı kullanıcıda mevcut aktif satır güncellenir |
+| UserPreference | userId, key, enabled | İçerik tercihi. Bildirim kaydı değildir |
 | Content | id, title, body, type, status, version | Gebelik ve manevi içerik |
 | ContentSource | id, contentId, sourceType, reference | Kaynak |
 | DailyContent | id, contentId, publishDate | Günlük içerik |

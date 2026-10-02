@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { validateApiEnv } from './config/env.js';
 import { HealthModule } from './health/health.module.js';
 import { IdentityModule } from './identity/identity.module.js';
+import { PregnancyModule } from './pregnancy/pregnancy.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({
@@ -14,6 +15,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     PrismaModule,
     HealthModule,
     IdentityModule,
+    PregnancyModule,
   ],
 })
 export class AppModule {}

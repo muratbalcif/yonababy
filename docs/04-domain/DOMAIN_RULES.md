@@ -2,10 +2,10 @@
 
 ## Gebelik
 - MVP, devam eden gebeliğin takibine odaklanır.
-- Kullanıcı gebelik tarihi ve hesaplama için gerekli girdileri sağlar.
-- Hafta ve gün bilgisi tek bir ortak domain hesaplama kuralından üretilir; mobil ve backend ayrı ayrı farklı hesap yapmaz.
-- Tahmini doğum tarihi ve gebelik başlangıç tarihi ilişkisi doğrulanır.
-- Tarih değişikliğinde ana sayfa ve haftalık içerik yeniden hesaplanır.
+- Hafta ve gün, tek hesapla üretilir. Girdi son adet tarihi veya tahmini doğum tarihidir. Seçilmeyen tarih 280 günle türetilir. Yaş, son adet tarihinden bugüne tamamlanan hafta ve kalan gündür. Bugün `Europe/Istanbul` takvim günüdür. 0 günden 293 güne kadar (41 hafta 6 gün) devam eden gebelik sayılır. Bunun dışındaki tarihler reddedilir.
+- Kullanıcının en fazla bir aktif gebelik kaydı güncellenir. Yeni satır ancak kayıt yoksa açılır.
+- Gebelik tarihi ve içerik tercihleri misafir kullanıcının sunucu kimliğine yazılır. Hesap oluşturma aynı kimliği koruduğu için kayıtlar hesapta kalır. Cihazdaki kopya, son başarılı sunucu yanıtının önbelleğidir.
+- İçerik tercihleri gebelik gelişimi, manevi içerik, sağlıklı yaşam ve anı defteri hatırlatmasıdır. Varsayılan olarak ilk üçü açık, anı hatırlatması kapalıdır. Bu kayıt bildirim izni istemez ve bildirim kurmaz.
 - Kesin tarih sınırları, geçersiz girişler ve saat dilimi davranışı testlerle sabitlenir; bunlar ürün kapsamını değiştiren yeni kararlar değil, uygulama doğruluk ayrıntılarıdır.
 
 ## İçerik türleri

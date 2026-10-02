@@ -34,6 +34,10 @@ describe('identity form and session rules', () => {
     expect(sessionDestination('loading')).toBe('loading');
     expect(sessionDestination('anonymous')).toBe('welcome');
     expect(sessionDestination('ready')).toBe('home');
+    expect(sessionDestination('ready', { role: 'active', onboarded: false })).toBe('home');
+    expect(sessionDestination('ready', { role: 'guest', onboarded: null })).toBe('loading');
+    expect(sessionDestination('ready', { role: 'guest', onboarded: false })).toBe('onboarding');
+    expect(sessionDestination('ready', { role: 'guest', onboarded: true })).toBe('home');
   });
 
   it('keeps a stored session when restore has no HTTP response', () => {

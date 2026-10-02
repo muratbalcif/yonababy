@@ -27,12 +27,23 @@ import {
 } from './auth-api';
 import { clearTokens, readTokens, saveTokens } from './token-store';
 import { keepStoredSessionOnRestoreFailure } from './identity-rules';
+import { defaultContentPreferences } from './pregnancy-draft';
+import { loadOnboarding, storeOnboarding } from './onboarding-session';
+import type {
+  CalendarDate,
+  ContentPreferences,
+  PregnancyDateKind,
+  PregnancyProfile,
+} from '@yonababy/shared';
 
 type AuthStatus = 'loading' | 'anonymous' | 'ready';
 
 type AuthContextValue = {
   status: AuthStatus;
   user: MeResult | null;
+  onboarded: boolean | null;
+  pregnancy: PregnancyProfile | null;
+  preferences: ContentPreferences;
   error: string | null;
   busy: boolean;
   clearError: () => void;
@@ -42,6 +53,11 @@ type AuthContextValue = {
   continueWithGoogle: (idToken: string) => Promise<boolean>;
   linkGoogle: (idToken: string) => Promise<boolean>;
   saveProfile: (displayName: string) => Promise<boolean>;
+  saveOnboarding: (input: {
+    kind: PregnancyDateKind;
+    date: CalendarDate;
+    preferences: ContentPreferences;
+  }) => Promise<boolean>;
   submitDeletionRequest: () => Promise<DeletionRequest | null>;
   cancelDeletionRequest: () => Promise<boolean>;
   signOut: () => Promise<boolean>;
@@ -54,8 +70,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [user, setUser] = useState<MeResult | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [onboarded, setOnboarded] = useState<boolean | null>(null);
+  const [pregnancy, setPregnancy] = useState<PregnancyProfile | null>(null);
+  const [preferences, setPreferences] = useState<ContentPreferences>(defaultContentPreferences);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const rememberOnboarding = useCallback((next: Awaited<ReturnType<typeof loadOnboarding>>) => {
+    setOnboarded(next.onboarded);
+    setPregnancy(next.pregnancy);
+    setPreferences(next.preferences);
+  }, []);
 
   const applySession = useCallback(
     async (
@@ -65,10 +90,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await saveTokens(tokens.accessToken, tokens.refreshToken);
       setAccessToken(tokens.accessToken);
       const me = await fetchMe(tokens.accessToken);
-      setUser(me ?? { ...nextUser, deletionRequest: null });
+      const sessionUser = me ?? { ...nextUser, deletionRequest: null };
+      setUser(sessionUser);
+      rememberOnboarding(await loadOnboarding(tokens.accessToken, sessionUser.id, sessionUser.status));
       setStatus('ready');
     },
-    [],
+    [rememberOnboarding],
   );
 
   useEffect(() => {
@@ -91,6 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (!active) return;
           setAccessToken(token);
           setUser(me);
+          rememberOnboarding(await loadOnboarding(token, me.id, me.status));
           setStatus('ready');
         } catch {
           const refreshed = await refreshSession(stored.refreshToken);
@@ -102,6 +130,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           );
           setAccessToken(refreshed.tokens.accessToken);
           setUser(me);
+          rememberOnboarding(
+            await loadOnboarding(refreshed.tokens.accessToken, me.id, me.status),
+          );
           setStatus('ready');
         }
       } catch (error) {
@@ -123,7 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [rememberOnboarding]);
 
   const run = useCallback(async (work: () => Promise<void>) => {
     setBusy(true);
@@ -145,6 +176,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       status,
       user,
+      onboarded,
+      pregnancy,
+      preferences,
       error,
       busy,
       clearError: () => setError(null),
@@ -196,6 +230,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             current ? { ...current, ...profile } : { ...profile, deletionRequest: null },
           );
         }),
+      saveOnboarding: (input) =>
+        run(async () => {
+          const stored = await readTokens();
+          const token = accessToken ?? stored.accessToken;
+          const current = user ?? (token ? await fetchMe(token) : null);
+          if (!token || !current) {
+            throw new Error('Önce giriş yap.');
+          }
+          if (!accessToken) {
+            setAccessToken(token);
+          }
+          if (!user) {
+            setUser(current);
+          }
+          rememberOnboarding(await storeOnboarding(token, current.id, input));
+        }),
       cancelDeletionRequest: () =>
         run(async () => {
           if (!accessToken) {
@@ -232,11 +282,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await clearTokens();
           setAccessToken(null);
           setUser(null);
+          setOnboarded(null);
+          setPregnancy(null);
+          setPreferences(defaultContentPreferences);
           setStatus('anonymous');
         }),
       reportError: (message: string) => setError(message),
     }),
-    [accessToken, applySession, busy, error, run, status, user],
+    [accessToken, applySession, busy, error, onboarded, preferences, pregnancy, rememberOnboarding, run, status, user],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

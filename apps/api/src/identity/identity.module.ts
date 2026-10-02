@@ -123,6 +123,7 @@ import { TokenService } from './token.service.js';
       useFactory: (prisma: PrismaService) => new PrismaIdentityStore(prisma),
     },
   ],
+  exports: [AccessTokenGuard, TokenService, IDENTITY_STORE],
 })
 export class IdentityModule {}
 
