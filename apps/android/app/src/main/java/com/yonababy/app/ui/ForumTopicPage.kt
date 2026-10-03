@@ -75,12 +75,12 @@ fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumViewModel) {
                 QuietLink("Şikâyet", onClick = { model.requestReport(guest, "topic", topic.id) })
             }
             Text("${topic.replyCount} yanıt", color = MutedInk, fontSize = 14.sp)
-            if (ownsForumPost(topic.nickname, state.nickname)) {
+            if (ownsForumPost(topic.id, state.ownTopicIds)) {
                 QuietLink("Düzenle", onClick = { model.startEditTopic(guest) })
                 QuietLink("Sil", onClick = model::askDeleteTopic)
             }
             state.replies.forEach { replyItem ->
-                val mine = ownsForumPost(replyItem.nickname, state.nickname)
+                val mine = ownsForumPost(replyItem.id, state.ownReplyIds)
                 Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("${replyItem.nickname} · ${forumWhen(replyItem.createdAt)}", color = MutedInk, fontSize = 13.sp)

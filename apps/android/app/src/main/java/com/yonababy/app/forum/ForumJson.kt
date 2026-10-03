@@ -61,7 +61,14 @@ data class ForumReplyPage(
 
 data class ForumLikeResult(val liked: Boolean, val likeCount: Int)
 
-data class ForumSelf(val nickname: String?)
+data class ForumSelf(
+    val nickname: String?,
+    val topics: List<ForumTopic>,
+    val replies: List<ForumReply>,
+) {
+    val topicIds: Set<String> = topics.map { it.id }.toSet()
+    val replyIds: Set<String> = replies.map { it.id }.toSet()
+}
 
 fun parseForumCatalog(body: String): ForumCatalog {
     val json = JSONObject(body)
@@ -145,7 +152,18 @@ fun parseForumLike(body: String): ForumLikeResult {
 
 fun parseForumSelf(body: String): ForumSelf {
     val json = JSONObject(body)
-    return ForumSelf(json.optString("nickname").ifBlank { null })
+    val topics = json.optJSONArray("topics")
+    return ForumSelf(
+        nickname = json.optString("nickname").ifBlank { null },
+        topics = buildList {
+            if (topics != null) {
+                for (index in 0 until topics.length()) {
+                    add(parseForumTopic(topics.getJSONObject(index)))
+                }
+            }
+        },
+        replies = parseReplies(json.optJSONArray("replies")),
+    )
 }
 
 private fun parseTopics(json: JSONObject): List<ForumTopic> {

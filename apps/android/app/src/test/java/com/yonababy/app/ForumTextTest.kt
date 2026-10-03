@@ -8,6 +8,7 @@ import com.yonababy.app.forum.forumPreview
 import com.yonababy.app.forum.forumReasonLabel
 import com.yonababy.app.forum.forumTitleError
 import com.yonababy.app.forum.ownsForumPost
+import com.yonababy.app.forum.appendForumPage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -43,11 +44,18 @@ class ForumTextTest {
         assertNull(forumPreview("  "))
         assertEquals("Kısa", forumPreview("Kısa"))
         assertTrue(forumPreview("a".repeat(180))!!.endsWith("…"))
-        assertTrue(ownsForumPost("Ayşe", "Ayşe"))
-        assertFalse(ownsForumPost("Ayşe", "Misafir"))
-        assertFalse(ownsForumPost("Ayşe", null))
+        assertTrue(ownsForumPost("topic-1", setOf("topic-1")))
+        assertFalse(ownsForumPost("topic-1", setOf("topic-2")))
+        assertFalse(ownsForumPost("topic-1", emptySet()))
         assertEquals("Kişisel bilgi", forumReasonLabel("personal"))
         assertEquals("title", forumErrorField("Başlık gerekli."))
         assertEquals("nickname", forumErrorField("Bu rumuz kullanılıyor."))
+    }
+
+    @Test
+    fun nextPageKeepsExistingRowsAndSkipsDuplicates() {
+        val first = listOf("a", "b")
+        val next = appendForumPage(first, listOf("b", "c")) { it }
+        assertEquals(listOf("a", "b", "c"), next)
     }
 }

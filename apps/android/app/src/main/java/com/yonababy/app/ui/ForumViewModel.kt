@@ -11,6 +11,7 @@ import com.yonababy.app.forum.forumErrorField
 import com.yonababy.app.forum.forumNicknameError
 import com.yonababy.app.forum.forumNoteError
 import com.yonababy.app.forum.forumTitleError
+import com.yonababy.app.forum.appendForumPage
 import com.yonababy.app.session.SessionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -59,6 +60,9 @@ data class ForumUi(
     val fields: ForumFields = ForumFields(),
     val liking: Set<String> = emptySet(),
     val replyStamp: Int = 0,
+    val ownTopicIds: Set<String> = emptySet(),
+    val ownReplyIds: Set<String> = emptySet(),
+    val ownTopics: List<ForumTopic> = emptyList(),
 )
 
 private sealed interface ForumIntent {
@@ -79,6 +83,7 @@ class ForumViewModel @Inject constructor(
     private var started = false
     private var userId = ""
     private var pending: ForumIntent? = null
+    private var topicsInFlight = false
 
     fun sync(isGuest: Boolean, accountId: String) {
         val switched = started && accountId != userId
@@ -163,28 +168,44 @@ class ForumViewModel @Inject constructor(
     fun openCategory(category: ForumCategory) {
         trail.addLast(stateFlow.value.place)
         stateFlow.update {
-            it.copy(place = ForumPlace.Category, categoryId = category.id, categoryName = category.name, topics = emptyList(), error = null, message = null)
+            it.copy(
+                place = ForumPlace.Category,
+                categoryId = category.id,
+                categoryName = category.name,
+                topics = emptyList(),
+                topicPage = 1,
+                topicHasMore = false,
+                error = null,
+                message = null,
+            )
         }
         loadTopics(reset = true)
     }
 
     fun loadTopics(reset: Boolean) {
+        if (topicsInFlight) return
+        if (!reset && !stateFlow.value.topicHasMore) return
         val page = if (reset) 1 else stateFlow.value.topicPage + 1
         val categoryId = stateFlow.value.categoryId
+        topicsInFlight = true
         viewModelScope.launch {
-            stateFlow.update { it.copy(loading = reset && it.topics.isEmpty(), error = null) }
+            stateFlow.update {
+                it.copy(loading = reset && it.topics.isEmpty(), error = null, topicHasMore = if (reset) false else it.topicHasMore)
+            }
             try {
                 val result = session.forumTopics(categoryId, page)
                 stateFlow.update {
                     it.copy(
                         loading = false,
-                        topics = if (reset) result.items else it.topics + result.items,
+                        topics = if (reset) result.items else appendForumPage(it.topics, result.items) { topic -> topic.id },
                         topicPage = result.page,
                         topicHasMore = result.hasMore,
                     )
                 }
             } catch (error: ApiException) {
                 fail(error)
+            } finally {
+                topicsInFlight = false
             }
         }
     }
@@ -228,10 +249,9 @@ class ForumViewModel @Inject constructor(
             try {
                 val result = session.forumReplies(topicId, page)
                 stateFlow.update {
-                    val known = it.replies.map { reply -> reply.id }.toSet()
                     it.copy(
                         loading = false,
-                        replies = it.replies + result.items.filter { reply -> reply.id !in known },
+                        replies = appendForumPage(it.replies, result.items) { reply -> reply.id },
                         replyPage = result.page,
                         replyHasMore = result.hasMore,
                     )
@@ -278,7 +298,15 @@ class ForumViewModel @Inject constructor(
                     session.createForumTopic(categoryId.orEmpty(), title.trim(), body.trim())
                 }
                 if (editing && trail.lastOrNull() == ForumPlace.Topic) trail.removeLast()
-                stateFlow.update { it.copy(busy = false, place = ForumPlace.Topic, editingTopic = false, topic = saved) }
+                stateFlow.update {
+                    it.copy(
+                        busy = false,
+                        place = ForumPlace.Topic,
+                        editingTopic = false,
+                        topic = saved,
+                        ownTopicIds = it.ownTopicIds + saved.id,
+                    )
+                }
                 loadTopic(saved.id)
             } catch (error: ApiException) {
                 fail(error)
@@ -475,6 +503,7 @@ class ForumViewModel @Inject constructor(
                         busy = false,
                         topic = updated,
                         replies = if (known) it.replies else it.replies + saved,
+                        ownReplyIds = it.ownReplyIds + saved.id,
                         fields = ForumFields(),
                         replyStamp = it.replyStamp + 1,
                     )
@@ -513,12 +542,21 @@ class ForumViewModel @Inject constructor(
 
     private suspend fun refreshSelf() {
         if (guest) {
-            stateFlow.update { it.copy(nickname = null) }
+            stateFlow.update {
+                it.copy(nickname = null, ownTopicIds = emptySet(), ownReplyIds = emptySet(), ownTopics = emptyList())
+            }
             return
         }
         try {
             val self = session.forumMe()
-            stateFlow.update { it.copy(nickname = self.nickname) }
+            stateFlow.update {
+                it.copy(
+                    nickname = self.nickname,
+                    ownTopicIds = self.topicIds,
+                    ownReplyIds = self.replyIds,
+                    ownTopics = self.topics,
+                )
+            }
         } catch (error: ApiException) {
             if (error.status == null) {
                 stateFlow.update { it.copy(error = "Bağlantı kurulamadı.") }

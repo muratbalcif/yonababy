@@ -282,8 +282,8 @@ class YonababyApi(
         post("/api/v1/forum/reports", payload.toString(), accessToken)
     }
 
-    fun forumMe(accessToken: String): ForumSelf =
-        parseForumSelf(get("/api/v1/forum/me", accessToken).body)
+    fun forumMe(accessToken: String, page: Int = 1): ForumSelf =
+        parseForumSelf(get("/api/v1/forum/me?page=$page&limit=20", accessToken).body)
 
     fun saveForumNickname(accessToken: String, nickname: String): String =
         parseForumSelf(put("/api/v1/forum/me/profile", JSONObject().put("nickname", nickname).toString(), accessToken)).nickname.orEmpty()

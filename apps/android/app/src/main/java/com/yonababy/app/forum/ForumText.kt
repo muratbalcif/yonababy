@@ -63,8 +63,12 @@ fun forumReasonLabel(code: String): String = when (code) {
 
 val forumReasons = listOf("spam", "personal", "insult", "health", "other")
 
-fun ownsForumPost(authorNickname: String, mine: String?): Boolean =
-    !mine.isNullOrBlank() && authorNickname == mine
+fun ownsForumPost(id: String, ownedIds: Set<String>): Boolean = id in ownedIds
+
+fun <T> appendForumPage(current: List<T>, incoming: List<T>, idOf: (T) -> String): List<T> {
+    val known = current.map(idOf).toSet()
+    return current + incoming.filter { idOf(it) !in known }
+}
 
 fun forumErrorField(message: String): String = when {
     message.contains("Başlık") -> "title"

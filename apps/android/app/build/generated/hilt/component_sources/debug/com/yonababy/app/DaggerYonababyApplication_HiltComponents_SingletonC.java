@@ -404,21 +404,15 @@ public final class DaggerYonababyApplication_HiltComponents_SingletonC {
 
     @IdentifierNameString
     private static final class LazyClassKeyProvider {
-      static String com_yonababy_app_ui_AppViewModel = "com.yonababy.app.ui.AppViewModel";
-
-      static String com_yonababy_app_ui_JournalViewModel = "com.yonababy.app.ui.JournalViewModel";
-
       static String com_yonababy_app_ui_ForumViewModel = "com.yonababy.app.ui.ForumViewModel";
 
       static String com_yonababy_app_ui_ReminderViewModel = "com.yonababy.app.ui.ReminderViewModel";
 
+      static String com_yonababy_app_ui_AppViewModel = "com.yonababy.app.ui.AppViewModel";
+
       static String com_yonababy_app_ui_CoupleViewModel = "com.yonababy.app.ui.CoupleViewModel";
 
-      @KeepFieldType
-      AppViewModel com_yonababy_app_ui_AppViewModel2;
-
-      @KeepFieldType
-      JournalViewModel com_yonababy_app_ui_JournalViewModel2;
+      static String com_yonababy_app_ui_JournalViewModel = "com.yonababy.app.ui.JournalViewModel";
 
       @KeepFieldType
       ForumViewModel com_yonababy_app_ui_ForumViewModel2;
@@ -427,7 +421,13 @@ public final class DaggerYonababyApplication_HiltComponents_SingletonC {
       ReminderViewModel com_yonababy_app_ui_ReminderViewModel2;
 
       @KeepFieldType
+      AppViewModel com_yonababy_app_ui_AppViewModel2;
+
+      @KeepFieldType
       CoupleViewModel com_yonababy_app_ui_CoupleViewModel2;
+
+      @KeepFieldType
+      JournalViewModel com_yonababy_app_ui_JournalViewModel2;
     }
   }
 
@@ -480,30 +480,30 @@ public final class DaggerYonababyApplication_HiltComponents_SingletonC {
 
     @IdentifierNameString
     private static final class LazyClassKeyProvider {
+      static String com_yonababy_app_ui_ReminderViewModel = "com.yonababy.app.ui.ReminderViewModel";
+
       static String com_yonababy_app_ui_JournalViewModel = "com.yonababy.app.ui.JournalViewModel";
-
-      static String com_yonababy_app_ui_ForumViewModel = "com.yonababy.app.ui.ForumViewModel";
-
-      static String com_yonababy_app_ui_AppViewModel = "com.yonababy.app.ui.AppViewModel";
 
       static String com_yonababy_app_ui_CoupleViewModel = "com.yonababy.app.ui.CoupleViewModel";
 
-      static String com_yonababy_app_ui_ReminderViewModel = "com.yonababy.app.ui.ReminderViewModel";
+      static String com_yonababy_app_ui_AppViewModel = "com.yonababy.app.ui.AppViewModel";
+
+      static String com_yonababy_app_ui_ForumViewModel = "com.yonababy.app.ui.ForumViewModel";
+
+      @KeepFieldType
+      ReminderViewModel com_yonababy_app_ui_ReminderViewModel2;
 
       @KeepFieldType
       JournalViewModel com_yonababy_app_ui_JournalViewModel2;
 
       @KeepFieldType
-      ForumViewModel com_yonababy_app_ui_ForumViewModel2;
+      CoupleViewModel com_yonababy_app_ui_CoupleViewModel2;
 
       @KeepFieldType
       AppViewModel com_yonababy_app_ui_AppViewModel2;
 
       @KeepFieldType
-      CoupleViewModel com_yonababy_app_ui_CoupleViewModel2;
-
-      @KeepFieldType
-      ReminderViewModel com_yonababy_app_ui_ReminderViewModel2;
+      ForumViewModel com_yonababy_app_ui_ForumViewModel2;
     }
 
     private static final class SwitchingProvider<T> implements Provider<T> {

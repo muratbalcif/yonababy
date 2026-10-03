@@ -181,7 +181,25 @@ class SessionRepository @Inject constructor(
     suspend fun reportForum(targetType: String, targetId: String, reason: String, note: String) =
         authorized { api.reportForum(it, targetType, targetId, reason, note) }
 
-    suspend fun forumMe(): ForumSelf = authorized { api.forumMe(it) }
+    suspend fun forumMe(): ForumSelf = authorized { token ->
+        val topics = linkedMapOf<String, com.yonababy.app.forum.ForumTopic>()
+        val replies = linkedMapOf<String, com.yonababy.app.forum.ForumReply>()
+        var nickname: String? = null
+        var page = 1
+        while (page <= 10) {
+            val part = api.forumMe(token, page)
+            nickname = part.nickname
+            val topicCount = topics.size
+            val replyCount = replies.size
+            part.topics.forEach { topics[it.id] = it }
+            part.replies.forEach { replies[it.id] = it }
+            val topicsDone = part.topics.size < 20
+            val repliesDone = part.replies.size < 20
+            if ((topicsDone && repliesDone) || (topics.size == topicCount && replies.size == replyCount)) break
+            page += 1
+        }
+        ForumSelf(nickname, topics.values.toList(), replies.values.toList())
+    }
 
     suspend fun saveForumNickname(nickname: String): String = authorized { api.saveForumNickname(it, nickname) }
 

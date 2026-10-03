@@ -49,7 +49,18 @@ fun ForumHomePage(state: ForumUi, guest: Boolean, model: ForumViewModel, onBack:
             }
         }
         Text("Son konular", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-        TopicList(state.topics, state.loading, state.topicHasMore, emptyText = "Henüz konu yok.", onOpen = model::openTopic, onMore = { model.loadTopics(reset = false) })
+        if (!guest && state.ownTopics.isNotEmpty()) {
+            Text("Senin konuların", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            state.ownTopics.forEach { topic ->
+                Surface(onClick = { model.openTopic(topic.id) }, shape = RoundedCornerShape(20.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(topic.title, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        if (topic.status == "hidden") Text("Bu konu yayından alındı.", color = MutedInk, fontSize = 13.sp)
+                    }
+                }
+            }
+        }
+        TopicList(state.topics, state.loading, state.topicHasMore, state.error, emptyText = "Henüz konu yok.", onOpen = model::openTopic, onMore = { model.loadTopics(reset = false) })
         PrimaryButton("Konu aç", enabled = !state.busy, onClick = { model.requestCompose(guest) })
         if (state.categories.isNotEmpty()) {
             QuietLink("Yenile", onClick = model::loadHome)
@@ -74,6 +85,7 @@ fun ForumCategoryPage(state: ForumUi, guest: Boolean, model: ForumViewModel) {
             state.topics,
             state.loading,
             state.topicHasMore,
+            state.error,
             emptyText = "Bu kategoride henüz konu yok.",
             onOpen = model::openTopic,
             onMore = { model.loadTopics(reset = false) },
@@ -87,11 +99,12 @@ private fun TopicList(
     topics: List<ForumTopic>,
     loading: Boolean,
     hasMore: Boolean,
+    error: String?,
     emptyText: String,
     onOpen: (String) -> Unit,
     onMore: () -> Unit,
 ) {
-    if (!loading && topics.isEmpty()) {
+    if (!loading && error == null && topics.isEmpty()) {
         Text(emptyText, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
     }
     topics.forEach { topic ->
