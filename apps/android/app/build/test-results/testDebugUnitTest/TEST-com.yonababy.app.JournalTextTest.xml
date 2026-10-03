@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.yonababy.app.JournalTextTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-10-03T18:45:50" hostname="Mac-MacBook-Pro.local" time="0.006">
+  <properties/>
+  <testcase name="displayTitleUsesTheFirstLineWithoutChangingTheNote" classname="com.yonababy.app.JournalTextTest" time="0.006"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

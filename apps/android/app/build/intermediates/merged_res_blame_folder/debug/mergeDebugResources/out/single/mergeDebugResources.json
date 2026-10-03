@@ -1,0 +1,10 @@
+[
+    {
+        "merged": "com.yonababy.app-debug-54:/drawable_ic_mark.xml.flat",
+        "source": "com.yonababy.app-main-56:/drawable/ic_mark.xml"
+    },
+    {
+        "merged": "com.yonababy.app-debug-54:/xml_network_security_config.xml.flat",
+        "source": "com.yonababy.app-main-56:/xml/network_security_config.xml"
+    }
+]

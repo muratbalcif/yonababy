@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.yonababy.app.DailyScheduleTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-10-03T18:45:50" hostname="Mac-MacBook-Pro.local" time="0.033">
+  <properties/>
+  <testcase name="dailyNoticeIsDueOncePerLocalDay" classname="com.yonababy.app.DailyScheduleTest" time="0.02"/>
+  <testcase name="delayRollsToTheNextDayAfterTheChosenMinute" classname="com.yonababy.app.DailyScheduleTest" time="0.011"/>
+  <testcase name="delayLandsOnTheNextIstanbulClockTime" classname="com.yonababy.app.DailyScheduleTest" time="0.001"/>
+  <testcase name="dailyItemDropsBlankOrUnknownCategory" classname="com.yonababy.app.DailyScheduleTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.yonababy.app.IdentityRulesTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-10-03T12:02:57" hostname="Mac-MacBook-Pro.local" time="0.012">
+  <properties/>
+  <testcase name="rejectsWeakCredentialsAndAcceptsAStrongPair" classname="com.yonababy.app.IdentityRulesTest" time="0.004"/>
+  <testcase name="cachedWeekNoteKeepsTheSavedSummaryBesideTheFailure" classname="com.yonababy.app.IdentityRulesTest" time="0.006"/>
+  <testcase name="separatesConnectionAuthAndServerFailures" classname="com.yonababy.app.IdentityRulesTest" time="0.0"/>
+  <testcase name="dropsAWeekNoteThatHasNoSource" classname="com.yonababy.app.IdentityRulesTest" time="0.001"/>
+  <testcase name="upgradesAGuestAndCreatesAFreshAccountOtherwise" classname="com.yonababy.app.IdentityRulesTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
