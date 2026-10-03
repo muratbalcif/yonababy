@@ -1,5 +1,6 @@
 package com.yonababy.app
 
+import com.yonababy.app.api.apiBaseUrl
 import com.yonababy.app.identity.accountAction
 import com.yonababy.app.identity.authFailureMessage
 import com.yonababy.app.identity.closeFailureMessage
@@ -16,6 +17,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class IdentityRulesTest {
+    @Test
+    fun emulatorReachesTheHostApiWhileAPhoneKeepsLocalhost() {
+        assertEquals("http://10.0.2.2:3001", apiBaseUrl("http://127.0.0.1:3001", emulator = true))
+        assertEquals("http://127.0.0.1:3001", apiBaseUrl("http://127.0.0.1:3001", emulator = false))
+    }
+
     @Test
     fun rejectsWeakCredentialsAndAcceptsAStrongPair() {
         val weak = credentialFieldErrors("ada", "kisa")
