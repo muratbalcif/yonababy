@@ -37,6 +37,17 @@ class LocalCache @Inject constructor(@ApplicationContext context: Context) {
         prefs.edit().remove(onboardingKey(userId)).apply()
     }
 
+    fun clearUser(userId: String) {
+        if (userId.isBlank()) {
+            return
+        }
+        val editor = prefs.edit()
+        prefs.all.keys
+            .filter { key -> key == onboardingKey(userId) || key.startsWith("week.$userId.") }
+            .forEach { key -> editor.remove(key) }
+        editor.apply()
+    }
+
     fun saveWeek(userId: String, week: Int, content: WeekContent) {
         val sources = JSONArray()
         content.sources.forEach { source ->

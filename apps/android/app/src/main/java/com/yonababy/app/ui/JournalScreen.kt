@@ -2,9 +2,11 @@ package com.yonababy.app.ui
 
 import android.app.DatePickerDialog
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -39,6 +41,7 @@ import com.yonababy.app.journal.journalMoods
 import com.yonababy.app.journal.journalSuggestions
 import com.yonababy.app.journal.journalTypeLabel
 import com.yonababy.app.journal.journalTypes
+import com.yonababy.app.week.formatIsoDateTr
 import java.time.LocalDate
 
 @Composable
@@ -56,9 +59,9 @@ fun JournalScreen(model: JournalViewModel, guest: Boolean, onBack: () -> Unit) {
 
 @Composable
 private fun JournalList(state: JournalUi, guest: Boolean, model: JournalViewModel, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        QuietLink("Geri", onClick = onBack)
-        Text("Anı Defterim", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+    Column(Modifier.fillMaxSize()) {
+        ScreenToolbar("Anı defteri", onBack, inset = false)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (guest) {
             Text("Anılar bu misafir hesabında durur. Hesabını oluşturursan aynı kayıtlar kalır. Başka bir hesapla giriş bu anıları taşımaz.", color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
         }
@@ -75,7 +78,7 @@ private fun JournalList(state: JournalUi, guest: Boolean, model: JournalViewMode
         state.items.forEach { entry ->
             Surface(onClick = { model.open(entry) }, shape = RoundedCornerShape(20.dp), color = androidx.compose.ui.graphics.Color.White, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(entry.entryDate, color = MutedInk, fontSize = 13.sp)
+                    Text(formatIsoDateTr(entry.entryDate), color = MutedInk, fontSize = 13.sp)
                     Text(entry.displayTitle, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     if (entry.preview.isNotBlank() && entry.preview != entry.displayTitle) {
                         Text(entry.preview, color = MutedInk, fontSize = 15.sp, lineHeight = 22.sp)
@@ -90,6 +93,7 @@ private fun JournalList(state: JournalUi, guest: Boolean, model: JournalViewMode
             SecondaryButton("Daha fazla", enabled = !state.loading, onClick = { model.load(reset = false) })
         }
         PrimaryButton("Yeni anı", enabled = !state.loading, onClick = model::startCreate)
+        }
     }
 }
 
@@ -105,10 +109,10 @@ private fun JournalDetail(state: JournalUi, guest: Boolean, model: JournalViewMo
             dismissButton = { TextButton(onClick = model::cancelDelete) { Text("Vazgeç") } },
         )
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        QuietLink("Listeye dön", onClick = model::backToList)
-        Text(entry.displayTitle, color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-        Text(entry.entryDate, color = MutedInk, fontSize = 14.sp)
+    Column(Modifier.fillMaxSize()) {
+        ScreenToolbar(entry.displayTitle, model::backToList, inset = false)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(formatIsoDateTr(entry.entryDate), color = MutedInk, fontSize = 14.sp)
         entry.pregnancyWeek?.let { Text("$it. hafta", color = MutedInk, fontSize = 14.sp) }
         Text(journalTypeLabel(entry.entryType), color = MutedInk, fontSize = 14.sp)
         journalMoodLabel(entry.mood)?.let { Text(it, color = MutedInk, fontSize = 14.sp) }
@@ -124,6 +128,7 @@ private fun JournalDetail(state: JournalUi, guest: Boolean, model: JournalViewMo
         PrimaryButton("Düzenle", enabled = !state.loading, onClick = model::startEdit)
         SecondaryButton("Sil", enabled = !state.loading, onClick = model::askDelete)
         QuietLink("İçeriklere dön", onClick = onBack)
+        }
     }
 }
 
@@ -157,9 +162,9 @@ private fun JournalEditor(
             dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Kal") } },
         )
     }
-    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        QuietLink("Vazgeç", onClick = ::leave)
-        Text(if (existing == null) "Yeni anı" else "Anıyı düzenle", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+    Column(Modifier.fillMaxSize().imePadding()) {
+        ScreenToolbar(if (existing == null) "Yeni anı" else "Anıyı düzenle", ::leave, inset = false)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(body, { body = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Not") }, minLines = 4)
         OutlinedTextField(entryDate, { entryDate = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Tarih") })
         SecondaryButton("Tarih seç") {
@@ -185,24 +190,28 @@ private fun JournalEditor(
             CircularProgressIndicator(color = Clay)
         }
         PrimaryButton("Kaydet", enabled = !loading && body.isNotBlank(), onClick = { onSave(title, body, entryDate, mood, entryType) })
+        }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChoiceRow(values: List<String>, selected: String?, label: (String) -> String, onSelect: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        values.take(3).forEach { value ->
-            TextButton(onClick = { onSelect(value) }) {
-                Text(label(value), color = if (value == selected) Clay else MutedInk, fontSize = 13.sp)
-            }
-        }
-    }
-    if (values.size > 3) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            values.drop(3).forEach { value ->
-                TextButton(onClick = { onSelect(value) }) {
-                    Text(label(value), color = if (value == selected) Clay else MutedInk, fontSize = 13.sp)
-                }
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        values.forEach { value ->
+            val chosen = value == selected
+            Surface(
+                onClick = { onSelect(value) },
+                shape = RoundedCornerShape(20.dp),
+                color = if (chosen) FuchsiaWash else White,
+                border = BorderStroke(1.dp, if (chosen) DeepFuchsia else Border),
+            ) {
+                Text(
+                    label(value),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    color = if (chosen) DeepFuchsia else Ink,
+                    fontSize = 14.sp,
+                )
             }
         }
     }

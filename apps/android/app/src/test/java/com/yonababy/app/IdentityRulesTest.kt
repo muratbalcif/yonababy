@@ -5,6 +5,7 @@ import com.yonababy.app.identity.accountAction
 import com.yonababy.app.identity.authFailureMessage
 import com.yonababy.app.identity.closeFailureMessage
 import com.yonababy.app.identity.credentialFieldErrors
+import com.yonababy.app.identity.passwordChangeError
 import com.yonababy.app.identity.shouldSendClose
 import com.yonababy.app.week.WeekFailure
 import com.yonababy.app.week.WeekSource
@@ -31,6 +32,9 @@ class IdentityRulesTest {
         val strong = credentialFieldErrors("Ada@Example.com", "guvenliParola12")
         assertNull(strong.email)
         assertNull(strong.password)
+        assertEquals("Mevcut parolayı yaz.", passwordChangeError("", "guvenliParola12", "guvenliParola12"))
+        assertEquals("Yeni parolalar aynı değil.", passwordChangeError("EskiParola123", "guvenliParola12", "baskaParola12"))
+        assertNull(passwordChangeError("EskiParola123", "guvenliParola12", "guvenliParola12"))
     }
 
     @Test

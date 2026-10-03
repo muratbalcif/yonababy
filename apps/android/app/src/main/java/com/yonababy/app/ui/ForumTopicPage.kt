@@ -48,7 +48,7 @@ fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumViewModel) {
         Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        QuietLink("Geri", onClick = { model.back() })
+        ScreenToolbar(topic?.title ?: "Konu", model::back, inset = false)
         if (state.loading && topic == null && !state.topicMissing) {
             CircularProgressIndicator(color = Clay)
         }
@@ -58,7 +58,6 @@ fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumViewModel) {
         state.error?.takeIf { !state.topicMissing }?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         state.message?.let { Text(it, color = Ink, fontSize = 15.sp) }
         if (topic != null) {
-            Text(topic.title, color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
             if (topic.categoryName.isNotBlank()) Text(topic.categoryName, color = MutedInk, fontSize = 14.sp)
             Text("${topic.nickname} · ${forumWhen(topic.createdAt)}", color = MutedInk, fontSize = 14.sp)
             if (topic.status == "hidden") {

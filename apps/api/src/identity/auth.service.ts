@@ -3,7 +3,7 @@ import { googleEmailLinkDecision } from '@yonababy/shared';
 import { assertEmail, assertPasswordPolicy } from './identity-policy.js';
 import { DELETION_STATUS, IDENTITY_PROVIDER, USER_STATUS } from './identity.constants.js';
 import { identityErrors } from './identity.errors.js';
-import { emailVerifiedStatus } from './profile-policy.js';
+import { emailVerifiedStatus, signInMethods } from './profile-policy.js';
 import { IDENTITY_STORE, type IdentityStore } from './identity.store.js';
 import {
   type AuthResponse,
@@ -202,6 +202,41 @@ export class AuthService {
     throw identityErrors.invalidRefreshToken();
   }
 
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    nextPassword: string,
+  ): Promise<AuthResponse> {
+    const key = `password:${userId}`;
+    this.loginAttempts.assertAllowed(key);
+    return this.store.transaction(async (tx) => {
+      const user = await this.requireUser(tx, userId);
+      const identity = user.email
+        ? await tx.findPasswordIdentity(user.id)
+        : null;
+      if (!user.email || !identity?.passwordHash) {
+        throw identityErrors.passwordUnavailable();
+      }
+      const valid = await this.passwords.verify(
+        identity.passwordHash,
+        currentPassword,
+      );
+      if (!valid) {
+        this.loginAttempts.recordFailure(key);
+        throw identityErrors.currentPasswordRejected();
+      }
+      assertPasswordPolicy(nextPassword, user.email);
+      this.loginAttempts.clear(key);
+      await tx.updatePasswordHash(
+        user.id,
+        await this.passwords.hash(nextPassword),
+      );
+      await tx.revokeAllSessions(user.id);
+      await tx.writeAudit(user.id, 'account_password_changed');
+      return (await this.tokens.issue(tx, user)).response;
+    });
+  }
+
   logout(refreshToken: string): Promise<void> {
     return this.store.transaction(async (tx) => {
       const session = await tx.findSessionByHash(hashToken(refreshToken));
@@ -281,6 +316,7 @@ export class AuthService {
     return {
       ...toPublicUser(user),
       emailVerified: emailVerifiedStatus(user.email, identities),
+      ...signInMethods(identities),
     };
   }
 

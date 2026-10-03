@@ -1,5 +1,16 @@
 import { identityErrors } from './identity.errors.js';
 
+export function signInMethods(
+  identities: Array<{ provider: string; passwordHash: string | null }>,
+): { hasPassword: boolean; hasGoogle: boolean } {
+  return {
+    hasPassword: identities.some(
+      (identity) => identity.provider === 'password' && identity.passwordHash != null,
+    ),
+    hasGoogle: identities.some((identity) => identity.provider === 'google'),
+  };
+}
+
 export function emailVerifiedStatus(
   email: string | null,
   identities: Array<{ emailVerified: boolean }>,

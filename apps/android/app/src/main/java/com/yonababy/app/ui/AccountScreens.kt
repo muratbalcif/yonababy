@@ -90,24 +90,20 @@ fun ForgotScreen(state: UiState, onSubmit: (String) -> Unit, onBack: () -> Unit)
 }
 
 @Composable
-fun DeletionScreen(state: UiState, onRequest: () -> Unit, onCancel: () -> Unit, onBack: () -> Unit) {
+fun DeletionScreen(state: UiState, onRequest: () -> Unit, onCancel: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Hesap silme talebi", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, lineHeight = 36.sp)
         Text("Bu işlem hesabı silmez. Talep kaydedilir ve operasyonel süreçle tamamlanır.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
         state.deletion?.let { Text("Talep durumu: ${it.status}. Tarih: ${it.requestedAt}", color = Ink, fontSize = 16.sp) }
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         SecondaryButton("Silme talebi oluştur", enabled = !state.busy, onClick = onRequest)
         if (state.deletion?.status == "pending") SecondaryButton("Talebi iptal et", enabled = !state.busy, onClick = onCancel)
-        QuietLink("Geri dön", onClick = onBack)
     }
 }
 
 @Composable
-fun LinkScreen(onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Hesap bağlama", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+fun LinkScreen() {
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Google hesabı yalnızca bu oturumun doğrulanmış e-postasıyla eşleşirse bağlanır. Başka bir kullanıcıya ait hesap taşınmaz.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
         Text(googleUnconfigured, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
-        QuietLink("Geri dön", onClick = onBack)
     }
 }

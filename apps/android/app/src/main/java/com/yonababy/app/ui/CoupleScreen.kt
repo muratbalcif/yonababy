@@ -30,7 +30,6 @@ fun CoupleScreen(
     onRegister: () -> Unit,
     onWeek: (Int) -> Unit,
     onSpirit: () -> Unit,
-    onBack: () -> Unit,
 ) {
     val state by model.state.collectAsState()
     LaunchedEffect(Unit) { model.load() }
@@ -45,7 +44,7 @@ fun CoupleScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Eş paylaşımı", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+        Text("Davet ve ortak alan bu hesapta durur.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
         Text(
             "Daveti kabul eden eşin gebelik haftasını, günlük içeriği, anıları ve ortak hatırlatmaları görür. E-posta, parola ve hesap ayarları paylaşılmaz.",
             color = MutedInk,
@@ -106,7 +105,6 @@ fun CoupleScreen(
                 SecondaryButton("Daveti gör") { model.preview(token) }
             }
         }
-        QuietLink("Geri dön", onClick = onBack)
     }
 }
 

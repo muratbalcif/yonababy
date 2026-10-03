@@ -62,6 +62,14 @@ class YonababyApi(
         return parseAuth(post("/api/v1/auth/upgrade-guest", body, accessToken))
     }
 
+    fun changePassword(accessToken: String, currentPassword: String, password: String): AuthSession {
+        val body = org.json.JSONObject()
+            .put("currentPassword", currentPassword)
+            .put("password", password)
+            .toString()
+        return parseAuth(post("/api/v1/auth/password", body, accessToken))
+    }
+
     fun passwordReset(email: String): Pair<Int, String> {
         val body = """{"email":${org.json.JSONObject.quote(email.trim().lowercase())}}"""
         return postAllowingError("/api/v1/auth/password-reset/request", body)

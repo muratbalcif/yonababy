@@ -11,13 +11,14 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | POST | `/api/v1/auth/guest` | Misafir oturumu |
 | POST | `/api/v1/auth/upgrade-guest` | Misafir kaydını aynı kullanıcıya bağlama |
 | POST | `/api/v1/auth/refresh` | Oturum yenileme |
-| POST | `/api/v1/auth/logout` | Oturumu iptal etme |
+| POST | `/api/v1/auth/logout` | Geçerli yenileme oturumunu iptal etme. Tüm cihazlar için ayrı uç yoktur |
+| POST | `/api/v1/auth/password` | Oturum açıkken mevcut parolayı doğrulayıp parolayı değiştirir. Yalnız parola kimliği olan hesap. Başarıda diğer yenileme oturumları kapanır ve yeni çift döner. Audit `account_password_changed`. Google-only hesap 409 `password_unavailable`. Yanlış mevcut parola 401 `invalid_credentials` |
 | POST | `/api/v1/auth/password-reset/request` | Parola sıfırlama isteği. E-posta yapılandırılmadıysa 503. Kayıtlı adres aynı genel yanıtı alır |
 | POST | `/api/v1/auth/password-reset/confirm` | Tek kullanımlık sıfırlama tokenı ile yeni parola |
 | POST | `/api/v1/auth/link-account` | Oturum açıkken Google hesabını aynı e-postayla bağlama |
-| GET | `/api/v1/me` | Kullanıcı bilgisi, `emailVerified` ve açık silme talebi. Misafirde `emailVerified` yoktur |
-| DELETE | `/api/v1/me` | Hesap silme talebi |
-| GET/PATCH | `/api/v1/users/me` | Görünen ad, avatar adresi ve `emailVerified`. E-posta değişmez. Ad ve soyad tek `displayName` alanındadır |
+| GET | `/api/v1/me` | Kullanıcı bilgisi, `emailVerified`, `hasPassword`, `hasGoogle` ve açık silme talebi. Misafirde `emailVerified` yoktur. `hasPassword` parola özeti olan parola kimliğidir. `hasGoogle` Google kimlik kaydıdır |
+| DELETE | `/api/v1/me` | Hesap silme talebi. Kayıt ve erişim hemen silinmez. Açık talep varsa aynı talep döner |
+| GET/PATCH | `/api/v1/users/me` | Görünen ad, avatar adresi, `emailVerified`, `hasPassword` ve `hasGoogle`. E-posta değişmez. Ad ve soyad tek `displayName` alanındadır |
 | GET | `/api/v1/account-deletion-requests/me` | Açık silme talebi. Talep yoksa gövde JSON `null` |
 | POST | `/api/v1/account-deletion-requests/me/cancel` | Bekleyen talebi iptal. Audit eylemi `account_deletion_cancelled`. Açık talep varken yeni satır açılmaz |
 | GET/POST | `/api/v1/pregnancy` | Aktif gebelik. Gövde `kind` (`lastPeriod` veya `due`) ve `YYYY-MM-DD` tarih. Yanıt hafta, gün, `totalDays`, `daysRemaining` ve `trimester` içerir. Kayıt yoksa GET 204 döner. Aktif kayıt varsa tarih aynı satırda güncellenir. Yoksa yeni satır açılır. Aynı tarihte denetim yazılmaz. Aynı günün günlük ataması bu değişiklikle yenilenmez |

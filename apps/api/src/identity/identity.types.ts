@@ -64,6 +64,8 @@ export type DeletionRequestResponse = AccountDeletionRequest;
 
 export type ProfileView = PublicUser & {
   emailVerified: boolean | null;
+  hasPassword: boolean;
+  hasGoogle: boolean;
 };
 
 export type MeResponse = ProfileView & {

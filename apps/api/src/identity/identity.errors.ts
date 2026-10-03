@@ -13,6 +13,10 @@ export const identityErrors = {
       'email_unavailable',
       'Kayıt tamamlanamadı. Bilgileri kontrol edip yeniden deneyin.',
     ),
+  passwordUnavailable: () =>
+    new ApiError(409, 'password_unavailable', 'Bu hesapta parola yok.'),
+  currentPasswordRejected: () =>
+    new ApiError(401, 'invalid_credentials', 'Mevcut parola hatalı.'),
   passwordTooWeak: () =>
     new ApiError(
       400,

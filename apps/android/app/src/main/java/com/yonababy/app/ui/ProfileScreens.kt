@@ -36,16 +36,14 @@ fun ProfileHubScreen(
     onCouple: () -> Unit,
     onRegister: () -> Unit,
     onLogin: () -> Unit,
-    onBack: () -> Unit,
 ) {
     val pregnancy = state.pregnancy
     val week = pregnancy?.week
     val day = pregnancy?.day
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Profil", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
         if (state.busy) {
             Text("Yükleniyor.", color = MutedInk, fontSize = 16.sp)
         }
@@ -62,23 +60,24 @@ fun ProfileHubScreen(
         }
         state.notice?.let { Text(it, color = Ink, fontSize = 16.sp) }
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
-        if (pregnancy != null && week != null && day != null) {
-            Text("$week. hafta, $day. gün", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-            Text("Tahmini doğum ${formatIsoDateTr(pregnancy.dueDate)}", color = MutedInk, fontSize = 16.sp)
-        } else if (pregnancy?.message != null) {
-            Text(pregnancy.message, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
-        } else if (!state.busy) {
-            Text("Gebelik tarihi henüz yok.", color = MutedInk, fontSize = 16.sp)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (pregnancy != null && week != null && day != null) {
+                Text("$week. hafta, $day. gün", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                Text("Tahmini doğum ${formatIsoDateTr(pregnancy.dueDate)}", color = MutedInk, fontSize = 16.sp)
+            } else if (pregnancy?.message != null) {
+                Text(pregnancy.message, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+            } else if (!state.busy) {
+                Text("Gebelik tarihi henüz yok.", color = MutedInk, fontSize = 16.sp)
+            }
         }
-        SecondaryButton("Gebelik bilgilerini düzenle", enabled = !state.busy, onClick = onPregnancy)
-        SecondaryButton("Profili düzenle", enabled = !state.busy, onClick = onEdit)
-        SecondaryButton("Ayarlar", enabled = !state.busy, onClick = onSettings)
+        MenuRow("Gebelik bilgileri", enabled = !state.busy, onClick = onPregnancy)
+        MenuRow("Profili düzenle", enabled = !state.busy, onClick = onEdit)
+        MenuRow("Ayarlar", enabled = !state.busy, onClick = onSettings)
+        MenuRow("Eş paylaşımı", onClick = onCouple)
         if (state.role == "guest") {
-            SecondaryButton("Giriş yap", onClick = onLogin)
-            SecondaryButton("Hesap oluştur", onClick = onRegister)
+            PrimaryButton("Hesap oluştur", onClick = onRegister)
+            QuietLink("Giriş yap", onClick = onLogin)
         }
-        QuietLink("Eş paylaşımı", onClick = onCouple)
-        QuietLink("Geri dön", onClick = onBack)
     }
 }
 
@@ -93,7 +92,7 @@ private fun ProfileMonogram(name: String) {
 }
 
 @Composable
-fun ProfileEditScreen(state: UiState, onSave: (String, String) -> Unit, onBack: () -> Unit) {
+fun ProfileEditScreen(state: UiState, onSave: (String, String) -> Unit) {
     val parts = splitProfileName(state.displayName)
     var given by rememberSaveable { mutableStateOf(parts.first) }
     var family by rememberSaveable { mutableStateOf(parts.second) }
@@ -102,7 +101,6 @@ fun ProfileEditScreen(state: UiState, onSave: (String, String) -> Unit, onBack: 
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Profili düzenle", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
         if (state.busy) {
             Text("Kaydediliyor.", color = MutedInk, fontSize = 16.sp)
         }
@@ -117,12 +115,11 @@ fun ProfileEditScreen(state: UiState, onSave: (String, String) -> Unit, onBack: 
         }
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         PrimaryButton("Kaydet", enabled = !state.busy) { onSave(given, family) }
-        QuietLink("Geri dön", onClick = onBack)
     }
 }
 
 @Composable
-fun PregnancyDatesScreen(state: UiState, onSave: (String, String) -> Unit, onBack: () -> Unit) {
+fun PregnancyDatesScreen(state: UiState, onSave: (String, String) -> Unit) {
     val pregnancy = state.pregnancy
     var kind by rememberSaveable { mutableStateOf("lastPeriod") }
     var date by rememberSaveable { mutableStateOf(pregnancy?.startDate.orEmpty()) }
@@ -132,7 +129,6 @@ fun PregnancyDatesScreen(state: UiState, onSave: (String, String) -> Unit, onBac
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Gebelik bilgileri", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
         if (state.busy) {
             Text("Kaydediliyor.", color = MutedInk, fontSize = 16.sp)
         }
@@ -165,6 +161,5 @@ fun PregnancyDatesScreen(state: UiState, onSave: (String, String) -> Unit, onBac
         OutlinedTextField(date, { date = it }, Modifier.fillMaxWidth(), label = { Text("Tarih (YYYY-AA-GG)") }, singleLine = true)
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         PrimaryButton("Kaydet", enabled = !state.busy) { onSave(kind, date.trim()) }
-        QuietLink("Geri dön", onClick = onBack)
     }
 }

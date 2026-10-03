@@ -3,7 +3,9 @@ package com.yonababy.app
 import com.yonababy.app.ui.MainTab
 import com.yonababy.app.ui.Route
 import com.yonababy.app.ui.mainTab
+import com.yonababy.app.ui.routeTitle
 import com.yonababy.app.ui.shellBackTarget
+import com.yonababy.app.ui.showsShellToolbar
 import com.yonababy.app.ui.tabRoot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -56,6 +58,20 @@ class MainTabTest {
     }
 
     @Test
+    fun shellToolbarNamesTheScreenAndSkipsPagesWithTheirOwnHeader() {
+        assertEquals("Profil", routeTitle(Route.Profile))
+        assertEquals("8. hafta", routeTitle(Route.Week(8)))
+        assertEquals("Anı defteri", routeTitle(Route.Journal))
+        assertEquals("Hesap ve güvenlik", routeTitle(Route.Account))
+        assertEquals("Parola değiştir", routeTitle(Route.Password))
+        assertEquals(true, showsShellToolbar(Route.Password))
+        assertEquals(true, showsShellToolbar(Route.Profile))
+        assertEquals(false, showsShellToolbar(Route.Home))
+        assertEquals(false, showsShellToolbar(Route.Journal))
+        assertEquals(false, showsShellToolbar(Route.Forum))
+    }
+
+    @Test
     fun systemBackReturnsToTheTabRootThenHome() {
         assertNull(shellBackTarget(Route.Home))
         assertNull(shellBackTarget(Route.Forum))
@@ -70,7 +86,9 @@ class MainTabTest {
         assertEquals(Route.Profile, shellBackTarget(Route.ProfileEdit))
         assertEquals(Route.Settings, shellBackTarget(Route.Notifications))
         assertEquals(Route.Notifications, shellBackTarget(Route.Reminders))
-        assertEquals(Route.Privacy, shellBackTarget(Route.Deletion))
+        assertEquals(Route.Account, shellBackTarget(Route.Password))
+        assertEquals(Route.Account, shellBackTarget(Route.PasswordReset))
+        assertEquals(Route.Account, shellBackTarget(Route.Deletion))
         assertEquals(Route.Account, shellBackTarget(Route.Link))
         assertEquals(Route.Profile, shellBackTarget(Route.Couple))
     }

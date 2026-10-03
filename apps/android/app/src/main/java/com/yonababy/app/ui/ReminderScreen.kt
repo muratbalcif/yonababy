@@ -77,9 +77,9 @@ private fun ReminderList(
 ) {
     val context = LocalContext.current
     val now = ZonedDateTime.now()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        QuietLink("Geri", onClick = onBack)
-        Text("Hatırlatmalar", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+    Column(Modifier.fillMaxSize()) {
+        ScreenToolbar("Hatırlatmalar", onBack, inset = false)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(if (dailyEnabled) "Günlük içerik bildirimi açık ($dailyTime). Kişisel hatırlatmalardan ayrıdır." else "Günlük içerik bildirimi kapalı. Kişisel hatırlatmalar bundan etkilenmez.", color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
         QuietLink("Günlük bildirimi profilde değiştir", onClick = onProfile)
         if (!allowed) {
@@ -112,6 +112,7 @@ private fun ReminderList(
         if (paused.isNotEmpty()) Text("Durdurulan", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         paused.forEach { ReminderCard(it, now) { model.open(it) } }
         PrimaryButton("Yeni hatırlatma", enabled = !state.loading, onClick = model::startCreate)
+        }
     }
 }
 

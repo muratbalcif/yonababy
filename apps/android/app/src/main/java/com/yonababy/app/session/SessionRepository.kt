@@ -234,14 +234,36 @@ class SessionRepository @Inject constructor(
 
     suspend fun logout() {
         val refresh = tokens.read()?.refreshToken
-        if (refresh != null) {
-            withContext(Dispatchers.IO) { api.logout(refresh) }
+        val id = userId
+        try {
+            if (refresh != null) {
+                withContext(Dispatchers.IO) { api.logout(refresh) }
+            }
+        } finally {
+            cache.clearUser(id)
+            tokens.clear()
+            userId = ""
         }
-        tokens.clear()
+    }
+
+    suspend fun changePassword(currentPassword: String, password: String): AuthSession {
+        val stored = tokens.read() ?: throw ApiException(401, "Oturum yenilenemedi.")
+        val access = stored.accessToken ?: refresh(stored.refreshToken)
+        return try {
+            store(withContext(Dispatchers.IO) { api.changePassword(access, currentPassword, password) })
+        } catch (error: ApiException) {
+            if (error.status != 401 || error.message == "Mevcut parola hatalı.") {
+                throw error
+            }
+            val renewed = refresh(tokens.read()?.refreshToken ?: stored.refreshToken)
+            store(withContext(Dispatchers.IO) { api.changePassword(renewed, currentPassword, password) })
+        }
     }
 
     fun clear() {
+        cache.clearUser(userId)
         tokens.clear()
+        userId = ""
     }
 
     private suspend fun <T> authorized(block: (String) -> T): T {
@@ -269,8 +291,17 @@ class SessionRepository @Inject constructor(
         if (current != null && current.refreshToken != refreshToken && !current.accessToken.isNullOrBlank()) {
             return@withLock current.accessToken
         }
-        val session = withContext(Dispatchers.IO) { api.refresh(refreshToken) }
-        tokens.save(session.accessToken, session.refreshToken)
-        session.accessToken
+        try {
+            val session = withContext(Dispatchers.IO) { api.refresh(refreshToken) }
+            tokens.save(session.accessToken, session.refreshToken)
+            session.accessToken
+        } catch (error: ApiException) {
+            if (error.status == 401) {
+                cache.clearUser(userId)
+                tokens.clear()
+                userId = ""
+            }
+            throw error
+        }
     }
 }

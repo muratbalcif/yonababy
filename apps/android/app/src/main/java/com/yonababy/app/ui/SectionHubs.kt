@@ -23,7 +23,6 @@ fun PregnancyHubScreen(state: UiState, onWeek: () -> Unit, onEditDate: () -> Uni
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Gebelik", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
         val week = pregnancy?.week
         val day = pregnancy?.day
         if (pregnancy != null && week != null && day != null) {
@@ -70,22 +69,18 @@ fun PregnancyHubScreen(state: UiState, onWeek: () -> Unit, onEditDate: () -> Uni
 @Composable
 fun ContentHubScreen(state: UiState, onSpirit: () -> Unit, onDaily: () -> Unit, onJournal: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("İçerikler", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
         Text(
             "Manevi yolculuk, günün içeriği ve anı defteri.",
             color = MutedInk,
             fontSize = 16.sp,
             lineHeight = 24.sp,
         )
-        SecondaryButton(
-            if (state.preferences.spirit) "Manevi yolculuk" else "Manevi yolculuk kapalı",
-            onClick = onSpirit,
-        )
-        SecondaryButton("Günün içeriği", onClick = onDaily)
+        MenuRow(if (state.preferences.spirit) "Manevi yolculuk" else "Manevi yolculuk kapalı", onClick = onSpirit)
+        MenuRow("Günün içeriği", onClick = onDaily)
         state.dailyNotice?.let { Text(it, color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp) }
-        SecondaryButton("Anı defteri", onClick = onJournal)
+        MenuRow("Anı defteri", onClick = onJournal)
     }
 }

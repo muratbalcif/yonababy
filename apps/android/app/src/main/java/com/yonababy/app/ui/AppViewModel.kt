@@ -9,6 +9,7 @@ import com.yonababy.app.identity.accountAction
 import com.yonababy.app.identity.authFailureMessage
 import com.yonababy.app.identity.closeFailureMessage
 import com.yonababy.app.identity.credentialFieldErrors
+import com.yonababy.app.identity.passwordChangeError
 import com.yonababy.app.identity.FieldErrors
 import com.yonababy.app.daily.DailyItem
 import com.yonababy.app.daily.DailyReminder
@@ -45,6 +46,8 @@ sealed interface Route {
     data object PregnancyDates : Route
     data object Settings : Route
     data object Account : Route
+    data object Password : Route
+    data object PasswordReset : Route
     data object Notifications : Route
     data object AppPreferences : Route
     data object Privacy : Route
@@ -80,6 +83,8 @@ data class UiState(
     val name: String = "Misafir",
     val displayName: String? = null,
     val emailVerified: Boolean? = null,
+    val hasPassword: Boolean = false,
+    val hasGoogle: Boolean = false,
     val pregnancy: PregnancySnapshot? = null,
     val preferences: ContentPreferences = ContentPreferences(),
     val deletion: DeletionGlance? = null,
@@ -220,7 +225,23 @@ class AppViewModel @Inject constructor(
     fun openProfileEdit() = move(Route.ProfileEdit)
     fun openPregnancyDates() = move(Route.PregnancyDates)
     fun openSettings() = move(Route.Settings)
-    fun openAccount() = move(Route.Account)
+    fun openAccount() {
+        move(Route.Account)
+        if (!session.hasSession()) {
+            return
+        }
+        viewModelScope.launch {
+            try {
+                remember(session.me())
+            } catch (error: ApiException) {
+                if (error.status == 401 && !session.hasSession()) {
+                    stateFlow.value = UiState(route = Route.Welcome, error = "Oturum yenilenemedi.")
+                }
+            }
+        }
+    }
+    fun openPassword() = move(Route.Password)
+    fun openPasswordReset() = move(Route.PasswordReset)
     fun openNotifications() = move(Route.Notifications)
     fun openAppPreferences() = move(Route.AppPreferences)
     fun openPrivacy() = move(Route.Privacy)
@@ -292,8 +313,39 @@ class AppViewModel @Inject constructor(
                 session.register(email, password)
             }
             remember(sessionUser.toGlance())
+            try {
+                remember(session.me())
+            } catch (error: ApiException) {
+                if (error.status == 401 && !session.hasSession()) {
+                    throw error
+                }
+            }
             openAfterSession(setupWhenEmpty = !login)
         }
+    }
+
+    fun changePassword(current: String, next: String, again: String) {
+        val nameError = passwordChangeError(current, next, again)
+        if (nameError != null) {
+            stateFlow.update { it.copy(error = nameError) }
+            return
+        }
+        launchBusy {
+            session.changePassword(current, next)
+            remember(session.me())
+            stateFlow.update {
+                it.copy(route = Route.Account, notice = "Parola güncellendi. Bu cihazdaki oturum yenilendi.", error = null)
+            }
+        }
+    }
+
+    fun requestOwnPasswordReset() {
+        val email = stateFlow.value.email
+        if (email.isNullOrBlank()) {
+            stateFlow.update { it.copy(error = "E-posta kayıtlı değil") }
+            return
+        }
+        requestPasswordReset(email)
     }
 
     fun requestPasswordReset(email: String) = launchBusy {
@@ -430,10 +482,16 @@ class AppViewModel @Inject constructor(
     fun askRelease() = stateFlow.update { it.copy(confirmRelease = true) }
     fun cancelRelease() = stateFlow.update { it.copy(confirmRelease = false) }
 
-    fun releaseSession() = launchBusy {
-        session.logout()
-        returnRoute = null
-        stateFlow.value = UiState(route = Route.Welcome)
+    fun releaseSession() {
+        viewModelScope.launch {
+            stateFlow.update { it.copy(busy = true, error = null, notice = null) }
+            try {
+                session.logout()
+            } finally {
+                returnRoute = null
+                stateFlow.value = UiState(route = Route.Welcome)
+            }
+        }
     }
 
     private fun restore() {
@@ -595,6 +653,8 @@ class AppViewModel @Inject constructor(
                 role = user.status.ifBlank { it.role },
                 email = if (guest) null else user.email ?: it.email,
                 emailVerified = if (guest) null else user.emailVerified ?: it.emailVerified,
+                hasPassword = if (guest) false else user.hasPassword,
+                hasGoogle = if (guest) false else user.hasGoogle,
                 displayName = storedName,
                 name = name,
                 deletion = user.deletion ?: it.deletion,
@@ -613,7 +673,11 @@ class AppViewModel @Inject constructor(
             try {
                 block()
             } catch (error: ApiException) {
-                stateFlow.update { it.copy(error = authFailureMessage(error.status, error.message ?: "")) }
+                if (error.status == 401 && !session.hasSession()) {
+                    stateFlow.value = UiState(route = Route.Welcome, error = "Oturum yenilenemedi.")
+                } else {
+                    stateFlow.update { it.copy(error = authFailureMessage(error.status, error.message ?: "")) }
+                }
             } finally {
                 stateFlow.update { it.copy(busy = false) }
             }
@@ -634,5 +698,7 @@ private fun com.yonababy.app.api.AuthSession.toGlance(): UserGlance = UserGlance
     displayName = displayName,
     status = status,
     emailVerified = null,
+    hasPassword = false,
+    hasGoogle = false,
     deletion = null,
 )

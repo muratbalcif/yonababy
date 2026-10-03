@@ -71,6 +71,8 @@ Token üretimi, SHA-256 saklama, tek kullanım ve süre kontrolü kodda vardır.
 
 `PASSWORD_RESET_TTL_SECONDS` varsayılanı 1800 saniyedir. Bu bir ürün kararı değildir. Başarılı onay yeni parolayı yazar ve kullanıcının açık oturumlarını iptal eder. Google ile açılmış ve parola satırı olmayan hesap bu uçla parola kazanmaz.
 
+Oturum açıkken parola değiştirme `POST /api/v1/auth/password` uçudur. Mevcut parola doğrulanır. Yeni parola aynı politikadadır. Başarı diğer yenileme oturumlarını kapatır, bu istemciye yeni çift verir ve `account_password_changed` audit satırı yazar. Not parola veya token içermez. Parola kimliği yoksa 409 `password_unavailable` döner; bu uç parola oluşturmaz. Yanlış mevcut parola 401 `invalid_credentials` olur. Kullanıcıya tüm cihazlardan çıkış diye ayrı bir uç yoktur.
+
 Gerçek gönderici eklenirken `EmailSender` uygulanır. Gerekli ayarlar sağlayıcı anahtarı, gönderen adres ve sıfırlama sayfasının kök adresidir. Bu değerler repoya yazılmaz. Anahtar olmadan canlı gönderim doğrulanmış sayılmaz.
 
 ## Misafir saklama

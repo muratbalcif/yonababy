@@ -91,6 +91,18 @@ export class PasswordResetRequestDto {
   email!: string;
 }
 
+export class ChangePasswordDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(128)
+  currentPassword!: string;
+
+  @IsString()
+  @MinLength(12)
+  @MaxLength(128)
+  password!: string;
+}
+
 export class PasswordResetConfirmDto {
   @IsString()
   @MinLength(20)

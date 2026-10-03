@@ -23,9 +23,9 @@ import com.yonababy.app.forum.forumWhen
 
 @Composable
 fun ForumHomePage(state: ForumUi, guest: Boolean, model: ForumViewModel, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        QuietLink("Geri", onClick = onBack)
-        Text("Topluluk", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+    Column(Modifier.fillMaxSize()) {
+        ScreenToolbar("Topluluk", onBack, inset = false)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Gebeliği süren annelerin deneyim alanı. Rumuzun dışında adın görünmez.", color = MutedInk, fontSize = 15.sp, lineHeight = 22.sp)
         state.nickname?.let { Text("Rumuzun: $it", color = Ink, fontSize = 14.sp) }
         if (!guest && state.nickname.isNullOrBlank() && !state.loading) {
@@ -65,14 +65,15 @@ fun ForumHomePage(state: ForumUi, guest: Boolean, model: ForumViewModel, onBack:
         if (state.categories.isNotEmpty()) {
             QuietLink("Yenile", onClick = model::loadHome)
         }
+        }
     }
 }
 
 @Composable
 fun ForumCategoryPage(state: ForumUi, guest: Boolean, model: ForumViewModel) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        QuietLink("Topluluğa dön", onClick = { model.back() })
-        Text(state.categoryName, color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+    Column(Modifier.fillMaxSize()) {
+        ScreenToolbar(state.categoryName.ifBlank { "Kategori" }, model::back, inset = false)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Notice(state.notice)
         if (state.loading && state.topics.isEmpty()) {
             CircularProgressIndicator(color = Clay)
@@ -91,6 +92,7 @@ fun ForumCategoryPage(state: ForumUi, guest: Boolean, model: ForumViewModel) {
             onMore = { model.loadTopics(reset = false) },
         )
         PrimaryButton("Bu kategoride konu aç", enabled = !state.busy, onClick = { model.requestCompose(guest) })
+        }
     }
 }
 

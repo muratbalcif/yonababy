@@ -280,6 +280,10 @@ export class InMemoryIdentityStore implements IdentityStore {
     return true;
   }
 
+  async writeAudit(actorId: string, action: string): Promise<void> {
+    this.audits.push({ actorId, action });
+  }
+
   async updatePasswordHash(userId: string, passwordHash: string): Promise<void> {
     const identity = this.identities.find(
       (item) =>

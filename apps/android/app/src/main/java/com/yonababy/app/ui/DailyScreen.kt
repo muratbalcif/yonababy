@@ -40,11 +40,9 @@ fun DailyHomeCard(item: DailyItem?, date: String?, notice: String?, onOpen: () -
 }
 
 @Composable
-fun DailyScreen(item: DailyItem?, notice: String?, onBack: () -> Unit) {
+fun DailyScreen(item: DailyItem?, notice: String?) {
     val context = LocalContext.current
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        QuietLink("Geri", onClick = onBack)
-        Text("Günün içeriği", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (item == null) {
             Text(notice ?: "Bugün için yayımlanmış bir günlük içerik yok.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
         } else {

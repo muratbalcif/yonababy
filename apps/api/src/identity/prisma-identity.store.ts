@@ -276,6 +276,12 @@ export class PrismaIdentityStore implements IdentityStore {
     return consumed.count === 1;
   }
 
+  async writeAudit(actorId: string, action: string): Promise<void> {
+    await this.db.auditLog.create({
+      data: { actorId, action },
+    });
+  }
+
   async updatePasswordHash(userId: string, passwordHash: string): Promise<void> {
     await this.db.identityProviderAccount.updateMany({
       where: { userId, provider: IDENTITY_PROVIDER.password },

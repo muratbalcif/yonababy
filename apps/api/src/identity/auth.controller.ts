@@ -4,6 +4,7 @@ import { AccessTokenGuard } from './access-token.guard.js';
 import { AuthService } from './auth.service.js';
 import { CurrentAuth } from './current-auth.decorator.js';
 import {
+  ChangePasswordDto,
   GoogleTokenDto,
   LoginDto,
   RefreshTokenDto,
@@ -69,6 +70,20 @@ export class AuthController {
   @HttpCode(200)
   refresh(@Body() dto: RefreshTokenDto) {
     return this.auth.refresh(dto.refreshToken);
+  }
+
+  @Post('password')
+  @HttpCode(200)
+  @UseGuards(AccessTokenGuard, AuthRateLimitGuard)
+  changePassword(
+    @CurrentAuth() principal: AccessPrincipal,
+    @Body() dto: ChangePasswordDto,
+  ) {
+    return this.auth.changePassword(
+      principal.userId,
+      dto.currentPassword,
+      dto.password,
+    );
   }
 
   @Post('logout')

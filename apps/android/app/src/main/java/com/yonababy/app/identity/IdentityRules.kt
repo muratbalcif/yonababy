@@ -33,6 +33,23 @@ fun closeFailureMessage(status: Int?, serverMessage: String): String {
 
 fun shouldSendClose(confirmed: Boolean, pending: Boolean): Boolean = confirmed && !pending
 
+fun passwordChangeError(current: String, next: String, again: String): String? {
+    if (current.isEmpty()) {
+        return "Mevcut parolayı yaz."
+    }
+    val nextError = passwordFieldError(next)
+    if (nextError != null) {
+        return nextError
+    }
+    if (next != again) {
+        return "Yeni parolalar aynı değil."
+    }
+    if (next == current) {
+        return "Yeni parola mevcut paroladan farklı olmalı."
+    }
+    return null
+}
+
 const val googleUnconfigured = "Google girişi yapılandırılmadı. Sahte giriş yapılmaz."
 
 private fun emailFieldError(email: String): String? {

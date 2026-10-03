@@ -29,6 +29,8 @@ data class UserGlance(
     val displayName: String?,
     val status: String,
     val emailVerified: Boolean?,
+    val hasPassword: Boolean,
+    val hasGoogle: Boolean,
     val deletion: DeletionGlance?,
 )
 
@@ -65,6 +67,8 @@ fun parseUser(body: String): UserGlance {
         displayName = json.optionalString("displayName"),
         status = json.optString("status"),
         emailVerified = json.optionalBoolean("emailVerified"),
+        hasPassword = json.optBoolean("hasPassword"),
+        hasGoogle = json.optBoolean("hasGoogle"),
         deletion = deletion?.let {
             DeletionGlance(it.optString("status"), it.optString("requestedAt"))
         },

@@ -72,5 +72,6 @@ export interface IdentityStore {
   findPasswordResetByHash(tokenHash: string): Promise<PasswordResetRecord | null>;
   consumePasswordReset(id: string): Promise<boolean>;
   updatePasswordHash(userId: string, passwordHash: string): Promise<void>;
+  writeAudit(actorId: string, action: string): Promise<void>;
   transaction<T>(work: (store: IdentityStore) => Promise<T>): Promise<T>;
 }

@@ -7,7 +7,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -44,6 +46,8 @@ import com.yonababy.app.ui.GuestScreen
 import com.yonababy.app.ui.IntroScreen
 import com.yonababy.app.ui.LinkScreen
 import com.yonababy.app.ui.NotificationSettingsScreen
+import com.yonababy.app.ui.PasswordChangeScreen
+import com.yonababy.app.ui.PasswordResetRequestScreen
 import com.yonababy.app.ui.PregnancyDatesScreen
 import com.yonababy.app.ui.PregnancyHubScreen
 import com.yonababy.app.ui.PrivacyScreen
@@ -62,7 +66,10 @@ import com.yonababy.app.ui.Route
 import com.yonababy.app.ui.UiState
 import com.yonababy.app.ui.WeekScreen
 import com.yonababy.app.ui.mainTab
+import com.yonababy.app.ui.routeTitle
+import com.yonababy.app.ui.ScreenToolbar
 import com.yonababy.app.ui.shellBackTarget
+import com.yonababy.app.ui.showsShellToolbar
 import com.yonababy.app.ui.WelcomeScreen
 import com.yonababy.app.ui.YonababyTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -107,9 +114,22 @@ class MainActivity : ComponentActivity() {
                             AuthRoutes(state, model)
                         }
                     } else {
+                        val toolbar = showsShellToolbar(state.route)
                         Scaffold(
                             containerColor = Cream,
-                            contentWindowInsets = WindowInsets.safeDrawing,
+                            contentWindowInsets = if (toolbar) {
+                                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+                            } else {
+                                WindowInsets.safeDrawing
+                            },
+                            topBar = {
+                                if (toolbar) {
+                                    ScreenToolbar(
+                                        routeTitle(state.route),
+                                        shellBackTarget(state.route)?.let { { model.backWithinShell() } },
+                                    )
+                                }
+                            },
                             bottomBar = { AppBottomBar(tab, model::openTab) },
                         ) { innerPadding ->
                             BackHandler(enabled = shellBackTarget(state.route) != null) {
@@ -189,7 +209,7 @@ private fun ShellRoutes(
             model::toggleSpiritFavorite,
             model::openContent,
         )
-        Route.Daily -> DailyScreen(state.dailyFocus ?: state.dailyItem, state.dailyNotice, model::openContent)
+        Route.Daily -> DailyScreen(state.dailyFocus ?: state.dailyItem, state.dailyNotice)
         Route.Journal -> JournalScreen(journalModel, state.role == "guest", model::openContent)
         Route.Reminders -> ReminderScreen(
             reminderModel,
@@ -205,7 +225,6 @@ private fun ShellRoutes(
             { model.openRegisterReturning(Route.Couple) },
             model::changeWeek,
             model::openSpirit,
-            model::openProfile,
         )
         Route.Forum -> ForumScreen(
             forumModel,
@@ -223,10 +242,9 @@ private fun ShellRoutes(
             model::openCouple,
             { model.openRegisterReturning(Route.Profile) },
             { model.openLoginReturning(Route.Profile) },
-            model::openHome,
         )
-        Route.ProfileEdit -> ProfileEditScreen(state, model::saveProfile, model::openProfile)
-        Route.PregnancyDates -> PregnancyDatesScreen(state, model::savePregnancyDates, model::openProfile)
+        Route.ProfileEdit -> ProfileEditScreen(state, model::saveProfile)
+        Route.PregnancyDates -> PregnancyDatesScreen(state, model::savePregnancyDates)
         Route.Settings -> SettingsHomeScreen(
             model::openAccount,
             model::openNotifications,
@@ -234,32 +252,32 @@ private fun ShellRoutes(
             model::openPrivacy,
             model::openSupport,
             model::openAbout,
-            model::openProfile,
         )
         Route.Account -> AccountScreen(
             state,
             { model.openLoginReturning(Route.Account) },
             { model.openRegisterReturning(Route.Account) },
-            model::openLink,
+            model::openPassword,
+            model::openPasswordReset,
+            model::openDeletion,
             model::releaseSession,
-            model::openSettings,
         )
+        Route.Password -> PasswordChangeScreen(state, model::changePassword)
+        Route.PasswordReset -> PasswordResetRequestScreen(state, model::requestOwnPasswordReset)
         Route.Notifications -> NotificationSettingsScreen(
             state,
             model::saveDailyNotification,
             model::saveDailyCategory,
             model::openReminders,
-            model::openSettings,
         )
-        Route.AppPreferences -> AppPreferencesScreen(state, model::saveContentPreference, model::openSettings)
-        Route.Privacy -> PrivacyScreen(model::openDeletion, model::openSettings)
-        Route.Support -> SupportScreen(model::openSettings)
-        Route.About -> AboutScreen(model::openSettings)
-        Route.Deletion -> DeletionScreen(state, model::requestDeletion, model::cancelDeletion, model::openPrivacy)
-        Route.Link -> LinkScreen(model::openAccount)
+        Route.AppPreferences -> AppPreferencesScreen(state, model::saveContentPreference)
+        Route.Privacy -> PrivacyScreen(state.role == "guest", model::openDeletion)
+        Route.Support -> SupportScreen()
+        Route.About -> AboutScreen()
+        Route.Deletion -> DeletionScreen(state, model::requestDeletion, model::cancelDeletion)
+        Route.Link -> LinkScreen()
         is Route.Week -> WeekScreen(
             state,
-            onBack = model::openPregnancy,
             onPrevious = { model.changeWeek((state.route as Route.Week).week - 1) },
             onNext = { model.changeWeek((state.route as Route.Week).week + 1) },
             onRetry = model::retryWeek,

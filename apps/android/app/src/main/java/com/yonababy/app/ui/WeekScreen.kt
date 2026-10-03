@@ -29,7 +29,6 @@ import com.yonababy.app.week.sizeCard
 @Composable
 fun WeekScreen(
     state: UiState,
-    onBack: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onRetry: () -> Unit,
@@ -43,8 +42,6 @@ fun WeekScreen(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        QuietLink("Geri", onClick = onBack)
-        Text("${route.week}. hafta", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
         Text(payload?.content?.title ?: "Gelişim notu", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
         if (page?.loading == true) {
             Text("Boyut bilgisi yükleniyor.", color = MutedInk, fontSize = 16.sp)
