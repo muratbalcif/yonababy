@@ -125,3 +125,9 @@ fun spiritShareText(item: SpiritItem): String {
 }
 
 fun spiritItemsOf(items: List<SpiritItem>, type: String): List<SpiritItem> = items.filter { it.type == type }
+
+fun spiritLoadMessage(status: Int?, message: String?): String =
+    if (status == null) "Bağlantı yok. Manevi içerik alınamadı." else message?.ifBlank { null } ?: "Manevi içerik alınamadı."
+
+fun spiritFavoriteMessage(status: Int?, message: String?): String =
+    if (status == null) "Bağlantı yok. Favori kaydedilemedi." else message?.ifBlank { null } ?: "Favori kaydedilemedi."

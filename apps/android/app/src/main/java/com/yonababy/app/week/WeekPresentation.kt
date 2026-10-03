@@ -142,6 +142,13 @@ fun formatIsoDateTr(iso: String): String {
     return "$day ${months[month - 1]} $year"
 }
 
+fun rememberedWeek(payloads: Map<Int, WeekPayload>, week: Int, force: Boolean): WeekPayload? {
+    if (force) {
+        return null
+    }
+    return payloads[week]
+}
+
 fun sizeCard(payload: WeekPayload): SizeCard? {
     val size = payload.size ?: return null
     if (payload.timing == "unknown") {

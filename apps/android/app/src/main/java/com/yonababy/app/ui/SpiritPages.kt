@@ -46,6 +46,7 @@ internal fun SpiritPages(
     favorites: List<SpiritItem>,
     history: List<SpiritItem>,
     onFavorite: (String) -> Unit,
+    error: String? = null,
     week: Int?,
     reading: SpiritReading,
     palette: SpiritPalette,
@@ -76,7 +77,7 @@ internal fun SpiritPages(
             { onPage("hub") },
         ) { onPage("reading") }
         page.startsWith("place:") -> SpiritDetail(placeFor(library, page), items, reading, palette, onPage) { onPage("reading") }
-        else -> SpiritHub(library, items, daily, week, palette, scale, onPage, onBack)
+        else -> SpiritHub(library, items, daily, week, palette, scale, error, onPage, onBack)
     }
 }
 
@@ -88,6 +89,7 @@ private fun SpiritHub(
     week: Int?,
     palette: SpiritPalette,
     scale: Float,
+    error: String?,
     onPage: (String) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -95,6 +97,7 @@ private fun SpiritHub(
         SpiritLink("Geri", palette, onBack)
         Text("Manevi yolculuk", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
         SpiritBand(palette, "İsteğe bağlı manevi alan. Yalnız onaylanmış ve kaynaklı metin gösterilir. yonababy dinî otorite değildir.", scale)
+        error?.let { Text(it, color = palette.ink, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SpiritLink("Bu hafta", palette) { onPage("hub") }
             SpiritLink("Kategoriler", palette) { onPage("categories") }

@@ -14,55 +14,19 @@ import com.yonababy.app.identity.FieldErrors
 import com.yonababy.app.daily.DailyItem
 import com.yonababy.app.daily.DailyReminder
 import com.yonababy.app.session.SessionRepository
-import com.yonababy.app.spirit.SpiritItem
 import com.yonababy.app.week.ContentPreferences
 import com.yonababy.app.week.PregnancySnapshot
 import com.yonababy.app.week.WeekContent
 import com.yonababy.app.week.sizeCard
 import com.yonababy.app.week.WeekFailure
 import com.yonababy.app.week.WeekPayload
+import com.yonababy.app.week.rememberedWeek
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
-sealed interface Route {
-    data object Loading : Route
-    data object Welcome : Route
-    data object Held : Route
-    data object Intro : Route
-    data object Guest : Route
-    data object Login : Route
-    data object Register : Route
-    data object Forgot : Route
-    data object Date : Route
-    data object Home : Route
-    data object Pregnancy : Route
-    data object Content : Route
-    data object Profile : Route
-    data object ProfileEdit : Route
-    data object PregnancyDates : Route
-    data object Settings : Route
-    data object Account : Route
-    data object Password : Route
-    data object PasswordReset : Route
-    data object Notifications : Route
-    data object AppPreferences : Route
-    data object Privacy : Route
-    data object Support : Route
-    data object About : Route
-    data object Deletion : Route
-    data object Link : Route
-    data object Spirit : Route
-    data object Daily : Route
-    data object Journal : Route
-    data object Reminders : Route
-    data object Couple : Route
-    data object Forum : Route
-    data class Week(val week: Int) : Route
-}
 
 data class WeekUi(
     val week: Int,
@@ -93,10 +57,6 @@ data class UiState(
     val homeArticle: WeekContent? = null,
     val homeSizeLine: String? = null,
     val week: WeekUi? = null,
-    val spiritItems: List<SpiritItem> = emptyList(),
-    val spiritDaily: SpiritItem? = null,
-    val spiritFavorites: List<SpiritItem> = emptyList(),
-    val spiritHistory: List<SpiritItem> = emptyList(),
     val dailyItem: DailyItem? = null,
     val dailyFocus: DailyItem? = null,
     val dailyDate: String? = null,
@@ -115,6 +75,7 @@ class AppViewModel @Inject constructor(
 ) : ViewModel() {
     private val stateFlow = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = stateFlow
+    private val loadedWeeks = mutableMapOf<Int, WeekPayload>()
     private var pendingDaily = false
     private var pendingDailyId: String? = null
     private var returnRoute: Route? = null
@@ -235,6 +196,7 @@ class AppViewModel @Inject constructor(
                 remember(session.me())
             } catch (error: ApiException) {
                 if (error.status == 401 && !session.hasSession()) {
+                    loadedWeeks.clear()
                     stateFlow.value = UiState(route = Route.Welcome, error = "Oturum yenilenemedi.")
                 }
             }
@@ -249,38 +211,7 @@ class AppViewModel @Inject constructor(
     fun openAbout() = move(Route.About)
     fun openDeletion() = move(Route.Deletion)
     fun openLink() = move(Route.Link)
-    fun openSpirit() {
-        move(Route.Spirit)
-        if (!stateFlow.value.preferences.spirit) {
-            stateFlow.update { it.copy(spiritItems = emptyList(), spiritDaily = null, spiritFavorites = emptyList(), spiritHistory = emptyList()) }
-            return
-        }
-        viewModelScope.launch {
-            try {
-                val catalog = session.spiritCatalog()
-                val favorites = session.spiritFavorites()
-                val history = session.spiritHistory()
-                stateFlow.update {
-                    it.copy(spiritItems = catalog.items, spiritDaily = catalog.daily, spiritFavorites = favorites, spiritHistory = history, error = null)
-                }
-            } catch (error: ApiException) {
-                val message = if (error.status == null) "Bağlantı yok. Manevi içerik alınamadı." else error.message
-                stateFlow.update { it.copy(error = message) }
-            }
-        }
-    }
-
-    fun toggleSpiritFavorite(id: String) {
-        viewModelScope.launch {
-            try {
-                val saved = stateFlow.value.spiritFavorites.any { it.id == id }
-                if (saved) session.removeSpiritFavorite(id) else session.addSpiritFavorite(id)
-                stateFlow.update { it.copy(spiritFavorites = session.spiritFavorites(), error = null) }
-            } catch (error: ApiException) {
-                stateFlow.update { it.copy(error = if (error.status == null) "Bağlantı yok. Favori kaydedilemedi." else error.message) }
-            }
-        }
-    }
+    fun openSpirit() = move(Route.Spirit)
     fun backToWelcome() {
         val back = returnRoute
         if (back != null) {
@@ -475,10 +406,13 @@ class AppViewModel @Inject constructor(
 
     fun retryWeek() {
         val week = (stateFlow.value.route as? Route.Week)?.week ?: return
-        showWeek(week)
+        showWeek(week, force = true)
     }
 
-    fun retrySession() = restore()
+    fun retrySession() {
+        loadedWeeks.clear()
+        restore()
+    }
     fun askRelease() = stateFlow.update { it.copy(confirmRelease = true) }
     fun cancelRelease() = stateFlow.update { it.copy(confirmRelease = false) }
 
@@ -489,6 +423,7 @@ class AppViewModel @Inject constructor(
                 session.logout()
             } finally {
                 returnRoute = null
+                loadedWeeks.clear()
                 stateFlow.value = UiState(route = Route.Welcome)
             }
         }
@@ -496,6 +431,7 @@ class AppViewModel @Inject constructor(
 
     private fun restore() {
         if (!session.hasSession()) {
+            loadedWeeks.clear()
             stateFlow.value = UiState(route = Route.Welcome)
             return
         }
@@ -508,6 +444,7 @@ class AppViewModel @Inject constructor(
                     stateFlow.update { it.copy(route = Route.Held, error = "Bağlantı kurulamadı. Kayıtlı oturum silinmedi.") }
                 } else {
                     session.clear()
+                    loadedWeeks.clear()
                     stateFlow.value = UiState(route = Route.Welcome, error = authFailureMessage(error.status, error.message ?: ""))
                 }
             }
@@ -583,13 +520,11 @@ class AppViewModel @Inject constructor(
         if (!preferences.growth) {
             return HomeNote("Gebelik gelişimi kapalı.", null)
         }
+        rememberedWeek(loadedWeeks, week, force = false)?.let { return noteFrom(it) }
         return try {
             val payload = session.week(week)
-            HomeNote(
-                payload.content?.summary ?: "Bu hafta için yayımlanmış bir gelişim notu yok. Kaynağı olmayan metin gösterilmez.",
-                payload.content,
-                sizeCard(payload)?.comparisonLine,
-            )
+            rememberWeek(payload)
+            noteFrom(payload)
         } catch (error: ApiException) {
             val cached = session.readWeek(week)
             val text = if (error.status == null) {
@@ -621,14 +556,21 @@ class AppViewModel @Inject constructor(
         }
     }
 
-    private fun showWeek(week: Int) {
+    private fun showWeek(week: Int, force: Boolean = false) {
+        val known = rememberedWeek(loadedWeeks, week, force)
+        if (known != null) {
+            stateFlow.update {
+                it.copy(route = Route.Week(week), week = WeekUi(week, loading = false, failure = null, payload = known), error = null)
+            }
+            return
+        }
         stateFlow.update {
             it.copy(route = Route.Week(week), week = WeekUi(week, loading = true, failure = null, payload = null), error = null)
         }
         viewModelScope.launch {
             val loaded = try {
                 val payload = session.week(week)
-                if (payload.content == null) session.clearWeek(week) else session.saveWeek(week, payload.content)
+                rememberWeek(payload)
                 WeekUi(week, loading = false, failure = null, payload = payload)
             } catch (error: ApiException) {
                 val failure = if (error.status == null) WeekFailure.Offline else WeekFailure.Error
@@ -640,6 +582,18 @@ class AppViewModel @Inject constructor(
                 if ((current.route as? Route.Week)?.week != week) current else current.copy(week = loaded)
             }
         }
+    }
+
+    private fun noteFrom(payload: WeekPayload): HomeNote = HomeNote(
+        payload.content?.summary ?: "Bu hafta için yayımlanmış bir gelişim notu yok. Kaynağı olmayan metin gösterilmez.",
+        payload.content,
+        sizeCard(payload)?.comparisonLine,
+    )
+
+    private fun rememberWeek(payload: WeekPayload) {
+        loadedWeeks[payload.week] = payload
+        val content = payload.content
+        if (content == null) session.clearWeek(payload.week) else session.saveWeek(payload.week, content)
     }
 
     private fun remember(user: UserGlance) {
@@ -674,6 +628,7 @@ class AppViewModel @Inject constructor(
                 block()
             } catch (error: ApiException) {
                 if (error.status == 401 && !session.hasSession()) {
+                    loadedWeeks.clear()
                     stateFlow.value = UiState(route = Route.Welcome, error = "Oturum yenilenemedi.")
                 } else {
                     stateFlow.update { it.copy(error = authFailureMessage(error.status, error.message ?: "")) }

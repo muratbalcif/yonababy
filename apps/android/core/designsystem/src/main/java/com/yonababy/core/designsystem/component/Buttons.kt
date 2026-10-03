@@ -1,0 +1,76 @@
+package com.yonababy.core.designsystem.component
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.yonababy.core.designsystem.color.Border
+import com.yonababy.core.designsystem.color.DeepFuchsia
+import com.yonababy.core.designsystem.color.FuchsiaWash
+import com.yonababy.core.designsystem.color.TextSecondary
+import com.yonababy.core.designsystem.color.White
+import com.yonababy.core.designsystem.theme.ButtonShape
+import com.yonababy.core.designsystem.theme.PrimaryButtonLabel
+import com.yonababy.core.designsystem.theme.QuietLinkLabel
+import com.yonababy.core.designsystem.theme.SecondaryButtonLabel
+
+@Composable
+fun PrimaryButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+        shape = ButtonShape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = DeepFuchsia,
+            contentColor = White,
+            disabledContainerColor = FuchsiaWash,
+            disabledContentColor = TextSecondary,
+        ),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+    ) {
+        Text(text = label, style = PrimaryButtonLabel)
+    }
+}
+
+@Composable
+fun SecondaryButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+        shape = ButtonShape,
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = White,
+            contentColor = DeepFuchsia,
+            disabledContainerColor = White,
+            disabledContentColor = TextSecondary,
+        ),
+        border = BorderStroke(width = 1.dp, color = if (enabled) DeepFuchsia else Border),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+    ) {
+        Text(text = label, style = SecondaryButtonLabel)
+    }
+}
+
+@Composable
+fun QuietLink(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        colors = ButtonDefaults.textButtonColors(
+            contentColor = DeepFuchsia,
+            disabledContentColor = TextSecondary,
+        ),
+    ) {
+        Text(text = label, style = QuietLinkLabel)
+    }
+}

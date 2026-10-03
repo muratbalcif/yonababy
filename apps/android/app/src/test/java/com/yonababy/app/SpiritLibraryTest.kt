@@ -5,7 +5,9 @@ import com.yonababy.app.spirit.publishedSpiritText
 import com.yonababy.app.spirit.SpiritItem
 import com.yonababy.app.spirit.spiritItemOrNull
 import com.yonababy.app.spirit.spiritShareText
+import com.yonababy.app.spirit.spiritFavoriteMessage
 import com.yonababy.app.spirit.spiritLibrary
+import com.yonababy.app.spirit.spiritLoadMessage
 import com.yonababy.app.spirit.unpublishedSpirit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -13,6 +15,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SpiritLibraryTest {
+    @Test
+    fun offlineSpiritLoadKeepsTheServerMessageWhenTheStatusIsKnown() {
+        assertEquals("Bağlantı yok. Manevi içerik alınamadı.", spiritLoadMessage(null, "detay"))
+        assertEquals("Katalog yok.", spiritLoadMessage(404, "Katalog yok."))
+        assertEquals("Bağlantı yok. Favori kaydedilemedi.", spiritFavoriteMessage(null, null))
+    }
+
     @Test
     fun closedPreferenceShowsNoSpiritualSections() {
         val library = spiritLibrary(false)

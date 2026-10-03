@@ -1,0 +1,47 @@
+package com.yonababy.app.navigation
+
+import com.yonababy.app.ui.Route
+
+enum class TopLevelDestination(val label: String) {
+    Home("Ana Sayfa"),
+    Pregnancy("Gebelik"),
+    Content("İçerikler"),
+    Community("Topluluk"),
+    Profile("Profil"),
+}
+
+fun Route.mainTab(): TopLevelDestination? = when (this) {
+    Route.Home -> TopLevelDestination.Home
+    Route.Pregnancy, is Route.Week -> TopLevelDestination.Pregnancy
+    Route.Content, Route.Spirit, Route.Daily, Route.Journal -> TopLevelDestination.Content
+    Route.Forum -> TopLevelDestination.Community
+    Route.Profile, Route.ProfileEdit, Route.PregnancyDates, Route.Settings, Route.Account,
+    Route.Password, Route.PasswordReset, Route.Notifications, Route.AppPreferences,
+    Route.Privacy, Route.Support, Route.About, Route.Deletion, Route.Link,
+    Route.Reminders, Route.Couple -> TopLevelDestination.Profile
+    else -> null
+}
+
+fun tabRoot(current: Route, tab: TopLevelDestination): Route? {
+    if (current.mainTab() == tab) return null
+    return when (tab) {
+        TopLevelDestination.Home -> Route.Home
+        TopLevelDestination.Pregnancy -> Route.Pregnancy
+        TopLevelDestination.Content -> Route.Content
+        TopLevelDestination.Community -> Route.Forum
+        TopLevelDestination.Profile -> Route.Profile
+    }
+}
+
+fun shellBackTarget(route: Route): Route? = when (route) {
+    Route.Pregnancy, Route.Content, Route.Profile -> Route.Home
+    is Route.Week -> Route.Pregnancy
+    Route.Spirit, Route.Daily, Route.Journal -> Route.Content
+    Route.Settings, Route.ProfileEdit, Route.PregnancyDates -> Route.Profile
+    Route.Account, Route.Notifications, Route.AppPreferences, Route.Privacy,
+    Route.Support, Route.About -> Route.Settings
+    Route.Password, Route.PasswordReset, Route.Deletion, Route.Link -> Route.Account
+    Route.Reminders -> Route.Notifications
+    Route.Couple -> Route.Profile
+    else -> null
+}

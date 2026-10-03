@@ -9,6 +9,7 @@ import com.yonababy.app.week.homeCopy
 import com.yonababy.app.week.progressPercent
 import com.yonababy.app.week.noteCopy
 import com.yonababy.app.week.optionalWeightGrams
+import com.yonababy.app.week.rememberedWeek
 import com.yonababy.app.week.sizeCard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -52,6 +53,15 @@ class WeekPresentationTest {
                 WeekFailure.Error,
             ),
         )
+    }
+
+    @Test
+    fun reusesALoadedWeekUntilARetryAsksForTheNetwork() {
+        val page = page(size(weight = 300.0), timing = "current")
+        val held = mapOf(page.week to page)
+        assertEquals(page, rememberedWeek(held, page.week, force = false))
+        assertNull(rememberedWeek(held, page.week, force = true))
+        assertNull(rememberedWeek(held, page.week + 1, force = false))
     }
 
     @Test

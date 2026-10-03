@@ -19,3 +19,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "yonababy"
 include(":app")
+include(":core:designsystem")

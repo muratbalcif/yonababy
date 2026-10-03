@@ -1,147 +1,22 @@
-
 package com.yonababy.app.ui
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.yonababy.core.designsystem.component.PrimaryButton as DesignPrimaryButton
+import com.yonababy.core.designsystem.component.QuietLink as DesignQuietLink
+import com.yonababy.core.designsystem.component.SecondaryButton as DesignSecondaryButton
+import com.yonababy.core.designsystem.theme.YonababyTheme as DesignYonababyTheme
 
 @Composable
-fun YonababyTheme(
-    content: @Composable () -> Unit
-) {
-    MaterialTheme(
-        colorScheme = lightColorScheme(
-            primary = Fuchsia,
-            onPrimary = White,
-            primaryContainer = FuchsiaWash,
-            onPrimaryContainer = DeepFuchsia,
-
-            secondary = DeepSage,
-            onSecondary = White,
-            secondaryContainer = SageWash,
-            onSecondaryContainer = DeepSage,
-
-            tertiary = SoftRose,
-            onTertiary = TextPrimary,
-
-            background = Background,
-            onBackground = TextPrimary,
-
-            surface = SurfaceWhite,
-            onSurface = TextPrimary,
-            surfaceVariant = FuchsiaWash,
-            onSurfaceVariant = TextSecondary,
-
-            outline = Border,
-            error = Error,
-            onError = White
-        ),
-        content = content
-    )
-}
-
+fun YonababyTheme(content: @Composable () -> Unit) = DesignYonababyTheme(content)
 
 @Composable
-fun PrimaryButton(
-    label: String,
-    enabled: Boolean = true,
-    onClick: () -> Unit
-) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp),
-        shape = RoundedCornerShape(14.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = DeepFuchsia,
-            contentColor = White,
-            disabledContainerColor = FuchsiaWash,
-            disabledContentColor = TextSecondary
-        ),
-        contentPadding = PaddingValues(
-            horizontal = 20.dp,
-            vertical = 14.dp
-        )
-    ) {
-        Text(
-            text = label,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold
-        )
-    }
-}
+fun PrimaryButton(label: String, enabled: Boolean = true, onClick: () -> Unit) =
+    DesignPrimaryButton(label, enabled, onClick)
 
 @Composable
-fun SecondaryButton(
-    label: String,
-    enabled: Boolean = true,
-    onClick: () -> Unit
-) {
-    OutlinedButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp),
-        shape = RoundedCornerShape(14.dp),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = White,
-            contentColor = DeepFuchsia,
-            disabledContainerColor = White,
-            disabledContentColor = TextSecondary
-        ),
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (enabled) DeepFuchsia else Border
-        ),
-        contentPadding = PaddingValues(
-            horizontal = 20.dp,
-            vertical = 14.dp
-        )
-    ) {
-        Text(
-            text = label,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Medium
-        )
-    }
-}
+fun SecondaryButton(label: String, enabled: Boolean = true, onClick: () -> Unit) =
+    DesignSecondaryButton(label, enabled, onClick)
 
 @Composable
-fun QuietLink(
-    label: String,
-    enabled: Boolean = true,
-    onClick: () -> Unit
-) {
-    TextButton(
-        onClick = onClick,
-        enabled = enabled,
-        colors = ButtonDefaults.textButtonColors(
-            contentColor = DeepFuchsia,
-            disabledContentColor = TextSecondary
-        )
-    ) {
-        Text(
-            text = label,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Medium
-        )
-    }
-}
-
+fun QuietLink(label: String, enabled: Boolean = true, onClick: () -> Unit) =
+    DesignQuietLink(label, enabled, onClick)
