@@ -61,6 +61,8 @@ export class EditorialService {
       const next: EditorialContent = {
         ...editable,
         ...fields,
+        authorId: editable.authorId.trim() ? editable.authorId : actorId,
+        approvedById: editable.approvedById?.trim() ? editable.approvedById : null,
         sources: fields.sources.map((source) =>
           owned.has(source.id) ? source : { ...source, id: randomUUID() },
         ),

@@ -1,4 +1,5 @@
 import { contentGaps, filterWeekRows, isHttpUrl, mobileWeekView, type EditorialContent, type WeekContentListItem } from '@yonababy/shared';
+import { nullableUuid } from './prisma-editorial.store.js';
 import { describe, expect, it } from 'vitest';
 
 const row: WeekContentListItem = {
@@ -26,6 +27,15 @@ describe('editorial rules', () => {
     expect(mobileWeekView({ ...content, sources: [] })).toBeNull();
     expect(mobileWeekView({ ...content, status: 'draft' })).toBeNull();
     expect(mobileWeekView(content)?.summary).toBe('Kısa özet');
+  });
+
+  it('does not send a blank author id to postgres', () => {
+    expect(nullableUuid('')).toBeNull();
+    expect(nullableUuid('  ')).toBeNull();
+    expect(nullableUuid(null)).toBeNull();
+    expect(nullableUuid('bd74bd5b-fa22-49d0-9342-420ead1ab24c')).toBe(
+      'bd74bd5b-fa22-49d0-9342-420ead1ab24c',
+    );
   });
 
   it('accepts only http addresses', () => {

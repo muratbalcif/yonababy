@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { validateApiEnv } from './config/env.js';
+import { ContentModule } from './content/content.module.js';
 import { EditorialModule } from './editorial/editorial.module.js';
 import { HealthModule } from './health/health.module.js';
 import { IdentityModule } from './identity/identity.module.js';
@@ -17,6 +18,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     HealthModule,
     IdentityModule,
     PregnancyModule,
+    ContentModule,
     EditorialModule,
   ],
 })

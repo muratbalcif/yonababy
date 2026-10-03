@@ -36,6 +36,7 @@ Kaynak sırası tektir. Onaylı ürün ve teknoloji kararı bu dosyadır. Faz s�
 | Hesap silme | İlk sürümde yalnızca silme talebi | Onaylandı. yonababy-ID-003 |
 | Görsel kimlik | Yumuşak kil paleti | Seçildi. NUR-DS-001. Ekranda doğrulama bekliyor |
 | Gebelik yaşam döngüsü | Kullanıcı başına tek aktif kayıt. Kapatma nedensizdir ve geri alınamaz | Onaylandı. yonababy-PG-001 |
+| Günlük içerik seçimi | Kullanıcı ve İstanbul günü başına tek ana atama. Aynı gün değişmez | Onaylandı. yonababy-DL-001 |
 
 ## Açık kalan uygulama ayrıntıları
 Bunlar ürün vizyonunu yeniden açmaz. Faz 0 kapanış şartı değildir. Hedef faz `docs/14-decisions/PHASES.md` içindedir.
@@ -103,3 +104,14 @@ Açık teknik konular: Google OAuth kütüphanesi veya ara sağlayıcı, access 
 - Teknik etkiler: Uygulama kimliği `com.yonababy.app` iki mağazada da durur. Android kodu `apps/android` altında Gradle ile durur. iOS kodu `apps/ios` altında, o iş açıldığında durur; dil ve arayüz çerçevesi o işte seçilir. `apps/mobile` içindeki Expo ağacı, Android istemcisi mevcut akışları açana kadar referans olarak durur ve ardından silinir. API, admin ve `packages/shared` pnpm workspace içinde kalır. Hafta ve gün hesabı `packages/shared` ile API yanıtında kalır; native istemci bu hesabı yeniden yazmaz.
 - Güvenlik ve veri gizliliği etkileri: Kimlik, gebelik ve günlük kuralları istemci değişince gevşemez. Oturum belirteci cihazda güvenli depoda durur. Satın alma doğrulaması sunucuda kalır.
 - Bağlı kararlar: yonababy-ID-001, yonababy-ID-002, yonababy-PG-001, NUR-DS-001. Faz 0 bu değişiklikle yeniden açılmaz.
+
+## Onaylanan günlük içerik kararı
+
+### yonababy-DL-001 — Günlük içerik seçimi
+
+- Durum: Onaylandı
+- Karar: Her kullanıcı için `Europe/Istanbul` takvim gününde tek ana günlük içerik atanır ve o gün değişmez. Gebelik veya kategori tercihi aynı gün atamayı bozmaz. Seçim sırası: hafta ve günü kapsayan tercih edilen kategori, sınır konmamış tercih edilen kategori, genel kategori, sabit varsayılan kayıt. Son 7 günde gösterilen kayıt, alternatifi varken yeniden seçilmez. Sıra öncelik, en eski gösterim ve kimliktir. Bildirim ataması ana atamadan ayrıdır ve kapalı kategoriden seçilmez. Tüm kategoriler kapalıysa genel ve varsayılan içerik ana alanda kalır; tercihler zorla açılmaz.
+- Gerekçe: Kullanıcı bu sırayı P0 günlük içerik politikası olarak onayladı.
+- Teknik etkiler: Atama `DailyAssignment` satırında kullanıcı, tarih ve amaç için tektir. Misafir sunucudaki kullanıcıdır; ayrı yerel kimlik açılmaz. Hesap yükseltmesi aynı kimliği koruduğu için atama taşınır. Kullanıcı saat dilimi Faz 4’te açıktır; günlük günü İstanbul takvimidir.
+- Güvenlik ve veri gizliliği etkileri: Varsayılan metin teşhis, tedavi veya dinî hüküm değildir. Sağlık ve manevi yayın hâlâ kaynak ister.
+- Bağlı kararlar: yonababy-ID-002, yonababy-PG-001.

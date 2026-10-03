@@ -1,6 +1,12 @@
 package com.yonababy.app.ui
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Switch
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,11 +20,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yonababy.app.daily.dailyCategoryLabel
+import com.yonababy.app.daily.dailyUserCategories
 import com.yonababy.app.identity.googleUnconfigured
 
 private val slides = listOf(
@@ -90,11 +99,66 @@ fun ForgotScreen(state: UiState, onSubmit: (String) -> Unit, onBack: () -> Unit)
 }
 
 @Composable
-fun ProfileScreen(state: UiState, onSave: (String) -> Unit, onRegister: () -> Unit, onLink: () -> Unit, onDeletion: () -> Unit, onSignOut: () -> Unit, onBack: () -> Unit) {
+fun ProfileScreen(
+    state: UiState,
+    onSave: (String) -> Unit,
+    onRegister: () -> Unit,
+    onLink: () -> Unit,
+    onDeletion: () -> Unit,
+    onSignOut: () -> Unit,
+    onBack: () -> Unit,
+    onDailyNotification: (Boolean, String) -> Unit,
+    onDailyCategory: (String, Boolean) -> Unit,
+) {
     var name by rememberSaveable { mutableStateOf(state.name) }
+    var notify by rememberSaveable { mutableStateOf(state.dailyNotify) }
+    var time by rememberSaveable { mutableStateOf(state.dailyTime) }
+    var permissionNote by rememberSaveable { mutableStateOf<String?>(null) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            notify = true
+            onDailyNotification(true, time)
+        } else {
+            notify = false
+            permissionNote = "Bildirim izni verilmedi. İçerik uygulamada görünmeye devam eder."
+            onDailyNotification(false, time)
+        }
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Profil", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
         OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Görünen ad") }, singleLine = true)
+        Text("Günlük bildirim", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Günün içeriğini haber ver", color = MutedInk, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            Switch(checked = notify, onCheckedChange = { checked ->
+                if (!checked) {
+                    notify = false
+                    permissionNote = null
+                    onDailyNotification(false, time)
+                } else if (Build.VERSION.SDK_INT >= 33) {
+                    permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    notify = true
+                    onDailyNotification(true, time)
+                }
+            })
+        }
+        OutlinedTextField(time, { time = it }, Modifier.fillMaxWidth(), label = { Text("Saat (SS:dd)") }, singleLine = true)
+        SecondaryButton("Bildirim saatini kaydet", enabled = !state.busy && notify) { onDailyNotification(true, time) }
+        permissionNote?.let { Text(it, color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp) }
+        Text("Bildirim kapalıyken günlük içerik ana sayfada durur. İzin onboarding sırasında istenmez.", color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
+        Text("Günlük kategoriler", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        dailyUserCategories.forEach { category ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(dailyCategoryLabel(category), color = MutedInk, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                Switch(
+                    checked = state.dailyCategories[category] != false,
+                    onCheckedChange = { onDailyCategory(category, it) },
+                    enabled = !state.busy,
+                )
+            }
+        }
+        Text("Kategorilerin hepsi kapalı olsa da genel karşılama ana sayfada kalır.", color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         PrimaryButton("Kaydet", enabled = !state.busy) { onSave(name) }
         if (state.role == "guest") SecondaryButton("Hesap oluştur", onClick = onRegister) else SecondaryButton("Google hesabını bağla", onClick = onLink)

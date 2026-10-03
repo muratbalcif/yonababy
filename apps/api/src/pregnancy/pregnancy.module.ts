@@ -10,6 +10,7 @@ import { PREGNANCY_STORE } from './pregnancy.store.js';
 @Module({
   imports: [IdentityModule],
   controllers: [PregnancyController, PreferencesController],
+  exports: [PregnancyService],
   providers: [
     PregnancyService,
     {
