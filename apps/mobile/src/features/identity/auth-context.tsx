@@ -10,6 +10,7 @@ import {
 import {
   AuthRequestError,
   cancelDeletion,
+  closePregnancy as closePregnancyRequest,
   createGuest,
   fetchMe,
   linkGoogleAccount,
@@ -29,6 +30,7 @@ import { clearTokens, readTokens, saveTokens } from './token-store';
 import { keepStoredSessionOnRestoreFailure } from './identity-rules';
 import { defaultContentPreferences } from './pregnancy-draft';
 import { loadOnboarding, storeOnboarding } from './onboarding-session';
+import { clearCachedOnboarding } from './pregnancy-store';
 import type {
   CalendarDate,
   ContentPreferences,
@@ -58,6 +60,7 @@ type AuthContextValue = {
     date: CalendarDate;
     preferences: ContentPreferences;
   }) => Promise<boolean>;
+  closePregnancy: () => Promise<void>;
   submitDeletionRequest: () => Promise<DeletionRequest | null>;
   cancelDeletionRequest: () => Promise<boolean>;
   signOut: () => Promise<boolean>;
@@ -246,6 +249,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
           rememberOnboarding(await storeOnboarding(token, current.id, input));
         }),
+      closePregnancy: async () => {
+        const stored = await readTokens();
+        const token = accessToken ?? stored.accessToken;
+        const current = user ?? (token ? await fetchMe(token) : null);
+        if (!token || !current) {
+          throw new Error('Önce giriş yap.');
+        }
+        await closePregnancyRequest(token);
+        await clearCachedOnboarding(current.id);
+        setPregnancy(null);
+        setOnboarded(current.status !== 'guest');
+      },
       cancelDeletionRequest: () =>
         run(async () => {
           if (!accessToken) {

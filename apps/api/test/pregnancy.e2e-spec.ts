@@ -88,7 +88,7 @@ describe('pregnancy HTTP', () => {
       .set('Authorization', `Bearer ${upgraded.body.tokens.accessToken}`)
       .expect(200);
     expect(keptPreferences.body.spirit).toBe(false);
-    expect(pregnancies.pregnancies.get(guest.body.user.id)?.startDate).toBe(date);
+    expect(pregnancies.rows.find((row) => row.userId === guest.body.user.id)?.startDate).toBe(date);
   });
 
   it('rejects an impossible date and lets a registered user save', async () => {
@@ -126,7 +126,7 @@ describe('pregnancy HTTP', () => {
       .set('Authorization', `Bearer ${token}`)
       .send({ kind: 'lastPeriod', date: formatIsoDate(today) })
       .expect(201);
-    expect(pregnancies.pregnancies.size).toBe(1);
+    expect(pregnancies.rows).toHaveLength(1);
   });
 
   it('returns sourced week notes and hides a week without a source', async () => {

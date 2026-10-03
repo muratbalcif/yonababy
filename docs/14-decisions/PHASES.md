@@ -24,7 +24,7 @@ Faz 1 açıktır. Görsel yön `docs/14-decisions/NUR-DS-001.md` ile seçildi. T
 ## Faz 0’da bilinçli olarak kapanmayan konular
 
 - Premium MVP’dedir. Kesin ekran sınırı, fiyat ve deneme süresi Faz 8’dedir. 129 TL, 999 TL ve 7 gün hipotez olarak durur. Yeni fiyat üretilmedi.
-- Gebelik takibi MVP’dedir. Tarih sınırı, saat dilimi, çoklu kayıt ve hafta sınırları Faz 4 uygulama kararıdır.
+- Gebelik takibi MVP’dedir. Tek aktif kayıt, nedensiz kapatma ve 0–293 gün ile `Europe/Istanbul` yonababy-PG-001 ile kararlaştı. Kullanıcı saat dilimi ve klinik doğrulanmış tarih Faz 4’te açıktır. Bu faz kapanmaz.
 - CI, üretim ortamı, canlı Google, e-posta sağlayıcısı, fiziksel cihaz, admin operasyonu, güvenlik testi ve saklama politikasının uygulanması Faz 0 şartı değildir.
 
 ## Faz 0 kabulü

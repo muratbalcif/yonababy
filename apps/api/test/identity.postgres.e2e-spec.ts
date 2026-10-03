@@ -58,6 +58,7 @@ suite('Identity PostgreSQL', () => {
       '20261003120000_user_preference',
       '20261003123000_week_content',
       '20261003140000_editorial_workflow',
+      '20261003160000_pregnancy_lifecycle',
     ]);
 
     const email = await prisma.$queryRaw<Array<{ is_nullable: string }>>(
@@ -125,6 +126,41 @@ suite('Identity PostgreSQL', () => {
       where: { userId: guest.body.user.id as string },
     });
     expect(pregnancy?.userId).toBe(guest.body.user.id);
+  });
+
+  it('allows history rows and rejects a second active pregnancy', async () => {
+    const guest = await request(ctx.app.getHttpServer()).post('/api/v1/auth/guest').expect(201);
+    const prisma = ctx.app.get(PrismaService);
+    const userId = guest.body.user.id as string;
+    await prisma.pregnancy.create({
+      data: {
+        userId,
+        dueDate: new Date('2026-12-01'),
+        startDate: new Date('2026-03-01'),
+        status: 'closed',
+        closedAt: new Date('2026-09-01T00:00:00.000Z'),
+      },
+    });
+    await prisma.pregnancy.create({
+      data: {
+        userId,
+        dueDate: new Date('2027-02-01'),
+        startDate: new Date('2026-05-01'),
+        status: 'active',
+      },
+    });
+    await expect(
+      prisma.pregnancy.create({
+        data: {
+          userId,
+          dueDate: new Date('2027-03-01'),
+          startDate: new Date('2026-06-01'),
+          status: 'active',
+        },
+      }),
+    ).rejects.toMatchObject({ code: 'P2002' });
+    const active = await prisma.pregnancy.count({ where: { userId, status: 'active' } });
+    expect(active).toBe(1);
   });
 
   it('rejects a guest upgrade onto another account', async () => {

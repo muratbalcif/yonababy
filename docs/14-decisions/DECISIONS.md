@@ -35,10 +35,11 @@ Kaynak sırası tektir. Onaylı ürün ve teknoloji kararı bu dosyadır. Faz s�
 | Misafir kullanım | Hesap açmadan uygulama kullanılabilir | Onaylandı. yonababy-ID-002 |
 | Hesap silme | İlk sürümde yalnızca silme talebi | Onaylandı. yonababy-ID-003 |
 | Görsel kimlik | Yumuşak kil paleti | Seçildi. NUR-DS-001. Ekranda doğrulama bekliyor |
+| Gebelik yaşam döngüsü | Kullanıcı başına tek aktif kayıt. Kapatma nedensizdir ve geri alınamaz | Onaylandı. yonababy-PG-001 |
 
 ## Açık kalan uygulama ayrıntıları
 Bunlar ürün vizyonunu yeniden açmaz. Faz 0 kapanış şartı değildir. Hedef faz `docs/14-decisions/PHASES.md` içindedir.
-- Gebelik tarih hesaplama sınırları, tarih ve saat dilimi davranışı. Faz 4.
+- Kullanıcı bazlı saat dilimi ve klinik doğrulanmış doğum tarihi. Faz 4. 0–293 gün ve `Europe/Istanbul` yonababy-PG-001 ile sabittir.
 - Ücretsiz/premium özelliklerin ekran bazında kesin sınırı. Faz 8. Premium’un MVP’de olması bu kayıtta kapalıdır.
 - Fiyat ve paketlerin kullanıcı testi sonucu. Faz 8. Tablodaki 129 TL, 999 TL ve 7 gün hipotezdir.
 - İçerik danışmanlarının/inceleyicilerin operasyonel seçimi. Faz 7. Yetki satırı gerçek kullanıcıya bağlanır; kişi ataması bu kayıtla seçilmiş değildir.
@@ -46,7 +47,6 @@ Bunlar ürün vizyonunu yeniden açmaz. Faz 0 kapanış şartı değildir. Hedef
 - ERD, OpenAPI şemaları, indeksler, hata kodları ve dağıtım sağlayıcılarının uygulama ayrıntıları. Dağıtım Faz 2 ve Faz 11.
 
 Analiz kaydı şunları kapatmaz; yeni karar üretilmedi:
-- Birden fazla eşzamanlı gebelik kaydı.
 - Haftalık gelişim durum kodları ve yazan/onaylayan kolonları bu iş için eklendi. Kodlar `docs/08-admin/ADMIN_SPEC.md` içindedir. İnceleyen kişinin kim olacağı hâlâ açık operasyon kararıdır. Örnek tıbbi metin yayımlanmaz.
 
 Kimlik için kapanmamış teknik konular yonababy-ID-001, yonababy-ID-002 ve yonababy-ID-003 altındadır. Bunlar onaylanmış ürün kararı değildir. `docs/03-architecture/IDENTITY.md` içindeki süre, hash parametresi ve hesap bağlama seçimleri geri alınabilir teknik varsayımdır.
@@ -81,3 +81,14 @@ Açık teknik konular: Google OAuth kütüphanesi veya ara sağlayıcı, access 
 - Teknik etkiler: Talebin oluşturulması, durumunun izlenmesi ve operasyonel tamamlanması ayrı adımlardır. Talep, hesabın silinmesi değildir. `DELETE /api/v1/me` bu kararda talep oluşturma ucu olarak okunur. Tamamlanmamış talep kullanıcı satırını ve bağlı gebelik veya günlük kayıtlarını silmez.
 - Güvenlik ve veri gizliliği etkileri: Talep, silinecek veri için niyet kaydıdır. Operasyonel süre ve talepten sonra verinin saklanma süresi onaylanmamıştır. KVKK saklama incelemesi bu süreleri ayrıca belirler.
 - Bağlı kararlar: yonababy-ID-001, yonababy-ID-002. Güvenlik satırı: KVKK ve veri minimizasyonu.
+
+## Onaylanan gebelik kararı
+
+### yonababy-PG-001 — Gebelik yaşam döngüsü ve tarih denetimi
+
+- Durum: Onaylandı
+- Karar: Bir kullanıcının aynı anda en fazla bir aktif gebeliği olur. Geçmiş kayıtlar kalır. Kapatma neden istemez, kaydı silmez ve yeniden açmaz. Yeni gebelik ayrı kayıttır. `startDate` ile `dueDate` arasındaki 280 gün, 0–293 gün aralığı ve `Europe/Istanbul` takvim günü değişmez.
+- Gerekçe: Kullanıcı, kapanış nedenini ve klinik doğrulanmış tarihi toplamadan yaşam döngüsünü ve tarih değişikliği denetimini istedi.
+- Teknik etkiler: Aktif kayıt PostgreSQL kısmi benzersiz indeksiyle zorlanır. Kapanış zamanı `closedAt` alanındadır. Tarih değişikliği ve kapatma `AuditLog` notuna yapılandırılmış tarih veya durum bilgisi yazar. Aynı tarih yeniden kaydedilirse denetim yazılmaz. Hesaplama `packages/shared` içindedir.
+- Güvenlik ve veri gizliliği etkileri: Yalnız kaydın sahibi kapatır veya tarihi değiştirir. Misafir yükseltmesi kullanıcı kimliğini değiştirmez. Denetim notu tıbbi öykü veya kapanış nedeni taşımaz.
+- Bağlı kararlar: yonababy-ID-002. Açık kalanlar: kullanıcı saat dilimi ve klinik doğrulanmış doğum tarihi. Doğum sonrası modülü bu kararla açılmaz.

@@ -1,7 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { isSourceType, mobileWeekView, type ContentPreferences, type WeekDevelopment } from '@yonababy/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { PregnancyStore, StoredPregnancy } from './pregnancy.store.js';
+import { PREGNANCY_STATUS } from './pregnancy-audit.js';
+import {
+  ActivePregnancyConflict,
+  type PregnancyAuditWrite,
+  type PregnancyStore,
+  type StoredPregnancy,
+} from './pregnancy.store.js';
 
 const preferenceKeys = ['growth', 'spirit', 'care', 'journal'] as const;
 
@@ -17,29 +23,59 @@ export class PrismaPregnancyStore implements PregnancyStore {
     if (!row) {
       return null;
     }
-    return {
-      userId: row.userId,
-      startDate: isoDate(row.startDate),
-      dueDate: isoDate(row.dueDate),
-    };
+    return toStored(row);
   }
 
-  async saveActive(row: StoredPregnancy): Promise<void> {
-    const existing = await this.prisma.pregnancy.findFirst({
-      where: { userId: row.userId, status: 'active' },
-      orderBy: { id: 'asc' },
-    });
-    const data = {
-      startDate: utcDate(row.startDate),
-      dueDate: utcDate(row.dueDate),
-      status: 'active',
-    };
-    if (existing) {
-      await this.prisma.pregnancy.update({ where: { id: existing.id }, data });
-      return;
+  async createActive(
+    row: Pick<StoredPregnancy, 'userId' | 'startDate' | 'dueDate'>,
+  ): Promise<StoredPregnancy> {
+    try {
+      const created = await this.prisma.pregnancy.create({
+        data: {
+          userId: row.userId,
+          startDate: utcDate(row.startDate),
+          dueDate: utcDate(row.dueDate),
+          status: PREGNANCY_STATUS.active,
+        },
+      });
+      return toStored(created);
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new ActivePregnancyConflict();
+      }
+      throw error;
     }
-    await this.prisma.pregnancy.create({
-      data: { userId: row.userId, ...data },
+  }
+
+  async updateActiveDates(
+    id: string,
+    userId: string,
+    dates: Pick<StoredPregnancy, 'startDate' | 'dueDate'>,
+    audit: PregnancyAuditWrite,
+  ): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.pregnancy.updateMany({
+        where: { id, userId, status: PREGNANCY_STATUS.active },
+        data: { startDate: utcDate(dates.startDate), dueDate: utcDate(dates.dueDate) },
+      });
+      if (updated.count !== 1) {
+        throw new ActivePregnancyConflict();
+      }
+      await tx.auditLog.create({ data: auditData(audit) });
+    });
+  }
+
+  async closeActive(id: string, userId: string, audit: PregnancyAuditWrite): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.pregnancy.updateMany({
+        where: { id, userId, status: PREGNANCY_STATUS.active },
+        data: { status: PREGNANCY_STATUS.closed, closedAt: new Date() },
+      });
+      if (updated.count !== 1) {
+        return false;
+      }
+      await tx.auditLog.create({ data: auditData(audit) });
+      return true;
     });
   }
 
@@ -108,6 +144,38 @@ export class PrismaPregnancyStore implements PregnancyStore {
       ),
     );
   }
+}
+
+function toStored(row: {
+  id: string;
+  userId: string;
+  startDate: Date;
+  dueDate: Date;
+  status: string;
+  closedAt: Date | null;
+}): StoredPregnancy {
+  return {
+    id: row.id,
+    userId: row.userId,
+    startDate: isoDate(row.startDate),
+    dueDate: isoDate(row.dueDate),
+    status: row.status === PREGNANCY_STATUS.closed ? PREGNANCY_STATUS.closed : PREGNANCY_STATUS.active,
+    closedAt: row.closedAt ? row.closedAt.toISOString() : null,
+  };
+}
+
+function auditData(audit: PregnancyAuditWrite) {
+  return {
+    actorId: audit.actorId,
+    action: audit.action,
+    targetType: 'pregnancy',
+    targetId: audit.targetId,
+    note: audit.note,
+  };
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002';
 }
 
 function utcDate(iso: string): Date {

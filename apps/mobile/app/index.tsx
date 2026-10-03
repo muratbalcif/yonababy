@@ -25,6 +25,7 @@ export default function IndexRoute() {
   }
   return (
     <HomeScreen
+      onClosePregnancy={() => auth.closePregnancy()}
       preferences={auth.preferences}
       pregnancy={auth.pregnancy}
       user={auth.user}

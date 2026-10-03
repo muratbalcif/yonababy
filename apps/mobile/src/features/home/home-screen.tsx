@@ -1,5 +1,5 @@
+import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import type { ReactNode } from 'react';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { homePregnancyCopy, type ContentPreferences, type PregnancyProfile } from '@yonababy/shared';
@@ -9,18 +9,23 @@ import type { MeResult } from '@/features/identity/auth-api';
 import { colors, control, radius, spacing, typography } from '@/theme/tokens';
 import { BellGlyph, CareGlyph, ExploreGlyph, HomeGlyph, JournalGlyph, PersonGlyph, SpiritGlyph } from './home-glyphs';
 import { HomeMark } from './home-mark';
+import { ClosePregnancyPanel } from './close-pregnancy-panel';
+import { closePregnancyCopy } from './close-pregnancy';
 import { WeekSummary } from './week-summary';
 
 export function HomeScreen({
   user,
   pregnancy,
   preferences,
+  onClosePregnancy,
 }: {
   user: MeResult;
   pregnancy: PregnancyProfile | null;
   preferences: ContentPreferences;
+  onClosePregnancy: () => Promise<void>;
 }) {
   const insets = useSafeAreaInsets();
+  const [closedNotice, setClosedNotice] = useState<string | null>(null);
   const name = displayName(user);
   const iconColor = colors.textPrimary;
   const dateCopy = homePregnancyCopy(pregnancy);
@@ -79,6 +84,18 @@ export function HomeScreen({
           </View>
           <HomeMark />
         </Pressable>
+
+        {pregnancy ? (
+          <ClosePregnancyPanel
+            onClose={async () => {
+              await onClosePregnancy();
+              if (user.status !== 'guest') {
+                setClosedNotice(closePregnancyCopy.success);
+              }
+            }}
+          />
+        ) : null}
+        {closedNotice && !pregnancy ? <Text style={styles.weekNote}>{closedNotice}</Text> : null}
 
         <WeekSummary growthEnabled={preferences.growth} pregnancy={pregnancy} />
 

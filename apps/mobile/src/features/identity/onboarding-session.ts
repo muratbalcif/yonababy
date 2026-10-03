@@ -6,7 +6,7 @@ import {
   savePregnancy,
   AuthRequestError,
 } from './auth-api';
-import { cacheOnboarding, readCachedOnboarding } from './pregnancy-store';
+import { cacheOnboarding, clearCachedOnboarding, readCachedOnboarding } from './pregnancy-store';
 import { defaultContentPreferences } from './pregnancy-draft';
 import type { OnboardingCache } from './pregnancy-draft';
 
@@ -22,6 +22,8 @@ export async function loadOnboarding(token: string, userId: string, role: string
     const preferences = await fetchPreferences(token);
     if (profile) {
       await cacheOnboarding(userId, { profile, preferences });
+    } else {
+      await clearCachedOnboarding(userId);
     }
     return {
       onboarded: role !== 'guest' || profile !== null,

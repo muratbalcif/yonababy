@@ -202,6 +202,10 @@ export async function fetchPregnancy(accessToken: string): Promise<PregnancyProf
   return (await response.json()) as PregnancyProfile;
 }
 
+export function closePregnancy(accessToken: string): Promise<{ status: 'closed' }> {
+  return postJson('/api/v1/pregnancy/close', {}, accessToken);
+}
+
 export function savePregnancy(
   accessToken: string,
   body: { kind: PregnancyDateKind; date: string },

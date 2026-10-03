@@ -18,6 +18,14 @@ export async function cacheOnboarding(userId: string, record: OnboardingCache) {
   await SecureStore.setItemAsync(storageKey(userId), raw);
 }
 
+export async function clearCachedOnboarding(userId: string): Promise<void> {
+  memory.delete(userId);
+  if (Platform.OS === 'web') {
+    return;
+  }
+  await SecureStore.deleteItemAsync(storageKey(userId));
+}
+
 export async function readCachedOnboarding(userId: string): Promise<OnboardingCache | null> {
   if (Platform.OS !== 'web') {
     const stored = await SecureStore.getItemAsync(storageKey(userId));

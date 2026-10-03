@@ -16,7 +16,17 @@ import {
   type WeekDevelopmentView,
 } from '@yonababy/shared';
 import { ApiError } from '../common/api-error.js';
-import { PREGNANCY_STORE, type PregnancyStore } from './pregnancy.store.js';
+import {
+  PREGNANCY_AUDIT,
+  pregnancyCloseAuditNote,
+  pregnancyDateAuditNote,
+  samePregnancyDates,
+} from './pregnancy-audit.js';
+import {
+  ActivePregnancyConflict,
+  PREGNANCY_STORE,
+  type PregnancyStore,
+} from './pregnancy.store.js';
 
 @Injectable()
 export class PregnancyService {
@@ -49,16 +59,56 @@ export class PregnancyService {
     if (!result.ok) {
       throw new ApiError(400, 'validation_error', pregnancyDateMessages[result.error]);
     }
-    await this.store.saveActive({
-      userId,
+    const dates = {
       startDate: formatIsoDate(result.timeline.startDate),
       dueDate: formatIsoDate(result.timeline.dueDate),
+    };
+    const existing = await this.store.findActive(userId);
+    if (existing && samePregnancyDates(existing, dates)) {
+      return pregnancyProfileFromDates(result.timeline.startDate, result.timeline.dueDate, today);
+    }
+    if (existing) {
+      try {
+        await this.store.updateActiveDates(existing.id, userId, dates, {
+          actorId: userId,
+          action: PREGNANCY_AUDIT.datesUpdated,
+          targetId: existing.id,
+          note: pregnancyDateAuditNote(existing, dates),
+        });
+      } catch (error) {
+        if (error instanceof ActivePregnancyConflict) {
+          throw new ApiError(404, 'not_found', 'Aktif gebelik yok.');
+        }
+        throw error;
+      }
+    } else {
+      try {
+        await this.store.createActive({ userId, ...dates });
+      } catch (error) {
+        if (error instanceof ActivePregnancyConflict) {
+          throw new ApiError(409, 'conflict', 'Aktif gebelik zaten var.');
+        }
+        throw error;
+      }
+    }
+    return pregnancyProfileFromDates(result.timeline.startDate, result.timeline.dueDate, today);
+  }
+
+  async close(userId: string): Promise<{ status: 'closed' }> {
+    const existing = await this.store.findActive(userId);
+    if (!existing) {
+      throw new ApiError(404, 'not_found', 'Aktif gebelik yok.');
+    }
+    const closed = await this.store.closeActive(existing.id, userId, {
+      actorId: userId,
+      action: PREGNANCY_AUDIT.closed,
+      targetId: existing.id,
+      note: pregnancyCloseAuditNote(),
     });
-    return pregnancyProfileFromDates(
-      result.timeline.startDate,
-      result.timeline.dueDate,
-      today,
-    );
+    if (!closed) {
+      throw new ApiError(404, 'not_found', 'Aktif gebelik yok.');
+    }
+    return { status: 'closed' };
   }
 
   async readWeek(userId: string, rawWeek: string, now = new Date()): Promise<WeekDevelopmentView> {

@@ -91,13 +91,15 @@ model AccountDeletionRequest {
 }
 
 model Pregnancy {
-  id        String   @id @default(uuid()) @db.Uuid
-  userId    String   @db.Uuid
-  dueDate   DateTime @db.Date
-  startDate DateTime @db.Date
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  dueDate   DateTime  @db.Date
+  startDate DateTime  @db.Date
   status    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  closedAt  DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
 
+  // Tek aktif kayıt PostgreSQL kısmi benzersiz indeksiyle tutulur.
   @@index([userId, status])
 }
 

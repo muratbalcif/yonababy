@@ -27,6 +27,12 @@ export class PregnancyController {
     return this.pregnancy.save(principal.userId, dto);
   }
 
+  @Post('close')
+  @HttpCode(200)
+  close(@CurrentAuth() principal: AccessPrincipal) {
+    return this.pregnancy.close(principal.userId);
+  }
+
   @Get('weeks/:week')
   readWeek(@CurrentAuth() principal: AccessPrincipal, @Param('week') week: string) {
     return this.pregnancy.readWeek(principal.userId, week);

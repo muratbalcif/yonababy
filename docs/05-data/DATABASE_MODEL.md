@@ -9,7 +9,7 @@
 | RefreshSession | id, userId, tokenHash, expiresAt, revokedAt, replacedById | Yenileme oturumu. Düz metin refresh token saklanmaz |
 | PasswordResetToken | id, userId, tokenHash, expiresAt, usedAt, createdAt | Parola sıfırlama. Düz metin token saklanmaz. Canlı e-posta sağlayıcısı yoktur |
 | AccountDeletionRequest | id, userId, status, requestedAt, completedAt, processedAt, processedBy, internalNote | Silme talebi. Durumlar pending, in_progress, completed, rejected, cancelled. internalNote kullanıcıya dönmez |
-| Pregnancy | id, userId, dueDate, startDate, status | Aktif gebelik. Aynı kullanıcıda mevcut aktif satır güncellenir |
+| Pregnancy | id, userId, dueDate, startDate, status, closedAt | Aktif veya kapatılmış gebelik. `closedAt` yalnız kapatılınca doludur. Kapanış nedeni yoktur. Kullanıcı başına tek aktif satır kısmi benzersiz indekstir |
 | UserPreference | userId, key, enabled | İçerik tercihi. Bildirim kaydı değildir |
 | Content | id, title, body, type, status, version, week, summary, babyDevelopment, motherChanges, reviewedAt, authorId, approvedById, publishedAt, updatedAt | Haftalık not `week` ile bağlanır. Yazarı ve onaylayanı gerçek kullanıcıdır |
 | ContentSource | id, contentId, sourceType, reference, title, url, organization, publishedOn, accessedOn | Kaynak |
@@ -21,10 +21,11 @@
 | NotificationPreference | userId, type, enabled, time | Bildirim tercihi |
 | Subscription | id, userId, plan, status, expiresAt | Abonelik hakkı |
 | PurchaseTransaction | id, subscriptionId, store, transactionId, status | Mağaza işlemi |
-| AuditLog | id, actorId, action, targetType, targetId, note, createdAt | Yönetim denetimi |
+| AuditLog | id, actorId, action, targetType, targetId, note, createdAt | İçerik işlemleri, hesap silme talebi, gebelik tarih değişikliği ve kapatma |
 
 ## Veri bütünlüğü
 - Kullanıcıya ait kayıtlar kullanıcı sahipliğiyle sorgulanır.
+- `Pregnancy` üzerinde `status = 'active'` koşuluyla kullanıcı başına tek satır zorlanır. Geçmiş kapatılmış satırlar kalır.
 - Favori ve mağaza işlem tekrarları benzersiz/idempotent kurallarla korunur.
 - İçerik sürüm ve onay geçmişi tutulur.
 - Günlük medyası özel depolamada tutulur.
