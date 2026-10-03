@@ -4,12 +4,22 @@ import com.yonababy.app.week.PregnancySnapshot
 import com.yonababy.app.week.WeekContent
 import com.yonababy.app.week.WeekPayload
 import com.yonababy.app.week.WeekSizeView
+import com.yonababy.app.week.WeekSource
+import com.yonababy.app.week.sourcedNote
 import com.yonababy.app.week.optionalWeightGrams
 import org.json.JSONObject
 
+data class DeletionGlance(
+    val status: String,
+    val requestedAt: String,
+)
+
 data class UserGlance(
+    val userId: String,
+    val email: String?,
     val displayName: String?,
     val status: String,
+    val deletion: DeletionGlance?,
 )
 
 data class AuthSession(
@@ -38,9 +48,25 @@ fun parseAuth(body: String): AuthSession {
 
 fun parseUser(body: String): UserGlance {
     val json = JSONObject(body)
+    val deletion = json.optionalObject("deletionRequest")
     return UserGlance(
+        userId = json.optString("id"),
+        email = json.optString("email").ifBlank { null },
         displayName = json.optString("displayName").ifBlank { null },
         status = json.optString("status"),
+        deletion = deletion?.let {
+            DeletionGlance(it.optString("status"), it.optString("requestedAt"))
+        },
+    )
+}
+
+fun parsePreferences(body: String): com.yonababy.app.week.ContentPreferences {
+    val json = JSONObject(body)
+    return com.yonababy.app.week.ContentPreferences(
+        growth = json.optBoolean("growth", true),
+        spirit = json.optBoolean("spirit", true),
+        care = json.optBoolean("care", true),
+        journal = json.optBoolean("journal", false),
     )
 }
 
@@ -62,10 +88,24 @@ fun parseWeek(body: String, requestedWeek: Int): WeekPayload {
         throw ApiException(null, "Gelişim notu alınamadı.")
     }
     val contentJson = json.optionalObject("content")
-    val content = contentJson?.let {
-        WeekContent(
-            title = it.optString("title"),
-            summary = it.optString("summary"),
+    val content = contentJson?.let { note ->
+        val noteWeek = if (note.has("week") && !note.isNull("week")) note.getInt("week") else requestedWeek
+        if (noteWeek != requestedWeek) {
+            throw ApiException(200, "Gelişim notu alınamadı.")
+        }
+        sourcedNote(
+            title = note.optString("title"),
+            summary = note.optString("summary"),
+            babyDevelopment = note.optString("babyDevelopment"),
+            motherChanges = note.optString("motherChanges"),
+            notes = note.optString("notes"),
+            sources = note.optionalArray("sources").map { source ->
+                WeekSource(
+                    title = source.optString("title"),
+                    url = source.optionalString("url"),
+                    organization = source.optionalString("organization"),
+                )
+            },
         )
     }
     return WeekPayload(
@@ -138,6 +178,14 @@ private fun JSONObject.optionalObject(key: String): JSONObject? {
         return null
     }
     return optJSONObject(key)
+}
+
+private fun JSONObject.optionalArray(key: String): List<JSONObject> {
+    if (!has(key) || isNull(key)) {
+        return emptyList()
+    }
+    val array = optJSONArray(key) ?: return emptyList()
+    return (0 until array.length()).mapNotNull { array.optJSONObject(it) }
 }
 
 private fun JSONObject.optionalString(key: String): String? {

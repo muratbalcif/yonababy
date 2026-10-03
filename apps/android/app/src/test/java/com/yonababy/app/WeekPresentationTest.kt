@@ -6,6 +6,7 @@ import com.yonababy.app.week.WeekFailure
 import com.yonababy.app.week.WeekPayload
 import com.yonababy.app.week.WeekSizeView
 import com.yonababy.app.week.homeCopy
+import com.yonababy.app.week.progressPercent
 import com.yonababy.app.week.noteCopy
 import com.yonababy.app.week.optionalWeightGrams
 import com.yonababy.app.week.sizeCard
@@ -44,7 +45,13 @@ class WeekPresentationTest {
             "Bu hafta için yayımlanmış bir gelişim notu yok. Kaynağı olmayan metin gösterilmez.",
             noteCopy(content = null, failure = null),
         )
-        assertEquals("Gelişim notu alınamadı.", noteCopy(WeekContent("Başlık", "Özet"), WeekFailure.Error))
+        assertEquals(
+            "Gelişim notu alınamadı.",
+            noteCopy(
+                WeekContent("Başlık", "Özet", "Bebek", "Anne", "", listOf(com.yonababy.app.week.WeekSource("Kaynak", null, null))),
+                WeekFailure.Error,
+            ),
+        )
     }
 
     @Test
@@ -53,6 +60,13 @@ class WeekPresentationTest {
         assertEquals("15. hafta, 4. gün", copy.title)
         assertEquals("Tahmini doğum 23 Mart 2027", copy.note)
         assertEquals("Tarihini eklediğinde", homeCopy(null).title)
+    }
+
+    @Test
+    fun progressUsesTheServerWeekAndDayOnTheSharedScale() {
+        assertEquals(0, progressPercent(0, 0))
+        assertEquals(37, progressPercent(15, 4))
+        assertEquals(100, progressPercent(41, 6))
     }
 
     @Test
