@@ -61,7 +61,7 @@ class JournalViewModel @Inject constructor(
     fun backToList() = stateFlow.update { it.copy(selected = null, editing = false, confirmDelete = false, error = null) }
 
     fun save(title: String, body: String, entryDate: String, mood: String?, entryType: String) {
-        val payload = com.yonababy.app.journal.journalPayload(title, body, entryDate, mood, entryType)
+        val payload = com.yonababy.app.journal.journalWrite(title, body, entryDate, mood, entryType)
         val current = stateFlow.value.selected
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = true, error = null) }

@@ -12,8 +12,10 @@ import androidx.core.app.NotificationCompat
 import com.yonababy.app.MainActivity
 import com.yonababy.app.R
 import com.yonababy.app.daily.restoreDailyReminder
-import org.json.JSONArray
-import org.json.JSONObject
+import com.google.gson.JsonSyntaxException
+import com.yonababy.app.api.ReminderWire
+import com.yonababy.app.api.apiGson
+import com.yonababy.app.api.toPlan
 import java.time.ZoneId
 
 private const val PREFS = "yonababy.reminders"
@@ -22,8 +24,7 @@ private const val CHANNEL = "reminders"
 
 fun syncReminderAlarms(context: Context, plans: List<ReminderPlan>, showPreview: Boolean) {
     val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    val encoded = JSONArray()
-    plans.forEach { plan -> encoded.put(JSONObject(reminderPayload(plan.title, plan.description.orEmpty(), plan.type, plan.time, plan.recurrenceType, plan.recurrenceDays, plan.onceDate.orEmpty(), plan.endDate.orEmpty(), plan.isEnabled, localNowStamp())).put("id", plan.id)) }
+    val encoded = apiGson.toJson(plans)
     prefs.edit().putString("plans", encoded.toString()).putBoolean("showPreview", showPreview).apply()
     val manager = context.getSystemService(NotificationManager::class.java)
     val allowed = manager.areNotificationsEnabled()
@@ -120,9 +121,17 @@ private fun cachedPlans(raw: String?): List<ReminderPlan> {
     if (raw.isNullOrBlank()) {
         return emptyList()
     }
-    val items = JSONArray(raw)
-    return buildList {
-        for (index in 0 until items.length()) add(parseReminder(items.getJSONObject(index)))
+    val items = try {
+        apiGson.fromJson(raw, Array<ReminderWire>::class.java)
+    } catch (_: JsonSyntaxException) {
+        return emptyList()
+    } ?: return emptyList()
+    return items.mapNotNull { item ->
+        try {
+            item.toPlan()
+        } catch (_: Exception) {
+            null
+        }
     }
 }
 

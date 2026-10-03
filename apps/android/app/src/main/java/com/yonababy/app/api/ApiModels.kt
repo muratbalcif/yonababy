@@ -1,0 +1,533 @@
+package com.yonababy.app.api
+
+import com.yonababy.app.couple.CoupleInviteResult
+import com.yonababy.app.couple.CoupleNote
+import com.yonababy.app.couple.CouplePreview
+import com.yonababy.app.couple.CoupleSpace
+import com.yonababy.app.couple.CoupleStatus
+import com.yonababy.app.daily.DailyItem
+import com.yonababy.app.daily.DailyNotificationPref
+import com.yonababy.app.daily.DailyPage
+import com.yonababy.app.daily.DailySource
+import com.yonababy.app.daily.dailyItemOrNull
+import com.yonababy.app.forum.ForumCatalog
+import com.yonababy.app.forum.ForumCategory
+import com.yonababy.app.forum.ForumLikeResult
+import com.yonababy.app.forum.ForumReply
+import com.yonababy.app.forum.ForumReplyPage
+import com.yonababy.app.forum.ForumSelf
+import com.yonababy.app.forum.ForumTopic
+import com.yonababy.app.forum.ForumTopicDetail
+import com.yonababy.app.forum.ForumTopicPage
+import com.yonababy.app.journal.JournalEntry
+import com.yonababy.app.journal.JournalPage
+import com.yonababy.app.reminder.ReminderPlan
+import com.yonababy.app.spirit.SpiritCatalog
+import com.yonababy.app.spirit.SpiritItem
+import com.yonababy.app.spirit.SpiritSource
+import com.yonababy.app.spirit.spiritItemOrNull
+import com.yonababy.app.week.ContentPreferences
+import com.yonababy.app.week.PregnancySnapshot
+import com.yonababy.app.week.WeekPayload
+import com.yonababy.app.week.WeekSizeView
+import com.yonababy.app.week.WeekSource
+import com.yonababy.app.week.optionalWeightGrams
+import com.yonababy.app.week.sourcedNote
+
+data class AuthUserWire(val id: String? = null, val displayName: String? = null, val status: String? = null)
+data class AuthTokensWire(val accessToken: String? = null, val refreshToken: String? = null)
+data class AuthWire(val user: AuthUserWire? = null, val tokens: AuthTokensWire? = null)
+
+data class DeletionWire(val status: String? = null, val requestedAt: String? = null)
+
+data class UserWire(
+    val id: String? = null,
+    val email: String? = null,
+    val displayName: String? = null,
+    val status: String? = null,
+    val emailVerified: Boolean? = null,
+    val hasPassword: Boolean? = null,
+    val hasGoogle: Boolean? = null,
+    val deletionRequest: DeletionWire? = null,
+)
+
+data class PreferencesWire(
+    val growth: Boolean? = null,
+    val spirit: Boolean? = null,
+    val care: Boolean? = null,
+    val journal: Boolean? = null,
+)
+
+data class PregnancyWire(
+    val startDate: String? = null,
+    val dueDate: String? = null,
+    val week: Int? = null,
+    val day: Int? = null,
+    val message: String? = null,
+    val totalDays: Int? = null,
+    val daysRemaining: Int? = null,
+    val trimester: Int? = null,
+)
+
+data class SourceWire(val title: String? = null, val url: String? = null, val organization: String? = null)
+data class MeasureWire(val value: Double? = null, val unit: String? = null, val measurementType: String? = null)
+data class NamedWire(val name: String? = null)
+
+data class WeekNoteWire(
+    val week: Int? = null,
+    val title: String? = null,
+    val summary: String? = null,
+    val babyDevelopment: String? = null,
+    val motherChanges: String? = null,
+    val notes: String? = null,
+    val sources: List<SourceWire>? = null,
+)
+
+data class WeekSizeWire(
+    val comparisonName: String? = null,
+    val length: MeasureWire? = null,
+    val weight: MeasureWire? = null,
+    val imageKey: String? = null,
+    val source: NamedWire? = null,
+)
+
+data class WeekWire(
+    val week: Int? = null,
+    val currentWeek: Int? = null,
+    val timing: String? = null,
+    val content: WeekNoteWire? = null,
+    val size: WeekSizeWire? = null,
+)
+
+data class DailyItemWire(
+    val id: String? = null,
+    val title: String? = null,
+    val summary: String? = null,
+    val body: String? = null,
+    val category: String? = null,
+    val date: String? = null,
+    val sources: List<SourceWire>? = null,
+)
+
+data class DailyPageWire(val date: String? = null, val item: DailyItemWire? = null)
+data class NotificationWire(val enabled: Boolean? = null, val time: String? = null)
+data class CategoriesWire(val categories: Map<String, Any?>? = null)
+
+data class SpiritItemWire(
+    val id: String? = null,
+    val type: String? = null,
+    val title: String? = null,
+    val summary: String? = null,
+    val body: String? = null,
+    val sources: List<SourceWire>? = null,
+    val arabicText: String? = null,
+    val transliteration: String? = null,
+    val mealSource: String? = null,
+    val surahName: String? = null,
+    val surahNumber: Int? = null,
+    val ayahNumber: Int? = null,
+    val theme: String? = null,
+)
+
+data class SpiritCatalogWire(val items: List<SpiritItemWire>? = null, val daily: SpiritItemWire? = null)
+data class SpiritListWire(val items: List<SpiritItemWire>? = null)
+
+data class JournalEntryWire(
+    val id: String? = null,
+    val title: String? = null,
+    val displayTitle: String? = null,
+    val body: String? = null,
+    val preview: String? = null,
+    val entryDate: String? = null,
+    val pregnancyWeek: Int? = null,
+    val mood: String? = null,
+    val entryType: String? = null,
+    val createdAt: String? = null,
+    val updatedAt: String? = null,
+)
+
+data class JournalPageWire(val items: List<JournalEntryWire>? = null, val page: Int? = null, val hasMore: Boolean? = null)
+
+data class ReminderWire(
+    val id: String? = null,
+    val title: String? = null,
+    val description: String? = null,
+    val type: String? = null,
+    val time: String? = null,
+    val recurrenceType: String? = null,
+    val recurrenceDays: List<Int>? = null,
+    val onceDate: String? = null,
+    val startDate: String? = null,
+    val endDate: String? = null,
+    val isEnabled: Boolean? = null,
+)
+
+data class ReminderListWire(val items: List<ReminderWire>? = null)
+
+data class CoupleInvitationWire(val id: String? = null, val invitedEmail: String? = null)
+data class CoupleOwnedWire(val status: String? = null, val invitation: CoupleInvitationWire? = null)
+data class CoupleJoinedWire(val ownerName: String? = null)
+
+data class CoupleStatusWire(
+    val accountRequired: Boolean? = null,
+    val owned: CoupleOwnedWire? = null,
+    val joined: CoupleJoinedWire? = null,
+)
+
+data class CoupleInviteWire(val invitationId: String? = null, val token: String? = null, val delivery: String? = null)
+
+data class CouplePreviewWire(
+    val invitationId: String? = null,
+    val ownerName: String? = null,
+    val week: Int? = null,
+    val day: Int? = null,
+    val scope: String? = null,
+)
+
+data class CouplePregnancyWire(val week: Int? = null, val day: Int? = null, val dueDate: String? = null)
+data class CoupleDailyWire(val title: String? = null)
+
+data class CoupleNoteWire(
+    val id: String? = null,
+    val displayTitle: String? = null,
+    val body: String? = null,
+    val title: String? = null,
+    val description: String? = null,
+    val createdByUserId: String? = null,
+)
+
+data class CoupleSpaceWire(
+    val role: String? = null,
+    val pregnancy: CouplePregnancyWire? = null,
+    val daily: CoupleDailyWire? = null,
+    val journal: List<CoupleNoteWire>? = null,
+    val memories: List<CoupleNoteWire>? = null,
+    val reminders: List<CoupleNoteWire>? = null,
+)
+
+data class ForumRefWire(val id: String? = null, val name: String? = null, val nickname: String? = null)
+
+data class ForumCategoryWire(val id: String? = null, val name: String? = null, val description: String? = null)
+
+data class ForumCatalogWire(val notice: String? = null, val categories: List<ForumCategoryWire>? = null)
+
+data class ForumTopicWire(
+    val id: String? = null,
+    val title: String? = null,
+    val body: String? = null,
+    val status: String? = null,
+    val category: ForumRefWire? = null,
+    val author: ForumRefWire? = null,
+    val replyCount: Int? = null,
+    val likeCount: Int? = null,
+    val liked: Boolean? = null,
+    val lastActivityAt: String? = null,
+    val createdAt: String? = null,
+)
+
+data class ForumReplyWire(
+    val id: String? = null,
+    val topicId: String? = null,
+    val body: String? = null,
+    val status: String? = null,
+    val author: ForumRefWire? = null,
+    val likeCount: Int? = null,
+    val liked: Boolean? = null,
+    val createdAt: String? = null,
+)
+
+data class ForumTopicPageWire(val items: List<ForumTopicWire>? = null, val page: Int? = null, val hasMore: Boolean? = null)
+
+data class ForumTopicDetailWire(
+    val notice: String? = null,
+    val topic: ForumTopicWire? = null,
+    val replies: List<ForumReplyWire>? = null,
+    val page: Int? = null,
+    val hasMore: Boolean? = null,
+)
+
+data class ForumReplyPageWire(val items: List<ForumReplyWire>? = null, val page: Int? = null, val hasMore: Boolean? = null)
+data class ForumLikeWire(val liked: Boolean? = null, val likeCount: Int? = null)
+
+data class ForumSelfWire(
+    val nickname: String? = null,
+    val topics: List<ForumTopicWire>? = null,
+    val replies: List<ForumReplyWire>? = null,
+)
+
+data class MessageWire(val message: String? = null)
+data class MessageListWire(val message: List<String>? = null)
+
+private fun missing(): Nothing = throw ApiException(null, "İşlem tamamlanamadı.")
+
+private fun String?.blankToNull(): String? = this?.ifBlank { null }
+
+fun AuthWire.toSession(): AuthSession {
+    val account = user ?: missing()
+    val pair = tokens ?: missing()
+    return AuthSession(
+        userId = account.id ?: missing(),
+        displayName = account.displayName.blankToNull(),
+        status = account.status ?: missing(),
+        accessToken = pair.accessToken ?: missing(),
+        refreshToken = pair.refreshToken ?: missing(),
+    )
+}
+
+fun UserWire.toGlance(): UserGlance {
+    return UserGlance(
+        userId = id.orEmpty(),
+        email = email.blankToNull(),
+        displayName = displayName.blankToNull(),
+        status = status.orEmpty(),
+        emailVerified = emailVerified,
+        hasPassword = hasPassword == true,
+        hasGoogle = hasGoogle == true,
+        deletion = deletionRequest?.let { DeletionGlance(it.status.orEmpty(), it.requestedAt.orEmpty()) },
+    )
+}
+
+fun DeletionWire.toGlance() = DeletionGlance(status.orEmpty(), requestedAt.orEmpty())
+
+fun PreferencesWire.toPreferences() = ContentPreferences(
+    growth = growth ?: true,
+    spirit = spirit ?: true,
+    care = care ?: true,
+    journal = journal ?: false,
+)
+
+fun PregnancyWire.toSnapshot(): PregnancySnapshot {
+    return PregnancySnapshot(
+        startDate = startDate ?: missing(),
+        dueDate = dueDate ?: missing(),
+        week = week,
+        day = day,
+        message = message.blankToNull(),
+        totalDays = totalDays,
+        daysRemaining = daysRemaining,
+        trimester = trimester,
+    )
+}
+
+fun WeekWire.toPayload(requestedWeek: Int): WeekPayload {
+    val number = week ?: missing()
+    if (number != requestedWeek) {
+        throw ApiException(null, "Gelişim notu alınamadı.")
+    }
+    val note = content?.let { item ->
+        val noteWeek = item.week ?: requestedWeek
+        if (noteWeek != requestedWeek) {
+            throw ApiException(200, "Gelişim notu alınamadı.")
+        }
+        sourcedNote(
+            title = item.title.orEmpty(),
+            summary = item.summary.orEmpty(),
+            babyDevelopment = item.babyDevelopment.orEmpty(),
+            motherChanges = item.motherChanges.orEmpty(),
+            notes = item.notes.orEmpty(),
+            sources = item.sources.orEmpty().map { it.toWeekSource() },
+        )
+    }
+    return WeekPayload(
+        week = number,
+        currentWeek = currentWeek,
+        timing = timing.blankToNull() ?: "unknown",
+        content = note,
+        size = size?.toView(),
+    )
+}
+
+private fun WeekSizeWire.toView(): WeekSizeView? {
+    val name = comparisonName?.trim().orEmpty()
+    val measure = length ?: return null
+    val value = measure.value ?: Double.NaN
+    val measurement = measure.measurementType.orEmpty()
+    if (name.isEmpty() || measure.unit != "cm" || value.isNaN() || value <= 0.0) {
+        return null
+    }
+    if (measurement != "crown_rump" && measurement != "crown_heel") {
+        return null
+    }
+    val sourceName = source?.name?.trim().orEmpty()
+    if (sourceName.isEmpty()) {
+        return null
+    }
+    return WeekSizeView(
+        comparisonName = name,
+        lengthCm = value,
+        measurementType = measurement,
+        weightGrams = optionalWeightGrams(weight?.unit.orEmpty(), weight?.value ?: Double.NaN),
+        imageKey = imageKey.blankToNull(),
+        sourceName = sourceName,
+    )
+}
+
+fun DailyPageWire.toPage() = DailyPage(date.orEmpty(), item?.toItem())
+
+fun DailyItemWire.toItem(): DailyItem? = dailyItemOrNull(
+    id.orEmpty(),
+    title.orEmpty(),
+    summary.orEmpty(),
+    body.orEmpty(),
+    category.orEmpty(),
+    date.orEmpty(),
+    sources.orEmpty().map { DailySource(it.title.orEmpty(), it.url.blankToNull(), it.organization.blankToNull()) },
+)
+
+fun NotificationWire.toPref() = DailyNotificationPref(enabled == true, time.blankToNull())
+
+fun CategoriesWire.toMap(): Map<String, Boolean> {
+    return linkedMapOf<String, Boolean>().apply {
+        categories.orEmpty().forEach { (key, value) -> put(key, value as? Boolean ?: true) }
+    }
+}
+
+fun SpiritCatalogWire.toCatalog() = SpiritCatalog(items.orEmpty().mapNotNull { it.toItem() }, daily?.toItem())
+
+fun SpiritListWire.toItems() = items.orEmpty().mapNotNull { it.toItem() }
+
+private fun SpiritItemWire.toItem(): SpiritItem? = spiritItemOrNull(
+    id.orEmpty(),
+    type.orEmpty(),
+    title.orEmpty(),
+    summary.orEmpty(),
+    body.orEmpty(),
+    sources.orEmpty().map { SpiritSource(it.title.orEmpty(), it.url.blankToNull(), it.organization.blankToNull()) },
+    arabicText.orEmpty(),
+    transliteration.orEmpty(),
+    mealSource.orEmpty(),
+    surahName.orEmpty(),
+    surahNumber,
+    ayahNumber,
+    theme.orEmpty(),
+)
+
+fun JournalPageWire.toPage() = JournalPage(items.orEmpty().map { it.toEntry() }, page ?: 1, hasMore == true)
+
+fun JournalEntryWire.toEntry(): JournalEntry {
+    return JournalEntry(
+        id = id ?: missing(),
+        title = title.blankToNull(),
+        displayTitle = displayTitle.orEmpty(),
+        body = body.orEmpty(),
+        preview = preview.orEmpty(),
+        entryDate = entryDate.orEmpty(),
+        pregnancyWeek = pregnancyWeek,
+        mood = mood.blankToNull(),
+        entryType = entryType.blankToNull() ?: "note",
+        createdAt = createdAt.orEmpty(),
+        updatedAt = updatedAt.orEmpty(),
+    )
+}
+
+fun ReminderListWire.toPlans() = items.orEmpty().map { it.toPlan() }
+
+fun ReminderWire.toPlan(): ReminderPlan {
+    return ReminderPlan(
+        id = id ?: missing(),
+        title = title.orEmpty(),
+        description = description.blankToNull(),
+        type = type.blankToNull() ?: "custom",
+        time = time.orEmpty(),
+        recurrenceType = recurrenceType.blankToNull() ?: "once",
+        recurrenceDays = recurrenceDays.orEmpty(),
+        onceDate = onceDate.blankToNull(),
+        startDate = startDate.blankToNull(),
+        endDate = endDate.blankToNull(),
+        isEnabled = isEnabled ?: true,
+    )
+}
+
+fun CoupleStatusWire.toStatus(): CoupleStatus {
+    return CoupleStatus(
+        accountRequired = accountRequired == true,
+        ownedStatus = owned?.status.blankToNull(),
+        invitedEmail = owned?.invitation?.invitedEmail.blankToNull(),
+        invitationId = owned?.invitation?.id.blankToNull(),
+        joined = joined != null,
+        ownerName = joined?.ownerName.blankToNull(),
+    )
+}
+
+fun CoupleInviteWire.toResult(): CoupleInviteResult {
+    return CoupleInviteResult(invitationId ?: missing(), token ?: missing(), delivery.orEmpty())
+}
+
+fun CouplePreviewWire.toPreview(): CouplePreview {
+    return CouplePreview(invitationId ?: missing(), ownerName.orEmpty(), week, day, scope.orEmpty())
+}
+
+fun CoupleSpaceWire.toSpace(): CoupleSpace {
+    return CoupleSpace(
+        role = role.orEmpty(),
+        week = pregnancy?.week,
+        day = pregnancy?.day,
+        dueDate = pregnancy?.dueDate.blankToNull(),
+        dailyTitle = daily?.title.blankToNull(),
+        journal = journal.orEmpty().map { it.toNote(it.displayTitle, it.body) },
+        memories = memories.orEmpty().map { it.toNote(it.displayTitle, it.body) },
+        reminders = reminders.orEmpty().map { it.toNote(it.title, it.description) },
+    )
+}
+
+private fun CoupleNoteWire.toNote(title: String?, body: String?) = CoupleNote(
+    id.orEmpty(),
+    title.orEmpty(),
+    body.orEmpty(),
+    createdByUserId.orEmpty(),
+)
+
+fun ForumCatalogWire.toCatalog() = ForumCatalog(
+    notice.blankToNull(),
+    categories.orEmpty().map { ForumCategory(it.id.orEmpty(), it.name.orEmpty(), it.description.blankToNull()) },
+)
+
+fun ForumTopicPageWire.toPage() = ForumTopicPage(items.orEmpty().map { it.toTopic() }, page ?: 1, hasMore == true)
+
+fun ForumTopicDetailWire.toDetail(): ForumTopicDetail {
+    return ForumTopicDetail(
+        notice = notice.blankToNull(),
+        topic = topic?.toTopic() ?: missing(),
+        replies = replies.orEmpty().map { it.toReply() },
+        page = page ?: 1,
+        hasMore = hasMore == true,
+    )
+}
+
+fun ForumReplyPageWire.toPage() = ForumReplyPage(items.orEmpty().map { it.toReply() }, page ?: 1, hasMore == true)
+
+fun ForumTopicWire.toTopic() = ForumTopic(
+    id = id.orEmpty(),
+    title = title.orEmpty(),
+    body = body.blankToNull(),
+    status = status.blankToNull() ?: "visible",
+    categoryId = category?.id.orEmpty(),
+    categoryName = category?.name.orEmpty(),
+    nickname = author?.nickname.blankToNull() ?: "Üye",
+    replyCount = replyCount ?: 0,
+    likeCount = likeCount ?: 0,
+    liked = liked == true,
+    lastActivityAt = lastActivityAt.orEmpty(),
+    createdAt = createdAt.orEmpty(),
+)
+
+fun ForumReplyWire.toReply() = ForumReply(
+    id = id.orEmpty(),
+    topicId = topicId.orEmpty(),
+    body = body.orEmpty(),
+    status = status.blankToNull() ?: "visible",
+    nickname = author?.nickname.blankToNull() ?: "Üye",
+    likeCount = likeCount ?: 0,
+    liked = liked == true,
+    createdAt = createdAt.orEmpty(),
+)
+
+fun ForumLikeWire.toResult() = ForumLikeResult(liked == true, likeCount ?: 0)
+
+fun ForumSelfWire.toSelf() = ForumSelf(
+    nickname.blankToNull(),
+    topics.orEmpty().map { it.toTopic() },
+    replies.orEmpty().map { it.toReply() },
+)
+
+private fun SourceWire.toWeekSource() = WeekSource(title.orEmpty(), url.blankToNull(), organization.blankToNull())

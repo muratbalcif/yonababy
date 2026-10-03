@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.json.JSONObject
+import com.yonababy.app.couple.CoupleReminderWrite
 import javax.inject.Inject
 
 data class CoupleUi(
@@ -145,7 +145,7 @@ class CoupleViewModel @Inject constructor(
     fun addMemory(body: String) {
         viewModelScope.launch {
             try {
-                session.coupleMemory(JSONObject().put("body", body).toString())
+                session.coupleMemory(body)
                 load()
             } catch (error: ApiException) {
                 stateFlow.update { it.copy(error = error.message) }
@@ -167,15 +167,7 @@ class CoupleViewModel @Inject constructor(
     fun addReminder(title: String, date: String, time: String) {
         viewModelScope.launch {
             try {
-                val body = JSONObject()
-                    .put("title", title)
-                    .put("time", time)
-                    .put("recurrenceType", "once")
-                    .put("onceDate", date)
-                    .put("type", "custom")
-                    .put("localNow", localNowStamp())
-                    .toString()
-                session.coupleReminder(body)
+                session.coupleReminder(CoupleReminderWrite(title, time, "once", date, "custom", localNowStamp()))
                 load()
             } catch (error: ApiException) {
                 stateFlow.update { it.copy(error = error.message) }

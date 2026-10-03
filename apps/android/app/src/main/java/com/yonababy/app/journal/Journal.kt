@@ -1,6 +1,5 @@
 package com.yonababy.app.journal
 
-import org.json.JSONObject
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -62,38 +61,20 @@ val journalTypes = listOf("note", "moment", "letter", "future", "thought")
 val journalMoods = listOf("huzur", "sevinç", "merak", "özlem", "minnet", "sakin")
 val journalSuggestions = listOf("İlk ultrason", "İlk kalp atışı", "İlk hareket", "Özel gün", "Doktor ziyareti")
 
-fun parseJournalPage(body: String): JournalPage {
-    val json = JSONObject(body)
-    val items = json.optJSONArray("items")
-    val parsed = buildList {
-        if (items != null) {
-            for (index in 0 until items.length()) {
-                add(parseJournalEntry(items.getJSONObject(index).toString()))
-            }
-        }
-    }
-    return JournalPage(parsed, json.optInt("page", 1), json.optBoolean("hasMore"))
-}
+data class JournalWrite(
+    val title: String?,
+    val body: String,
+    val entryDate: String,
+    val mood: String?,
+    val entryType: String,
+)
 
-fun parseJournalEntry(body: String): JournalEntry {
-    val json = JSONObject(body)
-    return JournalEntry(
-        id = json.getString("id"),
-        title = json.optString("title").ifBlank { null },
-        displayTitle = json.optString("displayTitle"),
-        body = json.optString("body"),
-        preview = json.optString("preview"),
-        entryDate = json.optString("entryDate"),
-        pregnancyWeek = if (json.isNull("pregnancyWeek")) null else json.optInt("pregnancyWeek"),
-        mood = json.optString("mood").ifBlank { null },
-        entryType = json.optString("entryType", "note"),
-        createdAt = json.optString("createdAt"),
-        updatedAt = json.optString("updatedAt"),
+fun journalWrite(title: String, body: String, entryDate: String, mood: String?, entryType: String): JournalWrite {
+    return JournalWrite(
+        title = title.trim().ifBlank { null },
+        body = body,
+        entryDate = entryDate,
+        mood = mood?.ifBlank { null },
+        entryType = entryType,
     )
-}
-
-fun journalPayload(title: String, body: String, entryDate: String, mood: String?, entryType: String): String {
-    val titleJson = if (title.isBlank()) "null" else JSONObject.quote(title.trim())
-    val moodJson = if (mood.isNullOrBlank()) "null" else JSONObject.quote(mood)
-    return """{"title":$titleJson,"body":${JSONObject.quote(body)},"entryDate":${JSONObject.quote(entryDate)},"mood":$moodJson,"entryType":${JSONObject.quote(entryType)}}"""
 }

@@ -8,7 +8,7 @@ import com.yonababy.app.reminder.ReminderPlan
 import com.yonababy.app.reminder.clearReminderFired
 import com.yonababy.app.reminder.localNowStamp
 import com.yonababy.app.reminder.reminderFiredIds
-import com.yonababy.app.reminder.reminderPayload
+import com.yonababy.app.reminder.reminderWrite
 import com.yonababy.app.reminder.reminderShowPreview
 import com.yonababy.app.reminder.syncReminderAlarms
 import com.yonababy.app.session.SessionRepository
@@ -48,7 +48,7 @@ class ReminderViewModel @Inject constructor(
                 reminderFiredIds(context).forEach { id ->
                     val current = items.find { it.id == id && it.isEnabled } ?: return@forEach
                     items = items.map { item ->
-                        if (item.id != id) item else session.updateReminder(id, reminderPayload(current.title, current.description.orEmpty(), current.type, current.time, current.recurrenceType, current.recurrenceDays, current.onceDate.orEmpty(), current.endDate.orEmpty(), false, localNowStamp()))
+                        if (item.id != id) item else session.updateReminder(id, reminderWrite(current.title, current.description.orEmpty(), current.type, current.time, current.recurrenceType, current.recurrenceDays, current.onceDate.orEmpty(), current.endDate.orEmpty(), false, localNowStamp()))
                     }
                     clearReminderFired(context, id)
                 }
@@ -95,7 +95,7 @@ class ReminderViewModel @Inject constructor(
     }
 
     fun save(title: String, description: String, type: String, time: String, recurrenceType: String, days: List<Int>, onceDate: String, endDate: String, isEnabled: Boolean) {
-        val payload = reminderPayload(title, description, type, time, recurrenceType, days, onceDate, endDate, isEnabled, localNowStamp())
+        val payload = reminderWrite(title, description, type, time, recurrenceType, days, onceDate, endDate, isEnabled, localNowStamp())
         val current = stateFlow.value.selected
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = true, error = null) }

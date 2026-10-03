@@ -1,7 +1,5 @@
 package com.yonababy.app.reminder
 
-import org.json.JSONArray
-import org.json.JSONObject
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -87,37 +85,20 @@ fun localNowStamp(now: ZonedDateTime = ZonedDateTime.now()): String {
     return "${date}T%02d:%02d".format(time.hour, time.minute)
 }
 
-fun parseReminder(json: JSONObject): ReminderPlan {
-    val days = json.optJSONArray("recurrenceDays")
-    return ReminderPlan(
-        id = json.getString("id"),
-        title = json.optString("title"),
-        description = json.optString("description").ifBlank { null },
-        type = json.optString("type", "custom"),
-        time = json.optString("time"),
-        recurrenceType = json.optString("recurrenceType", "once"),
-        recurrenceDays = buildList {
-            if (days != null) {
-                for (index in 0 until days.length()) add(days.optInt(index))
-            }
-        },
-        onceDate = json.optString("onceDate").ifBlank { null },
-        startDate = json.optString("startDate").ifBlank { null },
-        endDate = json.optString("endDate").ifBlank { null },
-        isEnabled = json.optBoolean("isEnabled", true),
-    )
-}
+data class ReminderWrite(
+    val title: String,
+    val description: String?,
+    val type: String,
+    val time: String,
+    val recurrenceType: String,
+    val recurrenceDays: List<Int>,
+    val onceDate: String?,
+    val endDate: String?,
+    val isEnabled: Boolean,
+    val localNow: String,
+)
 
-fun parseReminderList(body: String): List<ReminderPlan> {
-    val items = JSONObject(body).optJSONArray("items") ?: JSONArray()
-    return buildList {
-        for (index in 0 until items.length()) {
-            add(parseReminder(items.getJSONObject(index)))
-        }
-    }
-}
-
-fun reminderPayload(
+fun reminderWrite(
     title: String,
     description: String,
     type: String,
@@ -128,10 +109,17 @@ fun reminderPayload(
     endDate: String,
     isEnabled: Boolean,
     localNow: String,
-): String {
-    val descriptionJson = if (description.isBlank()) "null" else JSONObject.quote(description.trim())
-    val onceJson = if (onceDate.isBlank()) "null" else JSONObject.quote(onceDate)
-    val endJson = if (endDate.isBlank()) "null" else JSONObject.quote(endDate)
-    val dayJson = days.joinToString(prefix = "[", postfix = "]")
-    return """{"title":${JSONObject.quote(title.trim())},"description":$descriptionJson,"type":${JSONObject.quote(type)},"time":${JSONObject.quote(time)},"recurrenceType":${JSONObject.quote(recurrenceType)},"recurrenceDays":$dayJson,"onceDate":$onceJson,"endDate":$endJson,"isEnabled":$isEnabled,"localNow":${JSONObject.quote(localNow)}}"""
+): ReminderWrite {
+    return ReminderWrite(
+        title = title.trim(),
+        description = description.trim().ifBlank { null },
+        type = type,
+        time = time,
+        recurrenceType = recurrenceType,
+        recurrenceDays = days,
+        onceDate = onceDate.ifBlank { null },
+        endDate = endDate.ifBlank { null },
+        isEnabled = isEnabled,
+        localNow = localNow,
+    )
 }

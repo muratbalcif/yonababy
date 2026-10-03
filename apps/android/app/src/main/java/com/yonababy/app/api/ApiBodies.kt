@@ -1,0 +1,46 @@
+package com.yonababy.app.api
+
+data class CredentialsBody(val email: String, val password: String)
+
+data class UpgradeBody(val method: String, val email: String, val password: String)
+
+data class PasswordChangeBody(val currentPassword: String, val password: String)
+
+data class EmailBody(val email: String)
+
+data class RefreshBody(val refreshToken: String)
+
+data class ProfileBody(val displayName: String)
+
+data class PregnancyBody(val kind: String, val date: String)
+
+data class NotificationBody(val enabled: Boolean, val time: String?)
+
+data class CategoriesBody(val categories: Map<String, Boolean>)
+
+data class CoupleInviteBody(val email: String, val message: String)
+
+data class CoupleTokenBody(val token: String)
+
+data class CoupleAcceptBody(val token: String, val confirm: Boolean)
+
+data class CoupleMemoryBody(val body: String)
+
+data class ForumTopicBody(val categoryId: String, val title: String, val body: String)
+
+data class ForumTopicEditBody(val title: String, val body: String)
+
+data class ForumReplyBody(val body: String)
+
+data class ForumTargetBody(val targetType: String, val targetId: String)
+
+data class ForumNicknameBody(val nickname: String)
+
+data class ForumReportBody(
+    val targetType: String,
+    val targetId: String,
+    val reason: String,
+    val note: String? = null,
+)
+
+class EmptyBody

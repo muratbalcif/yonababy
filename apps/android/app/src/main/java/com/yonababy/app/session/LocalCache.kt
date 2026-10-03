@@ -7,9 +7,10 @@ import com.yonababy.app.week.ContentPreferences
 import com.yonababy.app.week.PregnancySnapshot
 import com.yonababy.app.week.WeekContent
 import com.yonababy.app.week.WeekSource
+import com.yonababy.app.api.PreferencesWire
+import com.yonababy.app.api.apiGson
+import com.yonababy.app.api.toPreferences
 import com.yonababy.app.week.sourcedNote
-import org.json.JSONArray
-import org.json.JSONObject
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -49,45 +50,21 @@ class LocalCache @Inject constructor(@ApplicationContext context: Context) {
     }
 
     fun saveWeek(userId: String, week: Int, content: WeekContent) {
-        val sources = JSONArray()
-        content.sources.forEach { source ->
-            sources.put(
-                JSONObject()
-                    .put("title", source.title)
-                    .put("url", source.url)
-                    .put("organization", source.organization),
-            )
-        }
-        val json = JSONObject()
-            .put("title", content.title)
-            .put("summary", content.summary)
-            .put("babyDevelopment", content.babyDevelopment)
-            .put("motherChanges", content.motherChanges)
-            .put("notes", content.notes)
-            .put("sources", sources)
-        prefs.edit().putString(weekKey(userId, week), json.toString()).apply()
+        val stored = StoredWeek(content.title, content.summary, content.babyDevelopment, content.motherChanges, content.notes, content.sources)
+        prefs.edit().putString(weekKey(userId, week), apiGson.toJson(stored)).apply()
     }
 
     fun readWeek(userId: String, week: Int): WeekContent? {
         val raw = prefs.getString(weekKey(userId, week), null) ?: return null
         return try {
-            val json = JSONObject(raw)
-            val sources = json.optJSONArray("sources")
+            val stored = apiGson.fromJson(raw, StoredWeek::class.java) ?: return null
             sourcedNote(
-                title = json.optString("title"),
-                summary = json.optString("summary"),
-                babyDevelopment = json.optString("babyDevelopment"),
-                motherChanges = json.optString("motherChanges"),
-                notes = json.optString("notes"),
-                sources = (0 until (sources?.length() ?: 0)).mapNotNull { index ->
-                    sources?.optJSONObject(index)?.let { source ->
-                        WeekSource(
-                            title = source.optString("title"),
-                            url = source.optionalCacheString("url"),
-                            organization = source.optionalCacheString("organization"),
-                        )
-                    }
-                },
+                title = stored.title.orEmpty(),
+                summary = stored.summary.orEmpty(),
+                babyDevelopment = stored.babyDevelopment.orEmpty(),
+                motherChanges = stored.motherChanges.orEmpty(),
+                notes = stored.notes.orEmpty(),
+                sources = stored.sources.orEmpty(),
             )
         } catch (_: Exception) {
             null
@@ -107,54 +84,68 @@ internal fun weekCacheKey(userId: String, week: Int) = "week.$userId.$week"
 
 internal fun parseOnboarding(raw: String): Pair<PregnancySnapshot, ContentPreferences>? {
     return try {
-        val json = JSONObject(raw)
-        val profile = json.getJSONObject("profile")
-        val preferences = json.getJSONObject("preferences")
-        if (profile.optString("status") != "active") {
+        val stored = apiGson.fromJson(raw, StoredOnboarding::class.java) ?: return null
+        val profile = stored.profile ?: return null
+        val startDate = profile.startDate ?: return null
+        val dueDate = profile.dueDate ?: return null
+        if (profile.status != "active") {
             return null
         }
         PregnancySnapshot(
-            startDate = profile.getString("startDate"),
-            dueDate = profile.getString("dueDate"),
-            week = if (profile.isNull("week")) null else profile.getInt("week"),
-            day = if (profile.isNull("day")) null else profile.getInt("day"),
-            message = profile.optString("message").ifBlank { null },
-            totalDays = if (profile.isNull("totalDays")) null else profile.optInt("totalDays"),
-            daysRemaining = if (profile.isNull("daysRemaining")) null else profile.optInt("daysRemaining"),
-            trimester = if (profile.isNull("trimester")) null else profile.optInt("trimester"),
-        ) to ContentPreferences(
-            growth = preferences.getBoolean("growth"),
-            spirit = preferences.getBoolean("spirit"),
-            care = preferences.getBoolean("care"),
-            journal = preferences.getBoolean("journal"),
-        )
+            startDate = startDate,
+            dueDate = dueDate,
+            week = profile.week,
+            day = profile.day,
+            message = profile.message?.ifBlank { null },
+            totalDays = profile.totalDays,
+            daysRemaining = profile.daysRemaining,
+            trimester = profile.trimester,
+        ) to (stored.preferences ?: PreferencesWire()).toPreferences()
     } catch (_: Exception) {
         null
     }
 }
 
-private fun JSONObject.optionalCacheString(key: String): String? {
-    if (!has(key) || isNull(key)) {
-        return null
-    }
-    return optString(key).ifBlank { null }
-}
+private data class StoredWeek(
+    val title: String? = null,
+    val summary: String? = null,
+    val babyDevelopment: String? = null,
+    val motherChanges: String? = null,
+    val notes: String? = null,
+    val sources: List<WeekSource>? = null,
+)
+
+private data class StoredPregnancy(
+    val startDate: String? = null,
+    val dueDate: String? = null,
+    val week: Int? = null,
+    val day: Int? = null,
+    val status: String? = null,
+    val message: String? = null,
+    val totalDays: Int? = null,
+    val daysRemaining: Int? = null,
+    val trimester: Int? = null,
+)
+
+private data class StoredOnboarding(
+    val profile: StoredPregnancy? = null,
+    val preferences: PreferencesWire? = null,
+)
 
 private fun onboardingJson(pregnancy: PregnancySnapshot, preferences: ContentPreferences): String {
-    val profile = JSONObject()
-        .put("startDate", pregnancy.startDate)
-        .put("dueDate", pregnancy.dueDate)
-        .put("week", pregnancy.week)
-        .put("day", pregnancy.day)
-        .put("status", "active")
-        .put("message", pregnancy.message)
-        .put("totalDays", pregnancy.totalDays ?: JSONObject.NULL)
-        .put("daysRemaining", pregnancy.daysRemaining ?: JSONObject.NULL)
-        .put("trimester", pregnancy.trimester ?: JSONObject.NULL)
-    val prefs = JSONObject()
-        .put("growth", preferences.growth)
-        .put("spirit", preferences.spirit)
-        .put("care", preferences.care)
-        .put("journal", preferences.journal)
-    return JSONObject().put("profile", profile).put("preferences", prefs).toString()
+    val stored = StoredOnboarding(
+        profile = StoredPregnancy(
+            startDate = pregnancy.startDate,
+            dueDate = pregnancy.dueDate,
+            week = pregnancy.week,
+            day = pregnancy.day,
+            status = "active",
+            message = pregnancy.message,
+            totalDays = pregnancy.totalDays,
+            daysRemaining = pregnancy.daysRemaining,
+            trimester = pregnancy.trimester,
+        ),
+        preferences = PreferencesWire(preferences.growth, preferences.spirit, preferences.care, preferences.journal),
+    )
+    return apiGson.toJson(stored)
 }

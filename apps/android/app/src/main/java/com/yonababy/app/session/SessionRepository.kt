@@ -114,17 +114,17 @@ class SessionRepository @Inject constructor(
 
     suspend fun journal(page: Int): JournalPage = authorized { api.journal(it, page) }
 
-    suspend fun createJournal(body: String): JournalEntry = authorized { api.createJournal(it, body) }
+    suspend fun createJournal(body: com.yonababy.app.journal.JournalWrite): JournalEntry = authorized { api.createJournal(it, body) }
 
-    suspend fun updateJournal(id: String, body: String): JournalEntry = authorized { api.updateJournal(it, id, body) }
+    suspend fun updateJournal(id: String, body: com.yonababy.app.journal.JournalWrite): JournalEntry = authorized { api.updateJournal(it, id, body) }
 
     suspend fun deleteJournal(id: String) = authorized { api.deleteJournal(it, id) }
 
     suspend fun reminders(): List<ReminderPlan> = authorized { api.reminders(it) }
 
-    suspend fun createReminder(body: String): ReminderPlan = authorized { api.createReminder(it, body) }
+    suspend fun createReminder(body: com.yonababy.app.reminder.ReminderWrite): ReminderPlan = authorized { api.createReminder(it, body) }
 
-    suspend fun updateReminder(id: String, body: String): ReminderPlan = authorized { api.updateReminder(it, id, body) }
+    suspend fun updateReminder(id: String, body: com.yonababy.app.reminder.ReminderWrite): ReminderPlan = authorized { api.updateReminder(it, id, body) }
 
     suspend fun deleteReminder(id: String) = authorized { api.deleteReminder(it, id) }
 
@@ -151,7 +151,7 @@ class SessionRepository @Inject constructor(
 
     suspend fun coupleDeleteMemory(id: String) = authorized { api.coupleDeleteMemory(it, id) }
 
-    suspend fun coupleReminder(body: String) = authorized { api.coupleReminder(it, body) }
+    suspend fun coupleReminder(body: com.yonababy.app.couple.CoupleReminderWrite) = authorized { api.coupleReminder(it, body) }
 
     suspend fun forumCategories(): ForumCatalog = authorized { api.forumCategories(it) }
 
