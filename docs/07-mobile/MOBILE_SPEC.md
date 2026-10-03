@@ -1,7 +1,7 @@
 # Mobil Uygulama Spesifikasyonu
 
 ## Teknoloji
-React Native + Expo + TypeScript; tek kod tabanıyla iOS ve Android.
+Android Kotlin + Jetpack Compose. iOS ayrı native istemci. Ayrıntı: yonababy-MB-001. Expo kalkar.
 
 ## Temel gezinme
 - Onboarding ve hesap akışı

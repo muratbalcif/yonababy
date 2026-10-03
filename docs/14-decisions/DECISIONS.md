@@ -11,7 +11,7 @@ Kaynak sırası tektir. Onaylı ürün ve teknoloji kararı bu dosyadır. Faz s�
 | İlk pazar | Türkiye | İlk pazar |
 | İlk dil | Türkçe | İlk sürüm |
 | MVP hedefi | Gebeliği devam eden anne adayları | Gebelik planlama ve doğum sonrası kapsam dışı |
-| Mobil | React Native + Expo + TypeScript | Teknoloji yönü |
+| Mobil | Android: Kotlin + Jetpack Compose. iOS: ayrı native istemci | Onaylandı. yonababy-MB-001. Expo kalkar |
 | Backend | NestJS REST API | Teknoloji yönü |
 | Veri tabanı | PostgreSQL + Prisma | Teknoloji yönü |
 | Admin | Next.js | İçerik ve operasyon paneli |
@@ -92,3 +92,14 @@ Açık teknik konular: Google OAuth kütüphanesi veya ara sağlayıcı, access 
 - Teknik etkiler: Aktif kayıt PostgreSQL kısmi benzersiz indeksiyle zorlanır. Kapanış zamanı `closedAt` alanındadır. Tarih değişikliği ve kapatma `AuditLog` notuna yapılandırılmış tarih veya durum bilgisi yazar. Aynı tarih yeniden kaydedilirse denetim yazılmaz. Hesaplama `packages/shared` içindedir.
 - Güvenlik ve veri gizliliği etkileri: Yalnız kaydın sahibi kapatır veya tarihi değiştirir. Misafir yükseltmesi kullanıcı kimliğini değiştirmez. Denetim notu tıbbi öykü veya kapanış nedeni taşımaz.
 - Bağlı kararlar: yonababy-ID-002. Açık kalanlar: kullanıcı saat dilimi ve klinik doğrulanmış doğum tarihi. Doğum sonrası modülü bu kararla açılmaz.
+
+## Onaylanan mobil karar
+
+### yonababy-MB-001 — Native mobil istemciler
+
+- Durum: Onaylandı
+- Karar: Android istemcisi Kotlin ve Jetpack Compose ile yazılır. iOS ayrı bir native istemcidir ve bu kararla birlikte yazılmaz. React Native ve Expo mobil istemci olarak kalmaz.
+- Gerekçe: Kullanıcı, Expo’nun kalkmasını ve iOS’un ayrıca native yazılmasını onayladı.
+- Teknik etkiler: Uygulama kimliği `com.yonababy.app` iki mağazada da durur. Android kodu `apps/android` altında Gradle ile durur. iOS kodu `apps/ios` altında, o iş açıldığında durur; dil ve arayüz çerçevesi o işte seçilir. `apps/mobile` içindeki Expo ağacı, Android istemcisi mevcut akışları açana kadar referans olarak durur ve ardından silinir. API, admin ve `packages/shared` pnpm workspace içinde kalır. Hafta ve gün hesabı `packages/shared` ile API yanıtında kalır; native istemci bu hesabı yeniden yazmaz.
+- Güvenlik ve veri gizliliği etkileri: Kimlik, gebelik ve günlük kuralları istemci değişince gevşemez. Oturum belirteci cihazda güvenli depoda durur. Satın alma doğrulaması sunucuda kalır.
+- Bağlı kararlar: yonababy-ID-001, yonababy-ID-002, yonababy-PG-001, NUR-DS-001. Faz 0 bu değişiklikle yeniden açılmaz.
