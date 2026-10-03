@@ -55,7 +55,7 @@ import com.yonababy.app.ui.SpiritScreen
 import com.yonababy.app.ui.SpiritViewModel
 import com.yonababy.app.ui.SupportScreen
 import com.yonababy.app.ui.UiState
-import com.yonababy.app.ui.WeekScreen
+import com.yonababy.feature.pregnancy.navigation.PregnancyDestination
 import com.yonababy.app.ui.WelcomeScreen
 import com.yonababy.app.ui.YonababyTheme
 import com.yonababy.app.ui.mainTab
@@ -238,13 +238,19 @@ private fun ShellRoutes(
         Route.About -> AboutScreen()
         Route.Deletion -> DeletionScreen(state, model::requestDeletion, model::cancelDeletion)
         Route.Link -> LinkScreen()
-        is Route.Week -> WeekScreen(
-            state,
-            onPrevious = { model.changeWeek((state.route as Route.Week).week - 1) },
-            onNext = { model.changeWeek((state.route as Route.Week).week + 1) },
-            onRetry = model::retryWeek,
-            onOpenCurrent = model::changeWeek,
-        )
+        is Route.Week -> {
+            val page = pregnancyState(state)
+            if (page != null) {
+                val week = page.week
+                PregnancyDestination(
+                    state = page,
+                    onPrevious = { model.changeWeek(week - 1) },
+                    onNext = { model.changeWeek(week + 1) },
+                    onRetry = model::retryWeek,
+                    onOpenCurrent = model::changeWeek,
+                )
+            }
+        }
         else -> Unit
     }
 }

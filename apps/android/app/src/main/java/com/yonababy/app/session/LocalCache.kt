@@ -100,8 +100,10 @@ class LocalCache @Inject constructor(@ApplicationContext context: Context) {
 
     private fun onboardingKey(userId: String) = "onboarding.$userId"
 
-    private fun weekKey(userId: String, week: Int) = "week.$userId.$week"
+    private fun weekKey(userId: String, week: Int) = weekCacheKey(userId, week)
 }
+
+internal fun weekCacheKey(userId: String, week: Int) = "week.$userId.$week"
 
 internal fun parseOnboarding(raw: String): Pair<PregnancySnapshot, ContentPreferences>? {
     return try {

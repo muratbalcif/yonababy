@@ -1,0 +1,24 @@
+package com.yonababy.feature.pregnancy
+
+import com.yonababy.feature.pregnancy.model.PregnancyInput
+import com.yonababy.feature.pregnancy.model.PregnancyUiState
+
+object PregnancyViewModel {
+    fun present(input: PregnancyInput): PregnancyUiState {
+        val loading = input.loading
+        return PregnancyUiState(
+            week = input.week,
+            title = input.title,
+            loading = loading,
+            size = input.size,
+            failure = if (loading) null else input.failure,
+            future = if (loading || input.failure != null) null else input.future,
+            status = if (loading) null else input.status,
+            article = input.article,
+            returnWeek = input.currentWeek?.takeIf { it != input.week },
+            showRetry = input.showRetry && !loading,
+            canPrevious = input.week > 0,
+            canNext = input.week < 41,
+        )
+    }
+}
