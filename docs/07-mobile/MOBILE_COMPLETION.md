@@ -114,4 +114,4 @@ Not ve boyut aynı hafta isteğini paylaşır. Çakışan oturum yenilemeleri te
 
 ## Sıradaki iş
 
-Kimlik akışının kodu ve otomatik testleri durur. Cihaz doğrulaması ve canlı Google ile e-posta sağlayıcısı açıktır. Sıradaki ürün işi manevi içeriktir. Yayımlanmış ve kaynaklı metin olmadan ekran açılmaz.
+Android istemcisi `apps/android` altında başladı. Karşılama, misafir, tarih kaydı ve hafta ekranı test API’sine bağlıdır. Giriş, kayıt, Google, tanıtım ve profil henüz bu istemcide yoktur. Expo ağacı bu akışlar taşınana kadar durur. Cihaz doğrulaması bu Android derlemesi için yapılmadı.

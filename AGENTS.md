@@ -6,7 +6,7 @@ Kısa giriş. Ayrıntı ilgili `docs/` dosyasındadır. Her görevde tüm doküm
 yonababy, Türkiye'de gebeliği devam eden anne adayları için bilimsel gebelik takibini isteğe bağlı, kaynaklı ve doğrulanmış manevi içerikle birleştiren mobil üründür. Sağlık hizmeti veya dinî otorite değildir. İlk dil Türkçe.
 
 ## Onaylanmış teknoloji
-- Mobil: React Native + Expo + TypeScript
+- Mobil: Android Kotlin + Jetpack Compose. iOS ayrı native istemci. Expo kalkar. yonababy-MB-001
 - API: NestJS REST, `/api/v1`, OpenAPI
 - Veri: PostgreSQL + Prisma
 - Admin: Next.js + TypeScript
