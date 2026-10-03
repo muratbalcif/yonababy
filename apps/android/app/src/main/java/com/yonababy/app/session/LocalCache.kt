@@ -106,6 +106,9 @@ internal fun parseOnboarding(raw: String): Pair<PregnancySnapshot, ContentPrefer
             week = if (profile.isNull("week")) null else profile.getInt("week"),
             day = if (profile.isNull("day")) null else profile.getInt("day"),
             message = profile.optString("message").ifBlank { null },
+            totalDays = if (profile.isNull("totalDays")) null else profile.optInt("totalDays"),
+            daysRemaining = if (profile.isNull("daysRemaining")) null else profile.optInt("daysRemaining"),
+            trimester = if (profile.isNull("trimester")) null else profile.optInt("trimester"),
         ) to ContentPreferences(
             growth = preferences.getBoolean("growth"),
             spirit = preferences.getBoolean("spirit"),
@@ -132,6 +135,9 @@ private fun onboardingJson(pregnancy: PregnancySnapshot, preferences: ContentPre
         .put("day", pregnancy.day)
         .put("status", "active")
         .put("message", pregnancy.message)
+        .put("totalDays", pregnancy.totalDays ?: JSONObject.NULL)
+        .put("daysRemaining", pregnancy.daysRemaining ?: JSONObject.NULL)
+        .put("trimester", pregnancy.trimester ?: JSONObject.NULL)
     val prefs = JSONObject()
         .put("growth", preferences.growth)
         .put("spirit", preferences.spirit)

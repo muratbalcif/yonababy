@@ -43,6 +43,7 @@ sealed interface Route {
     data object Link : Route
     data object Spirit : Route
     data object Daily : Route
+    data object Journal : Route
     data class Week(val week: Int) : Route
 }
 
@@ -136,6 +137,8 @@ class AppViewModel @Inject constructor(
     }
 
     fun openDaily() = stateFlow.update { it.copy(route = Route.Daily, dailyFocus = null, error = null) }
+
+    fun openJournal() = stateFlow.update { it.copy(route = Route.Journal, error = null) }
 
     fun saveDailyNotification(enabled: Boolean, time: String) = launchBusy {
         val saved = session.saveDailyNotification(enabled, time)

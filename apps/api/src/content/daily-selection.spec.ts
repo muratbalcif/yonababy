@@ -1,6 +1,7 @@
 import {
   DAILY_DEFAULT_SLOT_ID,
   claimDailyAssignment,
+  dailySlotsConflict,
   formatIsoDate,
   istanbulToday,
   selectDailyContent,
@@ -103,6 +104,24 @@ describe('daily selection policy', () => {
     ];
     expect(selectDailyContent(rows, today, 10, 0, open, shown)?.id).toBe('c');
     expect(selectDailyContent(rows.filter((item) => item.id !== 'c'), today, 10, 0, open, shown)?.id).toBe('a');
+  });
+
+  it('skips week-bound rows when the pregnancy week is unknown', () => {
+    const rows = [row({ id: 'week-only', weekStart: 12, weekEnd: 12 }), row({ id: 'open-message' })];
+    expect(selectDailyContent(rows, today, null, null, open)?.id).toBe('open-message');
+  });
+
+  it('hides archived rows and returns null when nothing is published', () => {
+    expect(selectDailyContent([row({ id: 'old', status: 'archived' }), fallback()], today, 10, 0, open)?.id).toBe(DAILY_DEFAULT_SLOT_ID);
+    expect(selectDailyContent([], today, 10, 0, open)).toBeNull();
+  });
+
+  it('flags overlapping windows on the same day and category', () => {
+    const left = row({ publishDate: today, weekStart: 10, weekEnd: 12 });
+    const overlap = row({ publishDate: today, weekStart: 12, weekEnd: 14 });
+    const otherCategory = row({ category: 'rest', publishDate: today, weekStart: 10, weekEnd: 12 });
+    expect(dailySlotsConflict(left, overlap)).toBe(true);
+    expect(dailySlotsConflict(left, otherCategory)).toBe(false);
   });
 
   it('hides drafts, future dates and unsourced health text', () => {

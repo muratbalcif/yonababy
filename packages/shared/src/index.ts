@@ -34,6 +34,7 @@ export type {
   ContentPreferences,
   PregnancyDateError,
   PregnancyDateKind,
+  GestationalTrimester,
   PregnancyProfile,
   PregnancyTimeline,
   WeekDevelopment,
@@ -122,6 +123,26 @@ export {
   spiritContentGaps,
 } from './spirit.js';
 
+export type { JournalEntryType, JournalMood } from './journal.js';
+
+export {
+  JOURNAL_BODY_MAX,
+  JOURNAL_ENTRY_TYPES,
+  JOURNAL_MOMENT_SUGGESTIONS,
+  JOURNAL_MOODS,
+  JOURNAL_MOOD_LABELS,
+  JOURNAL_PAGE_MAX,
+  JOURNAL_TITLE_MAX,
+  JOURNAL_TYPE_LABELS,
+  isJournalEntryType,
+  isJournalMood,
+  journalDisplayTitle,
+  journalPreview,
+  journalToday,
+  prepareJournalWrite,
+  snapshotPregnancyWeek,
+} from './journal.js';
+
 export {
   GESTATION_DAYS,
   MAX_GESTATIONAL_DAYS,
@@ -140,6 +161,7 @@ export {
   parseIsoDate,
   pregnancyDateMessages,
   pregnancyProfileFromDates,
+  gestationalTrimester,
   pregnancyTimeline,
   selectableBounds,
   isGestationalWeek,

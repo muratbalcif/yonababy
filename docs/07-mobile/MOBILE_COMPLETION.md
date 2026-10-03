@@ -18,7 +18,7 @@ Durumlar kod ve testlere göredir. Gerçek cihaz doğrulaması yoktur.
 | Ana sayfa | Kısmen tamamlandı | `home-screen.tsx`. Aktif hafta veya “Tarihini eklediğinde”. Dört kart metin yer tutucudur | Kapatma kopyası testli. Ekran cihazda doğrulanmadı |
 | Haftalık gelişim | Kısmen tamamlandı | `week-screen.tsx`, `week-summary.tsx`. Yalnız yayımlanmış ve kaynaklı not. Boş, çevrimdışı ve sunucu hatası ayrıdır. Tekrar deneme vardır. Önbellek kullanıcı ve haftaya göredir. Boyut kartı nottan bağımsızdır ve yayımlanmış kaynaklı ölçü yoksa gizlenir | `week-view.spec.ts`, `week-size.spec.ts`. Boyut kartı Samsung SM-A536E üzerinde test API ile doğrulandı. Yayımlanmış gelişim notu yok |
 | Manevi içerik | Kısmen başladı | Android kütüphanesi `GET /api/v1/content` ile yayımlanmış ve kaynaklı metni okur. Taslak gösterilmez. Favori uç yoktur | `SpiritLibraryTest`, API `content.spec.ts` |
-| Anı defteri | Henüz başlamadı | Sekme kapalı. API modülü ve medya sağlayıcısı yok | Yok |
+| Anı defteri | Metin kayıtları var | Fotoğraf yok. Medya sağlayıcısı seçilmedi | Liste, oluşturma, ayrıntı, düzenleme, silme |
 | Bildirimler | Henüz başlamadı | İzin istenmez. Push sağlayıcısı seçilmedi | Onboarding izni istemez, API testi var |
 | Premium | Henüz başlamadı | Ekran yok. Ücretsiz/premium sınırı ve mağaza ürünü karar değil | Yok |
 | Profil ve ayarlar | Kısmen tamamlandı | `profile-screen.tsx` görünen ad, çıkış, hesap oluşturma ve Google bağlama. Ayarlar ekranı yok | Yok |
@@ -122,11 +122,11 @@ Not ve boyut aynı hafta isteğini paylaşır. Çakışan oturum yenilemeleri te
 | Tanıtım slaytları, misafir devam | Var |
 | Giriş, kayıt, misafir yükseltme, parola sıfırlama | Var. Google yapılandırılmadı; sahte giriş yok |
 | Kurulum: tarih ve içerik tercihleri | Var. Tarih `YYYY-AA-GG` alanıdır. Takvim ve kayıt öncesi hafta önizlemesi yok |
-| Ana sayfa, gebelik kapatma | Var. Gebelik kartı, iki kısa kart ve gelişim düğmesi. İlerleme çubuğu 293 günlük ölçektedir. Anı kartı ekran açmaz |
+| Ana sayfa, gebelik kapatma | Var. Gebelik kartı, iki kısa kart ve gelişim düğmesi. İlerleme çubuğu 293 günlük ölçektedir. Anı kartı defteri açar |
 | Hafta notu, önbellek, boyut kartı, kaynaklar | Var |
 | Profil, silme talebi, hesap bağlama metni | Var. Bağlama API’si çağrılmaz |
 
-Manevi okuma Android’de yayımlanmış kaydı gösterir. Anı defteri, favoriler, bildirim ve premium ekranı yoktur.
+Manevi okuma Android’de yayımlanmış kaydı gösterir. Anı defteri metin kaydıdır; fotoğraf yoktur. Favoriler, bildirim ve premium ekranı ayrıdır.
 
 ## Sıradaki iş
 

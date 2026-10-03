@@ -87,6 +87,9 @@ fun parsePregnancy(body: String): PregnancySnapshot {
         week = json.optionalInt("week"),
         day = json.optionalInt("day"),
         message = json.optString("message").ifBlank { null },
+        totalDays = json.optionalInt("totalDays"),
+        daysRemaining = json.optionalInt("daysRemaining"),
+        trimester = json.optionalInt("trimester"),
     )
 }
 

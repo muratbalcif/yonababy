@@ -199,14 +199,20 @@ model DailyAssignment {
 }
 
 model JournalEntry {
-  id        String   @id @default(uuid()) @db.Uuid
-  userId    String   @db.Uuid
-  title     String
-  body      String
-  mood      String?
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
-  media     JournalMedia[]
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  title          String?
+  body           String
+  entryDate      DateTime @db.Date
+  pregnancyWeek  Int?
+  mood           String?
+  entryType      String   @default("note")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt @default(now())
+  user           User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  media          JournalMedia[]
+
+  @@index([userId, entryDate])
 }
 
 model JournalMedia {

@@ -69,6 +69,7 @@ fun HomeScreen(
     onRelease: () -> Unit,
     onSpirit: () -> Unit,
     onOpenDaily: () -> Unit,
+    onJournal: () -> Unit,
 ) {
     val copy = homeCopy(state.pregnancy)
     val week = state.pregnancy?.week
@@ -110,9 +111,10 @@ fun HomeScreen(
             )
             ActionTile(
                 title = "Anı Defterim",
-                body = if (state.preferences.journal) "Biriktirdiğin güzel anlar" else "Hatırlatma kapalı.",
+                body = if (state.preferences.journal) "Biriktirdiğin güzel anlar" else "Hatırlatma kapalı. Defter açık.",
                 wash = JournalWash,
                 icon = { NoteMark(Forest) },
+                onClick = onJournal,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
@@ -153,8 +155,19 @@ private fun JourneyCard(state: UiState, copy: com.yonababy.app.week.HomeCopy, we
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Gebelik yolculuğun", color = Forest, fontSize = 16.sp, fontWeight = FontWeight.Medium)
             if (week != null && day != null) {
-                Text("$week. Hafta", color = Ink, fontSize = 32.sp, fontWeight = FontWeight.SemiBold)
-                Text("Minik mucizen büyümeye devam ediyor.", color = Forest, fontSize = 15.sp, lineHeight = 22.sp)
+                Text("$week. hafta, $day. gün", color = Ink, fontSize = 32.sp, fontWeight = FontWeight.SemiBold)
+                Text(copy.note, color = Forest, fontSize = 15.sp, lineHeight = 22.sp)
+                state.pregnancy?.daysRemaining?.let { days ->
+                    Text(
+                        if (days >= 0) "Doğuma $days gün" else "Tahmini doğum tarihi geçti",
+                        color = Forest,
+                        fontSize = 15.sp,
+                    )
+                }
+                state.pregnancy?.trimester?.let { trimester ->
+                    Text("$trimester. trimester", color = Forest, fontSize = 15.sp)
+                }
+                Text("Bu hesap tıbbi değerlendirme değildir.", color = Forest, fontSize = 13.sp)
                 if (state.preferences.growth) {
                     state.homeSizeLine?.let { Text(it, color = Ink, fontSize = 15.sp, lineHeight = 22.sp) }
                 }

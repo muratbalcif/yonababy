@@ -1,5 +1,9 @@
 package com.yonababy.app.api
 
+import com.yonababy.app.journal.JournalEntry
+import com.yonababy.app.journal.JournalPage
+import com.yonababy.app.journal.parseJournalEntry
+import com.yonababy.app.journal.parseJournalPage
 import com.yonababy.app.spirit.SpiritCatalog
 import com.yonababy.app.week.ContentPreferences
 import com.yonababy.app.week.PregnancySnapshot
@@ -115,6 +119,19 @@ class YonababyApi(
     fun saveDailyNotification(accessToken: String, enabled: Boolean, time: String?): com.yonababy.app.daily.DailyNotificationPref {
         val clock = if (time == null) "null" else org.json.JSONObject.quote(time)
         return parseDailyNotification(patch("/api/v1/notifications/preferences", """{"enabled":$enabled,"time":$clock}""", accessToken))
+    }
+
+    fun journal(accessToken: String, page: Int): JournalPage =
+        parseJournalPage(get("/api/v1/journal?page=$page&limit=20", accessToken).body)
+
+    fun createJournal(accessToken: String, body: String): JournalEntry =
+        parseJournalEntry(post("/api/v1/journal", body, accessToken))
+
+    fun updateJournal(accessToken: String, id: String, body: String): JournalEntry =
+        parseJournalEntry(patch("/api/v1/journal/$id", body, accessToken))
+
+    fun deleteJournal(accessToken: String, id: String) {
+        delete("/api/v1/journal/$id", accessToken)
     }
 
     fun spiritCatalog(accessToken: String): SpiritCatalog =

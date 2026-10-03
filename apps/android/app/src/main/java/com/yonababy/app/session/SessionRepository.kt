@@ -1,5 +1,7 @@
 package com.yonababy.app.session
 
+import com.yonababy.app.journal.JournalEntry
+import com.yonababy.app.journal.JournalPage
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.api.AuthSession
 import com.yonababy.app.api.DeletionGlance
@@ -96,6 +98,14 @@ class SessionRepository @Inject constructor(
 
     suspend fun saveDailyNotification(enabled: Boolean, time: String?): DailyNotificationPref =
         authorized { api.saveDailyNotification(it, enabled, time) }
+
+    suspend fun journal(page: Int): JournalPage = authorized { api.journal(it, page) }
+
+    suspend fun createJournal(body: String): JournalEntry = authorized { api.createJournal(it, body) }
+
+    suspend fun updateJournal(id: String, body: String): JournalEntry = authorized { api.updateJournal(it, id, body) }
+
+    suspend fun deleteJournal(id: String) = authorized { api.deleteJournal(it, id) }
 
     fun remember(user: UserGlance) {
         if (user.userId.isNotBlank()) {

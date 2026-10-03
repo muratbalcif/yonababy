@@ -5,6 +5,7 @@ import { ContentModule } from './content/content.module.js';
 import { EditorialModule } from './editorial/editorial.module.js';
 import { HealthModule } from './health/health.module.js';
 import { IdentityModule } from './identity/identity.module.js';
+import { JournalModule } from './journal/journal.module.js';
 import { PregnancyModule } from './pregnancy/pregnancy.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
@@ -18,6 +19,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     HealthModule,
     IdentityModule,
     PregnancyModule,
+    JournalModule,
     ContentModule,
     EditorialModule,
   ],
