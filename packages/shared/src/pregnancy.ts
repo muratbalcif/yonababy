@@ -1,3 +1,5 @@
+import type { WeekSizeView } from './week-size.js';
+
 export type CalendarDate = {
   year: number;
   month: number;
@@ -242,6 +244,7 @@ export type WeekDevelopmentView = {
   currentWeek: number | null;
   timing: WeekTiming;
   content: WeekDevelopment | null;
+  size: WeekSizeView | null;
 };
 
 export function isGestationalWeek(week: number): boolean {

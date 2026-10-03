@@ -21,6 +21,8 @@ Sonraki fazların ayrıntılı kabul listesi o faz açıldığında yazılır. B
 
 Faz 1 açıktır. Görsel yön `docs/14-decisions/NUR-DS-001.md` ile seçildi. Tasarım sistemi ve ekranlar doğrulanana kadar bu faz kapanmaz.
 
+Admin paneli geliştirmesi, mobil uygulama tamamlanana kadar bekler. Mevcut içerik ekranı durur; yeni admin işi açılmaz. Mobil sıra `docs/07-mobile/MOBILE_COMPLETION.md` içindedir.
+
 ## Faz 0’da bilinçli olarak kapanmayan konular
 
 - Premium MVP’dedir. Kesin ekran sınırı, fiyat ve deneme süresi Faz 8’dedir. 129 TL, 999 TL ve 7 gün hipotez olarak durur. Yeni fiyat üretilmedi.

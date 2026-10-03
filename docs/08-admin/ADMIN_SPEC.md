@@ -28,6 +28,14 @@ Metin alanı düz yazıdır. Kaynak adresi yalnızca http veya https biçiminde 
 
 Yayımlanmış metin kaydedilince yeni taslak sürüm açılır. Mobil uygulama önceki `published` sürümü göstermeye devam eder.
 
+## Haftalık boyut
+
+Boyut ekranı bu aşamada yoktur. Sütunlar `Content` tablosundadır. Kayıt `type = week_size` olur. Gelişim notuyla aynı satırda tutulmaz.
+
+Alanlar: `comparisonName`, `lengthValue`, `lengthUnit` (`mm` veya `cm`), `lengthMeasurementType` (`crown_rump` veya `crown_heel`), `weightValue`, `weightUnit` (`g` veya `kg`, ikisi birlikte boş kalabilir), `imageKey`. Kaynak `ContentSource` satırındadır. İnceleme tarihi `reviewedAt` alanıdır. `accessedOn` erişim tarihidir.
+
+Yayın kuralı: durum `published` olmadan `size` null döner. Kaynak adı, http veya https adresi, inceleme tarihi, pozitif boy ve ölçü türü zorunludur. Biri geçersizse `size` null olur. Geçersiz ağırlık yalnızca `weight` alanını düşürür. API boyu santimetre, ağırlığı gram döndürür. Görsel yerel anahtardır. Dış görsel adresi kullanılmaz. Doğrulanmış kayıt ve illüstrasyon bu depoda yoktur. Admin ekranı yazılmadı.
+
 ## Yetki ve denetim
 - Yetkiler: `content.view`, `content.edit`, `content.review`, `content.approve`, `content.publish`, `content.archive`.
 - Yetki `StaffPermission` satırıdır ve API’de doğrulanır. Giriş yapmak yayın hakkı vermez.

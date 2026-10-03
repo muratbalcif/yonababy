@@ -121,9 +121,16 @@ model Content {
   version         Int       @default(1)
   week            Int?
   summary         String?
-  babyDevelopment String?
-  motherChanges   String?
-  reviewedAt      DateTime?
+  babyDevelopment       String?
+  motherChanges         String?
+  comparisonName        String?
+  lengthValue           Decimal? @db.Decimal(8, 2)
+  lengthUnit            String?
+  lengthMeasurementType String?
+  weightValue           Decimal? @db.Decimal(8, 2)
+  weightUnit            String?
+  imageKey              String?
+  reviewedAt            DateTime?
   authorId        String?   @db.Uuid
   approvedById    String?   @db.Uuid
   publishedAt     DateTime?

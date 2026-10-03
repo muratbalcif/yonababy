@@ -4,9 +4,11 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
+import { AppState } from 'react-native';
 import {
   AuthRequestError,
   cancelDeletion,
@@ -27,7 +29,15 @@ import {
   type MeResult,
 } from './auth-api';
 import { clearTokens, readTokens, saveTokens } from './token-store';
-import { keepStoredSessionOnRestoreFailure } from './identity-rules';
+import {
+  accountAction,
+  authFailureMessage,
+  canStartAuthRequest,
+  canStartNewSession,
+  keepStoredSessionOnRestoreFailure,
+  offlineSessionCopy,
+  shouldRefreshSession,
+} from './identity-rules';
 import { defaultContentPreferences } from './pregnancy-draft';
 import { loadOnboarding, storeOnboarding } from './onboarding-session';
 import { clearCachedOnboarding } from './pregnancy-store';
@@ -48,7 +58,10 @@ type AuthContextValue = {
   preferences: ContentPreferences;
   error: string | null;
   busy: boolean;
+  heldOffline: boolean;
   clearError: () => void;
+  retrySession: () => Promise<boolean>;
+  releaseHeldSession: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<boolean>;
   createAccount: (email: string, password: string) => Promise<boolean>;
   continueAsGuest: () => Promise<boolean>;
@@ -78,6 +91,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [preferences, setPreferences] = useState<ContentPreferences>(defaultContentPreferences);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [heldOffline, setHeldOffline] = useState(false);
+  const heldRef = useRef(false);
+  const busyRef = useRef(false);
+  const restoreChain = useRef(Promise.resolve());
+  const inFlight = useRef(false);
 
   const rememberOnboarding = useCallback((next: Awaited<ReturnType<typeof loadOnboarding>>) => {
     setOnboarded(next.onboarded);
@@ -101,76 +119,136 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [rememberOnboarding],
   );
 
-  useEffect(() => {
-    let active = true;
-    async function restore() {
+  const restoreStoredSession = useCallback(
+    (shouldApply: () => boolean): Promise<'ready' | 'anonymous' | 'offline'> => {
+      const run = restoreChain.current.then(async (): Promise<'ready' | 'anonymous' | 'offline'> => {
       try {
         const stored = await readTokens();
         if (!stored.refreshToken) {
-          if (active) setStatus('anonymous');
-          return;
+          if (shouldApply()) {
+            setHeldOffline(false);
+            setStatus('anonymous');
+          }
+          return 'anonymous';
         }
+        let alreadyRefreshed = false;
         let token = stored.accessToken;
-        if (!token) {
+        if (!token && shouldRefreshSession({ reason: 'missing-token', alreadyRefreshed })) {
+          alreadyRefreshed = true;
           const refreshed = await refreshSession(stored.refreshToken);
           token = refreshed.tokens.accessToken;
           await saveTokens(token, refreshed.tokens.refreshToken);
         }
+        if (!token) {
+          throw new AuthRequestError('Kimlik doğrulanamadı.', 401);
+        }
         try {
           const me = await fetchMe(token);
-          if (!active) return;
+          if (!shouldApply()) return 'anonymous';
           setAccessToken(token);
           setUser(me);
           rememberOnboarding(await loadOnboarding(token, me.id, me.status));
+          setHeldOffline(false);
+          setError(null);
           setStatus('ready');
-        } catch {
+          return 'ready';
+        } catch (error) {
+          const status = error instanceof AuthRequestError ? error.status : 500;
+          if (!shouldRefreshSession({
+            reason: status === 401 ? 'unauthorized' : 'other',
+            alreadyRefreshed,
+          })) {
+            throw error;
+          }
           const refreshed = await refreshSession(stored.refreshToken);
           const me = await fetchMe(refreshed.tokens.accessToken);
-          if (!active) return;
-          await saveTokens(
-            refreshed.tokens.accessToken,
-            refreshed.tokens.refreshToken,
-          );
+          if (!shouldApply()) return 'anonymous';
+          await saveTokens(refreshed.tokens.accessToken, refreshed.tokens.refreshToken);
           setAccessToken(refreshed.tokens.accessToken);
           setUser(me);
           rememberOnboarding(
             await loadOnboarding(refreshed.tokens.accessToken, me.id, me.status),
           );
+          setHeldOffline(false);
+          setError(null);
           setStatus('ready');
+          return 'ready';
         }
-      } catch (error) {
-        const httpStatus = error instanceof AuthRequestError ? error.status : 500;
-        if (active && keepStoredSessionOnRestoreFailure(httpStatus)) {
-          setError('Bağlantı kurulamadı. Kayıtlı oturum silinmedi.');
-          setStatus('anonymous');
-          return;
+      } catch (caught) {
+        const httpStatus = caught instanceof AuthRequestError ? caught.status : 500;
+        if (keepStoredSessionOnRestoreFailure(httpStatus)) {
+          if (shouldApply()) {
+            setError(offlineSessionCopy.held);
+            setHeldOffline(true);
+            setStatus('anonymous');
+          }
+          return 'offline';
         }
         await clearTokens();
-        if (active) {
+        if (shouldApply()) {
           setAccessToken(null);
           setUser(null);
+          setHeldOffline(false);
           setStatus('anonymous');
         }
+        return 'anonymous';
       }
-    }
-    void restore();
+      });
+      restoreChain.current = run.then(
+        () => undefined,
+        () => undefined,
+      );
+      return run;
+    },
+    [rememberOnboarding],
+  );
+
+  useEffect(() => {
+    heldRef.current = heldOffline;
+    busyRef.current = busy;
+  }, [busy, heldOffline]);
+
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) {
+        void restoreStoredSession(() => active);
+      }
+    });
     return () => {
       active = false;
     };
-  }, [rememberOnboarding]);
+  }, [restoreStoredSession]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next !== 'active' || !heldRef.current || busyRef.current) {
+        return;
+      }
+      void restoreStoredSession(() => true);
+    });
+    return () => subscription.remove();
+  }, [restoreStoredSession]);
 
   const run = useCallback(async (work: () => Promise<void>) => {
+    if (!canStartAuthRequest(inFlight.current)) {
+      return false;
+    }
+    inFlight.current = true;
     setBusy(true);
     setError(null);
     try {
       await work();
       return true;
     } catch (caught) {
-      setError(
-        caught instanceof Error ? caught.message : 'İşlem tamamlanamadı.',
-      );
+      if (caught instanceof AuthRequestError) {
+        setError(authFailureMessage(caught.status, caught.message));
+      } else {
+        setError(caught instanceof Error ? caught.message : 'İşlem tamamlanamadı.');
+      }
       return false;
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }, []);
@@ -184,16 +262,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       preferences,
       error,
       busy,
+      heldOffline,
       clearError: () => setError(null),
+      retrySession: () =>
+        run(async () => {
+          const result = await restoreStoredSession(() => true);
+          if (result === 'offline') {
+            throw new Error(offlineSessionCopy.held);
+          }
+        }),
+      releaseHeldSession: async () => {
+        await run(async () => {
+          await clearTokens();
+          setAccessToken(null);
+          setUser(null);
+          setHeldOffline(false);
+          setError(null);
+          setStatus('anonymous');
+        });
+      },
       signIn: (email, password) =>
         run(async () => {
+          if (!canStartNewSession(heldOffline)) {
+            throw new Error(offlineSessionCopy.blocked);
+          }
           const result = await login(email, password);
           await applySession(result.user, result.tokens);
         }),
       createAccount: (email, password) =>
         run(async () => {
+          if (!canStartNewSession(heldOffline)) {
+            throw new Error(offlineSessionCopy.blocked);
+          }
           const result =
-            user?.status === 'guest' && accessToken
+            accountAction(user?.status ?? null, Boolean(accessToken)) === 'upgrade' && accessToken
               ? await upgradeGuest(accessToken, {
                   method: 'password',
                   email,
@@ -204,13 +306,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }),
       continueAsGuest: () =>
         run(async () => {
+          if (!canStartNewSession(heldOffline)) {
+            throw new Error(offlineSessionCopy.blocked);
+          }
           const result = await createGuest();
           await applySession(result.user, result.tokens);
         }),
       continueWithGoogle: (idToken) =>
         run(async () => {
+          if (!canStartNewSession(heldOffline)) {
+            throw new Error(offlineSessionCopy.blocked);
+          }
           const result =
-            user?.status === 'guest' && accessToken
+            accountAction(user?.status ?? null, Boolean(accessToken)) === 'upgrade' && accessToken
               ? await upgradeGuest(accessToken, { method: 'google', idToken })
               : await signInWithGoogle(idToken);
           await applySession(result.user, result.tokens);
@@ -304,7 +412,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }),
       reportError: (message: string) => setError(message),
     }),
-    [accessToken, applySession, busy, error, onboarded, preferences, pregnancy, rememberOnboarding, run, status, user],
+    [accessToken, applySession, busy, error, heldOffline, onboarded, preferences, pregnancy, rememberOnboarding, restoreStoredSession, run, status, user],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

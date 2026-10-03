@@ -59,6 +59,7 @@ suite('Identity PostgreSQL', () => {
       '20261003123000_week_content',
       '20261003140000_editorial_workflow',
       '20261003160000_pregnancy_lifecycle',
+      '20261003190000_week_size',
     ]);
 
     const email = await prisma.$queryRaw<Array<{ is_nullable: string }>>(

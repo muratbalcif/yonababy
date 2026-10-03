@@ -11,7 +11,7 @@
 | AccountDeletionRequest | id, userId, status, requestedAt, completedAt, processedAt, processedBy, internalNote | Silme talebi. Durumlar pending, in_progress, completed, rejected, cancelled. internalNote kullanıcıya dönmez |
 | Pregnancy | id, userId, dueDate, startDate, status, closedAt | Aktif veya kapatılmış gebelik. `closedAt` yalnız kapatılınca doludur. Kapanış nedeni yoktur. Kullanıcı başına tek aktif satır kısmi benzersiz indekstir |
 | UserPreference | userId, key, enabled | İçerik tercihi. Bildirim kaydı değildir |
-| Content | id, title, body, type, status, version, week, summary, babyDevelopment, motherChanges, reviewedAt, authorId, approvedById, publishedAt, updatedAt | Haftalık not `week` ile bağlanır. Yazarı ve onaylayanı gerçek kullanıcıdır |
+| Content | id, title, body, type, status, version, week, summary, babyDevelopment, motherChanges, comparisonName, lengthValue, lengthUnit, lengthMeasurementType, weightValue, weightUnit, imageKey, reviewedAt, authorId, approvedById, publishedAt, updatedAt | Haftalık not `type = week_development`. Boyut `type = week_size`. Yeni ölçü sütunları null olabilir. Mevcut not satırları null kalır. Türüne göre zorunlu alan veritabanında değil, okuma sırasında doğrulanır |
 | ContentSource | id, contentId, sourceType, reference, title, url, organization, publishedOn, accessedOn | Kaynak |
 | StaffPermission | userId, permission | İçerik yetkisi. Satır yoksa yayın yapılamaz |
 | DailyContent | id, contentId, publishDate | Günlük içerik |

@@ -63,6 +63,66 @@ export function keepStoredSessionOnRestoreFailure(
   return httpStatus === null;
 }
 
+export const offlineSessionCopy = {
+  held: 'Bağlantı kurulamadı. Kayıtlı oturum silinmedi.',
+  blocked: 'Kayıtlı oturum duruyor. Önce tekrar dene.',
+  retry: 'Tekrar dene',
+  release: 'Kayıtlı oturumu bırak',
+} as const;
+
+export function canStartNewSession(heldOffline: boolean): boolean {
+  return !heldOffline;
+}
+
+export const introDestination = {
+  skip: '/guest',
+  finish: '/guest',
+  account: '/register',
+} as const;
+
+export const offlineSessionReleaseCopy = {
+  title: 'Kayıtlı oturum bırakılsın mı?',
+  body: 'Yalnızca bu cihazdaki oturum silinir. Sunucudaki hesap silinmez.',
+  confirm: 'Oturumu bırak',
+  cancel: 'Vazgeç',
+} as const;
+
+export function canReleaseStoredSession(input: { confirmed: boolean; pending: boolean }): boolean {
+  return input.confirmed && !input.pending;
+}
+
+export function canStartAuthRequest(busy: boolean): boolean {
+  return !busy;
+}
+
+export function accountAction(role: string | null, hasSession: boolean): 'upgrade' | 'create' {
+  return role === 'guest' && hasSession ? 'upgrade' : 'create';
+}
+
+export function shouldRefreshSession(input: {
+  reason: 'missing-token' | 'unauthorized' | 'other';
+  alreadyRefreshed: boolean;
+}): boolean {
+  if (input.alreadyRefreshed) {
+    return false;
+  }
+  return input.reason === 'missing-token' || input.reason === 'unauthorized';
+}
+
+export function authFailureMessage(status: number | null, serverMessage: string): string {
+  if (status === null) {
+    return 'Bağlantı kurulamadı. Yeniden dene.';
+  }
+  if (status >= 500) {
+    return 'İşlem tamamlanamadı. Biraz sonra yeniden dene.';
+  }
+  const message = serverMessage.trim();
+  if (status === 401 || status === 403) {
+    return message || 'Kimlik doğrulanamadı.';
+  }
+  return message || 'İşlem tamamlanamadı.';
+}
+
 export type GooglePromptOutcome = 'idle' | 'cancelled' | 'error' | 'token';
 
 export function googlePromptOutcome(

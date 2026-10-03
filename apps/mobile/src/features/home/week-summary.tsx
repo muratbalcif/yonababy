@@ -1,77 +1,29 @@
-import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import type { PregnancyProfile, WeekDevelopment } from '@yonababy/shared';
+import type { PregnancyProfile } from '@yonababy/shared';
 import { pregnancyProgress } from '@yonababy/shared';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
-import { AuthRequestError } from '@/features/identity/auth-api';
-import { readTokens } from '@/features/identity/token-store';
-import { fetchWeekDevelopment, readCachedWeek } from './week-content';
-import { resolveWeekView } from './week-view';
+import { useWeekNote } from './week-note';
+import { canRetryWeek, weekStatusMessage, weekViewCopy, type WeekNoteState } from './week-view';
 import { HomeMark } from './home-mark';
 
 const disclaimer = 'Gelişim kişiden kişiye değişebilir. Bu not teşhis veya tedavi önerisi değildir.';
 
-type WeekSnapshot = {
-  week: number;
-  loading: boolean;
-  failed: boolean;
-  offline: boolean;
-  cached: boolean;
-  content: WeekDevelopment | null;
-};
-
 export function WeekSummary({
+  userId,
   pregnancy,
   growthEnabled,
 }: {
+  userId: string;
   pregnancy: PregnancyProfile | null;
   growthEnabled: boolean;
 }) {
   const week = pregnancy?.week ?? null;
-  const [snapshot, setSnapshot] = useState<WeekSnapshot | null>(null);
-  const pending = week !== null && growthEnabled && snapshot?.week !== week;
-  const view = resolveWeekView({
-    loading: pending || snapshot?.loading === true,
-    offline: snapshot?.offline === true,
-    failed: snapshot?.failed === true,
-    hasContent: snapshot?.content !== null && snapshot?.content !== undefined && snapshot.week === week,
-    hasCache: snapshot?.cached === true && snapshot.week === week,
-  });
-  const content = snapshot?.week === week ? snapshot.content : null;
-
-  useEffect(() => {
-    if (week === null || !growthEnabled) {
-      return;
-    }
-    let active = true;
-    void (async () => {
-      try {
-        const token = (await readTokens()).accessToken;
-        const next = await fetchWeekDevelopment(token, week);
-        if (active) {
-          setSnapshot({ week, loading: false, failed: false, offline: false, cached: false, content: next.content });
-        }
-      } catch (error) {
-        const saved = await readCachedWeek(week);
-        if (!active) {
-          return;
-        }
-        const isOffline = error instanceof AuthRequestError && error.status === null;
-        setSnapshot({
-          week,
-          loading: false,
-          failed: !isOffline,
-          offline: isOffline,
-          cached: saved !== null,
-          content: saved,
-        });
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [growthEnabled, week]);
+  const { note, retry } = useWeekNote(
+    growthEnabled ? userId : null,
+    growthEnabled ? week : null,
+  );
+  const content = note?.week === week && note.phase !== 'loading' ? note.content : null;
 
   if (!pregnancy || week === null || pregnancy.day === null) {
     return (
@@ -92,14 +44,20 @@ export function WeekSummary({
       <HomeMark size={72} />
       <View style={styles.copy}>
         <Text style={styles.title}>{content?.title ?? `${week}. hafta`}</Text>
-        <Text style={styles.body}>{bodyCopy(growthEnabled, view.kind, content)}</Text>
-        {growthEnabled && view.kind === 'ready' && content ? (
+        <Text accessibilityLiveRegion="polite" style={styles.body}>
+          {summaryCopy(growthEnabled, note, content?.summary ?? null)}
+        </Text>
+        {growthEnabled && content && note && note.phase !== 'missing' ? (
           <>
             <Text style={styles.body}>Bebek: {content.babyDevelopment}</Text>
             <Text style={styles.body}>Anne adayı: {content.motherChanges}</Text>
           </>
         ) : null}
-        {view.cached ? <Text style={styles.note}>Bağlantı yok. Son kaydedilen not gösteriliyor.</Text> : null}
+        {growthEnabled && note && canRetryWeek(note) ? (
+          <Pressable accessibilityRole="button" onPress={retry}>
+            <Text style={styles.link}>{weekViewCopy.retry}</Text>
+          </Pressable>
+        ) : null}
         {growthEnabled ? <Text style={styles.note}>{disclaimer}</Text> : null}
         <View
           accessibilityRole="progressbar"
@@ -116,27 +74,21 @@ export function WeekSummary({
   );
 }
 
-function bodyCopy(
+function summaryCopy(
   growthEnabled: boolean,
-  kind: ReturnType<typeof resolveWeekView>['kind'],
-  content: WeekDevelopment | null,
+  note: WeekNoteState | null,
+  summary: string | null,
 ) {
   if (!growthEnabled) {
     return 'Gebelik gelişimi kapalı.';
   }
-  if (kind === 'loading') {
-    return 'Gelişim notu yükleniyor.';
+  if (!note || note.phase === 'loading') {
+    return weekViewCopy.loading;
   }
-  if (kind === 'offline') {
-    return 'Bağlantı kurulamadı.';
+  if (note.phase === 'ready' && summary) {
+    return summary;
   }
-  if (kind === 'error') {
-    return 'Gelişim notu alınamadı.';
-  }
-  if (kind === 'missing' || !content) {
-    return 'Bu hafta için yayımlanmış bir gelişim notu yok.';
-  }
-  return content.summary;
+  return weekStatusMessage(note) ?? weekViewCopy.missing;
 }
 
 const styles = StyleSheet.create({

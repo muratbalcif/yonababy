@@ -5,6 +5,7 @@ import { Screen } from '@/components/screen';
 import { HomeMark } from '@/features/home/home-mark';
 import { colors, control, radius, spacing, typography } from '@/theme/tokens';
 import { TextLink } from './auth-ui';
+import { introDestination } from './identity-rules';
 
 const slides = [
   {
@@ -26,7 +27,7 @@ export function OnboardingScreen() {
   const slide = slides[index];
 
   function finish() {
-    router.push('/register');
+    router.push(introDestination.finish);
   }
 
   function next() {
@@ -41,7 +42,7 @@ export function OnboardingScreen() {
     <Screen align="start">
       <View style={styles.layout}>
         <View style={styles.top}>
-          <TextLink label="Atla" onPress={finish} />
+          <TextLink label="Atla" onPress={() => router.push(introDestination.skip)} />
         </View>
         <View style={styles.art}>
           {index === 0 ? <HomeMark size={220} /> : null}
@@ -66,6 +67,7 @@ export function OnboardingScreen() {
               <View style={styles.arrow} />
             </Pressable>
           </View>
+          <TextLink label="Hesap oluştur" onPress={() => router.push(introDestination.account)} />
         </View>
       </View>
     </Screen>

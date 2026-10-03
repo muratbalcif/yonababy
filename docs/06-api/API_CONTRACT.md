@@ -24,7 +24,7 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | GET/POST | `/api/v1/pregnancy` | Aktif gebelik. Gövde `kind` (`lastPeriod` veya `due`) ve `YYYY-MM-DD` tarih. Kayıt yoksa GET 204 döner. Aktif kayıt varsa tarih aynı satırda güncellenir. Yoksa yeni satır açılır. Aynı tarihte denetim yazılmaz |
 | POST | `/api/v1/pregnancy/close` | Aktif gebeliği neden sormadan kapatır. Gövde yok. Kayıt silinmez ve yeniden açılmaz. Aktif kayıt yoksa 404 `Aktif gebelik yok.` İkinci aktif kayıt 409 `Aktif gebelik zaten var.` |
 | GET/PATCH | `/api/v1/preferences` | İçerik tercihleri: `growth`, `spirit`, `care`, `journal` |
-| GET | `/api/v1/pregnancy/weeks/{week}` | 0–41. Yalnız `published`, özetli, bebek ve anne metinli ve kaynaklı not. Aksi halde `content` null. Aralık dışı hafta 400 |
+| GET | `/api/v1/pregnancy/weeks/{week}` | 0–41. Gövde `week`, `currentWeek`, `timing`, `content`, `size`. Not yalnız `published` `week_development` ve kaynaklıysa doludur. `size` yalnız `published` `week_size` ve zorunlu alanları geçerliyse doludur. Boy `cm`, ağırlık `g` döner. Geçersiz ağırlık `weight` alanını düşürür. Gebelik haftası yoksa `timing` `unknown` kalır ve seçilen haftanın içeriği okunur. Aralık dışı hafta 400 |
 | GET | `/api/v1/admin/content/access` | Oturumdaki kullanıcının içerik yetkileri |
 | GET | `/api/v1/admin/content/weeks` | 0–41 haftanın durum listesi. `content.view` gerekir |
 | GET/PUT | `/api/v1/admin/content/weeks/{week}` | Taslak okuma ve kaydetme. Yayımlanmış satır yerinde değişmez |

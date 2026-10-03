@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import type { ContentPreferences, WeekDevelopment } from '@yonababy/shared';
+import type { ContentPreferences, StoredWeekSize, WeekDevelopment } from '@yonababy/shared';
+import { publishedContentRow, weekDevelopmentType, weekSizeType } from './published-content.js';
 import { PREGNANCY_STATUS } from './pregnancy-audit.js';
 import {
   ActivePregnancyConflict,
@@ -10,11 +11,21 @@ import {
 
 type AuditRow = PregnancyAuditWrite & { id: string; createdAt: string };
 
+export type CatalogContentRow = {
+  type: string;
+  status: string;
+  version: number;
+  week: number;
+  development: WeekDevelopment | null;
+  size: StoredWeekSize | null;
+};
+
 export class InMemoryPregnancyStore implements PregnancyStore {
   readonly rows: StoredPregnancy[] = [];
   readonly audits: AuditRow[] = [];
   readonly preferences = new Map<string, ContentPreferences>();
   readonly weeks = new Map<number, WeekDevelopment>();
+  readonly catalog: CatalogContentRow[] = [];
   failNextWrite = false;
 
   constructor(
@@ -81,6 +92,13 @@ export class InMemoryPregnancyStore implements PregnancyStore {
   }
 
   async findPublishedWeek(week: number): Promise<WeekDevelopment | null> {
+    if (this.catalog.some((row) => row.week === week)) {
+      const row = publishedContentRow(this.catalog, week, weekDevelopmentType);
+      if (!row?.development || row.development.week !== week || row.development.sources.length === 0) {
+        return null;
+      }
+      return row.development;
+    }
     if (this.publishedCatalog) {
       return this.publishedCatalog(week);
     }
@@ -89,6 +107,14 @@ export class InMemoryPregnancyStore implements PregnancyStore {
       return null;
     }
     return found;
+  }
+
+  async findPublishedWeekSize(week: number): Promise<StoredWeekSize | null> {
+    const row = publishedContentRow(this.catalog, week, weekSizeType);
+    if (!row?.size || row.size.week !== week) {
+      return null;
+    }
+    return row.size;
   }
 
   private ownedActive(id: string, userId: string): StoredPregnancy {

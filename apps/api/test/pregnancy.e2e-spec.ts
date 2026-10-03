@@ -143,6 +143,8 @@ describe('pregnancy HTTP', () => {
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
     expect(missing.body.content).toBeNull();
+    expect(missing.body.size).toBeNull();
+    expect(missing.body).toMatchObject({ week: 12, timing: 'unknown' });
 
     pregnancies.weeks.set(12, {
       week: 12,
@@ -175,11 +177,129 @@ describe('pregnancy HTTP', () => {
       .expect(200);
     expect(published.body.content.sources[0].title).toBe('Örnek kaynak');
     expect(published.body.content.babyDevelopment).toBe('Genel bebek notu.');
+    expect(published.body.size).toBeNull();
+    expect(published.body).toMatchObject({ week: 12, currentWeek: null, timing: 'unknown' });
 
     const hidden = await request(app.getHttpServer())
       .get('/api/v1/pregnancy/weeks/13')
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
     expect(hidden.body.content).toBeNull();
+    expect(hidden.body.size).toBeNull();
+  });
+
+  it('returns a published size without replacing the development note', async () => {
+    const withPregnancy = await request(app.getHttpServer()).post('/api/v1/auth/guest').expect(201);
+    const withoutPregnancy = await request(app.getHttpServer()).post('/api/v1/auth/guest').expect(201);
+    const today = istanbulToday(new Date());
+    await request(app.getHttpServer())
+      .post('/api/v1/pregnancy')
+      .set('Authorization', `Bearer ${withPregnancy.body.tokens.accessToken}`)
+      .send({ kind: 'lastPeriod', date: formatIsoDate(today) })
+      .expect(201);
+
+    pregnancies.catalog.push(
+      {
+        type: 'week_development',
+        status: 'published',
+        version: 1,
+        week: 8,
+        development: {
+          week: 8,
+          title: 'Gelişim',
+          summary: 'Gelişim özeti',
+          babyDevelopment: 'Bebek notu',
+          motherChanges: 'Anne notu',
+          notes: 'Not',
+          contentVersion: 1,
+          reviewStatus: 'published',
+          reviewedAt: null,
+          sources: [{ title: 'Not kaynağı', url: 'https://example.test/note', organization: null }],
+        },
+        size: null,
+      },
+      {
+        type: 'week_size',
+        status: 'published',
+        version: 8,
+        week: 8,
+        development: {
+          week: 8,
+          title: 'Boyut satırı notu değil',
+          summary: 'Bu özet görünmemeli',
+          babyDevelopment: 'Gizli',
+          motherChanges: 'Gizli',
+          notes: 'Gizli',
+          contentVersion: 8,
+          reviewStatus: 'published',
+          reviewedAt: null,
+          sources: [{ title: 'Yanlış', url: 'https://example.test/wrong', organization: null }],
+        },
+        size: {
+          week: 8,
+          status: 'published',
+          comparisonName: 'test-nesne',
+          lengthValue: 25,
+          lengthUnit: 'mm',
+          lengthMeasurementType: 'crown_rump',
+          weightValue: null,
+          weightUnit: null,
+          imageKey: 'week-size-test',
+          reviewedAt: '2026-10-01T00:00:00.000Z',
+          sourceName: 'Test kuruluşu',
+          sourceUrl: 'https://example.test/size',
+        },
+      },
+      {
+        type: 'week_size',
+        status: 'draft',
+        version: 9,
+        week: 8,
+        development: null,
+        size: {
+          week: 8,
+          status: 'draft',
+          comparisonName: 'taslak-nesne',
+          lengthValue: 99,
+          lengthUnit: 'cm',
+          lengthMeasurementType: 'crown_heel',
+          weightValue: 1,
+          weightUnit: 'kg',
+          imageKey: 'draft',
+          reviewedAt: '2026-10-01',
+          sourceName: 'Taslak',
+          sourceUrl: 'https://example.test/draft',
+        },
+      },
+    );
+
+    const dated = await request(app.getHttpServer())
+      .get('/api/v1/pregnancy/weeks/8')
+      .set('Authorization', `Bearer ${withPregnancy.body.tokens.accessToken}`)
+      .expect(200);
+    const undated = await request(app.getHttpServer())
+      .get('/api/v1/pregnancy/weeks/8')
+      .set('Authorization', `Bearer ${withoutPregnancy.body.tokens.accessToken}`)
+      .expect(200);
+
+    expect(dated.body.content.summary).toBe('Gelişim özeti');
+    expect(dated.body.content.summary).not.toBe('Bu özet görünmemeli');
+    expect(dated.body.size).toEqual({
+      comparisonName: 'test-nesne',
+      length: { value: 2.5, unit: 'cm', measurementType: 'crown_rump' },
+      source: {
+        name: 'Test kuruluşu',
+        url: 'https://example.test/size',
+        reviewedAt: '2026-10-01',
+      },
+      imageKey: 'week-size-test',
+    });
+    expect(dated.body.size.weight).toBeUndefined();
+    expect(dated.body.currentWeek).toBe(0);
+    expect(dated.body.timing).toBe('future');
+    expect(undated.body.currentWeek).toBeNull();
+    expect(undated.body.timing).toBe('unknown');
+    expect(undated.body.content.summary).toBe('Gelişim özeti');
+    expect(undated.body.size.comparisonName).toBe('test-nesne');
   });
 });

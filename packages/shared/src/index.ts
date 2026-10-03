@@ -51,6 +51,26 @@ export type {
   WeekContentListItem,
 } from './editorial.js';
 
+export type {
+  StoredWeekSize,
+  WeekSizeCard,
+  WeekSizeLengthUnit,
+  WeekSizeMeasurement,
+  WeekSizeRecord,
+  WeekSizeView,
+  WeekSizeWeightUnit,
+} from './week-size.js';
+
+export {
+  WEEK_SIZE_MEASUREMENT_LABELS,
+  WEEK_SIZE_MEASUREMENTS,
+  publicWeekSize,
+  sourceReviewDate,
+  visibleWeekSize,
+  weekSizeCardFromView,
+  weekSizeDisclaimer,
+} from './week-size.js';
+
 export {
   EDITORIAL_STATUS_LABELS,
   EDITORIAL_STATUSES,

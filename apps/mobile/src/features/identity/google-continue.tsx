@@ -90,13 +90,6 @@ function ConfiguredGoogle({
       return;
     }
     handled.current = response;
-    if (response.type === 'cancel' || response.type === 'dismiss') {
-      onErrorRef.current('Google girişi iptal edildi.');
-      return;
-    }
-    if (response.type !== 'success' && response.type !== 'error') {
-      return;
-    }
     const idToken =
       response.type === 'success'
         ? (response.authentication?.idToken ?? response.params.id_token)
@@ -105,6 +98,9 @@ function ConfiguredGoogle({
       response.type,
       typeof idToken === 'string' ? idToken : undefined,
     );
+    if (outcome === 'cancelled' || outcome === 'idle') {
+      return;
+    }
     if (outcome === 'error') {
       onErrorRef.current(
         response.type === 'error'

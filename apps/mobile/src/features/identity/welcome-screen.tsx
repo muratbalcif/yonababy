@@ -1,13 +1,16 @@
+import { useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '@/components/screen';
 import { colors, layout, spacing, typography } from '@/theme/tokens';
 import { useAuth } from './auth-context';
-import { ActionButton, AuthFooter, BrandMark, InlineError } from './auth-ui';
+import { canReleaseStoredSession, offlineSessionCopy, offlineSessionReleaseCopy } from './identity-rules';
+import { ActionButton, AuthFooter, BrandMark, InlineError, TextLink } from './auth-ui';
 
 export function WelcomeScreen() {
   const auth = useAuth();
+  const [confirmRelease, setConfirmRelease] = useState(false);
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const minHeight = Math.max(
@@ -31,23 +34,69 @@ export function WelcomeScreen() {
             güzel anlarını biriktir ve kendine iyi bak.
           </Text>
           {auth.error ? <InlineError>{auth.error}</InlineError> : null}
-          <ActionButton
-            disabled={auth.busy}
-            emphasis="primary"
-            label="Yolculuğa başla"
-            onPress={() => router.push('/onboarding')}
-          />
-          <ActionButton
-            disabled={auth.busy}
-            label="Misafir olarak devam et"
-            onPress={() => router.push('/guest')}
-          />
-          <AuthFooter
-            actionLabel="Giriş yap"
-            disabled={auth.busy}
-            onPress={() => router.push('/login')}
-            prompt="Zaten hesabın var mı?"
-          />
+          {auth.heldOffline ? (
+            <>
+              <ActionButton
+                busy={auth.busy}
+                disabled={auth.busy}
+                emphasis="primary"
+                label={offlineSessionCopy.retry}
+                onPress={() => {
+                  void auth.retrySession();
+                }}
+              />
+              {confirmRelease ? (
+                <>
+                  <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.body}>
+                    {offlineSessionReleaseCopy.title} {offlineSessionReleaseCopy.body}
+                  </Text>
+                  <ActionButton
+                    busy={auth.busy}
+                    disabled={!canReleaseStoredSession({ confirmed: true, pending: auth.busy })}
+                    emphasis="danger"
+                    label={offlineSessionReleaseCopy.confirm}
+                    onPress={() => {
+                      if (!canReleaseStoredSession({ confirmed: true, pending: auth.busy })) {
+                        return;
+                      }
+                      void auth.releaseHeldSession();
+                    }}
+                  />
+                  <ActionButton
+                    disabled={auth.busy}
+                    label={offlineSessionReleaseCopy.cancel}
+                    onPress={() => setConfirmRelease(false)}
+                  />
+                </>
+              ) : (
+                <TextLink
+                  disabled={auth.busy}
+                  label={offlineSessionCopy.release}
+                  onPress={() => setConfirmRelease(true)}
+                />
+              )}
+            </>
+          ) : (
+            <>
+              <ActionButton
+                disabled={auth.busy}
+                emphasis="primary"
+                label="Yolculuğa başla"
+                onPress={() => router.push('/onboarding')}
+              />
+              <ActionButton
+                disabled={auth.busy}
+                label="Misafir olarak devam et"
+                onPress={() => router.push('/guest')}
+              />
+              <AuthFooter
+                actionLabel="Giriş yap"
+                disabled={auth.busy}
+                onPress={() => router.push('/login')}
+                prompt="Zaten hesabın var mı?"
+              />
+            </>
+          )}
         </View>
       </View>
     </Screen>

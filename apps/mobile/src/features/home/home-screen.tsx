@@ -97,7 +97,7 @@ export function HomeScreen({
         ) : null}
         {closedNotice && !pregnancy ? <Text style={styles.weekNote}>{closedNotice}</Text> : null}
 
-        <WeekSummary growthEnabled={preferences.growth} pregnancy={pregnancy} />
+        <WeekSummary growthEnabled={preferences.growth} pregnancy={pregnancy} userId={user.id} />
 
         <View style={styles.grid}>
           <Tile

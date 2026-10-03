@@ -9,6 +9,7 @@ import {
   istanbulToday,
   formatIsoDate,
   isGestationalWeek,
+  publicWeekSize,
   weekTiming,
   type ContentPreferences,
   type PregnancyDateKind,
@@ -118,11 +119,16 @@ export class PregnancyService {
     }
     const profile = await this.read(userId, now);
     const currentWeek = profile?.week ?? null;
+    const [content, storedSize] = await Promise.all([
+      this.store.findPublishedWeek(week),
+      this.store.findPublishedWeekSize(week),
+    ]);
     return {
       week,
       currentWeek,
       timing: weekTiming(week, currentWeek),
-      content: await this.store.findPublishedWeek(week),
+      content,
+      size: publicWeekSize(storedSize, week),
     };
   }
 

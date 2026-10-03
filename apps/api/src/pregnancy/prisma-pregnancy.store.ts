@@ -1,5 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { isSourceType, mobileWeekView, type ContentPreferences, type WeekDevelopment } from '@yonababy/shared';
+import {
+  isSourceType,
+  mobileWeekView,
+  type ContentPreferences,
+  type StoredWeekSize,
+  type WeekDevelopment,
+} from '@yonababy/shared';
+import { weekDevelopmentType, weekSizeType } from './published-content.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PREGNANCY_STATUS } from './pregnancy-audit.js';
 import {
@@ -98,7 +105,7 @@ export class PrismaPregnancyStore implements PregnancyStore {
 
   async findPublishedWeek(week: number): Promise<WeekDevelopment | null> {
     const row = await this.prisma.content.findFirst({
-      where: { week, status: 'published' },
+      where: { week, status: 'published', type: weekDevelopmentType },
       include: { sources: true },
       orderBy: { version: 'desc' },
     });
@@ -131,6 +138,32 @@ export class PrismaPregnancyStore implements PregnancyStore {
         note: source.reference,
       })),
     });
+  }
+
+  async findPublishedWeekSize(week: number): Promise<StoredWeekSize | null> {
+    const row = await this.prisma.content.findFirst({
+      where: { week, status: 'published', type: weekSizeType },
+      include: { sources: true },
+      orderBy: { version: 'desc' },
+    });
+    if (!row || row.week === null) {
+      return null;
+    }
+    const source = publishedSource(row.sources);
+    return {
+      week: row.week,
+      status: row.status,
+      comparisonName: row.comparisonName,
+      lengthValue: row.lengthValue === null ? null : Number(row.lengthValue),
+      lengthUnit: row.lengthUnit,
+      lengthMeasurementType: row.lengthMeasurementType,
+      weightValue: row.weightValue === null ? null : Number(row.weightValue),
+      weightUnit: row.weightUnit,
+      imageKey: row.imageKey,
+      reviewedAt: row.reviewedAt ? row.reviewedAt.toISOString() : null,
+      sourceName: source.name,
+      sourceUrl: source.url,
+    };
   }
 
   async savePreferences(userId: string, preferences: ContentPreferences): Promise<void> {
@@ -181,6 +214,19 @@ function isUniqueViolation(error: unknown): boolean {
 function utcDate(iso: string): Date {
   const [year, month, day] = iso.split('-').map(Number);
   return new Date(Date.UTC(year, month - 1, day));
+}
+
+function publishedSource(sources: Array<{
+  title: string | null;
+  url: string | null;
+  organization: string | null;
+  reference: string;
+}>): { name: string | null; url: string | null } {
+  const named = sources.map((source) => ({
+    name: source.title?.trim() || source.organization?.trim() || source.reference.trim() || null,
+    url: source.url?.trim() || null,
+  }));
+  return named.find((source) => source.name && source.url) ?? named[0] ?? { name: null, url: null };
 }
 
 function isoDate(value: Date): string {

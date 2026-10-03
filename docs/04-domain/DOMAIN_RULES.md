@@ -21,6 +21,7 @@
 - Haftalık gelişim içeriğinin durumları: `draft`, `review_requested`, `in_review`, `revision_requested`, `approved`, `published`, `archived`. Yazan onaylayamaz. Onaylayan yayımlayamaz. Yayımlanmış satır yerinde değişmez; düzenleme yeni taslak sürüm açar.
 - İçerik türü, kaynak, yazan, onaylayan, sürüm ve yayın tarihi saklanır. Mobil uygulama notu ancak `published` durumdaysa, özet, bebek ve anne metni ve en az bir kaynak varken görür. Kaynak adresinin biçimi, bilimsel doğrulama değildir. Örnek tıbbi metin yayımlanmaz.
 - İçerik kişisel tıbbi öneri veya bağlayıcı dinî hüküm gibi sunulmaz.
+- Haftalık boyut karşılaştırması `type = week_size` satırıdır ve gelişim notundan ayrı okunur. Boy santimetreye, ağırlık grama çevrilerek sunulur. Baş-popo (`crown_rump`) ile baş-topuk (`crown_heel`) aynı ölçüm değildir. Benzetme tıbbi ölçüm değildir. Zorunlu alan geçersizse yanıtta `size` null olur. Geçersiz ağırlık yalnızca ağırlığı düşürür. `reviewedAt` inceleme tarihidir. Kaynağa erişim tarihi `ContentSource.accessedOn` alanındadır. Doğrulanmış ölçü kataloğu yoktur.
 
 ## Günlük ve medya
 - Günlük/anı kayıtları varsayılan olarak özeldir.

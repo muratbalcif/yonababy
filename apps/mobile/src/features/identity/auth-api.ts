@@ -9,6 +9,7 @@ import type {
   UserProfile,
 } from '@yonababy/shared';
 import { getApiBaseUrl } from '@/config/env';
+import { singleFlight } from './refresh-singleflight';
 
 export type AuthUser = UserProfile;
 export type { AuthTokens, AuthResponse, UpdateProfileRequest };
@@ -108,8 +109,12 @@ export function linkGoogleAccount(
   );
 }
 
+const refreshSlot: { current: Promise<AuthResponse> | null } = { current: null };
+
 export function refreshSession(refreshToken: string): Promise<AuthResponse> {
-  return postJson('/api/v1/auth/refresh', { refreshToken });
+  return singleFlight(refreshSlot, () =>
+    postJson<AuthResponse>('/api/v1/auth/refresh', { refreshToken }),
+  );
 }
 
 export async function logout(refreshToken: string): Promise<void> {
