@@ -49,7 +49,7 @@ Kaynak sırası tektir. Onaylı ürün ve teknoloji kararı bu dosyadır. Faz s�
 ### yonababy-FR-001 — Forum
 
 - Durum: Onaylandı
-- Karar: Forum MVP kapsamındadır. Misafir kendi oturumuyla okur. Konu, yanıt, beğeni ve şikâyet hesap ve rumuz ister. E-posta, görünen ad ve gebelik bilgisi forumda görünmez. Kategoriler devam eden gebeliğe aittir. Lohusalık ve bebek bakımı bu kararla açılmaz. Kaydetme, takip, arama, push, iç içe yanıt ve rozet yoktur.
+- Karar: Forum MVP kapsamındadır. Kategori, konu listesi ve konu ayrıntısı belirteç olmadan okunur. Misafir oturumu da salt okunurdur. Konu, yanıt, beğeni ve şikâyet hesap ve rumuz ister. E-posta, görünen ad ve gebelik bilgisi forumda görünmez. Kategoriler devam eden gebeliğe aittir. Lohusalık ve bebek bakımı bu kararla açılmaz. Kaydetme, takip, arama, push, iç içe yanıt ve rozet yoktur.
 - Gerekçe: Kullanıcı, ilk forum dilimini bu sınırlarla onayladı.
 
 ### yonababy-AU-001 — Merkezi yetki ve super-admin

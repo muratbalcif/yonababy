@@ -28,7 +28,7 @@ export function configureApp(
       origin: string | undefined,
       callback: (error: Error | null, allow?: boolean) => void,
     ) {
-      if (!origin || corsOrigins.includes(origin)) {
+      if (isAllowedOrigin(origin, corsOrigins)) {
         callback(null, true);
         return;
       }
@@ -37,4 +37,8 @@ export function configureApp(
     credentials: true,
   });
   app.enableShutdownHooks();
+}
+
+export function isAllowedOrigin(origin: string | undefined, allowed: readonly string[]): boolean {
+  return !origin || allowed.includes(origin);
 }

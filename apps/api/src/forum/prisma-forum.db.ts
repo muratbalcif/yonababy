@@ -166,6 +166,9 @@ export class PrismaForumDb implements ForumDb {
   }
 
   async hasLike(userId: string, targetType: string, targetId: string) {
+    if (!userId) {
+      return false;
+    }
     const row = await this.prisma.forumLike.findUnique({ where: { userId_targetType_targetId: { userId, targetType, targetId } } });
     return Boolean(row);
   }

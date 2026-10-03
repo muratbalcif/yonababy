@@ -54,12 +54,12 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | GET | `/api/v1/couple-sharing/space` | Aktif paylaşımın gebelik, günlük, anı ve ortak hatırlatma görünümü |
 | POST/PATCH/DELETE | `/api/v1/couple-sharing/memories` | Ortak anı. Yalnız yazan değiştirir |
 | POST/PATCH/DELETE | `/api/v1/couple-sharing/reminders` | Ortak hatırlatma. Yalnız yazan değiştirir |
-| GET | `/api/v1/forum/categories` | Açık forum kategorileri ve sabit bilgi metni. Misafir oturumu okur |
-| GET | `/api/v1/forum/topics` | Görünür konular. `categoryId`, `page`, `limit` en fazla 20. `lastActivityAt` azalan |
-| GET | `/api/v1/forum/topics/{id}` | Konu ve yanıtlar. Gizli veya silinmiş konu başkasına 404. Sahip gizli konuyu görür. Yanıt `notice` alanındadır |
+| GET | `/api/v1/forum/categories` | Açık forum kategorileri ve sabit bilgi metni. Belirteç gerekmez |
+| GET | `/api/v1/forum/topics` | Görünür konular. Belirteç gerekmez. `categoryId`, `page`, `limit` en fazla 20. `lastActivityAt` azalan |
+| GET | `/api/v1/forum/topics/{id}` | Konu ve yanıtlar. Belirteç gerekmez. Gizli veya silinmiş konu başkasına 404. Sahip gizli konuyu görür. Yanıt `notice` alanındadır |
 | POST | `/api/v1/forum/topics` | Hesap ve rumuz. `{ categoryId, title, body }`. `authorUserId` reddedilir. Pasif kategori 409 |
 | PATCH/DELETE | `/api/v1/forum/topics/{id}` | Yalnız yazar. Başkası 404. Silme durumu `deleted` yapar, satırı düşürmez |
-| GET/POST | `/api/v1/forum/topics/{id}/replies` | Yanıtlar `createdAt` artan. Yazma hesap ve rumuz ister. Gizli veya silinmiş konuya yanıt 404 |
+| GET/POST | `/api/v1/forum/topics/{id}/replies` | Okuma belirteçsiz. Yazma hesap ve rumuz ister. Gizli veya silinmiş konuya yanıt 404 |
 | PATCH/DELETE | `/api/v1/forum/replies/{id}` | Yalnız yazar |
 | POST/DELETE | `/api/v1/forum/likes` | `{ targetType, targetId }`. İkinci beğeni sayacı artırmaz |
 | POST | `/api/v1/forum/reports` | `{ targetType, targetId, reason, note }`. Neden `spam`, `personal`, `insult`, `health`, `other`. Not en fazla 280. Tekrar 409. Herkese açık yanıtta not yoktur |

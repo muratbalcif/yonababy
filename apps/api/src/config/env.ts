@@ -24,7 +24,7 @@ export function readApiEnv(source: Record<string, unknown>): ApiEnv {
   const nodeEnv = readNodeEnv(source.NODE_ENV);
   const port = readPort(source.PORT);
   const databaseUrl = readDatabaseUrl(source.DATABASE_URL);
-  const corsOrigins = readCorsOrigins(source.CORS_ORIGINS);
+  const corsOrigins = readCorsOrigins(source.CORS_ORIGINS, nodeEnv);
   const swaggerEnabled = readSwaggerEnabled(nodeEnv, source.SWAGGER_ENABLED);
   const authAccessTokenSecret = readAuthSecret(
     nodeEnv,
@@ -155,10 +155,13 @@ function readDatabaseUrl(value: unknown): string {
   return url;
 }
 
-function readCorsOrigins(value: unknown): string[] {
+export function readCorsOrigins(value: unknown, nodeEnv: NodeEnv = 'production'): string[] {
+  const developmentDefault = 'http://localhost:3000,http://127.0.0.1:3000,http://localhost:8081';
   const raw =
     value === undefined || value === ''
-      ? 'http://localhost:3000,http://localhost:8081'
+      ? nodeEnv === 'development'
+        ? developmentDefault
+        : 'http://localhost:3000,http://localhost:8081'
       : String(value);
   if (raw.trim() === '*') {
     throw new Error('CORS_ORIGINS must list explicit origins');

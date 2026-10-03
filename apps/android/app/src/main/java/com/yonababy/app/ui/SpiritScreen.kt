@@ -34,8 +34,8 @@ data class SpiritPalette(
     val accent: Color,
 )
 
-private val lightPalette = SpiritPalette(Cream, Color.White, Ink, MutedInk, Spiritual)
-private val darkPalette = SpiritPalette(Color(0xFF241C22), Color(0xFF3A3140), Cream, Color(0xFFD9C9C4), Color(0xFFE7D3EA))
+private val lightPalette = SpiritPalette(WarmSand, White, TextPrimary, TextSecondary, Fuchsia)
+private val darkPalette = SpiritPalette(TextPrimary, DeepFuchsia, White, SoftRose, FuchsiaWash)
 
 @Composable
 fun SpiritScreen(

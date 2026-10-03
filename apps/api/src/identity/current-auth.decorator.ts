@@ -13,3 +13,10 @@ export const CurrentAuth = createParamDecorator(
     return request.user;
   },
 );
+
+export const OptionalAuth = createParamDecorator(
+  (_data: unknown, context: ExecutionContext): AccessPrincipal | null => {
+    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    return request.user ?? null;
+  },
+);

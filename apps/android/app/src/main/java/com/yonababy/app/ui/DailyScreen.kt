@@ -17,17 +17,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.graphics.Color
 import com.yonababy.app.daily.DailyItem
 import com.yonababy.app.daily.dailyCategoryLabel
-
-private val Forest = Color(0xFF1B4A42)
 
 @Composable
 fun DailyHomeCard(item: DailyItem?, date: String?, notice: String?, onOpen: () -> Unit) {
     Surface(onClick = onOpen, shape = RoundedCornerShape(24.dp), color = androidx.compose.ui.graphics.Color.White, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Günün içeriği", color = Forest, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text("Günün içeriği", color = DeepSage, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             Text(date ?: "Bugün", color = MutedInk, fontSize = 13.sp)
             if (item == null) {
                 Text(notice ?: "Bugün için yayımlanmış bir günlük içerik yok.", color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
@@ -52,7 +49,7 @@ fun DailyScreen(item: DailyItem?, notice: String?, onBack: () -> Unit) {
             Text(notice ?: "Bugün için yayımlanmış bir günlük içerik yok.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
         } else {
             Text(item.date, color = MutedInk, fontSize = 14.sp)
-            Text(dailyCategoryLabel(item.category), color = Forest, fontSize = 14.sp)
+            Text(dailyCategoryLabel(item.category), color = DeepSage, fontSize = 14.sp)
             Text(item.title, color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
             if (item.summary.isNotBlank()) {
                 Text(item.summary, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)

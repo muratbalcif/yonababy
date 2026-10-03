@@ -15,7 +15,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,25 +25,25 @@ fun YonababyTheme(
 ) {
     MaterialTheme(
         colorScheme = lightColorScheme(
-            primary = DeepRose,
+            primary = Fuchsia,
             onPrimary = White,
-            primaryContainer = RoseContainer,
-            onPrimaryContainer = Color(0xFF593343),
+            primaryContainer = FuchsiaWash,
+            onPrimaryContainer = DeepFuchsia,
 
             secondary = DeepSage,
             onSecondary = White,
-            secondaryContainer = SageContainer,
-            onSecondaryContainer = Color(0xFF314A3B),
+            secondaryContainer = SageWash,
+            onSecondaryContainer = DeepSage,
 
-            tertiary = Color(0xFFC58A72),
-            onTertiary = White,
+            tertiary = SoftRose,
+            onTertiary = TextPrimary,
 
             background = Background,
             onBackground = TextPrimary,
 
             surface = SurfaceWhite,
             onSurface = TextPrimary,
-            surfaceVariant = RoseContainer,
+            surfaceVariant = FuchsiaWash,
             onSurfaceVariant = TextSecondary,
 
             outline = Border,
@@ -70,9 +69,9 @@ fun PrimaryButton(
             .heightIn(min = 52.dp),
         shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = DeepRose,
+            containerColor = DeepFuchsia,
             contentColor = White,
-            disabledContainerColor = RoseContainer,
+            disabledContainerColor = FuchsiaWash,
             disabledContentColor = TextSecondary
         ),
         contentPadding = PaddingValues(
@@ -103,13 +102,13 @@ fun SecondaryButton(
         shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = White,
-            contentColor = DeepRose,
+            contentColor = DeepFuchsia,
             disabledContainerColor = White,
             disabledContentColor = TextSecondary
         ),
         border = BorderStroke(
             width = 1.dp,
-            color = if (enabled) DeepRose else Border
+            color = if (enabled) DeepFuchsia else Border
         ),
         contentPadding = PaddingValues(
             horizontal = 20.dp,
@@ -134,7 +133,7 @@ fun QuietLink(
         onClick = onClick,
         enabled = enabled,
         colors = ButtonDefaults.textButtonColors(
-            contentColor = DeepRose,
+            contentColor = DeepFuchsia,
             disabledContentColor = TextSecondary
         )
     ) {

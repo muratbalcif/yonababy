@@ -29,3 +29,15 @@ export class AccessTokenGuard implements CanActivate {
     return true;
   }
 }
+
+@Injectable()
+export class OptionalAccessTokenGuard extends AccessTokenGuard {
+  override async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    const header = request.header('authorization') ?? '';
+    if (!header.trim()) {
+      return true;
+    }
+    return super.canActivate(context);
+  }
+}

@@ -24,26 +24,26 @@ export class ForumService {
     return { notice: FORUM_NOTICE, categories: await this.db.listCategories(true) };
   }
 
-  async topics(userId: string, categoryId: string | undefined, page = 1, limit = FORUM_PAGE_MAX) {
+  async topics(userId: string | null, categoryId: string | undefined, page = 1, limit = FORUM_PAGE_MAX) {
     await this.reader(userId);
     const size = cap(limit);
     const listed = await this.db.listTopics({ categoryId, publicOnly: true, page, limit: size });
-    return { items: await presentTopics(this.db, listed.rows, userId, false), page, limit: size, hasMore: listed.hasMore };
+    return { items: await presentTopics(this.db, listed.rows, userId ?? '', false), page, limit: size, hasMore: listed.hasMore };
   }
 
-  async topic(userId: string, id: string, page = 1, limit = FORUM_PAGE_MAX) {
+  async topic(userId: string | null, id: string, page = 1, limit = FORUM_PAGE_MAX) {
     await this.reader(userId);
-    const row = await this.visibleTopic(id, userId);
+    const row = await this.visibleTopic(id, userId ?? '');
     const size = cap(limit);
-    const replies = await this.visibleReplies(row.id, userId, page, size);
-    const [view] = await presentTopics(this.db, [row], userId, true);
+    const replies = await this.visibleReplies(row.id, userId ?? '', page, size);
+    const [view] = await presentTopics(this.db, [row], userId ?? '', true);
     return { notice: FORUM_NOTICE, topic: view, replies: replies.items, page, limit: size, hasMore: replies.hasMore };
   }
 
-  async replies(userId: string, topicId: string, page = 1, limit = FORUM_PAGE_MAX) {
+  async replies(userId: string | null, topicId: string, page = 1, limit = FORUM_PAGE_MAX) {
     await this.reader(userId);
-    await this.visibleTopic(topicId, userId);
-    return this.visibleReplies(topicId, userId, page, cap(limit));
+    await this.visibleTopic(topicId, userId ?? '');
+    return this.visibleReplies(topicId, userId ?? '', page, cap(limit));
   }
 
   async createTopic(userId: string, categoryId: string, title: string, body: string, now = new Date()) {
@@ -277,7 +277,10 @@ export class ForumService {
     await this.db.saveReply(target as ForumReplyRow);
   }
 
-  private async reader(userId: string) {
+  private async reader(userId: string | null) {
+    if (!userId) {
+      return null;
+    }
     const account = await this.db.account(userId);
     if (!account) {
       throw new ApiError(401, 'unauthorized', 'Oturum bulunamadı.');
@@ -286,7 +289,10 @@ export class ForumService {
   }
 
   private async member(userId: string) {
-    const account = await this.reader(userId);
+    const account = await this.db.account(userId);
+    if (!account) {
+      throw new ApiError(401, 'unauthorized', 'Oturum bulunamadı.');
+    }
     if (account.status === 'guest' || !account.email) {
       throw new ApiError(403, 'forum_account', 'Yazmak için hesap gerekir. Okuma misafir oturumuyla sürebilir.');
     }

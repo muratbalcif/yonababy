@@ -201,7 +201,7 @@ fun HomeScreen(
                 } else {
                     "Hatırlatma kapalı. Defter açık."
                 },
-                wash =  JournalWash,
+                wash = JournalWash,
                 icon = {
                     NoteMark(JournalIcon)
                 },
@@ -541,8 +541,8 @@ private fun ForestButton(
             .heightIn(min = 56.dp),
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = DeepRose,
-            contentColor = Color.White,
+            containerColor = DeepFuchsia,
+            contentColor = White,
             disabledContainerColor = DisabledBackground,
             disabledContentColor = TextSecondary
         )

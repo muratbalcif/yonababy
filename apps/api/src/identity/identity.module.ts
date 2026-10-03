@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { AccessTokenGuard } from './access-token.guard.js';
+import { AccessTokenGuard, OptionalAccessTokenGuard } from './access-token.guard.js';
 import {
   AttemptLimiter,
   IP_ATTEMPTS,
@@ -64,6 +64,7 @@ import { TokenService } from './token.service.js';
         ),
     },
     AccessTokenGuard,
+    OptionalAccessTokenGuard,
     AuthRateLimitGuard,
     {
       provide: PasswordService,
@@ -123,7 +124,7 @@ import { TokenService } from './token.service.js';
       useFactory: (prisma: PrismaService) => new PrismaIdentityStore(prisma),
     },
   ],
-  exports: [AccessTokenGuard, TokenService, IDENTITY_STORE],
+  exports: [AccessTokenGuard, OptionalAccessTokenGuard, TokenService, IDENTITY_STORE],
 })
 export class IdentityModule {}
 

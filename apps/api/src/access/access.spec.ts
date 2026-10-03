@@ -102,7 +102,9 @@ describe('access control', () => {
     await access.revoke('root', 'root2', 'super-admin', 'geri');
     expect((await code(access.revoke('root', 'root', 'super-admin', 'son'))).code).toBe('access_self');
     expect(await store.superAdminCount()).toBe(1);
-    expect(store.audits.some((row) => row.action === 'access_super_admin_bootstrapped')).toBe(true);
+    const bootstraps = store.audits.filter((row) => row.action === 'access_super_admin_bootstrapped');
+    expect(bootstraps).toHaveLength(1);
+    expect(bootstraps[0]?.note).toBe('before=none;after=super-admin;reason=İlk kurulum');
   });
 
   it('keeps forum rows and anonymizes a deleted account once', async () => {

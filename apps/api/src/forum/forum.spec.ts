@@ -1,7 +1,15 @@
-import { ValidationPipe } from '@nestjs/common';
-import { describe, expect, it } from 'vitest';
+import { type INestApplication, ValidationPipe } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ApiError } from '../common/api-error.js';
+import { configureApp } from '../configure-app.js';
+import { AccessTokenGuard, OptionalAccessTokenGuard } from '../identity/access-token.guard.js';
+import { identityErrors } from '../identity/identity.errors.js';
+import { IDENTITY_STORE } from '../identity/identity.store.js';
+import { TokenService } from '../identity/token.service.js';
 import { SaveForumTopicDto } from './dto/forum.dto.js';
+import { FORUM_DB } from './forum.db.js';
 import { ForumWriteLimit } from './forum-write-limit.js';
 import { ForumModerationService } from './forum-moderation.service.js';
 import { ForumController } from './forum.controller.js';
@@ -92,6 +100,21 @@ describe('forum', () => {
     expect((await code(forum.createReply('mod', topic.id, 'Yanıt', later))).code).toBe('forum_not_found');
   });
 
+  it('lets an anonymous reader see a public topic and hides a removed one', async () => {
+    const { forum, moderation } = harness();
+    await forum.saveNickname('member', 'Defne');
+    const topic = await forum.createTopic('member', 'cat-open', 'Acik konu', 'Herkes okur', now);
+    const hidden = await forum.createTopic('member', 'cat-open', 'Gizli konu', 'Moderasyon notu sizmasin', now);
+    await moderation.hideTopic('mod', hidden.id, 'gerekce metni');
+    const listed = await forum.topics(null, undefined);
+    const read = await forum.topic(null, topic.id);
+    expect(listed.items.map((item) => item.title)).toContain('Acik konu');
+    expect(listed.items.map((item) => item.title)).not.toContain('Gizli konu');
+    expect(JSON.stringify(read)).not.toContain('gerekce metni');
+    expect(JSON.stringify(read)).not.toContain('member@example.com');
+    expect((await code(forum.topic(null, hidden.id))).code).toBe('forum_not_found');
+  });
+
   it('caps a page at 20', async () => {
     const { forum } = harness();
     const page = await forum.topics('guest', undefined, 1, 100);
@@ -104,5 +127,70 @@ describe('forum', () => {
       { categoryId: '66666666-0000-4000-8000-000000000002', title: 'Soru', body: 'Metin', authorUserId: 'member' },
       { type: 'body', metatype: SaveForumTopicDto },
     )).rejects.toThrow();
+  });
+});
+
+describe('forum public http', () => {
+  let app: INestApplication;
+  const db = new MemoryForumDb();
+  let visibleId = '';
+  let hiddenId = '';
+
+  beforeAll(async () => {
+    db.accounts.set('member', { status: 'active', email: 'member@example.com' });
+    db.accounts.set('mod', { status: 'active', email: 'mod@example.com' });
+    db.grants.set('mod', ['forum.moderate']);
+    db.categories.push({ id: 'cat-open', slug: 'belirtiler', name: 'Belirtiler', description: null, sortOrder: 1, active: true });
+    const forum = new ForumService(db, new ForumWriteLimit());
+    const moderation = new ForumModerationService(db);
+    await forum.saveNickname('member', 'Defne');
+    visibleId = (await forum.createTopic('member', 'cat-open', 'Acik konu', 'Herkes okur', now)).id;
+    hiddenId = (await forum.createTopic('member', 'cat-open', 'Gizli konu', 'Gizli govde', now)).id;
+    await moderation.hideTopic('mod', hiddenId, 'gerekce metni');
+    const moduleRef = await Test.createTestingModule({
+      controllers: [ForumController],
+      providers: [
+        { provide: FORUM_DB, useValue: db },
+        ForumWriteLimit,
+        ForumService,
+        AccessTokenGuard,
+        OptionalAccessTokenGuard,
+        { provide: TokenService, useValue: { readAccess: () => Promise.reject(identityErrors.invalidAccessToken()) } },
+        { provide: IDENTITY_STORE, useValue: {} },
+      ],
+    }).compile();
+    app = moduleRef.createNestApplication();
+    configureApp(app, ['http://localhost:3000']);
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('reads categories, topics and a public topic without a token', async () => {
+    const server = app.getHttpServer();
+    const categories = await request(server).get('/api/v1/forum/categories');
+    const topics = await request(server).get('/api/v1/forum/topics');
+    const detail = await request(server).get(`/api/v1/forum/topics/${visibleId}`);
+    expect(categories.status).toBe(200);
+    expect(topics.status).toBe(200);
+    expect(detail.status).toBe(200);
+    expect(JSON.stringify(topics.body)).not.toContain('Gizli konu');
+    expect(JSON.stringify(detail.body)).not.toContain('gerekce metni');
+    expect(JSON.stringify(detail.body)).not.toContain('member@example.com');
+  });
+
+  it('requires a session for writes and hides a removed topic', async () => {
+    const server = app.getHttpServer();
+    expect((await request(server).post('/api/v1/forum/topics').send({})).status).toBe(401);
+    expect((await request(server).post(`/api/v1/forum/topics/${visibleId}/replies`).send({ body: 'Yanıt' })).status).toBe(401);
+    expect((await request(server).post('/api/v1/forum/likes').send({})).status).toBe(401);
+    expect((await request(server).post('/api/v1/forum/reports').send({})).status).toBe(401);
+    const hidden = await request(server).get(`/api/v1/forum/topics/${hiddenId}`);
+    expect(hidden.status).toBe(404);
+    expect(JSON.stringify(hidden.body)).not.toContain('Gizli govde');
+    expect(JSON.stringify(hidden.body)).not.toContain('gerekce metni');
+    expect((await request(server).get('/api/v1/forum/topics').set('Authorization', 'Bearer bozuk')).status).toBe(401);
   });
 });

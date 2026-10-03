@@ -12,7 +12,7 @@ export async function presentTopics(db: ForumDb, rows: ForumTopicRow[], userId: 
     author: { nickname: names.get(row.authorUserId) ?? 'Üye' },
     replyCount: row.replyCount,
     likeCount: row.likeCount,
-    liked: await db.hasLike(userId, 'topic', row.id),
+    liked: userId ? await db.hasLike(userId, 'topic', row.id) : false,
     lastActivityAt: row.lastActivityAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -32,7 +32,7 @@ export async function presentReply(db: ForumDb, row: ForumReplyRow, userId: stri
     status: row.authorUserId === userId ? row.status : 'visible',
     author: { nickname: nickname ?? (await db.nicknames([row.authorUserId])).get(row.authorUserId) ?? 'Üye' },
     likeCount: row.likeCount,
-    liked: await db.hasLike(userId, 'reply', row.id),
+    liked: userId ? await db.hasLike(userId, 'reply', row.id) : false,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
