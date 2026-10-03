@@ -16,7 +16,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun WelcomeScreen(state: UiState, onStartGuest: () -> Unit, onRetry: () -> Unit, onAskRelease: () -> Unit, onRelease: () -> Unit, onCancelRelease: () -> Unit) {
+fun WelcomeScreen(
+    state: UiState,
+    onIntro: () -> Unit,
+    onStartGuest: () -> Unit,
+    onLogin: () -> Unit,
+    onRetry: () -> Unit,
+    onAskRelease: () -> Unit,
+    onRelease: () -> Unit,
+    onCancelRelease: () -> Unit,
+) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -40,7 +49,9 @@ fun WelcomeScreen(state: UiState, onStartGuest: () -> Unit, onRetry: () -> Unit,
                 QuietLink("Kayıtlı oturumu bırak", enabled = !state.busy, onClick = onAskRelease)
             }
         } else {
-            PrimaryButton("Misafir olarak devam et", enabled = !state.busy, onClick = onStartGuest)
+            PrimaryButton("Yolculuğa başla", enabled = !state.busy, onClick = onIntro)
+            SecondaryButton("Misafir olarak devam et", enabled = !state.busy, onClick = onStartGuest)
+            QuietLink("Zaten hesabın var mı? Giriş yap", enabled = !state.busy, onClick = onLogin)
         }
     }
 }

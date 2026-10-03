@@ -1,5 +1,7 @@
 package com.yonababy.app.ui
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,17 +15,26 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yonababy.app.week.failureNote
 import com.yonababy.app.week.futureNote
 import com.yonababy.app.week.noteCopy
 import com.yonababy.app.week.sizeCard
 
 @Composable
-fun WeekScreen(state: UiState, onBack: () -> Unit, onPrevious: () -> Unit, onNext: () -> Unit, onRetry: () -> Unit) {
+fun WeekScreen(
+    state: UiState,
+    onBack: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onRetry: () -> Unit,
+    onOpenCurrent: (Int) -> Unit,
+) {
     val route = state.route as? Route.Week ?: return
     val page = state.week
     val payload = page?.payload
@@ -57,14 +68,19 @@ fun WeekScreen(state: UiState, onBack: () -> Unit, onPrevious: () -> Unit, onNex
                 }
             }
         }
-        if (page?.loading != true) {
+        val failure = page?.failure
+        if (page?.loading != true && failure != null) {
+            Text(failureNote(failure, page.cached), color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+            payload?.content?.summary?.let { Text(it, color = Ink, fontSize = 16.sp, lineHeight = 24.sp) }
+        }
+        if (page?.loading != true && page?.failure == null) {
             futureNote(payload?.timing)?.let { Text(it, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp) }
-            Text(
-                noteCopy(payload?.content, page?.failure),
-                color = MutedInk,
-                fontSize = 16.sp,
-                lineHeight = 24.sp,
-            )
+            Text(noteCopy(payload?.content, null), color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+        }
+        payload?.content?.let { Article(it) }
+        val currentWeek = payload?.currentWeek
+        if (currentWeek != null && currentWeek != route.week) {
+            PrimaryButton("Güncel haftaya dön") { onOpenCurrent(currentWeek) }
         }
         if (page?.failure != null) {
             PrimaryButton("Tekrar dene", onClick = onRetry)
@@ -77,5 +93,33 @@ fun WeekScreen(state: UiState, onBack: () -> Unit, onPrevious: () -> Unit, onNex
                 SecondaryButton("Sonraki hafta", enabled = route.week < 41) { onNext() }
             }
         }
+    }
+}
+
+@Composable
+private fun Article(content: com.yonababy.app.week.WeekContent) {
+    val context = LocalContext.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text("Bebeğin gelişimi", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    Text(content.babyDevelopment, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+    Text("Anne adayındaki olası değişimler", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    Text(content.motherChanges, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+    if (content.notes.isNotBlank()) {
+        Text("Bilgilendirici not", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Text(content.notes, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+    }
+    Text("Gelişim kişiden kişiye değişebilir. Bu not teşhis veya tedavi önerisi değildir.", color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
+    Text("Kaynaklar", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    content.sources.forEach { source ->
+        val label = if (source.organization.isNullOrBlank()) source.title else "${source.title} · ${source.organization}"
+        val url = source.url
+        if (url != null && (url.startsWith("https://") || url.startsWith("http://"))) {
+            QuietLink(label) {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            }
+        } else {
+            Text(label, color = MutedInk, fontSize = 16.sp)
+        }
+    }
     }
 }

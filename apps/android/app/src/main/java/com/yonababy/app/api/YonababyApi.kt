@@ -1,7 +1,9 @@
 package com.yonababy.app.api
 
+import com.yonababy.app.week.ContentPreferences
 import com.yonababy.app.week.PregnancySnapshot
 import com.yonababy.app.week.WeekPayload
+import org.json.JSONObject
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -16,6 +18,22 @@ class YonababyApi(
         .build(),
 ) {
     fun guest(): AuthSession = parseAuth(post("/api/v1/auth/guest", "{}"))
+
+    fun login(email: String, password: String): AuthSession =
+        parseAuth(post("/api/v1/auth/login", credentials(email, password)))
+
+    fun register(email: String, password: String): AuthSession =
+        parseAuth(post("/api/v1/auth/register", credentials(email, password)))
+
+    fun upgradeGuest(accessToken: String, email: String, password: String): AuthSession {
+        val body = """{"method":"password","email":${org.json.JSONObject.quote(email.trim().lowercase())},"password":${org.json.JSONObject.quote(password)}}"""
+        return parseAuth(post("/api/v1/auth/upgrade-guest", body, accessToken))
+    }
+
+    fun passwordReset(email: String): Pair<Int, String> {
+        val body = """{"email":${org.json.JSONObject.quote(email.trim().lowercase())}}"""
+        return postAllowingError("/api/v1/auth/password-reset/request", body)
+    }
 
     fun refresh(refreshToken: String): AuthSession {
         val body = """{"refreshToken":${org.json.JSONObject.quote(refreshToken)}}"""
@@ -35,6 +53,37 @@ class YonababyApi(
             return null
         }
         return parsePregnancy(response.body)
+    }
+
+    fun closePregnancy(accessToken: String) {
+        post("/api/v1/pregnancy/close", "{}", accessToken)
+    }
+
+    fun preferences(accessToken: String): ContentPreferences = parsePreferences(get("/api/v1/preferences", accessToken).body)
+
+    fun savePreferences(accessToken: String, preferences: ContentPreferences): ContentPreferences {
+        val body = """{"growth":${preferences.growth},"spirit":${preferences.spirit},"care":${preferences.care},"journal":${preferences.journal}}"""
+        return parsePreferences(patch("/api/v1/preferences", body, accessToken))
+    }
+
+    fun updateProfile(accessToken: String, displayName: String): UserGlance {
+        val body = """{"displayName":${org.json.JSONObject.quote(displayName)}}"""
+        return parseUser(patch("/api/v1/users/me", body, accessToken))
+    }
+
+    fun requestDeletion(accessToken: String): DeletionGlance {
+        val request = Request.Builder()
+            .url(baseUrl.trimEnd('/') + "/api/v1/me")
+            .header("authorization", "Bearer $accessToken")
+            .delete()
+            .build()
+        val json = JSONObject(execute(request).body)
+        return DeletionGlance(json.optString("status"), json.optString("requestedAt"))
+    }
+
+    fun cancelDeletion(accessToken: String): DeletionGlance {
+        val json = JSONObject(post("/api/v1/account-deletion-requests/me/cancel", "{}", accessToken))
+        return DeletionGlance(json.optString("status"), json.optString("requestedAt"))
     }
 
     fun savePregnancy(accessToken: String, kind: String, date: String): PregnancySnapshot {
@@ -77,6 +126,34 @@ class YonababyApi(
         }
         return result.body
     }
+
+    private fun patch(path: String, json: String, accessToken: String): String {
+        val request = Request.Builder()
+            .url(baseUrl.trimEnd('/') + path)
+            .header("authorization", "Bearer $accessToken")
+            .patch(json.toRequestBody(JSON))
+            .build()
+        return execute(request).body
+    }
+
+    private fun postAllowingError(path: String, json: String): Pair<Int, String> {
+        val request = Request.Builder()
+            .url(baseUrl.trimEnd('/') + path)
+            .post(json.toRequestBody(JSON))
+            .build()
+        val response = try {
+            client.newCall(request).execute()
+        } catch (_: IOException) {
+            return 0 to "Bağlantı kurulamadı."
+        }
+        response.use {
+            val body = it.body?.string().orEmpty()
+            return it.code to parseErrorMessage(body, "İşlem tamamlanamadı.")
+        }
+    }
+
+    private fun credentials(email: String, password: String): String =
+        """{"email":${JSONObject.quote(email.trim().lowercase())},"password":${JSONObject.quote(password)}}"""
 
     private fun execute(request: Request): HttpResult {
         val response = try {

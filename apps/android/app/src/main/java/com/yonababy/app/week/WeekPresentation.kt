@@ -8,6 +8,13 @@ data class PregnancySnapshot(
     val message: String?,
 )
 
+data class ContentPreferences(
+    val growth: Boolean = true,
+    val spirit: Boolean = true,
+    val care: Boolean = true,
+    val journal: Boolean = false,
+)
+
 data class HomeCopy(
     val kicker: String,
     val title: String,
@@ -23,10 +30,42 @@ data class WeekSizeView(
     val sourceName: String,
 )
 
+data class WeekSource(
+    val title: String,
+    val url: String?,
+    val organization: String?,
+)
+
 data class WeekContent(
     val title: String,
     val summary: String,
+    val babyDevelopment: String,
+    val motherChanges: String,
+    val notes: String,
+    val sources: List<WeekSource>,
 )
+
+fun sourcedNote(
+    title: String,
+    summary: String,
+    babyDevelopment: String,
+    motherChanges: String,
+    notes: String,
+    sources: List<WeekSource>,
+): WeekContent? {
+    val usable = sources.filter { it.title.isNotBlank() }
+    if (title.isBlank() || summary.isBlank() || babyDevelopment.isBlank() || motherChanges.isBlank() || usable.isEmpty()) {
+        return null
+    }
+    return WeekContent(
+        title.trim(),
+        summary.trim(),
+        babyDevelopment.trim(),
+        motherChanges.trim(),
+        notes.trim(),
+        usable,
+    )
+}
 
 data class WeekPayload(
     val week: Int,
@@ -46,6 +85,18 @@ data class SizeCard(
     val sourceLine: String,
     val accessibilityLabel: String,
 )
+
+private const val GESTATION_SCALE_DAYS = 293
+
+fun progressPercent(week: Int, day: Int): Int {
+    val totalDays = week * 7 + day
+    val ratio = when {
+        totalDays <= 0 -> 0.0
+        totalDays >= GESTATION_SCALE_DAYS -> 1.0
+        else -> totalDays.toDouble() / GESTATION_SCALE_DAYS
+    }
+    return kotlin.math.round(ratio * 100.0).toInt()
+}
 
 private val months = listOf(
     "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
@@ -129,6 +180,19 @@ fun futureNote(timing: String?): String? {
         return null
     }
     return "Bu hafta genel bir bilgilendirmedir. Kişisel bir tahmin değildir."
+}
+
+fun failureNote(failure: WeekFailure, hasCache: Boolean): String = when (failure) {
+    WeekFailure.Offline -> if (hasCache) {
+        "Bağlantı yok. Son kaydedilen not gösteriliyor."
+    } else {
+        "Bağlantı yok. Bu haftanın notu için bağlantı gerekir."
+    }
+    WeekFailure.Error -> if (hasCache) {
+        "Gelişim notu alınamadı. Son kaydedilen not gösteriliyor."
+    } else {
+        "Gelişim notu alınamadı."
+    }
 }
 
 fun noteCopy(content: WeekContent?, failure: WeekFailure?): String {

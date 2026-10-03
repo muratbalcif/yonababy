@@ -24,6 +24,8 @@ val MutedInk = Color(0xFF71635F)
 val Clay = Color(0xFFC78370)
 val ClayPressed = Color(0xFFCE9281)
 val ClayWash = Color(0xFFF3E6E1)
+val Leaf = Color(0xFFA9B59A)
+val Spiritual = Color(0xFF6E4C6A)
 val ErrorRed = Color(0xFF8C2F2F)
 private val White = Color(0xFFFFFFFF)
 

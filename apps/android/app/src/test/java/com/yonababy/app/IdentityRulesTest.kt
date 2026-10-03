@@ -1,0 +1,66 @@
+package com.yonababy.app
+
+import com.yonababy.app.api.apiBaseUrl
+import com.yonababy.app.identity.accountAction
+import com.yonababy.app.identity.authFailureMessage
+import com.yonababy.app.identity.closeFailureMessage
+import com.yonababy.app.identity.credentialFieldErrors
+import com.yonababy.app.identity.shouldSendClose
+import com.yonababy.app.week.WeekFailure
+import com.yonababy.app.week.WeekSource
+import com.yonababy.app.week.failureNote
+import com.yonababy.app.week.sourcedNote
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class IdentityRulesTest {
+    @Test
+    fun emulatorReachesTheHostApiWhileAPhoneKeepsLocalhost() {
+        assertEquals("http://10.0.2.2:3001", apiBaseUrl("http://127.0.0.1:3001", emulator = true))
+        assertEquals("http://127.0.0.1:3001", apiBaseUrl("http://127.0.0.1:3001", emulator = false))
+    }
+
+    @Test
+    fun rejectsWeakCredentialsAndAcceptsAStrongPair() {
+        val weak = credentialFieldErrors("ada", "kisa")
+        assertEquals("Geçerli bir e-posta yaz.", weak.email)
+        assertEquals("Parola en az 12 karakter olmalı ve harf ile rakam içermelidir.", weak.password)
+        val strong = credentialFieldErrors("Ada@Example.com", "guvenliParola12")
+        assertNull(strong.email)
+        assertNull(strong.password)
+    }
+
+    @Test
+    fun upgradesAGuestAndCreatesAFreshAccountOtherwise() {
+        assertEquals("upgrade", accountAction("guest", true))
+        assertEquals("create", accountAction("guest", false))
+        assertEquals("create", accountAction("active", true))
+    }
+
+    @Test
+    fun separatesConnectionAuthAndServerFailures() {
+        assertEquals("Bağlantı kurulamadı. Yeniden dene.", authFailureMessage(null, "yok"))
+        assertEquals("İşlem tamamlanamadı. Biraz sonra yeniden dene.", authFailureMessage(503, "patladı"))
+        assertEquals("E-posta veya parola hatalı.", authFailureMessage(401, "E-posta veya parola hatalı."))
+        assertEquals("Bağlantı yok. Gebelik kaydı açık kaldı.", closeFailureMessage(null, "yok"))
+        assertTrue(shouldSendClose(confirmed = true, pending = false))
+        assertFalse(shouldSendClose(confirmed = true, pending = true))
+    }
+
+    @Test
+    fun cachedWeekNoteKeepsTheSavedSummaryBesideTheFailure() {
+        assertEquals("Bağlantı yok. Son kaydedilen not gösteriliyor.", failureNote(WeekFailure.Offline, true))
+        assertEquals("Bağlantı yok. Bu haftanın notu için bağlantı gerekir.", failureNote(WeekFailure.Offline, false))
+        assertEquals("Gelişim notu alınamadı. Son kaydedilen not gösteriliyor.", failureNote(WeekFailure.Error, true))
+    }
+
+    @Test
+    fun dropsAWeekNoteThatHasNoSource() {
+        assertNull(sourcedNote("Başlık", "Özet", "Bebek", "Anne", "Not", emptyList()))
+        val kept = sourcedNote("Başlık", "Özet", "Bebek", "Anne", "Not", listOf(WeekSource("Kaynak", "https://ornek", "Kurum")))
+        assertEquals("Kaynak", kept?.sources?.single()?.title)
+    }
+}

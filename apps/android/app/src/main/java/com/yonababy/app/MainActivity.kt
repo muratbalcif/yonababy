@@ -17,8 +17,15 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.yonababy.app.ui.AppViewModel
 import com.yonababy.app.ui.Clay
 import com.yonababy.app.ui.Cream
-import com.yonababy.app.ui.DateScreen
+import com.yonababy.app.ui.CredentialsScreen
+import com.yonababy.app.ui.DeletionScreen
+import com.yonababy.app.ui.ForgotScreen
 import com.yonababy.app.ui.GuestScreen
+import com.yonababy.app.ui.IntroScreen
+import com.yonababy.app.ui.LinkScreen
+import com.yonababy.app.ui.ProfileScreen
+import com.yonababy.app.ui.SetupScreen
+import com.yonababy.app.ui.SpiritScreen
 import com.yonababy.app.ui.HomeScreen
 import com.yonababy.app.ui.Route
 import com.yonababy.app.ui.WeekScreen
@@ -41,26 +48,43 @@ class MainActivity : ComponentActivity() {
                             Route.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Clay)
                             Route.Welcome, Route.Held -> WelcomeScreen(
                                 state,
+                                onIntro = model::openIntro,
                                 onStartGuest = model::openGuest,
+                                onLogin = model::openLogin,
                                 onRetry = model::retrySession,
                                 onAskRelease = model::askRelease,
                                 onRelease = model::releaseSession,
                                 onCancelRelease = model::cancelRelease,
                             )
+                            Route.Intro -> IntroScreen(onGuest = model::openGuest, onRegister = model::openRegister)
                             Route.Guest -> GuestScreen(state, onBack = model::backToWelcome, onContinue = model::continueAsGuest)
-                            Route.Date -> DateScreen(state, onSave = model::saveDate)
+                            Route.Login -> CredentialsScreen(true, state, model::backToWelcome, { email, password -> model.submitCredentials(true, email, password) }, model::openForgot, model::openRegister, model::openGuest)
+                            Route.Register -> CredentialsScreen(false, state, model::backToWelcome, { email, password -> model.submitCredentials(false, email, password) }, model::openForgot, model::openLogin, model::openGuest)
+                            Route.Forgot -> ForgotScreen(state, model::requestPasswordReset, model::openLogin)
+                            Route.Date -> SetupScreen(state, model::saveOnboarding)
                             Route.Home -> HomeScreen(
                                 state,
                                 onOpenWeek = model::openWeek,
                                 onEditDate = model::openDate,
+                                onProfile = model::openProfile,
+                                onRegister = model::openRegister,
+                                onAskClose = model::askClose,
+                                onClose = model::closePregnancy,
+                                onCancelClose = model::cancelClose,
                                 onRelease = model::releaseSession,
+                                onSpirit = model::openSpirit,
                             )
+                            Route.Spirit -> SpiritScreen(state.preferences.spirit, state.pregnancy?.week, model::openHome)
+                            Route.Profile -> ProfileScreen(state, model::saveProfile, model::openRegister, model::openLink, model::openDeletion, model::releaseSession, model::openHome)
+                            Route.Deletion -> DeletionScreen(state, model::requestDeletion, model::cancelDeletion, model::openProfile)
+                            Route.Link -> LinkScreen(model::openProfile)
                             is Route.Week -> WeekScreen(
                                 state,
                                 onBack = model::openHome,
                                 onPrevious = { model.changeWeek((state.route as Route.Week).week - 1) },
                                 onNext = { model.changeWeek((state.route as Route.Week).week + 1) },
                                 onRetry = model::retryWeek,
+                                onOpenCurrent = model::changeWeek,
                             )
                         }
                     }
