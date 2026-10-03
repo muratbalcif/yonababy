@@ -37,12 +37,19 @@ Kaynak sırası tektir. Onaylı ürün ve teknoloji kararı bu dosyadır. Faz s�
 | Görsel kimlik | Yumuşak kil paleti | Seçildi. NUR-DS-001. Ekranda doğrulama bekliyor |
 | Gebelik yaşam döngüsü | Kullanıcı başına tek aktif kayıt. Kapatma nedensizdir ve geri alınamaz | Onaylandı. yonababy-PG-001 |
 | Günlük içerik seçimi | Kullanıcı ve İstanbul günü başına tek ana atama. Aynı gün değişmez | Onaylandı. yonababy-DL-001 |
+| Forum | Devam eden gebelik için rumuzlu topluluk. Misafir okur, hesap yazar | Onaylandı. yonababy-FR-001 |
 
 ### yonababy-CP-001 — Tek eş paylaşımı
 
 - Durum: Onaylandı
 - Karar: Bir gebelik profiline en fazla bir eş bağlanır. Davet ve kabul olmadan erişim yoktur. Paylaşım açıkken gebelik haftası, günlük içerik, yayımlanmış gelişim, anılar ve ortak hatırlatmalar görünür. E-posta, parola, oturum ve hesap ayarları paylaşılmaz. Anne, kardeş ve diğer yakınlar eklenmez. Ayrı izin listesi yoktur.
 - Gerekçe: Kullanıcı, geniş aile katılımı yerine tek eşle tam gebelik paylaşımını seçti.
+
+### yonababy-FR-001 — Forum
+
+- Durum: Onaylandı
+- Karar: Forum MVP kapsamındadır. Misafir kendi oturumuyla okur. Konu, yanıt, beğeni ve şikâyet hesap ve rumuz ister. E-posta, görünen ad ve gebelik bilgisi forumda görünmez. Kategoriler devam eden gebeliğe aittir. Lohusalık ve bebek bakımı bu kararla açılmaz. Kaydetme, takip, arama, push, iç içe yanıt ve rozet yoktur.
+- Gerekçe: Kullanıcı, ilk forum dilimini bu sınırlarla onayladı.
 
 ## Açık kalan uygulama ayrıntıları
 Bunlar ürün vizyonunu yeniden açmaz. Faz 0 kapanış şartı değildir. Hedef faz `docs/14-decisions/PHASES.md` içindedir.

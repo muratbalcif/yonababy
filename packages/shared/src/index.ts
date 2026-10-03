@@ -138,6 +138,23 @@ export {
   prepareReminder,
 } from './reminder.js';
 
+export type { ForumReportReason, ForumTargetType } from './forum.js';
+
+export {
+  FORUM_BODY_MAX,
+  FORUM_NICK_MAX,
+  FORUM_NICK_MIN,
+  FORUM_NOTE_MAX,
+  FORUM_NOTICE,
+  FORUM_PAGE_MAX,
+  FORUM_REPORT_REASONS,
+  FORUM_TARGET_TYPES,
+  FORUM_TITLE_MAX,
+  prepareForumBody,
+  prepareForumNickname,
+  prepareForumTitle,
+} from './forum.js';
+
 export type { JournalEntryType, JournalMood } from './journal.js';
 
 export {

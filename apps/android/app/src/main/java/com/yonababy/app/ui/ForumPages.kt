@@ -1,0 +1,121 @@
+package com.yonababy.app.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.yonababy.app.forum.ForumTopic
+import com.yonababy.app.forum.forumPreview
+import com.yonababy.app.forum.forumWhen
+
+@Composable
+fun ForumHomePage(state: ForumUi, guest: Boolean, model: ForumViewModel, onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        QuietLink("Geri", onClick = onBack)
+        Text("Topluluk", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+        Text("Gebeliği süren annelerin deneyim alanı. Rumuzun dışında adın görünmez.", color = MutedInk, fontSize = 15.sp, lineHeight = 22.sp)
+        state.nickname?.let { Text("Rumuzun: $it", color = Ink, fontSize = 14.sp) }
+        if (!guest && state.nickname.isNullOrBlank() && !state.loading) {
+            QuietLink("Rumuz belirle", onClick = { model.requestNickname(false) })
+        }
+        Notice(state.notice)
+        if (state.loading && state.categories.isEmpty()) {
+            CircularProgressIndicator(color = Clay)
+        }
+        state.error?.let {
+            Text(it, color = ErrorRed, fontSize = 16.sp)
+            SecondaryButton("Tekrar dene", onClick = model::loadHome)
+        }
+        state.message?.let { Text(it, color = Ink, fontSize = 15.sp) }
+        state.categories.forEach { category ->
+            Surface(onClick = { model.openCategory(category) }, shape = RoundedCornerShape(20.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(category.name, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    category.description?.let { Text(it, color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp) }
+                }
+            }
+        }
+        Text("Son konular", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        TopicList(state.topics, state.loading, state.topicHasMore, emptyText = "Henüz konu yok.", onOpen = model::openTopic, onMore = { model.loadTopics(reset = false) })
+        PrimaryButton("Konu aç", enabled = !state.busy, onClick = { model.requestCompose(guest) })
+        if (state.categories.isNotEmpty()) {
+            QuietLink("Yenile", onClick = model::loadHome)
+        }
+    }
+}
+
+@Composable
+fun ForumCategoryPage(state: ForumUi, guest: Boolean, model: ForumViewModel) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        QuietLink("Topluluğa dön", onClick = { model.back() })
+        Text(state.categoryName, color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+        Notice(state.notice)
+        if (state.loading && state.topics.isEmpty()) {
+            CircularProgressIndicator(color = Clay)
+        }
+        state.error?.let {
+            Text(it, color = ErrorRed, fontSize = 16.sp)
+            SecondaryButton("Tekrar dene", onClick = { model.loadTopics(reset = true) })
+        }
+        TopicList(
+            state.topics,
+            state.loading,
+            state.topicHasMore,
+            emptyText = "Bu kategoride henüz konu yok.",
+            onOpen = model::openTopic,
+            onMore = { model.loadTopics(reset = false) },
+        )
+        PrimaryButton("Bu kategoride konu aç", enabled = !state.busy, onClick = { model.requestCompose(guest) })
+    }
+}
+
+@Composable
+private fun TopicList(
+    topics: List<ForumTopic>,
+    loading: Boolean,
+    hasMore: Boolean,
+    emptyText: String,
+    onOpen: (String) -> Unit,
+    onMore: () -> Unit,
+) {
+    if (!loading && topics.isEmpty()) {
+        Text(emptyText, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+    }
+    topics.forEach { topic ->
+        Surface(onClick = { onOpen(topic.id) }, shape = RoundedCornerShape(20.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(topic.title, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                forumPreview(topic.body)?.let { Text(it, color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp) }
+                Text(topic.nickname, color = MutedInk, fontSize = 13.sp)
+                Text(
+                    "${topic.replyCount} yanıt · ${topic.likeCount} beğeni · ${forumWhen(topic.lastActivityAt.ifBlank { topic.createdAt })}",
+                    color = MutedInk,
+                    fontSize = 13.sp,
+                )
+            }
+        }
+    }
+    if (hasMore) {
+        SecondaryButton("Daha fazla", enabled = !loading, onClick = onMore)
+    }
+}
+
+@Composable
+internal fun Notice(text: String?) {
+    if (!text.isNullOrBlank()) {
+        Text(text, color = MutedInk, fontSize = 13.sp, lineHeight = 18.sp)
+    }
+}

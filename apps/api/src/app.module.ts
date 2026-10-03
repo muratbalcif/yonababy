@@ -8,6 +8,7 @@ import { IdentityModule } from './identity/identity.module.js';
 import { JournalModule } from './journal/journal.module.js';
 import { PregnancyModule } from './pregnancy/pregnancy.module.js';
 import { CoupleModule } from './couple/couple.module.js';
+import { ForumModule } from './forum/forum.module.js';
 import { ReminderModule } from './reminder/reminder.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
@@ -24,6 +25,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     JournalModule,
     ReminderModule,
     CoupleModule,
+    ForumModule,
     ContentModule,
     EditorialModule,
   ],

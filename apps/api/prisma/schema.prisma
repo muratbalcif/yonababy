@@ -42,6 +42,11 @@ model User {
   approvedContent         Content[] @relation("ContentApprover")
   dailyAssignments        DailyAssignment[]
   contentViews            ContentView[]
+  forumProfile            ForumProfile?
+  forumTopics             ForumTopic[] @relation("ForumTopicAuthor")
+  forumReplies            ForumReply[] @relation("ForumReplyAuthor")
+  forumLikes              ForumLike[]
+  forumReports            ForumReport[]
 }
 
 model IdentityProviderAccount {
@@ -375,6 +380,93 @@ model CoupleReminder {
   createdBy       User          @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
 
   @@index([sharingId, isEnabled])
+}
+
+model ForumCategory {
+  id          String      @id @default(uuid()) @db.Uuid
+  slug        String      @unique
+  name        String
+  description String?
+  sortOrder   Int
+  active      Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt @default(now())
+  topics      ForumTopic[]
+
+  @@index([active, sortOrder])
+}
+
+model ForumProfile {
+  userId      String   @id @db.Uuid
+  nickname    String
+  nicknameKey String   @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+}
+
+model ForumTopic {
+  id             String        @id @default(uuid()) @db.Uuid
+  categoryId     String        @db.Uuid
+  authorUserId   String        @db.Uuid
+  title          String
+  body           String
+  status         String        @default("visible")
+  replyCount     Int           @default(0)
+  likeCount      Int           @default(0)
+  lastActivityAt DateTime      @default(now())
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt @default(now())
+  category       ForumCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  author         User          @relation("ForumTopicAuthor", fields: [authorUserId], references: [id], onDelete: Restrict)
+  replies        ForumReply[]
+
+  @@index([status, lastActivityAt])
+  @@index([categoryId, status, lastActivityAt])
+  @@index([authorUserId, createdAt])
+}
+
+model ForumReply {
+  id           String     @id @default(uuid()) @db.Uuid
+  topicId      String     @db.Uuid
+  authorUserId String     @db.Uuid
+  body         String
+  status       String     @default("visible")
+  likeCount    Int        @default(0)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt @default(now())
+  topic        ForumTopic @relation(fields: [topicId], references: [id], onDelete: Restrict)
+  author       User       @relation("ForumReplyAuthor", fields: [authorUserId], references: [id], onDelete: Restrict)
+
+  @@index([topicId, status, createdAt])
+  @@index([authorUserId, createdAt])
+}
+
+model ForumLike {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @db.Uuid
+  targetType String
+  targetId   String   @db.Uuid
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, targetType, targetId])
+  @@index([targetType, targetId])
+}
+
+model ForumReport {
+  id             String   @id @default(uuid()) @db.Uuid
+  reporterUserId String   @db.Uuid
+  targetType     String
+  targetId       String   @db.Uuid
+  reason         String
+  note           String?
+  status         String   @default("open")
+  createdAt      DateTime @default(now())
+  reporter       User     @relation(fields: [reporterUserId], references: [id], onDelete: Restrict)
+
+  @@unique([reporterUserId, targetType, targetId])
+  @@index([status, createdAt])
 }
 
 model Subscription {

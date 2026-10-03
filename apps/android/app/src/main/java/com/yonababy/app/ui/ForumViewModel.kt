@@ -1,0 +1,561 @@
+package com.yonababy.app.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.yonababy.app.api.ApiException
+import com.yonababy.app.forum.ForumCategory
+import com.yonababy.app.forum.ForumReply
+import com.yonababy.app.forum.ForumTopic
+import com.yonababy.app.forum.forumBodyError
+import com.yonababy.app.forum.forumErrorField
+import com.yonababy.app.forum.forumNicknameError
+import com.yonababy.app.forum.forumNoteError
+import com.yonababy.app.forum.forumTitleError
+import com.yonababy.app.session.SessionRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+enum class ForumPlace { Home, Category, Topic, Compose, Nickname }
+
+data class ForumTarget(val type: String, val id: String)
+
+data class ForumFields(
+    val category: String? = null,
+    val title: String? = null,
+    val body: String? = null,
+    val nickname: String? = null,
+    val note: String? = null,
+)
+
+data class ForumUi(
+    val place: ForumPlace = ForumPlace.Home,
+    val loading: Boolean = true,
+    val busy: Boolean = false,
+    val error: String? = null,
+    val message: String? = null,
+    val notice: String? = null,
+    val categories: List<ForumCategory> = emptyList(),
+    val topics: List<ForumTopic> = emptyList(),
+    val topicPage: Int = 1,
+    val topicHasMore: Boolean = false,
+    val categoryId: String? = null,
+    val categoryName: String = "",
+    val topic: ForumTopic? = null,
+    val topicMissing: Boolean = false,
+    val replies: List<ForumReply> = emptyList(),
+    val replyPage: Int = 1,
+    val replyHasMore: Boolean = false,
+    val nickname: String? = null,
+    val accountPrompt: Boolean = false,
+    val report: ForumTarget? = null,
+    val confirmDeleteTopic: Boolean = false,
+    val confirmDeleteReplyId: String? = null,
+    val editingTopic: Boolean = false,
+    val editingReplyId: String? = null,
+    val fields: ForumFields = ForumFields(),
+    val liking: Set<String> = emptySet(),
+    val replyStamp: Int = 0,
+)
+
+private sealed interface ForumIntent {
+    data object Compose : ForumIntent
+    data class Reply(val body: String) : ForumIntent
+    data class Like(val type: String, val id: String) : ForumIntent
+    data class Report(val type: String, val id: String) : ForumIntent
+}
+
+@HiltViewModel
+class ForumViewModel @Inject constructor(
+    private val session: SessionRepository,
+) : ViewModel() {
+    private val stateFlow = MutableStateFlow(ForumUi())
+    val state: StateFlow<ForumUi> = stateFlow
+    private val trail = ArrayDeque<ForumPlace>()
+    private var guest = true
+    private var started = false
+    private var userId = ""
+    private var pending: ForumIntent? = null
+
+    fun sync(isGuest: Boolean, accountId: String) {
+        val switched = started && accountId != userId
+        val upgraded = started && guest && !isGuest && accountId == userId
+        guest = isGuest
+        userId = accountId
+        if (!started || switched) {
+            started = true
+            trail.clear()
+            pending = null
+            stateFlow.value = ForumUi()
+            loadHome()
+            return
+        }
+        if (upgraded) {
+            stateFlow.update { it.copy(accountPrompt = false) }
+            viewModelScope.launch {
+                refreshSelf()
+                val intent = pending
+                if (intent != null && stateFlow.value.nickname.isNullOrBlank()) {
+                    openNickname()
+                } else if (intent != null) {
+                    pending = null
+                    resume(intent)
+                }
+            }
+            return
+        }
+        if (stateFlow.value.place == ForumPlace.Home) loadHome()
+    }
+
+    fun back(): Boolean {
+        val previous = trail.removeLastOrNull() ?: return false
+        pending = null
+        stateFlow.update {
+            it.copy(
+                place = previous,
+                error = null,
+                message = null,
+                fields = ForumFields(),
+                accountPrompt = false,
+                report = null,
+                editingTopic = false,
+                editingReplyId = null,
+                confirmDeleteTopic = false,
+                confirmDeleteReplyId = null,
+                topicMissing = false,
+            )
+        }
+        when (previous) {
+            ForumPlace.Home -> loadHome()
+            ForumPlace.Category -> loadTopics(reset = true)
+            ForumPlace.Topic -> stateFlow.value.topic?.id?.let { loadTopic(it) }
+            else -> Unit
+        }
+        return true
+    }
+
+    fun loadHome() {
+        viewModelScope.launch {
+            stateFlow.update { it.copy(loading = it.categories.isEmpty(), error = null, categoryId = null) }
+            try {
+                val catalog = session.forumCategories()
+                val page = session.forumTopics(null, 1)
+                stateFlow.update {
+                    it.copy(
+                        loading = false,
+                        notice = catalog.notice,
+                        categories = catalog.categories,
+                        topics = page.items,
+                        topicPage = page.page,
+                        topicHasMore = page.hasMore,
+                    )
+                }
+                refreshSelf()
+            } catch (error: ApiException) {
+                fail(error)
+            }
+        }
+    }
+
+    fun openCategory(category: ForumCategory) {
+        trail.addLast(stateFlow.value.place)
+        stateFlow.update {
+            it.copy(place = ForumPlace.Category, categoryId = category.id, categoryName = category.name, topics = emptyList(), error = null, message = null)
+        }
+        loadTopics(reset = true)
+    }
+
+    fun loadTopics(reset: Boolean) {
+        val page = if (reset) 1 else stateFlow.value.topicPage + 1
+        val categoryId = stateFlow.value.categoryId
+        viewModelScope.launch {
+            stateFlow.update { it.copy(loading = reset && it.topics.isEmpty(), error = null) }
+            try {
+                val result = session.forumTopics(categoryId, page)
+                stateFlow.update {
+                    it.copy(
+                        loading = false,
+                        topics = if (reset) result.items else it.topics + result.items,
+                        topicPage = result.page,
+                        topicHasMore = result.hasMore,
+                    )
+                }
+            } catch (error: ApiException) {
+                fail(error)
+            }
+        }
+    }
+
+    fun openTopic(id: String) {
+        trail.addLast(stateFlow.value.place)
+        stateFlow.update {
+            it.copy(place = ForumPlace.Topic, topic = null, replies = emptyList(), topicMissing = false, error = null, editingTopic = false, editingReplyId = null)
+        }
+        loadTopic(id)
+    }
+
+    fun loadTopic(id: String) {
+        viewModelScope.launch {
+            stateFlow.update { it.copy(loading = it.topic?.id != id, error = null, topicMissing = false) }
+            try {
+                val detail = session.forumTopic(id)
+                stateFlow.update {
+                    it.copy(
+                        loading = false,
+                        notice = detail.notice ?: it.notice,
+                        topic = detail.topic,
+                        replies = detail.replies,
+                        replyPage = detail.page,
+                        replyHasMore = detail.hasMore,
+                        topicMissing = false,
+                    )
+                }
+            } catch (error: ApiException) {
+                fail(error, missingTopic = error.status == 404)
+            }
+        }
+    }
+
+    fun loadMoreReplies() {
+        val topicId = stateFlow.value.topic?.id ?: return
+        if (stateFlow.value.loading || !stateFlow.value.replyHasMore) return
+        val page = stateFlow.value.replyPage + 1
+        viewModelScope.launch {
+            stateFlow.update { it.copy(loading = true, error = null) }
+            try {
+                val result = session.forumReplies(topicId, page)
+                stateFlow.update {
+                    val known = it.replies.map { reply -> reply.id }.toSet()
+                    it.copy(
+                        loading = false,
+                        replies = it.replies + result.items.filter { reply -> reply.id !in known },
+                        replyPage = result.page,
+                        replyHasMore = result.hasMore,
+                    )
+                }
+            } catch (error: ApiException) {
+                fail(error, missingTopic = error.status == 404)
+            }
+        }
+    }
+
+    fun requestCompose(isGuest: Boolean) {
+        if (!allow(isGuest, ForumIntent.Compose)) return
+        trail.addLast(stateFlow.value.place)
+        stateFlow.update { it.copy(place = ForumPlace.Compose, editingTopic = false, fields = ForumFields(), error = null, message = null) }
+    }
+
+    fun requestNickname(isGuest: Boolean) {
+        if (isGuest) {
+            stateFlow.update { it.copy(accountPrompt = true) }
+            return
+        }
+        openNickname()
+    }
+
+    fun publish(categoryId: String?, title: String, body: String) {
+        if (stateFlow.value.busy) return
+        val fields = ForumFields(
+            category = if (categoryId.isNullOrBlank()) "Kategori seç." else null,
+            title = forumTitleError(title),
+            body = forumBodyError(body),
+        )
+        if (fields.category != null || fields.title != null || fields.body != null) {
+            stateFlow.update { it.copy(fields = fields, error = null) }
+            return
+        }
+        viewModelScope.launch {
+            stateFlow.update { it.copy(busy = true, fields = ForumFields(), error = null) }
+            try {
+                val editing = stateFlow.value.editingTopic
+                val current = stateFlow.value.topic
+                val saved = if (editing && current != null) {
+                    session.updateForumTopic(current.id, title.trim(), body.trim())
+                } else {
+                    session.createForumTopic(categoryId.orEmpty(), title.trim(), body.trim())
+                }
+                if (editing && trail.lastOrNull() == ForumPlace.Topic) trail.removeLast()
+                stateFlow.update { it.copy(busy = false, place = ForumPlace.Topic, editingTopic = false, topic = saved) }
+                loadTopic(saved.id)
+            } catch (error: ApiException) {
+                fail(error)
+            }
+        }
+    }
+
+    fun startEditTopic(isGuest: Boolean) {
+        if (isGuest || stateFlow.value.topic == null) return
+        trail.addLast(ForumPlace.Topic)
+        stateFlow.update { it.copy(place = ForumPlace.Compose, editingTopic = true, fields = ForumFields(), error = null) }
+    }
+
+    fun askDeleteTopic() = stateFlow.update { it.copy(confirmDeleteTopic = true) }
+
+    fun cancelDelete() = stateFlow.update { it.copy(confirmDeleteTopic = false, confirmDeleteReplyId = null) }
+
+    fun deleteTopic() {
+        val id = stateFlow.value.topic?.id ?: return
+        if (stateFlow.value.busy) return
+        viewModelScope.launch {
+            stateFlow.update { it.copy(busy = true, confirmDeleteTopic = false) }
+            try {
+                session.deleteForumTopic(id)
+                stateFlow.update { it.copy(busy = false, topic = null, message = "Konu silindi.") }
+                if (!back()) loadHome()
+            } catch (error: ApiException) {
+                fail(error, missingTopic = error.status == 404)
+            }
+        }
+    }
+
+    fun sendReply(isGuest: Boolean, body: String) {
+        if (stateFlow.value.busy) return
+        val error = forumBodyError(body)
+        if (error != null) {
+            stateFlow.update { it.copy(fields = it.fields.copy(body = error)) }
+            return
+        }
+        if (!allow(isGuest, ForumIntent.Reply(body.trim()))) return
+        postReply(body.trim())
+    }
+
+    fun startEditReply(id: String) = stateFlow.update { it.copy(editingReplyId = id, fields = ForumFields(), error = null) }
+
+    fun cancelEditReply() = stateFlow.update { it.copy(editingReplyId = null, fields = ForumFields()) }
+
+    fun saveReply(id: String, body: String) {
+        if (stateFlow.value.busy) return
+        val error = forumBodyError(body)
+        if (error != null) {
+            stateFlow.update { it.copy(fields = it.fields.copy(body = error)) }
+            return
+        }
+        viewModelScope.launch {
+            stateFlow.update { it.copy(busy = true, error = null) }
+            try {
+                val saved = session.updateForumReply(id, body.trim())
+                stateFlow.update {
+                    it.copy(busy = false, editingReplyId = null, replies = it.replies.map { reply -> if (reply.id == id) saved else reply })
+                }
+            } catch (error: ApiException) {
+                fail(error)
+            }
+        }
+    }
+
+    fun askDeleteReply(id: String) = stateFlow.update { it.copy(confirmDeleteReplyId = id) }
+
+    fun deleteReply() {
+        val id = stateFlow.value.confirmDeleteReplyId ?: return
+        if (stateFlow.value.busy) return
+        viewModelScope.launch {
+            stateFlow.update { it.copy(busy = true, confirmDeleteReplyId = null) }
+            try {
+                session.deleteForumReply(id)
+                stateFlow.update {
+                    val topic = it.topic?.copy(replyCount = (it.topic.replyCount - 1).coerceAtLeast(0))
+                    it.copy(busy = false, topic = topic, replies = it.replies.filter { reply -> reply.id != id }, message = "Yanıt silindi.")
+                }
+            } catch (error: ApiException) {
+                fail(error)
+            }
+        }
+    }
+
+    fun toggleLike(isGuest: Boolean, type: String, id: String) {
+        if (stateFlow.value.liking.contains("$type:$id")) return
+        if (!allow(isGuest, ForumIntent.Like(type, id))) return
+        like(type, id)
+    }
+
+    fun requestReport(isGuest: Boolean, type: String, id: String) {
+        if (!allow(isGuest, ForumIntent.Report(type, id))) return
+        stateFlow.update { it.copy(report = ForumTarget(type, id), fields = ForumFields(), message = null) }
+    }
+
+    fun dismissReport() = stateFlow.update { it.copy(report = null, fields = ForumFields()) }
+
+    fun submitReport(reason: String, note: String) {
+        val target = stateFlow.value.report ?: return
+        if (stateFlow.value.busy) return
+        val noteError = forumNoteError(note)
+        if (noteError != null) {
+            stateFlow.update { it.copy(fields = it.fields.copy(note = noteError)) }
+            return
+        }
+        viewModelScope.launch {
+            stateFlow.update { it.copy(busy = true, error = null) }
+            try {
+                session.reportForum(target.type, target.id, reason, note.trim())
+                stateFlow.update { it.copy(busy = false, report = null, message = "Şikâyetin alındı.") }
+            } catch (error: ApiException) {
+                fail(error)
+            }
+        }
+    }
+
+    fun saveNickname(value: String) {
+        if (stateFlow.value.busy) return
+        val error = forumNicknameError(value)
+        if (error != null) {
+            stateFlow.update { it.copy(fields = ForumFields(nickname = error)) }
+            return
+        }
+        viewModelScope.launch {
+            stateFlow.update { it.copy(busy = true, fields = ForumFields(), error = null) }
+            try {
+                val saved = session.saveForumNickname(value.trim())
+                val intent = pending
+                pending = null
+                val previous = trail.removeLastOrNull() ?: ForumPlace.Home
+                stateFlow.update { it.copy(busy = false, nickname = saved, place = previous, message = "Rumuzun kaydedildi.") }
+                if (intent != null) resume(intent)
+            } catch (error: ApiException) {
+                fail(error)
+            }
+        }
+    }
+
+    fun dismissAccount() {
+        pending = null
+        stateFlow.update { it.copy(accountPrompt = false) }
+    }
+
+    fun clearMessage() = stateFlow.update { it.copy(message = null) }
+
+    private fun openNickname() {
+        if (stateFlow.value.place != ForumPlace.Nickname) {
+            trail.addLast(stateFlow.value.place)
+        }
+        stateFlow.update { it.copy(place = ForumPlace.Nickname, fields = ForumFields(), error = null) }
+    }
+
+    private fun allow(isGuest: Boolean, intent: ForumIntent): Boolean {
+        guest = isGuest
+        if (isGuest) {
+            pending = intent
+            stateFlow.update { it.copy(accountPrompt = true) }
+            return false
+        }
+        if (stateFlow.value.nickname.isNullOrBlank()) {
+            pending = intent
+            openNickname()
+            return false
+        }
+        return true
+    }
+
+    private fun resume(intent: ForumIntent) {
+        when (intent) {
+            ForumIntent.Compose -> requestCompose(false)
+            is ForumIntent.Reply -> postReply(intent.body)
+            is ForumIntent.Like -> like(intent.type, intent.id)
+            is ForumIntent.Report -> stateFlow.update { it.copy(report = ForumTarget(intent.type, intent.id)) }
+        }
+    }
+
+    private fun postReply(body: String) {
+        val topic = stateFlow.value.topic ?: return
+        if (topic.status == "hidden") {
+            stateFlow.update { it.copy(error = "Bu konu yayından alındığı için yanıt yazılamaz.") }
+            return
+        }
+        if (stateFlow.value.busy) return
+        viewModelScope.launch {
+            stateFlow.update { it.copy(busy = true, fields = ForumFields(), error = null) }
+            try {
+                val saved = session.createForumReply(topic.id, body)
+                stateFlow.update {
+                    val updated = it.topic?.copy(replyCount = it.topic.replyCount + 1)
+                    val known = it.replies.any { reply -> reply.id == saved.id }
+                    it.copy(
+                        busy = false,
+                        topic = updated,
+                        replies = if (known) it.replies else it.replies + saved,
+                        fields = ForumFields(),
+                        replyStamp = it.replyStamp + 1,
+                    )
+                }
+            } catch (error: ApiException) {
+                fail(error)
+            }
+        }
+    }
+
+    private fun like(type: String, id: String) {
+        val key = "$type:$id"
+        if (stateFlow.value.liking.contains(key)) return
+        val liked = when (type) {
+            "topic" -> stateFlow.value.topic?.takeIf { it.id == id }?.liked ?: stateFlow.value.topics.firstOrNull { it.id == id }?.liked
+            else -> stateFlow.value.replies.firstOrNull { it.id == id }?.liked
+        } ?: return
+        viewModelScope.launch {
+            stateFlow.update { it.copy(liking = it.liking + key) }
+            try {
+                val result = session.likeForum(type, id, liked)
+                stateFlow.update {
+                    it.copy(
+                        liking = it.liking - key,
+                        topics = it.topics.map { topic -> if (type == "topic" && topic.id == id) topic.copy(liked = result.liked, likeCount = result.likeCount) else topic },
+                        topic = it.topic?.let { topic -> if (type == "topic" && topic.id == id) topic.copy(liked = result.liked, likeCount = result.likeCount) else topic },
+                        replies = it.replies.map { reply -> if (type == "reply" && reply.id == id) reply.copy(liked = result.liked, likeCount = result.likeCount) else reply },
+                    )
+                }
+            } catch (error: ApiException) {
+                stateFlow.update { it.copy(liking = it.liking - key) }
+                fail(error)
+            }
+        }
+    }
+
+    private suspend fun refreshSelf() {
+        if (guest) {
+            stateFlow.update { it.copy(nickname = null) }
+            return
+        }
+        try {
+            val self = session.forumMe()
+            stateFlow.update { it.copy(nickname = self.nickname) }
+        } catch (error: ApiException) {
+            if (error.status == null) {
+                stateFlow.update { it.copy(error = "Bağlantı kurulamadı.") }
+            }
+        }
+    }
+
+    private fun fail(error: ApiException, missingTopic: Boolean = false) {
+        val message = if (error.status == null) "Bağlantı kurulamadı." else error.message ?: "İşlem tamamlanamadı."
+        if (error.status == 403 && message.contains("hesap", ignoreCase = true)) {
+            stateFlow.update { it.copy(loading = false, busy = false, accountPrompt = true) }
+            return
+        }
+        if (error.status == 403 && message.contains("rumuz", ignoreCase = true)) {
+            stateFlow.update { it.copy(loading = false, busy = false, error = message) }
+            openNickname()
+            return
+        }
+        if (missingTopic) {
+            stateFlow.update { it.copy(loading = false, busy = false, topicMissing = true, topic = null, replies = emptyList(), error = "Bu konu artık yok.") }
+            return
+        }
+        val field = forumErrorField(message)
+        stateFlow.update {
+            it.copy(
+                loading = false,
+                busy = false,
+                error = if (field == "form") message else null,
+                fields = when (field) {
+                    "title" -> it.fields.copy(title = message)
+                    "body" -> it.fields.copy(body = message)
+                    "category" -> it.fields.copy(category = message)
+                    "nickname" -> it.fields.copy(nickname = message)
+                    "note" -> it.fields.copy(note = message)
+                    else -> it.fields
+                },
+            )
+        }
+    }
+}

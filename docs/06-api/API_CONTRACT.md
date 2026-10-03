@@ -54,6 +54,21 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | GET | `/api/v1/couple-sharing/space` | Aktif paylaşımın gebelik, günlük, anı ve ortak hatırlatma görünümü |
 | POST/PATCH/DELETE | `/api/v1/couple-sharing/memories` | Ortak anı. Yalnız yazan değiştirir |
 | POST/PATCH/DELETE | `/api/v1/couple-sharing/reminders` | Ortak hatırlatma. Yalnız yazan değiştirir |
+| GET | `/api/v1/forum/categories` | Açık forum kategorileri ve sabit bilgi metni. Misafir oturumu okur |
+| GET | `/api/v1/forum/topics` | Görünür konular. `categoryId`, `page`, `limit` en fazla 20. `lastActivityAt` azalan |
+| GET | `/api/v1/forum/topics/{id}` | Konu ve yanıtlar. Gizli veya silinmiş konu başkasına 404. Sahip gizli konuyu görür. Yanıt `notice` alanındadır |
+| POST | `/api/v1/forum/topics` | Hesap ve rumuz. `{ categoryId, title, body }`. `authorUserId` reddedilir. Pasif kategori 409 |
+| PATCH/DELETE | `/api/v1/forum/topics/{id}` | Yalnız yazar. Başkası 404. Silme durumu `deleted` yapar, satırı düşürmez |
+| GET/POST | `/api/v1/forum/topics/{id}/replies` | Yanıtlar `createdAt` artan. Yazma hesap ve rumuz ister. Gizli veya silinmiş konuya yanıt 404 |
+| PATCH/DELETE | `/api/v1/forum/replies/{id}` | Yalnız yazar |
+| POST/DELETE | `/api/v1/forum/likes` | `{ targetType, targetId }`. İkinci beğeni sayacı artırmaz |
+| POST | `/api/v1/forum/reports` | `{ targetType, targetId, reason, note }`. Neden `spam`, `personal`, `insult`, `health`, `other`. Not en fazla 280. Tekrar 409. Herkese açık yanıtta not yoktur |
+| GET | `/api/v1/forum/me` | Hesabın rumuzu, konuları ve yanıtları. E-posta ve gebelik dönmez |
+| PUT | `/api/v1/forum/me/profile` | `{ nickname }`. 3–24 karakter, harf ve rakam |
+| GET | `/api/v1/forum/admin/reports` | Şikâyet kuyruğu. `forum.view`. İçerik yetkisi yetmez |
+| GET/POST/PATCH | `/api/v1/forum/admin/categories` | Kategori yönetimi. Okuma `forum.view`, yazma `forum.moderate` |
+| POST | `/api/v1/forum/admin/topics/{id}/hide` ve `/restore` | `forum.moderate`. Denetim notu durum kodudur |
+| POST | `/api/v1/forum/admin/replies/{id}/hide` ve `/restore` | `forum.moderate` |
 | GET/POST | `/api/v1/admin/content/daily` | Günlük taslak listesi ve oluşturma. `content.view` / `content.edit` |
 | PATCH | `/api/v1/admin/content/daily/{id}` | Taslak güncelleme. Yayımlanmış satır yerinde değişmez |
 | POST | `/api/v1/admin/content/daily/{id}/publish` | Yayın. Yazan yayımlayamaz. Sağlık ve manevi kategoride kaynak zorunlu. Aynı gün ve kategoride çakışan yayın 409 |
@@ -80,6 +95,8 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | POST | `/api/v1/subscriptions/verify` | Satın alma doğrulama |
 | POST | `/api/v1/subscriptions/restore` | Geri yükleme |
 | POST | `/api/v1/notifications/device` | Cihaz bildirimi kaydı |
+
+Forum konu oluşturma gövdesi `{ "categoryId", "title", "body" }` şeklindedir. Ayrıntı yanıtı `notice`, `topic.author.nickname`, `replyCount` ve `likeCount` döner. `notice` metni istemcide ayrıca yazılmaz; `GET /categories` ve konu ayrıntısındaki alan kullanılır.
 
 ## API ilkeleri
 - DTO ve giriş doğrulaması zorunludur.

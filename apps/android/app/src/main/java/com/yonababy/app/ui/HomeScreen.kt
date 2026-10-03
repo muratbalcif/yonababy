@@ -51,6 +51,7 @@ private val Journey = Color(0xFFD7E6DC)
 private val Forest = Color(0xFF1B4A42)
 private val SpiritWash = Color(0xFFE4EEF4)
 private val JournalWash = Color(0xFFF4EFE6)
+private val CommunityWash = Color(0xFFE7F3F1)
 private val HeartWash = Color(0xFFE7F0F4)
 private val Track = Color(0xFFF7FBFA)
 private val LeafGreen = Color(0xFF3E7A45)
@@ -70,6 +71,7 @@ fun HomeScreen(
     onSpirit: () -> Unit,
     onOpenDaily: () -> Unit,
     onJournal: () -> Unit,
+    onForum: () -> Unit,
 ) {
     val copy = homeCopy(state.pregnancy)
     val week = state.pregnancy?.week
@@ -118,6 +120,14 @@ fun HomeScreen(
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
+        ActionTile(
+            title = "Topluluk",
+            body = "Deneyimini rumuzunla paylaş",
+            wash = CommunityWash,
+            icon = { CommunityMark() },
+            onClick = onForum,
+            modifier = Modifier.fillMaxWidth(),
+        )
         state.homeNote?.let { Text(it, color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp) }
         if (state.preferences.growth && state.homeArticle != null) {
             Text(
@@ -282,5 +292,32 @@ private fun NoteMark(color: Color) {
         drawRoundRect(color = color, style = Stroke(stroke), cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()))
         drawLine(color, Offset(size.width * 0.28f, size.height * 0.38f), Offset(size.width * 0.72f, size.height * 0.38f), stroke)
         drawLine(color, Offset(size.width * 0.28f, size.height * 0.58f), Offset(size.width * 0.62f, size.height * 0.58f), stroke)
+    }
+}
+
+@Composable
+private fun CommunityMark() {
+    Canvas(Modifier.size(22.dp)) {
+        val stroke = 1.6.dp.toPx()
+        drawCircle(color = Forest, radius = size.minDimension * 0.16f, center = Offset(size.width * 0.36f, size.height * 0.38f), style = Stroke(stroke))
+        drawCircle(color = Forest, radius = size.minDimension * 0.16f, center = Offset(size.width * 0.66f, size.height * 0.38f), style = Stroke(stroke))
+        drawArc(
+            color = Forest,
+            startAngle = 20f,
+            sweepAngle = 140f,
+            useCenter = false,
+            topLeft = Offset(size.width * 0.16f, size.height * 0.48f),
+            size = androidx.compose.ui.geometry.Size(size.width * 0.32f, size.height * 0.36f),
+            style = Stroke(stroke),
+        )
+        drawArc(
+            color = Forest,
+            startAngle = 20f,
+            sweepAngle = 140f,
+            useCenter = false,
+            topLeft = Offset(size.width * 0.5f, size.height * 0.48f),
+            size = androidx.compose.ui.geometry.Size(size.width * 0.32f, size.height * 0.36f),
+            style = Stroke(stroke),
+        )
     }
 }

@@ -1,0 +1,191 @@
+import type {
+  ForumAccount,
+  ForumCategoryRow,
+  ForumDb,
+  ForumProfileRow,
+  ForumReplyRow,
+  ForumReportRow,
+  ForumTopicQuery,
+  ForumTopicRow,
+} from './forum.db.js';
+
+function page<T>(rows: T[], pageNo: number, limit: number) {
+  const start = (pageNo - 1) * limit;
+  const slice = rows.slice(start, start + limit + 1);
+  return { rows: slice.slice(0, limit), hasMore: slice.length > limit };
+}
+
+export class MemoryForumDb implements ForumDb {
+  accounts = new Map<string, ForumAccount>();
+  grants = new Map<string, string[]>();
+  categories: ForumCategoryRow[] = [];
+  profiles: ForumProfileRow[] = [];
+  topics: ForumTopicRow[] = [];
+  replies: ForumReplyRow[] = [];
+  likes: Array<{ userId: string; targetType: string; targetId: string }> = [];
+  reports: ForumReportRow[] = [];
+  audits: Array<{ actorId: string; action: string; targetType: string; targetId: string; note: string }> = [];
+
+  async account(userId: string) {
+    return this.accounts.get(userId) ?? null;
+  }
+
+  async permissions(userId: string) {
+    return this.grants.get(userId) ?? [];
+  }
+
+  async listCategories(activeOnly: boolean) {
+    return this.categories
+      .filter((row) => !activeOnly || row.active)
+      .sort((left, right) => left.sortOrder - right.sortOrder || left.name.localeCompare(right.name));
+  }
+
+  async findCategory(id: string) {
+    return this.categories.find((row) => row.id === id) ?? null;
+  }
+
+  async insertCategory(row: ForumCategoryRow) {
+    if (this.categories.some((item) => item.slug === row.slug)) {
+      throw new Error('duplicate');
+    }
+    this.categories.push(row);
+    return row;
+  }
+
+  async updateCategory(id: string, patch: Partial<Pick<ForumCategoryRow, 'name' | 'description' | 'sortOrder' | 'active'>>) {
+    const row = await this.findCategory(id);
+    if (!row) {
+      return null;
+    }
+    Object.assign(row, patch);
+    return row;
+  }
+
+  async findProfile(userId: string) {
+    return this.profiles.find((row) => row.userId === userId) ?? null;
+  }
+
+  async findProfileByKey(nicknameKey: string) {
+    return this.profiles.find((row) => row.nicknameKey === nicknameKey) ?? null;
+  }
+
+  async saveProfile(row: ForumProfileRow) {
+    const index = this.profiles.findIndex((item) => item.userId === row.userId);
+    if (index >= 0) {
+      this.profiles[index] = row;
+    } else {
+      this.profiles.push(row);
+    }
+    return row;
+  }
+
+  async nicknames(userIds: string[]) {
+    const map = new Map<string, string>();
+    for (const row of this.profiles) {
+      if (userIds.includes(row.userId)) {
+        map.set(row.userId, row.nickname);
+      }
+    }
+    return map;
+  }
+
+  async listTopics(query: ForumTopicQuery) {
+    const rows = this.topics
+      .filter((row) => !query.categoryId || row.categoryId === query.categoryId)
+      .filter((row) => !query.authorUserId || row.authorUserId === query.authorUserId)
+      .filter((row) => !query.publicOnly || row.status === 'visible')
+      .sort((left, right) => right.lastActivityAt.localeCompare(left.lastActivityAt) || right.id.localeCompare(left.id));
+    return page(rows, query.page, query.limit);
+  }
+
+  async findTopic(id: string) {
+    return this.topics.find((row) => row.id === id) ?? null;
+  }
+
+  async insertTopic(row: ForumTopicRow) {
+    this.topics.push(row);
+    return row;
+  }
+
+  async saveTopic(row: ForumTopicRow) {
+    const index = this.topics.findIndex((item) => item.id === row.id);
+    if (index >= 0) {
+      this.topics[index] = row;
+    }
+    return row;
+  }
+
+  async listReplies(topicId: string, pageNo: number, limit: number) {
+    const rows = this.replies
+      .filter((row) => row.topicId === topicId)
+      .sort((left, right) => left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id));
+    return page(rows, pageNo, limit);
+  }
+
+  async listOwnReplies(authorUserId: string, pageNo: number, limit: number) {
+    const rows = this.replies
+      .filter((row) => row.authorUserId === authorUserId)
+      .sort((left, right) => right.createdAt.localeCompare(left.createdAt) || right.id.localeCompare(left.id));
+    return page(rows, pageNo, limit);
+  }
+
+  async findReply(id: string) {
+    return this.replies.find((row) => row.id === id) ?? null;
+  }
+
+  async insertReply(row: ForumReplyRow) {
+    this.replies.push(row);
+    return row;
+  }
+
+  async saveReply(row: ForumReplyRow) {
+    const index = this.replies.findIndex((item) => item.id === row.id);
+    if (index >= 0) {
+      this.replies[index] = row;
+    }
+    return row;
+  }
+
+  async visibleReplyStats(topicId: string) {
+    const visible = this.replies.filter((row) => row.topicId === topicId && row.status === 'visible');
+    const latest = visible.map((row) => row.createdAt).sort().at(-1) ?? null;
+    return { count: visible.length, latestAt: latest };
+  }
+
+  async hasLike(userId: string, targetType: string, targetId: string) {
+    return this.likes.some((row) => row.userId === userId && row.targetType === targetType && row.targetId === targetId);
+  }
+
+  async insertLike(id: string, userId: string, targetType: string, targetId: string) {
+    if (await this.hasLike(userId, targetType, targetId)) {
+      return false;
+    }
+    this.likes.push({ userId, targetType, targetId });
+    void id;
+    return true;
+  }
+
+  async deleteLike(userId: string, targetType: string, targetId: string) {
+    const before = this.likes.length;
+    this.likes = this.likes.filter((row) => !(row.userId === userId && row.targetType === targetType && row.targetId === targetId));
+    return this.likes.length !== before;
+  }
+
+  async findReport(reporterUserId: string, targetType: string, targetId: string) {
+    return this.reports.find((row) => row.reporterUserId === reporterUserId && row.targetType === targetType && row.targetId === targetId) ?? null;
+  }
+
+  async insertReport(row: ForumReportRow) {
+    this.reports.push(row);
+    return row;
+  }
+
+  async listReports(pageNo: number, limit: number) {
+    const rows = [...this.reports].sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+    return page(rows, pageNo, limit);
+  }
+
+  async audit(entry: { actorId: string; action: string; targetType: string; targetId: string; note: string }) {
+    this.audits.push(entry);
+  }
+}

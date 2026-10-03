@@ -11,6 +11,22 @@ import com.yonababy.app.couple.parseCoupleStatus
 import com.yonababy.app.reminder.ReminderPlan
 import com.yonababy.app.reminder.parseReminder
 import com.yonababy.app.reminder.parseReminderList
+import com.yonababy.app.forum.ForumCatalog
+import com.yonababy.app.forum.ForumLikeResult
+import com.yonababy.app.forum.ForumReply
+import com.yonababy.app.forum.ForumReplyPage
+import com.yonababy.app.forum.ForumSelf
+import com.yonababy.app.forum.ForumTopic
+import com.yonababy.app.forum.ForumTopicDetail
+import com.yonababy.app.forum.ForumTopicPage
+import com.yonababy.app.forum.parseForumCatalog
+import com.yonababy.app.forum.parseForumLike
+import com.yonababy.app.forum.parseForumReply
+import com.yonababy.app.forum.parseForumReplyPage
+import com.yonababy.app.forum.parseForumSelf
+import com.yonababy.app.forum.parseForumTopic
+import com.yonababy.app.forum.parseForumTopicDetail
+import com.yonababy.app.forum.parseForumTopicPage
 import com.yonababy.app.journal.JournalEntry
 import com.yonababy.app.journal.JournalPage
 import com.yonababy.app.journal.parseJournalEntry
@@ -208,6 +224,70 @@ class YonababyApi(
         post("/api/v1/couple-sharing/reminders", body, accessToken)
     }
 
+    fun forumCategories(accessToken: String): ForumCatalog =
+        parseForumCatalog(get("/api/v1/forum/categories", accessToken).body)
+
+    fun forumTopics(accessToken: String, categoryId: String?, page: Int): ForumTopicPage {
+        val category = if (categoryId.isNullOrBlank()) "" else "&categoryId=$categoryId"
+        return parseForumTopicPage(get("/api/v1/forum/topics?page=$page&limit=20$category", accessToken).body)
+    }
+
+    fun forumTopic(accessToken: String, id: String): ForumTopicDetail =
+        parseForumTopicDetail(get("/api/v1/forum/topics/$id", accessToken).body)
+
+    fun forumReplies(accessToken: String, topicId: String, page: Int): ForumReplyPage =
+        parseForumReplyPage(get("/api/v1/forum/topics/$topicId/replies?page=$page&limit=20", accessToken).body)
+
+    fun createForumTopic(accessToken: String, categoryId: String, title: String, body: String): ForumTopic {
+        val payload = JSONObject().put("categoryId", categoryId).put("title", title).put("body", body).toString()
+        return parseForumTopic(JSONObject(post("/api/v1/forum/topics", payload, accessToken)))
+    }
+
+    fun updateForumTopic(accessToken: String, id: String, title: String, body: String): ForumTopic {
+        val payload = JSONObject().put("title", title).put("body", body).toString()
+        return parseForumTopic(JSONObject(patch("/api/v1/forum/topics/$id", payload, accessToken)))
+    }
+
+    fun deleteForumTopic(accessToken: String, id: String) {
+        delete("/api/v1/forum/topics/$id", accessToken)
+    }
+
+    fun createForumReply(accessToken: String, topicId: String, body: String): ForumReply {
+        val payload = JSONObject().put("body", body).toString()
+        return parseForumReply(JSONObject(post("/api/v1/forum/topics/$topicId/replies", payload, accessToken)))
+    }
+
+    fun updateForumReply(accessToken: String, id: String, body: String): ForumReply {
+        val payload = JSONObject().put("body", body).toString()
+        return parseForumReply(JSONObject(patch("/api/v1/forum/replies/$id", payload, accessToken)))
+    }
+
+    fun deleteForumReply(accessToken: String, id: String) {
+        delete("/api/v1/forum/replies/$id", accessToken)
+    }
+
+    fun likeForum(accessToken: String, targetType: String, targetId: String): ForumLikeResult {
+        val payload = JSONObject().put("targetType", targetType).put("targetId", targetId).toString()
+        return parseForumLike(post("/api/v1/forum/likes", payload, accessToken))
+    }
+
+    fun unlikeForum(accessToken: String, targetType: String, targetId: String): ForumLikeResult {
+        val payload = JSONObject().put("targetType", targetType).put("targetId", targetId).toString()
+        return parseForumLike(deleteJson("/api/v1/forum/likes", payload, accessToken))
+    }
+
+    fun reportForum(accessToken: String, targetType: String, targetId: String, reason: String, note: String) {
+        val payload = JSONObject().put("targetType", targetType).put("targetId", targetId).put("reason", reason)
+        if (note.isNotBlank()) payload.put("note", note)
+        post("/api/v1/forum/reports", payload.toString(), accessToken)
+    }
+
+    fun forumMe(accessToken: String): ForumSelf =
+        parseForumSelf(get("/api/v1/forum/me", accessToken).body)
+
+    fun saveForumNickname(accessToken: String, nickname: String): String =
+        parseForumSelf(put("/api/v1/forum/me/profile", JSONObject().put("nickname", nickname).toString(), accessToken)).nickname.orEmpty()
+
     fun spiritCatalog(accessToken: String): SpiritCatalog =
         parseSpiritCatalog(get("/api/v1/content", accessToken).body)
 
@@ -266,6 +346,24 @@ class YonababyApi(
             .url(baseUrl.trimEnd('/') + path)
             .header("authorization", "Bearer $accessToken")
             .delete()
+            .build()
+        return execute(request).body
+    }
+
+    private fun deleteJson(path: String, json: String, accessToken: String): String {
+        val request = Request.Builder()
+            .url(baseUrl.trimEnd('/') + path)
+            .header("authorization", "Bearer $accessToken")
+            .delete(json.toRequestBody(JSON))
+            .build()
+        return execute(request).body
+    }
+
+    private fun put(path: String, json: String, accessToken: String): String {
+        val request = Request.Builder()
+            .url(baseUrl.trimEnd('/') + path)
+            .header("authorization", "Bearer $accessToken")
+            .put(json.toRequestBody(JSON))
             .build()
         return execute(request).body
     }

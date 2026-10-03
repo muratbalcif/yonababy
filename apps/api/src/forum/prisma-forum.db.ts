@@ -1,0 +1,300 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service.js';
+import type {
+  ForumCategoryRow,
+  ForumDb,
+  ForumProfileRow,
+  ForumReplyRow,
+  ForumReportRow,
+  ForumTopicQuery,
+  ForumTopicRow,
+} from './forum.db.js';
+
+@Injectable()
+export class PrismaForumDb implements ForumDb {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async account(userId: string) {
+    return this.prisma.user.findUnique({ where: { id: userId }, select: { status: true, email: true } });
+  }
+
+  async permissions(userId: string) {
+    const rows = await this.prisma.staffPermission.findMany({ where: { userId } });
+    return rows.map((row) => row.permission);
+  }
+
+  async listCategories(activeOnly: boolean) {
+    const rows = await this.prisma.forumCategory.findMany({
+      where: activeOnly ? { active: true } : undefined,
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+    });
+    return rows.map(toCategory);
+  }
+
+  async findCategory(id: string) {
+    const row = await this.prisma.forumCategory.findUnique({ where: { id } });
+    return row ? toCategory(row) : null;
+  }
+
+  async insertCategory(row: ForumCategoryRow) {
+    const created = await this.prisma.forumCategory.create({ data: row });
+    return toCategory(created);
+  }
+
+  async updateCategory(id: string, patch: Partial<Pick<ForumCategoryRow, 'name' | 'description' | 'sortOrder' | 'active'>>) {
+    try {
+      const updated = await this.prisma.forumCategory.update({ where: { id }, data: defined(patch) });
+      return toCategory(updated);
+    } catch {
+      return null;
+    }
+  }
+
+  async findProfile(userId: string) {
+    const row = await this.prisma.forumProfile.findUnique({ where: { userId } });
+    return row ? { userId: row.userId, nickname: row.nickname, nicknameKey: row.nicknameKey } : null;
+  }
+
+  async findProfileByKey(nicknameKey: string) {
+    const row = await this.prisma.forumProfile.findUnique({ where: { nicknameKey } });
+    return row ? { userId: row.userId, nickname: row.nickname, nicknameKey: row.nicknameKey } : null;
+  }
+
+  async saveProfile(row: ForumProfileRow) {
+    const saved = await this.prisma.forumProfile.upsert({
+      where: { userId: row.userId },
+      create: row,
+      update: { nickname: row.nickname, nicknameKey: row.nicknameKey },
+    });
+    return { userId: saved.userId, nickname: saved.nickname, nicknameKey: saved.nicknameKey };
+  }
+
+  async nicknames(userIds: string[]) {
+    const rows = await this.prisma.forumProfile.findMany({ where: { userId: { in: userIds } } });
+    return new Map(rows.map((row) => [row.userId, row.nickname]));
+  }
+
+  async listTopics(query: ForumTopicQuery) {
+    const where = {
+      categoryId: query.categoryId,
+      authorUserId: query.authorUserId,
+      status: query.publicOnly ? 'visible' : undefined,
+    };
+    const rows = await this.prisma.forumTopic.findMany({
+      where,
+      orderBy: [{ lastActivityAt: 'desc' }, { id: 'desc' }],
+      skip: (query.page - 1) * query.limit,
+      take: query.limit + 1,
+    });
+    return { rows: rows.slice(0, query.limit).map(toTopic), hasMore: rows.length > query.limit };
+  }
+
+  async findTopic(id: string) {
+    const row = await this.prisma.forumTopic.findUnique({ where: { id } });
+    return row ? toTopic(row) : null;
+  }
+
+  async insertTopic(row: ForumTopicRow) {
+    const created = await this.prisma.forumTopic.create({ data: topicData(row) });
+    return toTopic(created);
+  }
+
+  async saveTopic(row: ForumTopicRow) {
+    const saved = await this.prisma.forumTopic.update({ where: { id: row.id }, data: topicData(row) });
+    return toTopic(saved);
+  }
+
+  async listReplies(topicId: string, page: number, limit: number) {
+    const rows = await this.prisma.forumReply.findMany({
+      where: { topicId },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      skip: (page - 1) * limit,
+      take: limit + 1,
+    });
+    return { rows: rows.slice(0, limit).map(toReply), hasMore: rows.length > limit };
+  }
+
+  async listOwnReplies(authorUserId: string, page: number, limit: number) {
+    const rows = await this.prisma.forumReply.findMany({
+      where: { authorUserId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip: (page - 1) * limit,
+      take: limit + 1,
+    });
+    return { rows: rows.slice(0, limit).map(toReply), hasMore: rows.length > limit };
+  }
+
+  async findReply(id: string) {
+    const row = await this.prisma.forumReply.findUnique({ where: { id } });
+    return row ? toReply(row) : null;
+  }
+
+  async insertReply(row: ForumReplyRow) {
+    const created = await this.prisma.forumReply.create({ data: replyData(row) });
+    return toReply(created);
+  }
+
+  async saveReply(row: ForumReplyRow) {
+    const saved = await this.prisma.forumReply.update({ where: { id: row.id }, data: replyData(row) });
+    return toReply(saved);
+  }
+
+  async visibleReplyStats(topicId: string) {
+    const rows = await this.prisma.forumReply.findMany({
+      where: { topicId, status: 'visible' },
+      select: { createdAt: true },
+      orderBy: { createdAt: 'desc' },
+      take: 1,
+    });
+    const count = await this.prisma.forumReply.count({ where: { topicId, status: 'visible' } });
+    return { count, latestAt: rows[0] ? rows[0].createdAt.toISOString() : null };
+  }
+
+  async hasLike(userId: string, targetType: string, targetId: string) {
+    const row = await this.prisma.forumLike.findUnique({ where: { userId_targetType_targetId: { userId, targetType, targetId } } });
+    return Boolean(row);
+  }
+
+  async insertLike(id: string, userId: string, targetType: string, targetId: string) {
+    try {
+      await this.prisma.forumLike.create({ data: { id, userId, targetType, targetId } });
+      return true;
+    } catch (error) {
+      if (isUnique(error)) {
+        return false;
+      }
+      throw error;
+    }
+  }
+
+  async deleteLike(userId: string, targetType: string, targetId: string) {
+    const result = await this.prisma.forumLike.deleteMany({ where: { userId, targetType, targetId } });
+    return result.count > 0;
+  }
+
+  async findReport(reporterUserId: string, targetType: string, targetId: string) {
+    const row = await this.prisma.forumReport.findUnique({
+      where: { reporterUserId_targetType_targetId: { reporterUserId, targetType, targetId } },
+    });
+    return row ? toReport(row) : null;
+  }
+
+  async insertReport(row: ForumReportRow) {
+    const created = await this.prisma.forumReport.create({
+      data: {
+        id: row.id,
+        reporterUserId: row.reporterUserId,
+        targetType: row.targetType,
+        targetId: row.targetId,
+        reason: row.reason,
+        note: row.note,
+        status: row.status,
+        createdAt: new Date(row.createdAt),
+      },
+    });
+    return toReport(created);
+  }
+
+  async listReports(page: number, limit: number) {
+    const rows = await this.prisma.forumReport.findMany({
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit + 1,
+    });
+    return { rows: rows.slice(0, limit).map(toReport), hasMore: rows.length > limit };
+  }
+
+  async audit(entry: { actorId: string; action: string; targetType: string; targetId: string; note: string }) {
+    await this.prisma.auditLog.create({ data: entry });
+  }
+}
+
+function toCategory(row: ForumCategoryRow): ForumCategoryRow {
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    description: row.description,
+    sortOrder: row.sortOrder,
+    active: row.active,
+  };
+}
+
+function toTopic(row: { id: string; categoryId: string; authorUserId: string; title: string; body: string; status: string; replyCount: number; likeCount: number; lastActivityAt: Date; createdAt: Date; updatedAt: Date }): ForumTopicRow {
+  return {
+    id: row.id,
+    categoryId: row.categoryId,
+    authorUserId: row.authorUserId,
+    title: row.title,
+    body: row.body,
+    status: row.status,
+    replyCount: row.replyCount,
+    likeCount: row.likeCount,
+    lastActivityAt: row.lastActivityAt.toISOString(),
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function toReply(row: { id: string; topicId: string; authorUserId: string; body: string; status: string; likeCount: number; createdAt: Date; updatedAt: Date }): ForumReplyRow {
+  return {
+    id: row.id,
+    topicId: row.topicId,
+    authorUserId: row.authorUserId,
+    body: row.body,
+    status: row.status,
+    likeCount: row.likeCount,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function toReport(row: { id: string; reporterUserId: string; targetType: string; targetId: string; reason: string; note: string | null; status: string; createdAt: Date }): ForumReportRow {
+  return {
+    id: row.id,
+    reporterUserId: row.reporterUserId,
+    targetType: row.targetType,
+    targetId: row.targetId,
+    reason: row.reason,
+    note: row.note,
+    status: row.status,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+function topicData(row: ForumTopicRow) {
+  return {
+    id: row.id,
+    categoryId: row.categoryId,
+    authorUserId: row.authorUserId,
+    title: row.title,
+    body: row.body,
+    status: row.status,
+    replyCount: row.replyCount,
+    likeCount: row.likeCount,
+    lastActivityAt: new Date(row.lastActivityAt),
+    createdAt: new Date(row.createdAt),
+    updatedAt: new Date(row.updatedAt),
+  };
+}
+
+function replyData(row: ForumReplyRow) {
+  return {
+    id: row.id,
+    topicId: row.topicId,
+    authorUserId: row.authorUserId,
+    body: row.body,
+    status: row.status,
+    likeCount: row.likeCount,
+    createdAt: new Date(row.createdAt),
+    updatedAt: new Date(row.updatedAt),
+  };
+}
+
+function defined<T extends Record<string, unknown>>(patch: T): Partial<T> {
+  return Object.fromEntries(Object.entries(patch).filter((entry) => entry[1] !== undefined)) as Partial<T>;
+}
+
+function isUnique(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002';
+}

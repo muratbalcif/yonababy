@@ -8,6 +8,13 @@
 - İçerik tercihleri gebelik gelişimi, manevi içerik, sağlıklı yaşam ve anı defteri hatırlatmasıdır. Varsayılan olarak ilk üçü açık, anı hatırlatması kapalıdır. Bu kayıt onboarding sırasında bildirim izni istemez ve bildirim kurmaz. Günlük bildirim ayrı tercihtir; kapalıyken içerik uygulamada kalır. İzin, kullanıcı bildirimi açınca istenir. Günlük kategori tercihleri bildirim kaydından ayrıdır. Kayıt yoksa kategori açıktır. Hepsi kapalıysa zorla açılmaz; ana alanda genel veya varsayılan içerik kalır.
 - Kesin tarih sınırları, geçersiz girişler ve saat dilimi davranışı testlerle sabitlenir; bunlar ürün kapsamını değiştiren yeni kararlar değil, uygulama doğruluk ayrıntılarıdır.
 
+## Forum
+- Forum kullanıcı yazısıdır. Teşhis, tedavi veya doğrulanmış tıbbi bilgi değildir. Sabit metin: “Bu alandaki yazılar kullanıcı deneyimidir. Teşhis, tedavi veya doğrulanmış tıbbi bilgi değildir. Acil bir belirti için sağlık kuruluşuna başvur.”
+- Misafir oturumu okur. Yazma, beğeni ve şikâyet hesap ve rumuz ister. Rumuz `displayName` değildir. E-posta ve gebelik tarihi yanıtta yoktur.
+- Kategori pasife alınır, silinmez. Pasif kategoriye yeni konu açılmaz. Eski görünür konular okunur.
+- Gizli konu başkasına kapalıdır. Sahibi durumunu görür. Silinen konu herkese kapanır. Yanıt satırları durur.
+- Eş paylaşımı forum kimliğini değiştirmez.
+
 ## İçerik türleri
 - Gebelik/bilgilendirici sağlık içeriği
 - Manevi içerik

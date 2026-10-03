@@ -24,6 +24,8 @@ import com.yonababy.app.ui.CredentialsScreen
 import com.yonababy.app.ui.DailyScreen
 import com.yonababy.app.ui.DeletionScreen
 import com.yonababy.app.ui.ForgotScreen
+import com.yonababy.app.ui.ForumScreen
+import com.yonababy.app.ui.ForumViewModel
 import com.yonababy.app.ui.GuestScreen
 import com.yonababy.app.ui.IntroScreen
 import com.yonababy.app.ui.LinkScreen
@@ -51,6 +53,7 @@ class MainActivity : ComponentActivity() {
             val journalModel: JournalViewModel = hiltViewModel()
             val reminderModel: ReminderViewModel = hiltViewModel()
             val coupleModel: CoupleViewModel = hiltViewModel()
+            val forumModel: ForumViewModel = hiltViewModel()
             val state by model.state.collectAsState()
             LaunchedEffect(Unit) {
                 val dailyId = intent.getStringExtra("dailyId")
@@ -97,6 +100,7 @@ class MainActivity : ComponentActivity() {
                                 onSpirit = model::openSpirit,
                                 onOpenDaily = model::openDaily,
                                 onJournal = model::openJournal,
+                                onForum = model::openForum,
                             )
                             Route.Spirit -> SpiritScreen(
                                 state.preferences.spirit,
@@ -112,6 +116,7 @@ class MainActivity : ComponentActivity() {
                             Route.Journal -> JournalScreen(journalModel, state.role == "guest", model::openHome)
                             Route.Reminders -> ReminderScreen(reminderModel, state.role == "guest", state.dailyNotify, state.dailyTime, model::openProfile, model::openHome)
                             Route.Couple -> CoupleScreen(coupleModel, state.userId, model::openRegister, model::changeWeek, model::openSpirit, model::openProfile)
+                            Route.Forum -> ForumScreen(forumModel, state.role == "guest", state.userId, model::openHome, model::openRegisterForForum, model::openLoginForForum)
                             Route.Profile -> ProfileScreen(state, model::saveProfile, model::openRegister, model::openLink, model::openDeletion, model::releaseSession, model::openHome, model::saveDailyNotification, model::saveDailyCategory, model::openReminders, model::openCouple)
                             Route.Deletion -> DeletionScreen(state, model::requestDeletion, model::cancelDeletion, model::openProfile)
                             Route.Link -> LinkScreen(model::openProfile)

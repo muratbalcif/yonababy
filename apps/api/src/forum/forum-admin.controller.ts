@@ -1,0 +1,53 @@
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { AccessTokenGuard } from '../identity/access-token.guard.js';
+import { CurrentAuth } from '../identity/current-auth.decorator.js';
+import type { AccessPrincipal } from '../identity/token.service.js';
+import { ForumPageDto, SaveForumCategoryDto } from './dto/forum.dto.js';
+import { ForumModerationService } from './forum-moderation.service.js';
+
+@Controller('forum/admin')
+@UseGuards(AccessTokenGuard)
+export class ForumAdminController {
+  constructor(private readonly moderation: ForumModerationService) {}
+
+  @Get('reports')
+  reports(@CurrentAuth() principal: AccessPrincipal, @Query() query: ForumPageDto) {
+    return this.moderation.reports(principal.userId, query.page ?? 1, query.limit ?? 20);
+  }
+
+  @Get('categories')
+  categories(@CurrentAuth() principal: AccessPrincipal) {
+    return this.moderation.categories(principal.userId);
+  }
+
+  @Post('categories')
+  @HttpCode(201)
+  createCategory(@CurrentAuth() principal: AccessPrincipal, @Body() dto: SaveForumCategoryDto) {
+    return this.moderation.createCategory(principal.userId, dto.name, dto.description, dto.sortOrder ?? 100);
+  }
+
+  @Patch('categories/:id')
+  updateCategory(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string, @Body() dto: SaveForumCategoryDto) {
+    return this.moderation.updateCategory(principal.userId, id, dto);
+  }
+
+  @Post('topics/:id/hide')
+  hideTopic(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.moderation.hideTopic(principal.userId, id);
+  }
+
+  @Post('topics/:id/restore')
+  restoreTopic(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.moderation.restoreTopic(principal.userId, id);
+  }
+
+  @Post('replies/:id/hide')
+  hideReply(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.moderation.hideReply(principal.userId, id);
+  }
+
+  @Post('replies/:id/restore')
+  restoreReply(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.moderation.restoreReply(principal.userId, id);
+  }
+}

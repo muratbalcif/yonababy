@@ -15,6 +15,10 @@ import com.yonababy.app.session.SessionRepository;
 import com.yonababy.app.session.TokenStore;
 import com.yonababy.app.ui.AppViewModel;
 import com.yonababy.app.ui.AppViewModel_HiltModules;
+import com.yonababy.app.ui.CoupleViewModel;
+import com.yonababy.app.ui.CoupleViewModel_HiltModules;
+import com.yonababy.app.ui.ForumViewModel;
+import com.yonababy.app.ui.ForumViewModel_HiltModules;
 import com.yonababy.app.ui.JournalViewModel;
 import com.yonababy.app.ui.JournalViewModel_HiltModules;
 import com.yonababy.app.ui.ReminderViewModel;
@@ -380,7 +384,7 @@ public final class DaggerYonababyApplication_HiltComponents_SingletonC {
 
     @Override
     public Map<Class<?>, Boolean> getViewModelKeys() {
-      return LazyClassKeyMap.<Boolean>of(MapBuilder.<String, Boolean>newMapBuilder(3).put(LazyClassKeyProvider.com_yonababy_app_ui_AppViewModel, AppViewModel_HiltModules.KeyModule.provide()).put(LazyClassKeyProvider.com_yonababy_app_ui_JournalViewModel, JournalViewModel_HiltModules.KeyModule.provide()).put(LazyClassKeyProvider.com_yonababy_app_ui_ReminderViewModel, ReminderViewModel_HiltModules.KeyModule.provide()).build());
+      return LazyClassKeyMap.<Boolean>of(MapBuilder.<String, Boolean>newMapBuilder(5).put(LazyClassKeyProvider.com_yonababy_app_ui_AppViewModel, AppViewModel_HiltModules.KeyModule.provide()).put(LazyClassKeyProvider.com_yonababy_app_ui_CoupleViewModel, CoupleViewModel_HiltModules.KeyModule.provide()).put(LazyClassKeyProvider.com_yonababy_app_ui_ForumViewModel, ForumViewModel_HiltModules.KeyModule.provide()).put(LazyClassKeyProvider.com_yonababy_app_ui_JournalViewModel, JournalViewModel_HiltModules.KeyModule.provide()).put(LazyClassKeyProvider.com_yonababy_app_ui_ReminderViewModel, ReminderViewModel_HiltModules.KeyModule.provide()).build());
     }
 
     @Override
@@ -402,18 +406,28 @@ public final class DaggerYonababyApplication_HiltComponents_SingletonC {
     private static final class LazyClassKeyProvider {
       static String com_yonababy_app_ui_AppViewModel = "com.yonababy.app.ui.AppViewModel";
 
+      static String com_yonababy_app_ui_JournalViewModel = "com.yonababy.app.ui.JournalViewModel";
+
+      static String com_yonababy_app_ui_ForumViewModel = "com.yonababy.app.ui.ForumViewModel";
+
       static String com_yonababy_app_ui_ReminderViewModel = "com.yonababy.app.ui.ReminderViewModel";
 
-      static String com_yonababy_app_ui_JournalViewModel = "com.yonababy.app.ui.JournalViewModel";
+      static String com_yonababy_app_ui_CoupleViewModel = "com.yonababy.app.ui.CoupleViewModel";
 
       @KeepFieldType
       AppViewModel com_yonababy_app_ui_AppViewModel2;
 
       @KeepFieldType
+      JournalViewModel com_yonababy_app_ui_JournalViewModel2;
+
+      @KeepFieldType
+      ForumViewModel com_yonababy_app_ui_ForumViewModel2;
+
+      @KeepFieldType
       ReminderViewModel com_yonababy_app_ui_ReminderViewModel2;
 
       @KeepFieldType
-      JournalViewModel com_yonababy_app_ui_JournalViewModel2;
+      CoupleViewModel com_yonababy_app_ui_CoupleViewModel2;
     }
   }
 
@@ -425,6 +439,10 @@ public final class DaggerYonababyApplication_HiltComponents_SingletonC {
     private final ViewModelCImpl viewModelCImpl = this;
 
     private Provider<AppViewModel> appViewModelProvider;
+
+    private Provider<CoupleViewModel> coupleViewModelProvider;
+
+    private Provider<ForumViewModel> forumViewModelProvider;
 
     private Provider<JournalViewModel> journalViewModelProvider;
 
@@ -444,13 +462,15 @@ public final class DaggerYonababyApplication_HiltComponents_SingletonC {
     private void initialize(final SavedStateHandle savedStateHandleParam,
         final ViewModelLifecycle viewModelLifecycleParam) {
       this.appViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 0);
-      this.journalViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 1);
-      this.reminderViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 2);
+      this.coupleViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 1);
+      this.forumViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 2);
+      this.journalViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 3);
+      this.reminderViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 4);
     }
 
     @Override
     public Map<Class<?>, javax.inject.Provider<ViewModel>> getHiltViewModelMap() {
-      return LazyClassKeyMap.<javax.inject.Provider<ViewModel>>of(MapBuilder.<String, javax.inject.Provider<ViewModel>>newMapBuilder(3).put(LazyClassKeyProvider.com_yonababy_app_ui_AppViewModel, ((Provider) appViewModelProvider)).put(LazyClassKeyProvider.com_yonababy_app_ui_JournalViewModel, ((Provider) journalViewModelProvider)).put(LazyClassKeyProvider.com_yonababy_app_ui_ReminderViewModel, ((Provider) reminderViewModelProvider)).build());
+      return LazyClassKeyMap.<javax.inject.Provider<ViewModel>>of(MapBuilder.<String, javax.inject.Provider<ViewModel>>newMapBuilder(5).put(LazyClassKeyProvider.com_yonababy_app_ui_AppViewModel, ((Provider) appViewModelProvider)).put(LazyClassKeyProvider.com_yonababy_app_ui_CoupleViewModel, ((Provider) coupleViewModelProvider)).put(LazyClassKeyProvider.com_yonababy_app_ui_ForumViewModel, ((Provider) forumViewModelProvider)).put(LazyClassKeyProvider.com_yonababy_app_ui_JournalViewModel, ((Provider) journalViewModelProvider)).put(LazyClassKeyProvider.com_yonababy_app_ui_ReminderViewModel, ((Provider) reminderViewModelProvider)).build());
     }
 
     @Override
@@ -462,18 +482,28 @@ public final class DaggerYonababyApplication_HiltComponents_SingletonC {
     private static final class LazyClassKeyProvider {
       static String com_yonababy_app_ui_JournalViewModel = "com.yonababy.app.ui.JournalViewModel";
 
-      static String com_yonababy_app_ui_ReminderViewModel = "com.yonababy.app.ui.ReminderViewModel";
+      static String com_yonababy_app_ui_ForumViewModel = "com.yonababy.app.ui.ForumViewModel";
 
       static String com_yonababy_app_ui_AppViewModel = "com.yonababy.app.ui.AppViewModel";
+
+      static String com_yonababy_app_ui_CoupleViewModel = "com.yonababy.app.ui.CoupleViewModel";
+
+      static String com_yonababy_app_ui_ReminderViewModel = "com.yonababy.app.ui.ReminderViewModel";
 
       @KeepFieldType
       JournalViewModel com_yonababy_app_ui_JournalViewModel2;
 
       @KeepFieldType
-      ReminderViewModel com_yonababy_app_ui_ReminderViewModel2;
+      ForumViewModel com_yonababy_app_ui_ForumViewModel2;
 
       @KeepFieldType
       AppViewModel com_yonababy_app_ui_AppViewModel2;
+
+      @KeepFieldType
+      CoupleViewModel com_yonababy_app_ui_CoupleViewModel2;
+
+      @KeepFieldType
+      ReminderViewModel com_yonababy_app_ui_ReminderViewModel2;
     }
 
     private static final class SwitchingProvider<T> implements Provider<T> {
@@ -500,10 +530,16 @@ public final class DaggerYonababyApplication_HiltComponents_SingletonC {
           case 0: // com.yonababy.app.ui.AppViewModel 
           return (T) new AppViewModel(singletonCImpl.sessionRepositoryProvider.get(), singletonCImpl.dailyReminderProvider.get());
 
-          case 1: // com.yonababy.app.ui.JournalViewModel 
+          case 1: // com.yonababy.app.ui.CoupleViewModel 
+          return (T) new CoupleViewModel(singletonCImpl.sessionRepositoryProvider.get());
+
+          case 2: // com.yonababy.app.ui.ForumViewModel 
+          return (T) new ForumViewModel(singletonCImpl.sessionRepositoryProvider.get());
+
+          case 3: // com.yonababy.app.ui.JournalViewModel 
           return (T) new JournalViewModel(singletonCImpl.sessionRepositoryProvider.get());
 
-          case 2: // com.yonababy.app.ui.ReminderViewModel 
+          case 4: // com.yonababy.app.ui.ReminderViewModel 
           return (T) new ReminderViewModel(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.sessionRepositoryProvider.get());
 
           default: throw new AssertionError(id);

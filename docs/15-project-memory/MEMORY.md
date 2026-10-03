@@ -4,7 +4,7 @@ yonababy, Türkiye'deki gebeliği devam eden anne adayları için bilimsel gebel
 
 ## Sabit kapsam
 - İlk pazar Türkiye, ilk dil Türkçe.
-- MVP: gebelik takibi, haftalık gelişim/bilgilendirme, manevi içerik, günlük içerik, özel anı defteri, favoriler, bildirim tercihleri, premium abonelik, admin paneli.
+- MVP: gebelik takibi, haftalık gelişim/bilgilendirme, manevi içerik, günlük içerik, özel anı defteri, favoriler, bildirim tercihleri, premium abonelik, admin paneli, rumuzlu forum.
 - MVP dışı: yapay zekâ, geniş aile katılımı, doğum sonrası/bebek gelişimi, gebelik planlama, basılı ürün, uzman programları ve iş birlikleri. Tek eş paylaşımı yonababy-CP-001 ile ayrıdır.
 
 ## Teknoloji
@@ -30,7 +30,7 @@ Sıra, henüz açılmamış modüller içindir. Faz 1 açıktır ve bu sıranın
 Kısmen duranlar bu sıraya eklenmedi: canlı e-posta ve Google, takvim, yayımlanmış haftalık not, `GET /api/v1/home`, silme talebinin işletilmesi, veri dışa aktarma, genel hız sınırı, indirilmiş içerik kütüphanesi, analitik gönderimi, kullanıcı saat dilimi ve klinik tarih. Prisma modelleri durur; bu uçların denetleyicisi yoktur.
 
 ## Sonraki adım
-Tek eş paylaşımı eklendi. Faz kapanmadı. E-posta sağlayıcısı olmadığı için davet kodu bir kez davet edene döner. Kişisel hatırlatma yerel alarmla eklendi. Günlük bildirim ayrıdır. Faz 9 kapanmaz. Anı defteri metin kaydı eklendi. Fotoğraf ve medya sağlayıcısı yok. Faz 6 kapanmaz. Admin anı okumaz. P0 günlük içerik modülü 3 Ekim 2026 doğrulamasında kapanmadı. API uçları, misafir seçimi ve seçim testleri geçti. Test veritabanında tek personel olduğu için yazarın kendi kaydını yayımlaması 403 döndü; yayımlanmış yeni içeriğin ana sayfaya düşmesi bu yüzden doğrulanmadı. Bildirim senaryoları fiziksel cihazda ve emülatörde çalıştırılmadı. Faz 1 ve Faz 9 açık kalır.
+Forum Android ekranı eklendi: topluluk kartı, kategori, konu, yanıt, rumuz, beğeni ve şikâyet. Misafir okur; yazma mevcut hesap akışına gider ve foruma döner. Bilgi metni API’den gelir. Liste ön izlemesi yok çünkü konu listesi metin döndürmez. Admin arayüzü yok. Faz kapanmadı. Cihaz ve emülatör akışı doğrulanmadı. Tek eş paylaşımı eklendi. Faz kapanmadı. E-posta sağlayıcısı olmadığı için davet kodu bir kez davet edene döner. Kişisel hatırlatma yerel alarmla eklendi. Günlük bildirim ayrıdır. Faz 9 kapanmaz. Anı defteri metin kaydı eklendi. Fotoğraf ve medya sağlayıcısı yok. Faz 6 kapanmaz. Admin anı okumaz. P0 günlük içerik modülü 3 Ekim 2026 doğrulamasında kapanmadı. API uçları, misafir seçimi ve seçim testleri geçti. Test veritabanında tek personel olduğu için yazarın kendi kaydını yayımlaması 403 döndü; yayımlanmış yeni içeriğin ana sayfaya düşmesi bu yüzden doğrulanmadı. Bildirim senaryoları fiziksel cihazda ve emülatörde çalıştırılmadı. Faz 1 ve Faz 9 açık kalır.
 
 Test veritabanı `127.0.0.1:55432` migration sırası `20261002100000_init` ile başlar ve `20261003240000_couple_sharing` ile biter. Arada kimlik, profil, parola sıfırlama, tercih, hafta, editoryal akış, gebelik yaşam döngüsü, boyut, günlük pencere, günlük atama, manevi kütüphane, anı alanları ve hatırlatma vardır. Üretim veritabanına uygulanmadı.
 

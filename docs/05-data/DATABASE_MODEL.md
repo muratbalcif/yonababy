@@ -27,6 +27,12 @@
 | CoupleInvitation | id, sharingId, invitedEmail, tokenHash, message, status, expiresAt, acceptedAt, createdAt, revokedAt | Ham token saklanmaz |
 | CoupleMemory | id, sharingId, createdByUserId, title, body, memoryDate, createdAt, updatedAt | Ortak anı. Sahibin kişisel anısından ayrıdır |
 | CoupleReminder | id, sharingId, createdByUserId, title, description, time, recurrenceType, recurrenceDays, onceDate, isEnabled, createdAt, updatedAt | Ortak hatırlatma. Kişisel hatırlatmadan ayrıdır |
+| ForumCategory | id, slug, name, description, sortOrder, active | Pasife alınır, silinmez |
+| ForumProfile | userId, nickname, nicknameKey | Rumuz. Görünen ad değildir |
+| ForumTopic | id, categoryId, authorUserId, title, body, status, replyCount, likeCount, lastActivityAt | `visible`, `hidden`, `deleted`. Görüntülenme sayacı yoktur |
+| ForumReply | id, topicId, authorUserId, body, status, likeCount | Konu kapanınca satır durur |
+| ForumLike | id, userId, targetType, targetId | Kullanıcı, tür ve hedef benzersizdir. Hedef türü polimorfiktir |
+| ForumReport | id, reporterUserId, targetType, targetId, reason, note, status | Aynı hedefe ikinci şikâyet yoktur |
 | Subscription | id, userId, plan, status, expiresAt | Abonelik hakkı |
 | PurchaseTransaction | id, subscriptionId, store, transactionId, status | Mağaza işlemi |
 | AuditLog | id, actorId, action, targetType, targetId, note, createdAt | İçerik işlemleri, hesap silme talebi, gebelik tarih değişikliği ve kapatma |

@@ -1,0 +1,53 @@
+package com.yonababy.app
+
+import com.yonababy.app.forum.forumBodyError
+import com.yonababy.app.forum.forumErrorField
+import com.yonababy.app.forum.forumNicknameError
+import com.yonababy.app.forum.forumNoteError
+import com.yonababy.app.forum.forumPreview
+import com.yonababy.app.forum.forumReasonLabel
+import com.yonababy.app.forum.forumTitleError
+import com.yonababy.app.forum.ownsForumPost
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ForumTextTest {
+    @Test
+    fun titleAndBodyStayWithinTheApiLimits() {
+        assertEquals("Başlık gerekli.", forumTitleError("  "))
+        assertEquals("Başlık en fazla 120 karakter olabilir.", forumTitleError("a".repeat(121)))
+        assertNull(forumTitleError("Hafta notu"))
+        assertEquals("Metin boş bırakılamaz.", forumBodyError(" "))
+        assertEquals("Metin en fazla 4000 karakter olabilir.", forumBodyError("a".repeat(4001)))
+        assertNull(forumBodyError("Kısa not"))
+    }
+
+    @Test
+    fun nicknameUsesLettersAndDigitsOnly() {
+        assertNull(forumNicknameError("Ayşe12"))
+        assertEquals(
+            "Rumuz 3 ile 24 karakter olmalı ve harf ile rakamdan oluşmalıdır.",
+            forumNicknameError("ab"),
+        )
+        assertFalse(forumNicknameError("1ayse") == null)
+        assertFalse(forumNicknameError("ay se") == null)
+        assertTrue(forumNoteError("n".repeat(281)) != null)
+        assertNull(forumNoteError(""))
+    }
+
+    @Test
+    fun previewAndOwnershipDoNotUseTheDisplayName() {
+        assertNull(forumPreview("  "))
+        assertEquals("Kısa", forumPreview("Kısa"))
+        assertTrue(forumPreview("a".repeat(180))!!.endsWith("…"))
+        assertTrue(ownsForumPost("Ayşe", "Ayşe"))
+        assertFalse(ownsForumPost("Ayşe", "Misafir"))
+        assertFalse(ownsForumPost("Ayşe", null))
+        assertEquals("Kişisel bilgi", forumReasonLabel("personal"))
+        assertEquals("title", forumErrorField("Başlık gerekli."))
+        assertEquals("nickname", forumErrorField("Bu rumuz kullanılıyor."))
+    }
+}

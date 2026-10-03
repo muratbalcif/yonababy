@@ -27,6 +27,7 @@ yonababy, gebelik sürecindeki anne adaylarına bebeğin gelişimini takip edebi
 7. Bildirim tercihleri ve hatırlatmalar
 8. Ücretsiz/premium deneyimi ve mağaza satın alma akışı
 9. İçerik yönetimi için admin paneli
+10. Rumuzlu gebelik forumu: misafir okur, hesap yazar. Doğum sonrası kategorileri yoktur
 
 ## MVP dışı
 - Yapay zekâ özellikleri

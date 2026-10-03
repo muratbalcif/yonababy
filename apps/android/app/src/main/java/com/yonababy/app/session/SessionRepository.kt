@@ -5,6 +5,14 @@ import com.yonababy.app.couple.CouplePreview
 import com.yonababy.app.couple.CoupleSpace
 import com.yonababy.app.couple.CoupleStatus
 import com.yonababy.app.reminder.ReminderPlan
+import com.yonababy.app.forum.ForumCatalog
+import com.yonababy.app.forum.ForumLikeResult
+import com.yonababy.app.forum.ForumReply
+import com.yonababy.app.forum.ForumReplyPage
+import com.yonababy.app.forum.ForumSelf
+import com.yonababy.app.forum.ForumTopic
+import com.yonababy.app.forum.ForumTopicDetail
+import com.yonababy.app.forum.ForumTopicPage
 import com.yonababy.app.journal.JournalEntry
 import com.yonababy.app.journal.JournalPage
 import com.yonababy.app.api.ApiException
@@ -144,6 +152,38 @@ class SessionRepository @Inject constructor(
     suspend fun coupleDeleteMemory(id: String) = authorized { api.coupleDeleteMemory(it, id) }
 
     suspend fun coupleReminder(body: String) = authorized { api.coupleReminder(it, body) }
+
+    suspend fun forumCategories(): ForumCatalog = authorized { api.forumCategories(it) }
+
+    suspend fun forumTopics(categoryId: String?, page: Int): ForumTopicPage = authorized { api.forumTopics(it, categoryId, page) }
+
+    suspend fun forumTopic(id: String): ForumTopicDetail = authorized { api.forumTopic(it, id) }
+
+    suspend fun forumReplies(topicId: String, page: Int): ForumReplyPage = authorized { api.forumReplies(it, topicId, page) }
+
+    suspend fun createForumTopic(categoryId: String, title: String, body: String): ForumTopic =
+        authorized { api.createForumTopic(it, categoryId, title, body) }
+
+    suspend fun updateForumTopic(id: String, title: String, body: String): ForumTopic =
+        authorized { api.updateForumTopic(it, id, title, body) }
+
+    suspend fun deleteForumTopic(id: String) = authorized { api.deleteForumTopic(it, id) }
+
+    suspend fun createForumReply(topicId: String, body: String): ForumReply = authorized { api.createForumReply(it, topicId, body) }
+
+    suspend fun updateForumReply(id: String, body: String): ForumReply = authorized { api.updateForumReply(it, id, body) }
+
+    suspend fun deleteForumReply(id: String) = authorized { api.deleteForumReply(it, id) }
+
+    suspend fun likeForum(targetType: String, targetId: String, liked: Boolean): ForumLikeResult =
+        authorized { if (liked) api.unlikeForum(it, targetType, targetId) else api.likeForum(it, targetType, targetId) }
+
+    suspend fun reportForum(targetType: String, targetId: String, reason: String, note: String) =
+        authorized { api.reportForum(it, targetType, targetId, reason, note) }
+
+    suspend fun forumMe(): ForumSelf = authorized { api.forumMe(it) }
+
+    suspend fun saveForumNickname(nickname: String): String = authorized { api.saveForumNickname(it, nickname) }
 
     fun remember(user: UserGlance) {
         if (user.userId.isNotBlank()) {

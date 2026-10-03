@@ -2,6 +2,8 @@ package com.yonababy.app;
 
 import com.yonababy.app.di.AppModule;
 import com.yonababy.app.ui.AppViewModel_HiltModules;
+import com.yonababy.app.ui.CoupleViewModel_HiltModules;
+import com.yonababy.app.ui.ForumViewModel_HiltModules;
 import com.yonababy.app.ui.JournalViewModel_HiltModules;
 import com.yonababy.app.ui.ReminderViewModel_HiltModules;
 import dagger.Binds;
@@ -156,6 +158,8 @@ public final class YonababyApplication_HiltComponents {
   @Subcomponent(
       modules = {
           AppViewModel_HiltModules.KeyModule.class,
+          CoupleViewModel_HiltModules.KeyModule.class,
+          ForumViewModel_HiltModules.KeyModule.class,
           HiltWrapper_ActivityRetainedComponentManager_LifecycleModule.class,
           HiltWrapper_SavedStateHandleModule.class,
           JournalViewModel_HiltModules.KeyModule.class,
@@ -198,6 +202,8 @@ public final class YonababyApplication_HiltComponents {
   @Subcomponent(
       modules = {
           AppViewModel_HiltModules.BindsModule.class,
+          CoupleViewModel_HiltModules.BindsModule.class,
+          ForumViewModel_HiltModules.BindsModule.class,
           HiltWrapper_HiltViewModelFactory_ViewModelModule.class,
           JournalViewModel_HiltModules.BindsModule.class,
           ReminderViewModel_HiltModules.BindsModule.class

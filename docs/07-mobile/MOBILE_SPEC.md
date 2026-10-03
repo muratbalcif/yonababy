@@ -9,11 +9,12 @@ Android Kotlin + Jetpack Compose. iOS ayrı native istemci. Ayrıntı: yonababy-
 - Gebelik haftası detayları
 - Manevi/günlük içerik
 - Anı defteri
+- Topluluk (rumuzlu forum)
 - Premium
 - Ayarlar ve gizlilik
 
 ## Ana sayfa
-Bilgi yoğunluğu sınırlı tutulur. Gebelik haftası, ilgili gelişim içeriği, günlük içerik ve anı alanına erişim sunulur. Temel işlevler ücretsiz kullanıcı tarafından erişilebilir olmalıdır.
+Bilgi yoğunluğu sınırlı tutulur. Gebelik haftası, ilgili gelişim içeriği, günlük içerik, anı alanı ve topluluk kartı sunulur. Temel işlevler ücretsiz kullanıcı tarafından erişilebilir olmalıdır. Forum okuması misafir oturumuyla açılır. Yazma, beğeni ve şikâyet hesap ve rumuz ister.
 
 ## İçerik sunumu
 Gebelik bilgisi ile manevi içerik görsel ve metinsel olarak ayrıştırılır. Manevi modül tercihe bağlıdır. Kaynak bilgisi içerik detayında görülebilir.
