@@ -13,7 +13,10 @@
 | UserPreference | userId, key, enabled | İçerik tercihi. Bildirim kaydı değildir |
 | Content | id, title, body, type, status, version, week, summary, babyDevelopment, motherChanges, comparisonName, lengthValue, lengthUnit, lengthMeasurementType, weightValue, weightUnit, imageKey, reviewedAt, authorId, approvedById, publishedAt, updatedAt | Haftalık not `type = week_development`. Boyut `type = week_size`. Yeni ölçü sütunları null olabilir. Mevcut not satırları null kalır. Türüne göre zorunlu alan veritabanında değil, okuma sırasında doğrulanır |
 | ContentSource | id, contentId, sourceType, reference, title, url, organization, publishedOn, accessedOn | Kaynak |
-| StaffPermission | userId, permission | İçerik yetkisi. Satır yoksa yayın yapılamaz |
+| StaffPermission | userId, permission | Doğrudan izin. Satır yoksa rol izni veya super-admin aranır |
+| Role | key, name, system | Rol. `super-admin` sistem rolüdür ve izin satırı taşımaz |
+| RolePermission | roleId, permission | Rolün izinleri |
+| UserRole | userId, roleId, assignedBy, reason | Kullanıcıya atanmış rol |
 | DailyContent | id, contentId, publishDate | Günlük içerik |
 | JournalEntry | id, userId, title, body, entryDate, pregnancyWeek, mood, entryType, createdAt, updatedAt | Özel kayıt. Başlık boş olabilir. Hafta kayıt anının anlık görüntüsüdür. Fotoğraf satırı yazılmaz |
 | JournalMedia | id, entryId, storageKey | Anı medyası |

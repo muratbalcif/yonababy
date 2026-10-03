@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Que
 import { AccessTokenGuard } from '../identity/access-token.guard.js';
 import { CurrentAuth } from '../identity/current-auth.decorator.js';
 import type { AccessPrincipal } from '../identity/token.service.js';
-import { ForumPageDto, SaveForumCategoryDto } from './dto/forum.dto.js';
+import { ForumPageDto, ModerationReasonDto, SaveForumCategoryDto } from './dto/forum.dto.js';
 import { ForumModerationService } from './forum-moderation.service.js';
 
 @Controller('forum/admin')
@@ -10,9 +10,49 @@ import { ForumModerationService } from './forum-moderation.service.js';
 export class ForumAdminController {
   constructor(private readonly moderation: ForumModerationService) {}
 
+  @Get('overview')
+  overview(@CurrentAuth() principal: AccessPrincipal) {
+    return this.moderation.overview(principal.userId);
+  }
+
   @Get('reports')
   reports(@CurrentAuth() principal: AccessPrincipal, @Query() query: ForumPageDto) {
     return this.moderation.reports(principal.userId, query.page ?? 1, query.limit ?? 20);
+  }
+
+  @Get('reports/:id')
+  report(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.moderation.report(principal.userId, id);
+  }
+
+  @Post('reports/:id/start')
+  startReport(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.moderation.startReport(principal.userId, id);
+  }
+
+  @Post('reports/:id/resolve')
+  resolveReport(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string, @Body() body: ModerationReasonDto) {
+    return this.moderation.resolveReport(principal.userId, id, body.reason ?? '');
+  }
+
+  @Post('reports/:id/reject')
+  rejectReport(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string, @Body() body: ModerationReasonDto) {
+    return this.moderation.rejectReport(principal.userId, id, body.reason ?? '');
+  }
+
+  @Get('topics')
+  hiddenTopics(@CurrentAuth() principal: AccessPrincipal, @Query() query: ForumPageDto) {
+    return this.moderation.hiddenTopics(principal.userId, query.page ?? 1);
+  }
+
+  @Get('replies')
+  hiddenReplies(@CurrentAuth() principal: AccessPrincipal, @Query() query: ForumPageDto) {
+    return this.moderation.hiddenReplies(principal.userId, query.page ?? 1);
+  }
+
+  @Get('history')
+  history(@CurrentAuth() principal: AccessPrincipal) {
+    return this.moderation.history(principal.userId);
   }
 
   @Get('categories')
@@ -32,22 +72,22 @@ export class ForumAdminController {
   }
 
   @Post('topics/:id/hide')
-  hideTopic(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string) {
-    return this.moderation.hideTopic(principal.userId, id);
+  hideTopic(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string, @Body() body: ModerationReasonDto) {
+    return this.moderation.hideTopic(principal.userId, id, body.reason);
   }
 
   @Post('topics/:id/restore')
-  restoreTopic(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string) {
-    return this.moderation.restoreTopic(principal.userId, id);
+  restoreTopic(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string, @Body() body: ModerationReasonDto) {
+    return this.moderation.restoreTopic(principal.userId, id, body.reason);
   }
 
   @Post('replies/:id/hide')
-  hideReply(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string) {
-    return this.moderation.hideReply(principal.userId, id);
+  hideReply(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string, @Body() body: ModerationReasonDto) {
+    return this.moderation.hideReply(principal.userId, id, body.reason);
   }
 
   @Post('replies/:id/restore')
-  restoreReply(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string) {
-    return this.moderation.restoreReply(principal.userId, id);
+  restoreReply(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string, @Body() body: ModerationReasonDto) {
+    return this.moderation.restoreReply(principal.userId, id, body.reason);
   }
 }

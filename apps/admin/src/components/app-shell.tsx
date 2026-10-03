@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { AdminNav } from './admin-nav';
 
 const items = [
   { href: '/', label: 'Genel bakış' },
@@ -23,6 +24,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </li>
             ))}
           </ul>
+          <AdminNav />
         </nav>
       </aside>
       <main className="content">{children}</main>

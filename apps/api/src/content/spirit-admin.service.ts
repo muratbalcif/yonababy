@@ -9,6 +9,7 @@ import {
   spiritContentGaps,
   type SpiritDraft,
 } from '@yonababy/shared';
+import { assertStaffPermission } from '../access/assert-staff.js';
 import { ApiError } from '../common/api-error.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { SaveSpiritDto, SaveSpiritThemeDto } from './dto/spirit.dto.js';
@@ -293,11 +294,8 @@ export class SpiritAdminService {
     }
   }
 
-  private async require(actorId: string, permission: string): Promise<void> {
-    const row = await this.prisma.staffPermission.findUnique({ where: { userId_permission: { userId: actorId, permission } } });
-    if (!row) {
-      throw new ApiError(403, 'forbidden', 'İçerik yetkisi yok. Sahte inceleyen kimliği açılmaz.');
-    }
+  private require(actorId: string, permission: string): Promise<void> {
+    return assertStaffPermission(this.prisma, actorId, permission);
   }
 
   private audit(actorId: string, targetId: string, action: string, note: string) {

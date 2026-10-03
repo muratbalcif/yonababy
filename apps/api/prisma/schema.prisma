@@ -38,6 +38,8 @@ model User {
   subscriptions           Subscription[]
   auditLogs               AuditLog[]
   staffPermissions        StaffPermission[]
+  userRoles               UserRole[] @relation("UserRoles")
+  assignedRoles           UserRole[] @relation("RoleAssigner")
   authoredContent         Content[] @relation("ContentAuthor")
   approvedContent         Content[] @relation("ContentApprover")
   dailyAssignments        DailyAssignment[]
@@ -179,6 +181,37 @@ model StaffPermission {
   user       User   @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@id([userId, permission])
+}
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  key         String           @unique
+  name        String
+  system      Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  permissions RolePermission[]
+  users       UserRole[]
+}
+
+model RolePermission {
+  roleId     String @db.Uuid
+  permission String
+  role       Role   @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@id([roleId, permission])
+}
+
+model UserRole {
+  userId     String   @db.Uuid
+  roleId     String   @db.Uuid
+  assignedBy String   @db.Uuid
+  reason     String
+  createdAt  DateTime @default(now())
+  user       User     @relation("UserRoles", fields: [userId], references: [id], onDelete: Restrict)
+  role       Role     @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  assigner   User     @relation("RoleAssigner", fields: [assignedBy], references: [id], onDelete: Restrict)
+
+  @@id([userId, roleId])
 }
 
 model DailyContent {

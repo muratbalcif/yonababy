@@ -7,6 +7,7 @@ import {
   isGestationalWeek,
   isHttpUrl,
   isPlainText,
+  allows,
   isSourceType,
   type EditorialContent,
   type EditorialSource,
@@ -22,7 +23,9 @@ export class EditorialService {
   constructor(@Inject(EDITORIAL_STORE) private readonly store: EditorialStore) {}
 
   async access(actorId: string): Promise<{ permissions: string[] }> {
-    return { permissions: await this.store.permissions(actorId) };
+    const snapshot = await this.store.access(actorId);
+    const content = ['content.view', 'content.edit', 'content.review', 'content.approve', 'content.publish', 'content.archive'];
+    return { permissions: content.filter((permission) => allows(snapshot, permission)) };
   }
 
   async list(actorId: string): Promise<{ weeks: WeekContentListItem[] }> {
@@ -276,8 +279,8 @@ export class EditorialService {
   }
 
   private async require(actorId: string, permission: string): Promise<void> {
-    const permissions = await this.store.permissions(actorId);
-    if (!permissions.includes(permission)) {
+    const snapshot = await this.store.access(actorId);
+    if (!allows(snapshot, permission)) {
       throw new ApiError(403, 'forbidden', 'İçerik yetkisi yok. Sahte inceleyen kimliği açılmaz.');
     }
   }

@@ -43,6 +43,17 @@ export type {
   WeekTiming,
 } from './pregnancy.js';
 
+export {
+  ACCESS_PERMISSIONS,
+  FORUM_PERMISSIONS,
+  PERMISSION_IMPLICATIONS,
+  RETIRED_DISPLAY_NAME,
+  SUPER_ADMIN_ROLE,
+  allows,
+  retiredNicknameKey,
+} from './access.js';
+export type { AccessPermission, AccessSnapshot } from './access.js';
+
 export type {
   EditorialContent,
   EditorialSource,

@@ -5,6 +5,7 @@ import {
   type EditorialSource,
   type EditorialStatus,
 } from '@yonababy/shared';
+import { loadAccess } from '../access/prisma-access.store.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { editorialContentType, type AuditEntry, type EditorialStore } from './editorial.store.js';
 
@@ -15,6 +16,10 @@ export class PrismaEditorialStore implements EditorialStore {
   async permissions(userId: string): Promise<string[]> {
     const rows = await this.prisma.staffPermission.findMany({ where: { userId } });
     return rows.map((row) => row.permission);
+  }
+
+  access(userId: string) {
+    return loadAccess(this.prisma, userId);
   }
 
   async grant(userId: string, permissions: string[]): Promise<void> {

@@ -38,6 +38,7 @@ Kaynak sırası tektir. Onaylı ürün ve teknoloji kararı bu dosyadır. Faz s�
 | Gebelik yaşam döngüsü | Kullanıcı başına tek aktif kayıt. Kapatma nedensizdir ve geri alınamaz | Onaylandı. yonababy-PG-001 |
 | Günlük içerik seçimi | Kullanıcı ve İstanbul günü başına tek ana atama. Aynı gün değişmez | Onaylandı. yonababy-DL-001 |
 | Forum | Devam eden gebelik için rumuzlu topluluk. Misafir okur, hesap yazar | Onaylandı. yonababy-FR-001 |
+| Yetki | Rol ve izin ayrıdır. Super-admin bütün izinleri kapsar | Onaylandı. yonababy-AU-001 |
 
 ### yonababy-CP-001 — Tek eş paylaşımı
 
@@ -50,6 +51,13 @@ Kaynak sırası tektir. Onaylı ürün ve teknoloji kararı bu dosyadır. Faz s�
 - Durum: Onaylandı
 - Karar: Forum MVP kapsamındadır. Misafir kendi oturumuyla okur. Konu, yanıt, beğeni ve şikâyet hesap ve rumuz ister. E-posta, görünen ad ve gebelik bilgisi forumda görünmez. Kategoriler devam eden gebeliğe aittir. Lohusalık ve bebek bakımı bu kararla açılmaz. Kaydetme, takip, arama, push, iç içe yanıt ve rozet yoktur.
 - Gerekçe: Kullanıcı, ilk forum dilimini bu sınırlarla onayladı.
+
+### yonababy-AU-001 — Merkezi yetki ve super-admin
+
+- Durum: Onaylandı
+- Karar: Roller izinlerden ayrıdır. `forum.view` moderasyonu okur. `forum.moderate` gizler, geri açar, şikâyeti sonuçlandırır ve görüntülemeyi de kapsar. `forum.category.manage` kategoriyi yönetir. `permissions.manage` rol atar. `super-admin` izin satırına bağlanmadan bütün mevcut ve sonraki izinleri kapsar. Halka açık kayıt veya profil bu rolü veremez. Son super-admin ve kendi rolünü kaldırma durur. Hesap silme tamamlanınca forum satırları kalır, rumuz ve görünen ad anonimleşir.
+- Gerekçe: Kullanıcı, forum moderasyonu ve yetki devrini tek merkezden istedi.
+- Bağlı kararlar: yonababy-FR-001, yonababy-ID-003. İçerik yetkisi forum yetkisi vermez.
 
 ## Açık kalan uygulama ayrıntıları
 Bunlar ürün vizyonunu yeniden açmaz. Faz 0 kapanış şartı değildir. Hedef faz `docs/14-decisions/PHASES.md` içindedir.

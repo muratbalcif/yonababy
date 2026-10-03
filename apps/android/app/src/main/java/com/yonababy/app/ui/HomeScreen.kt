@@ -1,3 +1,4 @@
+
 package com.yonababy.app.ui
 
 import androidx.compose.foundation.Canvas
@@ -46,15 +47,9 @@ import androidx.compose.ui.unit.sp
 import com.yonababy.app.week.homeCopy
 import com.yonababy.app.week.progressPercent
 
-private val Page = Color(0xFFF3F7F5)
-private val Journey = Color(0xFFD7E6DC)
-private val Forest = Color(0xFF1B4A42)
-private val SpiritWash = Color(0xFFE4EEF4)
-private val JournalWash = Color(0xFFF4EFE6)
-private val CommunityWash = Color(0xFFE7F3F1)
-private val HeartWash = Color(0xFFE7F0F4)
-private val Track = Color(0xFFF7FBFA)
-private val LeafGreen = Color(0xFF3E7A45)
+// Yonababy Color Palette
+
+
 private const val LAST_TRACKED_WEEK = 41
 
 @Composable
@@ -76,132 +71,409 @@ fun HomeScreen(
     val copy = homeCopy(state.pregnancy)
     val week = state.pregnancy?.week
     val day = state.pregnancy?.day
-    var confirmRelease by rememberSaveable { mutableStateOf(false) }
+
+    var confirmRelease by rememberSaveable {
+        mutableStateOf(false)
+    }
+
     Column(
-        modifier = Modifier.fillMaxSize().background(Page).verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Page)
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("YONABABY", color = MutedInk, fontSize = 12.sp, letterSpacing = 1.2.sp)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Merhaba, ${state.name}", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+
+        // Header
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = "YONABABY",
+                    color = BrandRose,
+                    fontSize = 12.sp,
+                    letterSpacing = 1.2.sp
+                )
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "Merhaba, ${state.name}",
+                        color = TextPrimary,
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+
                     MiniLeaf()
                 }
-                Text("Bu yolculukta her gün yeni bir başlangıç.", color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
+
+                Text(
+                    text = "Bu yolculukta her gün yeni bir başlangıç.",
+                    color = TextSecondary,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp
+                )
             }
+
             HeartButton(onClick = onProfile)
         }
+
+        // Guest account action
+
         if (state.role == "guest") {
-            QuietLink("Hesabını oluştur", onClick = onRegister)
+            QuietLink(
+                label = "Hesabını oluştur",
+                onClick = onRegister
+            )
         }
-        JourneyCard(state, copy, week, day)
-        DailyHomeCard(state.dailyItem, state.dailyDate, state.dailyNotice, onOpenDaily)
+
+        // Pregnancy journey
+
+        JourneyCard(
+            state = state,
+            copy = copy,
+            week = week,
+            day = day
+        )
+
+        // Daily content
+
+        DailyHomeCard(
+            state.dailyItem,
+            state.dailyDate,
+            state.dailyNotice,
+            onOpenDaily
+        )
+
+        // Main action
+
         if (week != null && day != null && state.preferences.growth) {
-            ForestButton("Bugünün gelişimini keşfet", onClick = onOpenWeek)
+            ForestButton(
+                label = "Bugünün gelişimini keşfet",
+                onClick = onOpenWeek
+            )
         } else if (state.pregnancy == null) {
-            ForestButton("Gebelik tarihi ekle", onClick = onEditDate)
+            ForestButton(
+                label = "Gebelik tarihi ekle",
+                onClick = onEditDate
+            )
         }
-        Row(Modifier.fillMaxWidth().heightIn(min = 132.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+
+        // Feature cards
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 132.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             ActionTile(
                 title = "Manevi Yolculuk",
-                body = if (state.preferences.spirit) "Kalbine iyi gelecek içerikler" else "Kapalı.",
+                body = if (state.preferences.spirit) {
+                    "Kalbine iyi gelecek içerikler"
+                } else {
+                    "Kapalı."
+                },
                 wash = SpiritWash,
-                icon = { BookMark(Forest) },
+                icon = {
+                    BookMark(BrandRose)
+                },
                 onClick = onSpirit,
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
             )
+
             ActionTile(
                 title = "Anı Defterim",
-                body = if (state.preferences.journal) "Biriktirdiğin güzel anlar" else "Hatırlatma kapalı. Defter açık.",
-                wash = JournalWash,
-                icon = { NoteMark(Forest) },
+                body = if (state.preferences.journal) {
+                    "Biriktirdiğin güzel anlar"
+                } else {
+                    "Hatırlatma kapalı. Defter açık."
+                },
+                wash =  JournalWash,
+                icon = {
+                    NoteMark(JournalIcon)
+                },
                 onClick = onJournal,
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
             )
         }
+
+        // Community
+
         ActionTile(
             title = "Topluluk",
             body = "Deneyimini rumuzunla paylaş",
             wash = CommunityWash,
-            icon = { CommunityMark() },
+            icon = {
+                CommunityMark()
+            },
             onClick = onForum,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         )
-        state.homeNote?.let { Text(it, color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp) }
-        if (state.preferences.growth && state.homeArticle != null) {
+
+        // Home note
+
+        state.homeNote?.let {
             Text(
-                "Gelişim kişiden kişiye değişebilir. Bu not teşhis veya tedavi önerisi değildir.",
-                color = MutedInk,
+                text = it,
+                color = TextSecondary,
                 fontSize = 14.sp,
-                lineHeight = 20.sp,
+                lineHeight = 20.sp
             )
         }
-        state.notice?.let { Text(it, color = Ink, fontSize = 16.sp) }
-        state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
-        QuietLink(if (state.pregnancy == null) "Gebelik tarihi ekle" else "Gebelik tarihini değiştir", onClick = onEditDate)
+
+        // Medical disclaimer
+
+        if (state.preferences.growth && state.homeArticle != null) {
+            Text(
+                text = "Gelişim kişiden kişiye değişebilir. Bu not teşhis veya tedavi önerisi değildir.",
+                color = TextSecondary,
+                fontSize = 14.sp,
+                lineHeight = 20.sp
+            )
+        }
+
+        // Status messages
+
+        state.notice?.let {
+            Text(
+                text = it,
+                color = TextPrimary,
+                fontSize = 16.sp
+            )
+        }
+
+        state.error?.let {
+            Text(
+                text = it,
+                color = ErrorColor,
+                fontSize = 16.sp
+            )
+        }
+
+        // Pregnancy date management
+
+        QuietLink(
+            label = if (state.pregnancy == null) {
+                "Gebelik tarihi ekle"
+            } else {
+                "Gebelik tarihini değiştir"
+            },
+            onClick = onEditDate
+        )
+
+        // Close pregnancy
+
         if (state.pregnancy != null) {
             if (state.confirmClose) {
-                Text("Bu gebelik kaydı kapatılsın mı? Kayıt silinmez ve yeniden açılmaz. Neden sorulmaz.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
-                SecondaryButton("Gebeliği kapat", enabled = !state.busy, onClick = onClose)
-                QuietLink("Vazgeç", enabled = !state.busy, onClick = onCancelClose)
+                Text(
+                    text = "Bu gebelik kaydı kapatılsın mı? Kayıt silinmez ve yeniden açılmaz. Neden sorulmaz.",
+                    color = TextSecondary,
+                    fontSize = 16.sp,
+                    lineHeight = 24.sp
+                )
+
+                SecondaryButton(
+                    label = "Gebeliği kapat",
+                    enabled = !state.busy,
+                    onClick = onClose
+                )
+
+                QuietLink(
+                    label = "Vazgeç",
+                    enabled = !state.busy,
+                    onClick = onCancelClose
+                )
             } else {
-                QuietLink("Gebeliği kapat", enabled = !state.busy, onClick = onAskClose)
+                QuietLink(
+                    label = "Gebeliği kapat",
+                    enabled = !state.busy,
+                    onClick = onAskClose
+                )
             }
         }
+
+        // Release session
+
         if (confirmRelease) {
-            Text("Kayıtlı oturum bırakılsın mı? Yalnızca bu cihazdaki oturum silinir. Sunucudaki hesap silinmez.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
-            SecondaryButton("Oturumu bırak", enabled = !state.busy, onClick = onRelease)
-            QuietLink("Vazgeç", enabled = !state.busy) { confirmRelease = false }
+            Text(
+                text = "Kayıtlı oturum bırakılsın mı? Yalnızca bu cihazdaki oturum silinir. Sunucudaki hesap silinmez.",
+                color = TextSecondary,
+                fontSize = 16.sp,
+                lineHeight = 24.sp
+            )
+
+            SecondaryButton(
+                label = "Oturumu bırak",
+                enabled = !state.busy,
+                onClick = onRelease
+            )
+
+            QuietLink(
+                label = "Vazgeç",
+                enabled = !state.busy
+            ) {
+                confirmRelease = false
+            }
         } else {
-            QuietLink("Oturumu bırak", enabled = !state.busy) { confirmRelease = true }
+            QuietLink(
+                label = "Oturumu bırak",
+                enabled = !state.busy
+            ) {
+                confirmRelease = true
+            }
         }
     }
 }
 
+// Pregnancy Journey Card
+
 @Composable
-private fun JourneyCard(state: UiState, copy: com.yonababy.app.week.HomeCopy, week: Int?, day: Int?) {
-    Surface(shape = RoundedCornerShape(24.dp), color = Journey, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Gebelik yolculuğun", color = Forest, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+private fun JourneyCard(
+    state: UiState,
+    copy: com.yonababy.app.week.HomeCopy,
+    week: Int?,
+    day: Int?
+) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = Journey,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "Gebelik yolculuğun",
+                color = BrandRose,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium
+            )
+
             if (week != null && day != null) {
-                Text("$week. hafta, $day. gün", color = Ink, fontSize = 32.sp, fontWeight = FontWeight.SemiBold)
-                Text(copy.note, color = Forest, fontSize = 15.sp, lineHeight = 22.sp)
+                Text(
+                    text = "$week. hafta, $day. gün",
+                    color = TextPrimary,
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+
+                Text(
+                    text = copy.note,
+                    color = TextSecondary,
+                    fontSize = 15.sp,
+                    lineHeight = 22.sp
+                )
+
                 state.pregnancy?.daysRemaining?.let { days ->
                     Text(
-                        if (days >= 0) "Doğuma $days gün" else "Tahmini doğum tarihi geçti",
-                        color = Forest,
-                        fontSize = 15.sp,
+                        text = if (days >= 0) {
+                            "Doğuma $days gün"
+                        } else {
+                            "Tahmini doğum tarihi geçti"
+                        },
+                        color = BrandRose,
+                        fontSize = 15.sp
                     )
                 }
+
                 state.pregnancy?.trimester?.let { trimester ->
-                    Text("$trimester. trimester", color = Forest, fontSize = 15.sp)
+                    Text(
+                        text = "$trimester. trimester",
+                        color = TextSecondary,
+                        fontSize = 15.sp
+                    )
                 }
-                Text("Bu hesap tıbbi değerlendirme değildir.", color = Forest, fontSize = 13.sp)
+
+                Text(
+                    text = "Bu hesap tıbbi değerlendirme değildir.",
+                    color = TextSecondary,
+                    fontSize = 13.sp
+                )
+
                 if (state.preferences.growth) {
-                    state.homeSizeLine?.let { Text(it, color = Ink, fontSize = 15.sp, lineHeight = 22.sp) }
+                    state.homeSizeLine?.let {
+                        Text(
+                            text = it,
+                            color = TextPrimary,
+                            fontSize = 15.sp,
+                            lineHeight = 22.sp
+                        )
+                    }
                 }
+
                 val percent = progressPercent(week, day)
+
                 LinearProgressIndicator(
                     progress = { percent / 100f },
-                    modifier = Modifier.fillMaxWidth().height(8.dp).semantics {
-                        progressBarRangeInfo = ProgressBarRangeInfo(percent.toFloat(), 0f..100f, 0)
-                        contentDescription = "Hafta ilerlemesi, $week / $LAST_TRACKED_WEEK"
-                    },
-                    color = Forest,
-                    trackColor = Track,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .semantics {
+                            progressBarRangeInfo = ProgressBarRangeInfo(
+                                percent.toFloat(),
+                                0f..100f,
+                                0
+                            )
+                            contentDescription =
+                                "Hafta ilerlemesi, $week / $LAST_TRACKED_WEEK"
+                        },
+                    color = NatureGreen,
+                    trackColor = Track
                 )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Hafta ilerlemesi", color = Forest, fontSize = 13.sp)
-                    Text("$week / $LAST_TRACKED_WEEK", color = Forest, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Hafta ilerlemesi",
+                        color = TextSecondary,
+                        fontSize = 13.sp
+                    )
+
+                    Text(
+                        text = "$week / $LAST_TRACKED_WEEK",
+                        color = BrandRose,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
             } else {
-                Text(copy.title, color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-                Text(copy.note, color = Forest, fontSize = 15.sp, lineHeight = 22.sp)
+                Text(
+                    text = copy.title,
+                    color = TextPrimary,
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+
+                Text(
+                    text = copy.note,
+                    color = TextSecondary,
+                    fontSize = 15.sp,
+                    lineHeight = 22.sp
+                )
             }
         }
     }
 }
+
+// Feature Cards
 
 @Composable
 private fun ActionTile(
@@ -210,114 +482,286 @@ private fun ActionTile(
     wash: Color,
     icon: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
+    onClick: (() -> Unit)? = null
 ) {
     val content: @Composable () -> Unit = {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             icon()
-            Text(title, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text(body, color = MutedInk, fontSize = 13.sp, lineHeight = 18.sp)
+
+            Text(
+                text = title,
+                color = TextPrimary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            Text(
+                text = body,
+                color = TextSecondary,
+                fontSize = 13.sp,
+                lineHeight = 18.sp
+            )
         }
     }
+
     if (onClick == null) {
-        Surface(shape = RoundedCornerShape(20.dp), color = wash, modifier = modifier, content = content)
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = wash,
+            modifier = modifier,
+            content = content
+        )
     } else {
-        Surface(onClick = onClick, shape = RoundedCornerShape(20.dp), color = wash, modifier = modifier, content = content)
+        Surface(
+            onClick = onClick,
+            shape = RoundedCornerShape(20.dp),
+            color = wash,
+            modifier = modifier,
+            content = content
+        )
     }
 }
 
+// Main Action Button
+
 @Composable
-private fun ForestButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+private fun ForestButton(
+    label: String,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp),
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = Forest,
+            containerColor = DeepRose,
             contentColor = Color.White,
-            disabledContainerColor = ClayWash,
-            disabledContentColor = MutedInk,
-        ),
+            disabledContainerColor = DisabledBackground,
+            disabledContentColor = TextSecondary
+        )
     ) {
-        Text(label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Text(
+            text = label,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
+// Profile Button
+
 @Composable
-private fun HeartButton(onClick: () -> Unit) {
+private fun HeartButton(
+    onClick: () -> Unit
+) {
     Surface(
         onClick = onClick,
         shape = CircleShape,
         color = HeartWash,
-        modifier = Modifier.size(48.dp).semantics { contentDescription = "Profil" },
+        modifier = Modifier
+            .size(48.dp)
+            .semantics {
+                contentDescription = "Profil"
+            }
     ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
             Canvas(Modifier.size(18.dp)) {
                 val path = Path().apply {
-                    moveTo(size.width / 2f, size.height * 0.88f)
-                    cubicTo(size.width * -0.1f, size.height * 0.45f, size.width * 0.2f, 0f, size.width / 2f, size.height * 0.32f)
-                    cubicTo(size.width * 0.8f, 0f, size.width * 1.1f, size.height * 0.45f, size.width / 2f, size.height * 0.88f)
+                    moveTo(
+                        size.width / 2f,
+                        size.height * 0.88f
+                    )
+
+                    cubicTo(
+                        size.width * -0.1f,
+                        size.height * 0.45f,
+                        size.width * 0.2f,
+                        0f,
+                        size.width / 2f,
+                        size.height * 0.32f
+                    )
+
+                    cubicTo(
+                        size.width * 0.8f,
+                        0f,
+                        size.width * 1.1f,
+                        size.height * 0.45f,
+                        size.width / 2f,
+                        size.height * 0.88f
+                    )
+
                     close()
                 }
-                drawPath(path, Forest)
+
+                drawPath(
+                    path = path,
+                    color = BrandRose
+                )
             }
         }
     }
 }
 
+// Decorative Leaf
+
 @Composable
 private fun MiniLeaf() {
     Box(
-        Modifier
+        modifier = Modifier
             .size(10.dp, 16.dp)
-            .graphicsLayer { rotationZ = -32f }
-            .background(LeafGreen, RoundedCornerShape(8.dp)),
+            .graphicsLayer {
+                rotationZ = -32f
+            }
+            .background(
+                LeafGreen,
+                RoundedCornerShape(8.dp)
+            )
     )
 }
+
+// Spiritual Icon
 
 @Composable
 private fun BookMark(color: Color) {
     Canvas(Modifier.size(22.dp)) {
         val stroke = 1.6.dp.toPx()
-        drawRoundRect(color = color, style = Stroke(stroke), cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()))
-        drawLine(color, Offset(size.width * 0.38f, size.height * 0.22f), Offset(size.width * 0.38f, size.height * 0.78f), stroke)
+
+        drawRoundRect(
+            color = color,
+            style = Stroke(stroke),
+            cornerRadius = CornerRadius(
+                3.dp.toPx(),
+                3.dp.toPx()
+            )
+        )
+
+        drawLine(
+            color,
+            Offset(
+                size.width * 0.38f,
+                size.height * 0.22f
+            ),
+            Offset(
+                size.width * 0.38f,
+                size.height * 0.78f
+            ),
+            stroke
+        )
     }
 }
+
+// Journal Icon
 
 @Composable
 private fun NoteMark(color: Color) {
     Canvas(Modifier.size(22.dp)) {
         val stroke = 1.6.dp.toPx()
-        drawRoundRect(color = color, style = Stroke(stroke), cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()))
-        drawLine(color, Offset(size.width * 0.28f, size.height * 0.38f), Offset(size.width * 0.72f, size.height * 0.38f), stroke)
-        drawLine(color, Offset(size.width * 0.28f, size.height * 0.58f), Offset(size.width * 0.62f, size.height * 0.58f), stroke)
+
+        drawRoundRect(
+            color = color,
+            style = Stroke(stroke),
+            cornerRadius = CornerRadius(
+                3.dp.toPx(),
+                3.dp.toPx()
+            )
+        )
+
+        drawLine(
+            color,
+            Offset(
+                size.width * 0.28f,
+                size.height * 0.38f
+            ),
+            Offset(
+                size.width * 0.72f,
+                size.height * 0.38f
+            ),
+            stroke
+        )
+
+        drawLine(
+            color,
+            Offset(
+                size.width * 0.28f,
+                size.height * 0.58f
+            ),
+            Offset(
+                size.width * 0.62f,
+                size.height * 0.58f
+            ),
+            stroke
+        )
     }
 }
+
+// Community Icon
 
 @Composable
 private fun CommunityMark() {
     Canvas(Modifier.size(22.dp)) {
         val stroke = 1.6.dp.toPx()
-        drawCircle(color = Forest, radius = size.minDimension * 0.16f, center = Offset(size.width * 0.36f, size.height * 0.38f), style = Stroke(stroke))
-        drawCircle(color = Forest, radius = size.minDimension * 0.16f, center = Offset(size.width * 0.66f, size.height * 0.38f), style = Stroke(stroke))
-        drawArc(
-            color = Forest,
-            startAngle = 20f,
-            sweepAngle = 140f,
-            useCenter = false,
-            topLeft = Offset(size.width * 0.16f, size.height * 0.48f),
-            size = androidx.compose.ui.geometry.Size(size.width * 0.32f, size.height * 0.36f),
-            style = Stroke(stroke),
+
+        drawCircle(
+            color = NatureGreen,
+            radius = size.minDimension * 0.16f,
+            center = Offset(
+                size.width * 0.36f,
+                size.height * 0.38f
+            ),
+            style = Stroke(stroke)
         )
+
+        drawCircle(
+            color = NatureGreen,
+            radius = size.minDimension * 0.16f,
+            center = Offset(
+                size.width * 0.66f,
+                size.height * 0.38f
+            ),
+            style = Stroke(stroke)
+        )
+
         drawArc(
-            color = Forest,
+            color = NatureGreen,
             startAngle = 20f,
             sweepAngle = 140f,
             useCenter = false,
-            topLeft = Offset(size.width * 0.5f, size.height * 0.48f),
-            size = androidx.compose.ui.geometry.Size(size.width * 0.32f, size.height * 0.36f),
-            style = Stroke(stroke),
+            topLeft = Offset(
+                size.width * 0.16f,
+                size.height * 0.48f
+            ),
+            size = androidx.compose.ui.geometry.Size(
+                size.width * 0.32f,
+                size.height * 0.36f
+            ),
+            style = Stroke(stroke)
+        )
+
+        drawArc(
+            color = NatureGreen,
+            startAngle = 20f,
+            sweepAngle = 140f,
+            useCenter = false,
+            topLeft = Offset(
+                size.width * 0.5f,
+                size.height * 0.48f
+            ),
+            size = androidx.compose.ui.geometry.Size(
+                size.width * 0.32f,
+                size.height * 0.36f
+            ),
+            style = Stroke(stroke)
         )
     }
 }

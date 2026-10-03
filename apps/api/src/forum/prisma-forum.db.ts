@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { loadAccess } from '../access/prisma-access.store.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type {
   ForumCategoryRow,
@@ -21,6 +22,20 @@ export class PrismaForumDb implements ForumDb {
   async permissions(userId: string) {
     const rows = await this.prisma.staffPermission.findMany({ where: { userId } });
     return rows.map((row) => row.permission);
+  }
+
+  async access(userId: string) {
+    return loadAccess(this.prisma, userId);
+  }
+
+  async counts() {
+    const [openReports, hiddenTopics, hiddenReplies, categories] = await Promise.all([
+      this.prisma.forumReport.count({ where: { status: { in: ['open', 'in_review'] } } }),
+      this.prisma.forumTopic.count({ where: { status: 'hidden' } }),
+      this.prisma.forumReply.count({ where: { status: 'hidden' } }),
+      this.prisma.forumCategory.count(),
+    ]);
+    return { openReports, hiddenTopics, hiddenReplies, categories };
   }
 
   async listCategories(activeOnly: boolean) {
@@ -78,7 +93,7 @@ export class PrismaForumDb implements ForumDb {
     const where = {
       categoryId: query.categoryId,
       authorUserId: query.authorUserId,
-      status: query.publicOnly ? 'visible' : undefined,
+      status: query.status ?? (query.publicOnly ? 'visible' : undefined),
     };
     const rows = await this.prisma.forumTopic.findMany({
       where,
@@ -202,6 +217,42 @@ export class PrismaForumDb implements ForumDb {
       take: limit + 1,
     });
     return { rows: rows.slice(0, limit).map(toReport), hasMore: rows.length > limit };
+  }
+
+  async findReportById(id: string) {
+    const row = await this.prisma.forumReport.findUnique({ where: { id } });
+    return row ? toReport(row) : null;
+  }
+
+  async saveReport(row: ForumReportRow) {
+    const saved = await this.prisma.forumReport.update({ where: { id: row.id }, data: { status: row.status } });
+    return toReport(saved);
+  }
+
+  async listRepliesByStatus(status: string, page: number, limit: number) {
+    const rows = await this.prisma.forumReply.findMany({
+      where: { status },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip: (page - 1) * limit,
+      take: limit + 1,
+    });
+    return { rows: rows.slice(0, limit).map(toReply), hasMore: rows.length > limit };
+  }
+
+  async listAudits(prefix: string) {
+    const rows = await this.prisma.auditLog.findMany({
+      where: { action: { startsWith: prefix } },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
+    return rows.map((row) => ({
+      actorId: row.actorId,
+      action: row.action,
+      targetType: row.targetType ?? '',
+      targetId: row.targetId ?? '',
+      note: row.note ?? '',
+      createdAt: row.createdAt.toISOString(),
+    }));
   }
 
   async audit(entry: { actorId: string; action: string; targetType: string; targetId: string; note: string }) {

@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
+import { allows } from '@yonababy/shared';
 import { ApiError } from '../common/api-error.js';
-import { FORUM_DB, type ForumDb } from './forum.db.js';
+import { FORUM_DB, type ForumDb, type ForumReportRow } from './forum.db.js';
 
 @Injectable()
 export class ForumModerationService {
@@ -30,8 +31,48 @@ export class ForumModerationService {
     return { categories: await this.db.listCategories(false) };
   }
 
+  async overview(actorId: string) {
+    await this.permit(actorId, 'forum.view');
+    return this.db.counts();
+  }
+
+  async report(actorId: string, id: string) {
+    await this.permit(actorId, 'forum.view');
+    const row = await this.requireReport(id);
+    return this.presentReport(row);
+  }
+
+  async startReport(actorId: string, id: string) {
+    return this.decide(actorId, id, 'in_review', ['open'], 'forum_report_started');
+  }
+
+  async resolveReport(actorId: string, id: string, reason: string) {
+    return this.decide(actorId, id, 'resolved', ['open', 'in_review'], 'forum_report_resolved', reason);
+  }
+
+  async rejectReport(actorId: string, id: string, reason: string) {
+    return this.decide(actorId, id, 'rejected', ['open', 'in_review'], 'forum_report_rejected', reason);
+  }
+
+  async hiddenTopics(actorId: string, page = 1) {
+    await this.permit(actorId, 'forum.view');
+    const listed = await this.db.listTopics({ publicOnly: false, status: 'hidden', page, limit: 20 });
+    return { items: listed.rows.map((row) => ({ id: row.id, title: row.title, status: row.status, categoryId: row.categoryId })), page, hasMore: listed.hasMore };
+  }
+
+  async hiddenReplies(actorId: string, page = 1) {
+    await this.permit(actorId, 'forum.view');
+    const listed = await this.db.listRepliesByStatus('hidden', page, 20);
+    return { items: listed.rows.map((row) => ({ id: row.id, topicId: row.topicId, status: row.status })), page, hasMore: listed.hasMore };
+  }
+
+  async history(actorId: string) {
+    await this.permit(actorId, 'forum.view');
+    return { items: await this.db.listAudits('forum_') };
+  }
+
   async createCategory(actorId: string, name: string | undefined, description: string | undefined, sortOrder: number) {
-    await this.permit(actorId, 'forum.moderate');
+    await this.permit(actorId, 'forum.category.manage');
     const label = name?.trim() ?? '';
     if (!label || label.length > 80) {
       throw new ApiError(400, 'forum_category', 'Kategori adı gerekli.');
@@ -54,7 +95,7 @@ export class ForumModerationService {
   }
 
   async updateCategory(actorId: string, id: string, patch: { name?: string; description?: string; sortOrder?: number; active?: boolean }) {
-    await this.permit(actorId, 'forum.moderate');
+    await this.permit(actorId, 'forum.category.manage');
     const saved = await this.db.updateCategory(id, {
       name: patch.name?.trim(),
       description: patch.description?.trim(),
@@ -68,23 +109,23 @@ export class ForumModerationService {
     return saved;
   }
 
-  async hideTopic(actorId: string, id: string) {
-    return this.setTopic(actorId, id, 'hidden', 'forum_topic_hidden');
+  async hideTopic(actorId: string, id: string, reason?: string) {
+    return this.setTopic(actorId, id, 'hidden', 'forum_topic_hidden', reason);
   }
 
-  async restoreTopic(actorId: string, id: string) {
-    return this.setTopic(actorId, id, 'visible', 'forum_topic_restored');
+  async restoreTopic(actorId: string, id: string, reason?: string) {
+    return this.setTopic(actorId, id, 'visible', 'forum_topic_restored', reason);
   }
 
-  async hideReply(actorId: string, id: string) {
-    return this.setReply(actorId, id, 'hidden', 'forum_reply_hidden');
+  async hideReply(actorId: string, id: string, reason?: string) {
+    return this.setReply(actorId, id, 'hidden', 'forum_reply_hidden', reason);
   }
 
-  async restoreReply(actorId: string, id: string) {
-    return this.setReply(actorId, id, 'visible', 'forum_reply_restored');
+  async restoreReply(actorId: string, id: string, reason?: string) {
+    return this.setReply(actorId, id, 'visible', 'forum_reply_restored', reason);
   }
 
-  private async setTopic(actorId: string, id: string, status: 'hidden' | 'visible', action: string) {
+  private async setTopic(actorId: string, id: string, status: 'hidden' | 'visible', action: string, reason?: string) {
     await this.permit(actorId, 'forum.moderate');
     const row = await this.db.findTopic(id);
     if (!row || row.status === 'deleted') {
@@ -92,11 +133,11 @@ export class ForumModerationService {
     }
     row.status = status;
     await this.db.saveTopic(row);
-    await this.db.audit({ actorId, action, targetType: 'forum_topic', targetId: id, note: status });
+    await this.db.audit({ actorId, action, targetType: 'forum_topic', targetId: id, note: auditNote(status, reason) });
     return { status };
   }
 
-  private async setReply(actorId: string, id: string, status: 'hidden' | 'visible', action: string) {
+  private async setReply(actorId: string, id: string, status: 'hidden' | 'visible', action: string, reason?: string) {
     await this.permit(actorId, 'forum.moderate');
     const row = await this.db.findReply(id);
     if (!row || row.status === 'deleted') {
@@ -111,16 +152,57 @@ export class ForumModerationService {
       topic.lastActivityAt = stats.latestAt && stats.latestAt > topic.createdAt ? stats.latestAt : topic.createdAt;
       await this.db.saveTopic(topic);
     }
-    await this.db.audit({ actorId, action, targetType: 'forum_reply', targetId: id, note: status });
+    await this.db.audit({ actorId, action, targetType: 'forum_reply', targetId: id, note: auditNote(status, reason) });
     return { status };
   }
 
+  private async decide(actorId: string, id: string, status: string, from: string[], action: string, reason?: string) {
+    await this.permit(actorId, 'forum.moderate');
+    const row = await this.requireReport(id);
+    if (!from.includes(row.status)) {
+      throw new ApiError(409, 'forum_report', 'Şikâyet bu duruma geçemez.');
+    }
+    const clean = reason?.trim() ?? '';
+    if (status !== 'in_review' && (clean.length < 3 || clean.length > 280)) {
+      throw new ApiError(400, 'forum_reason', 'Sonuç gerekçesi gerekli.');
+    }
+    row.status = status;
+    await this.db.saveReport(row);
+    await this.db.audit({ actorId, action, targetType: 'forum_report', targetId: id, note: auditNote(status, clean) });
+    return { status };
+  }
+
+  private async requireReport(id: string): Promise<ForumReportRow> {
+    const row = await this.db.findReportById(id);
+    if (!row) {
+      throw new ApiError(404, 'forum_not_found', 'Şikâyet bulunamadı.');
+    }
+    return row;
+  }
+
+  private presentReport(row: ForumReportRow) {
+    return {
+      id: row.id,
+      targetType: row.targetType,
+      targetId: row.targetId,
+      reason: row.reason,
+      note: row.note,
+      status: row.status,
+      createdAt: row.createdAt,
+    };
+  }
+
   private async permit(actorId: string, permission: string) {
-    const permissions = await this.db.permissions(actorId);
-    if (!permissions.includes(permission)) {
+    const snapshot = await this.db.access(actorId);
+    if (!allows(snapshot, permission)) {
       throw new ApiError(403, 'forbidden', 'Forum yetkisi yok.');
     }
   }
+}
+
+function auditNote(status: string, reason?: string): string {
+  const clean = reason?.trim();
+  return clean ? `${status};reason=${clean}` : status;
 }
 
 function slugify(name: string): string {

@@ -66,9 +66,20 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | GET | `/api/v1/forum/me` | Hesabın rumuzu, konuları ve yanıtları. E-posta ve gebelik dönmez |
 | PUT | `/api/v1/forum/me/profile` | `{ nickname }`. 3–24 karakter, harf ve rakam |
 | GET | `/api/v1/forum/admin/reports` | Şikâyet kuyruğu. `forum.view`. İçerik yetkisi yetmez |
-| GET/POST/PATCH | `/api/v1/forum/admin/categories` | Kategori yönetimi. Okuma `forum.view`, yazma `forum.moderate` |
-| POST | `/api/v1/forum/admin/topics/{id}/hide` ve `/restore` | `forum.moderate`. Denetim notu durum kodudur |
+| GET | `/api/v1/forum/admin/overview` | Şikâyet, gizli içerik ve kategori sayıları. `forum.view` |
+| GET | `/api/v1/forum/admin/reports/{id}` | Şikâyet ayrıntısı. `forum.view`. E-posta dönmez |
+| POST | `/api/v1/forum/admin/reports/{id}/start` | `forum.moderate`. Durum `in_review` |
+| POST | `/api/v1/forum/admin/reports/{id}/resolve` ve `/reject` | `forum.moderate`. Gerekçe zorunlu |
+| GET | `/api/v1/forum/admin/topics` ve `/replies` | Gizli içerik. `forum.view` |
+| GET | `/api/v1/forum/admin/history` | Forum denetim kayıtları. `forum.view`. Kayıt değiştirilemez |
+| GET/POST/PATCH | `/api/v1/forum/admin/categories` | Okuma `forum.view`, yazma `forum.category.manage` |
+| POST | `/api/v1/forum/admin/topics/{id}/hide` ve `/restore` | `forum.moderate`. İsteğe bağlı gerekçe yalnız denetim notuna yazılır |
 | POST | `/api/v1/forum/admin/replies/{id}/hide` ve `/restore` | `forum.moderate` |
+| GET | `/api/v1/admin/access/session` | Çağıranın etkin izinleri. Başkasının rolü dönmez |
+| GET/POST/DELETE | `/api/v1/admin/access/users/{id}/roles` | Rol görüntüleme, atama ve kaldırma. `permissions.manage`. Super-admin devri yalnız super-admin |
+| GET/PUT | `/api/v1/admin/access/roles` | Roller ve rol izinleri. Super-admin rolüne izin satırı yazılmaz |
+| GET | `/api/v1/admin/access/history` | Yetki değişiklikleri. `permissions.manage` |
+| POST | `/api/v1/admin/account-deletions/{userId}/complete` | Forum satırlarını tutar, rumuz ve görünen adı anonimleştirir. Yeniden çağrı aynı sonucu verir |
 | GET/POST | `/api/v1/admin/content/daily` | Günlük taslak listesi ve oluşturma. `content.view` / `content.edit` |
 | PATCH | `/api/v1/admin/content/daily/{id}` | Taslak güncelleme. Yayımlanmış satır yerinde değişmez |
 | POST | `/api/v1/admin/content/daily/{id}/publish` | Yayın. Yazan yayımlayamaz. Sağlık ve manevi kategoride kaynak zorunlu. Aynı gün ve kategoride çakışan yayın 409 |

@@ -18,13 +18,15 @@ function page<T>(rows: T[], pageNo: number, limit: number) {
 export class MemoryForumDb implements ForumDb {
   accounts = new Map<string, ForumAccount>();
   grants = new Map<string, string[]>();
+  roleKeys = new Map<string, string[]>();
+  roleGrants = new Map<string, string[]>();
   categories: ForumCategoryRow[] = [];
   profiles: ForumProfileRow[] = [];
   topics: ForumTopicRow[] = [];
   replies: ForumReplyRow[] = [];
   likes: Array<{ userId: string; targetType: string; targetId: string }> = [];
   reports: ForumReportRow[] = [];
-  audits: Array<{ actorId: string; action: string; targetType: string; targetId: string; note: string }> = [];
+  audits: Array<{ actorId: string; action: string; targetType: string; targetId: string; note: string; createdAt: string }> = [];
 
   async account(userId: string) {
     return this.accounts.get(userId) ?? null;
@@ -32,6 +34,24 @@ export class MemoryForumDb implements ForumDb {
 
   async permissions(userId: string) {
     return this.grants.get(userId) ?? [];
+  }
+
+  async access(userId: string) {
+    const keys = this.roleKeys.get(userId) ?? [];
+    return {
+      direct: this.grants.get(userId) ?? [],
+      roleKeys: keys,
+      granted: keys.flatMap((key) => this.roleGrants.get(key) ?? []),
+    };
+  }
+
+  async counts() {
+    return {
+      openReports: this.reports.filter((row) => row.status === 'open' || row.status === 'in_review').length,
+      hiddenTopics: this.topics.filter((row) => row.status === 'hidden').length,
+      hiddenReplies: this.replies.filter((row) => row.status === 'hidden').length,
+      categories: this.categories.length,
+    };
   }
 
   async listCategories(activeOnly: boolean) {
@@ -93,7 +113,7 @@ export class MemoryForumDb implements ForumDb {
     const rows = this.topics
       .filter((row) => !query.categoryId || row.categoryId === query.categoryId)
       .filter((row) => !query.authorUserId || row.authorUserId === query.authorUserId)
-      .filter((row) => !query.publicOnly || row.status === 'visible')
+      .filter((row) => (query.status ? row.status === query.status : !query.publicOnly || row.status === 'visible'))
       .sort((left, right) => right.lastActivityAt.localeCompare(left.lastActivityAt) || right.id.localeCompare(left.id));
     return page(rows, query.page, query.limit);
   }
@@ -175,9 +195,32 @@ export class MemoryForumDb implements ForumDb {
     return this.reports.find((row) => row.reporterUserId === reporterUserId && row.targetType === targetType && row.targetId === targetId) ?? null;
   }
 
+  async findReportById(id: string) {
+    return this.reports.find((row) => row.id === id) ?? null;
+  }
+
   async insertReport(row: ForumReportRow) {
     this.reports.push(row);
     return row;
+  }
+
+  async saveReport(row: ForumReportRow) {
+    const index = this.reports.findIndex((item) => item.id === row.id);
+    if (index >= 0) {
+      this.reports[index] = row;
+    }
+    return row;
+  }
+
+  async listRepliesByStatus(status: string, pageNo: number, limit: number) {
+    const rows = this.replies
+      .filter((row) => row.status === status)
+      .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+    return page(rows, pageNo, limit);
+  }
+
+  async listAudits(prefix: string) {
+    return this.audits.filter((row) => row.action.startsWith(prefix));
   }
 
   async listReports(pageNo: number, limit: number) {
@@ -186,6 +229,6 @@ export class MemoryForumDb implements ForumDb {
   }
 
   async audit(entry: { actorId: string; action: string; targetType: string; targetId: string; note: string }) {
-    this.audits.push(entry);
+    this.audits.push({ ...entry, createdAt: new Date().toISOString() });
   }
 }

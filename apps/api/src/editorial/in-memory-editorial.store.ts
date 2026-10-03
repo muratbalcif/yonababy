@@ -11,6 +11,10 @@ export class InMemoryEditorialStore implements EditorialStore {
     return [...(this.grants.get(userId) ?? [])];
   }
 
+  async access(userId: string) {
+    return { direct: await this.permissions(userId), roleKeys: [] as string[], granted: [] as string[] };
+  }
+
   async grant(userId: string, permissions: string[]): Promise<void> {
     const current = this.grants.get(userId) ?? new Set<string>();
     permissions.forEach((permission) => current.add(permission));

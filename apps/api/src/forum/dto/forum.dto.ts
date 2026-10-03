@@ -83,6 +83,13 @@ export class SaveForumNicknameDto {
   nickname!: string;
 }
 
+export class ModerationReasonDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(280)
+  reason?: string;
+}
+
 export class SaveForumCategoryDto {
   @IsOptional()
   @IsString()

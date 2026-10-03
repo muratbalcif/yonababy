@@ -56,14 +56,30 @@ export type ForumReportRow = {
 export type ForumTopicQuery = {
   categoryId?: string;
   authorUserId?: string;
+  status?: string;
   publicOnly: boolean;
   page: number;
   limit: number;
 };
 
+export type ForumAccess = {
+  direct: readonly string[];
+  roleKeys: readonly string[];
+  granted: readonly string[];
+};
+
+export type ForumCounts = {
+  openReports: number;
+  hiddenTopics: number;
+  hiddenReplies: number;
+  categories: number;
+};
+
 export interface ForumDb {
   account(userId: string): Promise<ForumAccount | null>;
   permissions(userId: string): Promise<string[]>;
+  access(userId: string): Promise<ForumAccess>;
+  counts(): Promise<ForumCounts>;
   listCategories(activeOnly: boolean): Promise<ForumCategoryRow[]>;
   findCategory(id: string): Promise<ForumCategoryRow | null>;
   insertCategory(row: ForumCategoryRow): Promise<ForumCategoryRow>;
@@ -86,7 +102,11 @@ export interface ForumDb {
   insertLike(id: string, userId: string, targetType: string, targetId: string): Promise<boolean>;
   deleteLike(userId: string, targetType: string, targetId: string): Promise<boolean>;
   findReport(reporterUserId: string, targetType: string, targetId: string): Promise<ForumReportRow | null>;
+  findReportById(id: string): Promise<ForumReportRow | null>;
   insertReport(row: ForumReportRow): Promise<ForumReportRow>;
+  saveReport(row: ForumReportRow): Promise<ForumReportRow>;
   listReports(page: number, limit: number): Promise<{ rows: ForumReportRow[]; hasMore: boolean }>;
+  listRepliesByStatus(status: string, page: number, limit: number): Promise<{ rows: ForumReplyRow[]; hasMore: boolean }>;
+  listAudits(prefix: string): Promise<Array<{ actorId: string; action: string; targetType: string; targetId: string; note: string; createdAt: string }>>;
   audit(entry: { actorId: string; action: string; targetType: string; targetId: string; note: string }): Promise<void>;
 }

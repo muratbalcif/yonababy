@@ -1,4 +1,4 @@
-import type { EditorialContent, EditorialStatus } from '@yonababy/shared';
+import type { AccessSnapshot, EditorialContent, EditorialStatus } from '@yonababy/shared';
 
 export const EDITORIAL_STORE = Symbol('EDITORIAL_STORE');
 export const editorialContentType = 'week_development';
@@ -14,6 +14,7 @@ export type AuditEntry = {
 
 export interface EditorialStore {
   permissions(userId: string): Promise<string[]>;
+  access(userId: string): Promise<AccessSnapshot>;
   grant(userId: string, permissions: string[]): Promise<void>;
   listContent(): Promise<EditorialContent[]>;
   save(content: EditorialContent): Promise<void>;
