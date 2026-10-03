@@ -16,7 +16,7 @@ Next.js tabanlı yönetim paneli; içerik editoryal sürecini, rol ve operasyon 
 ## İçerik güvenliği
 - Dini ve tıbbi içerik için uygun ayrı inceleme gereklidir.
 - Onaysız/taslak içerik mobil kullanıcıya gösterilmez.
-- Ayet, hadis, dua ve editoryal manevi öneriler etiketlenir.
+- Ayet, hadis, dua ve editoryal manevi öneriler etiketlenir. Yönetim `/content/spirit` altındadır. Aynı yetkiler ve durumlar kullanılır. Yeni yetki adı açılmaz.
 - Kaynağı doğrulanamayan içerik yayımlanmaz.
 
 ## Haftalık gelişim

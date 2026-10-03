@@ -21,7 +21,7 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | PATCH | `/api/v1/users/me` | Görünen ad ve avatar |
 | GET | `/api/v1/account-deletion-requests/me` | Açık silme talebi. Talep yoksa gövde JSON `null` |
 | POST | `/api/v1/account-deletion-requests/me/cancel` | Bekleyen talebi iptal |
-| GET/POST | `/api/v1/pregnancy` | Aktif gebelik. Gövde `kind` (`lastPeriod` veya `due`) ve `YYYY-MM-DD` tarih. Kayıt yoksa GET 204 döner. Aktif kayıt varsa tarih aynı satırda güncellenir. Yoksa yeni satır açılır. Aynı tarihte denetim yazılmaz |
+| GET/POST | `/api/v1/pregnancy` | Aktif gebelik. Gövde `kind` (`lastPeriod` veya `due`) ve `YYYY-MM-DD` tarih. Yanıt hafta, gün, `totalDays`, `daysRemaining` ve `trimester` içerir. Kayıt yoksa GET 204 döner. Aktif kayıt varsa tarih aynı satırda güncellenir. Yoksa yeni satır açılır. Aynı tarihte denetim yazılmaz. Aynı günün günlük ataması bu değişiklikle yenilenmez |
 | POST | `/api/v1/pregnancy/close` | Aktif gebeliği neden sormadan kapatır. Gövde yok. Kayıt silinmez ve yeniden açılmaz. Aktif kayıt yoksa 404 `Aktif gebelik yok.` İkinci aktif kayıt 409 `Aktif gebelik zaten var.` |
 | GET/PATCH | `/api/v1/preferences` | İçerik tercihleri: `growth`, `spirit`, `care`, `journal` |
 | GET | `/api/v1/pregnancy/weeks/{week}` | 0–41. Gövde `week`, `currentWeek`, `timing`, `content`, `size`. Not yalnız `published` `week_development` ve kaynaklıysa doludur. `size` yalnız `published` `week_size` ve zorunlu alanları geçerliyse doludur. Boy `cm`, ağırlık `g` döner. Geçersiz ağırlık `weight` alanını düşürür. Gebelik haftası yoksa `timing` `unknown` kalır ve seçilen haftanın içeriği okunur. Aralık dışı hafta 400 |
@@ -35,12 +35,32 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | POST | `/api/v1/admin/content/weeks/{week}/approve` | Onay. Yazan onaylayamaz. `content.approve` |
 | POST | `/api/v1/admin/content/weeks/{week}/publish` | Yayın. Onaylayan yayımlayamaz. Özet, her iki metin ve kaynak zorunlu. `content.publish` |
 | POST | `/api/v1/admin/content/weeks/{week}/archive` | Arşiv. `content.archive` |
+| GET | `/api/v1/daily` | İstanbul gününün sabit ana ataması. İlk istek seçer, aynı gün sonraki istekler aynı kaydı döner. Tercih veya hafta değişse de o günün ataması durur |
+| GET | `/api/v1/daily/notification` | Bildirim ataması. Ana atamadan bağımsızdır. Bildirim kapalıysa `item` null olur. Kapalı kategori seçilmez |
+| GET/PATCH | `/api/v1/daily/categories` | Kategori tercihleri. Kayıt yoksa kategori açıktır. `general` tercih değildir. Kapalı kategoriler zorla açılmaz |
+| GET | `/api/v1/daily/{id}` | Yayımlanmış ve yayın günü gelmiş günlük ayrıntı. İleri tarih veya taslak 404 `İçerik yok.` Kapalı kategori, sabitlenmiş kaydı veya bildirim bağlantısını gizlemez |
+| GET/PATCH | `/api/v1/notifications/preferences` | Günlük bildirim: `enabled` ve `time` (`SS:dd`). Kapalı varsayılan. Push sağlayıcısı yoktur |
+| GET/POST | `/api/v1/admin/content/daily` | Günlük taslak listesi ve oluşturma. `content.view` / `content.edit` |
+| PATCH | `/api/v1/admin/content/daily/{id}` | Taslak güncelleme. Yayımlanmış satır yerinde değişmez |
+| POST | `/api/v1/admin/content/daily/{id}/publish` | Yayın. Yazan yayımlayamaz. Sağlık ve manevi kategoride kaynak zorunlu. Aynı gün ve kategoride çakışan yayın 409 |
+| POST | `/api/v1/admin/content/daily/{id}/archive` | Pasife alma |
 | GET | `/api/v1/home` | Ana sayfa |
-| GET | `/api/v1/content` | İçerik listesi |
-| GET | `/api/v1/content/{id}` | İçerik detayı |
-| POST/DELETE | `/api/v1/content/{id}/favorite` | Favori |
-| GET/POST | `/api/v1/journal` | Günlük listeleme/oluşturma |
-| PATCH/DELETE | `/api/v1/journal/{id}` | Günlük güncelleme/silme |
+| GET | `/api/v1/content` | Yayımlanmış manevi liste. İsteğe bağlı `type`, `theme` ve `offset`. Sayfa 20 kayıttır. Taslak, arşiv, haftalık not, kaynaksız satır ve meal kaynağı eksik ayet dönmez. Manevi tercih kapalıysa liste ve `daily` boştur. `daily`, bugünün ana ataması yayımlanmış manevi kayıtsa doludur |
+| GET | `/api/v1/content/themes` | Açık tematik kategoriler |
+| GET | `/api/v1/content/favorites` | Kullanıcının yayımlanmış favorileri |
+| GET | `/api/v1/content/history` | Son 30 okuma |
+| GET | `/api/v1/content/{id}` | Yayımlanmış manevi ayrıntı ve kaynak. Kayıt yoksa, taslaksa veya tercih kapalıysa 404 `İçerik yok.` Okuma kaydı yazılır |
+| POST/DELETE | `/api/v1/content/{id}/favorite` | Favori. Yalnız yayımlanmış kayıt eklenir. Başka kullanıcının favorisi okunmaz |
+| GET/POST | `/api/v1/admin/content/spirit` | Manevi taslak listesi ve oluşturma. `content.view` / `content.edit` |
+| GET | `/api/v1/admin/content/spirit/{id}` | Ayrıntı, sürümler ve denetim kayıtları |
+| PATCH | `/api/v1/admin/content/spirit/{id}` | Taslak güncelleme. Yayımlanmış satır yeni taslak sürüm açar |
+| POST | `/api/v1/admin/content/spirit/{id}/transition` | `submit`, `review`, `revise`, `approve`, `publish`, `archive`. Yazan onaylayamaz. Onaylayan yayımlayamaz |
+| GET/POST | `/api/v1/admin/content/spirit/themes` | Tematik kategori |
+| GET | `/api/v1/journal` | Sahibin anıları. `entryDate` azalan, sonra `createdAt` ve `id`. `page`, `limit` (en fazla 20), `from`, `to`, `type`, `week`. Başka kullanıcının kaydı dönmez |
+| POST | `/api/v1/journal` | Anı oluşturur. Not zorunlu. Tarih boşsa İstanbul bugünü. Hafta sunucuda hesaplanır. İstemciden gelen kullanıcı kimliği kabul edilmez |
+| GET | `/api/v1/journal/{id}` | Sahibin anı ayrıntısı. Başkasının kaydı 404 |
+| PATCH | `/api/v1/journal/{id}` | Sahibin anısını günceller. Tarih değişmezse kayıtlı hafta korunur |
+| DELETE | `/api/v1/journal/{id}` | Sahibin anısını siler. 204 |
 | GET | `/api/v1/subscriptions/plans` | Paketler |
 | GET | `/api/v1/subscriptions/me` | Abonelik durumu |
 | POST | `/api/v1/subscriptions/verify` | Satın alma doğrulama |

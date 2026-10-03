@@ -39,10 +39,10 @@ Admin paneli geliştirmesi, mobil uygulama tamamlanana kadar bekler. Mevcut içe
 | MVP kapsamı | Karşılandı | Blueprint MVP listesi, dokuz madde |
 | MVP dışı kapsam | Karşılandı | Blueprint ve karar kaydı: yapay zekâ, aile, doğum sonrası, gebelik planlama, basılı ürün, uzman programları |
 | Temel kullanıcı akışları | Karşılandı | `docs/02-product/REQUIREMENTS.md` kullanıcı akışı |
-| Teknoloji kararları | Karşılandı | Karar kaydı: React Native + Expo, NestJS, PostgreSQL + Prisma, Next.js, pnpm workspace |
+| Teknoloji kararları | Karşılandı | Kapanışta React Native + Expo idi. Güncel mobil karar yonababy-MB-001. Backend, veri ve admin aynı kaldı |
 | Mimari kararları | Karşılandı | Karar kaydı: modüler monolit. `docs/03-architecture/SYSTEM_ARCHITECTURE.md` |
 | Repository standardı | Karşılandı | Karar kaydı depo düzeni. Kök `pnpm-workspace.yaml`: `apps/*`, `packages/*`. ESLint, Prettier, `.cursor/rules/` |
 | Faz sınırları | Karşılandı | Bu dosyadaki tablo |
 | Karar kayıtlarının kaynak hiyerarşisi | Karşılandı | `docs/14-decisions/DECISIONS.md` giriş paragrafı. `docs/DECISIONS.md` yalnızca yönlendirir |
 
-Faz 0 kabulü bu tabloyla kapanır. CI, üretim, canlı Google, canlı e-posta, fiziksel cihaz, admin operasyonu, pentest ve saklama politikasının işletilmesi bu tabloda yoktur.
+Faz 0 kabulü bu tabloyla kapanır. CI, üretim, canlı Google, canlı e-posta, fiziksel cihaz, admin operasyonu, pentest ve saklama politikasının işletilmesi bu tabloda yoktur. Mobil istemci sonradan yonababy-MB-001 ile değişti. Bu fazı yeniden açmaz.

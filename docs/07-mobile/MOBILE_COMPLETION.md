@@ -17,8 +17,8 @@ Durumlar kod ve testlere göredir. Gerçek cihaz doğrulaması yoktur.
 | Gebelik tarihi ve hafta | Kısmen tamamlandı | Paylaşılan hesap. Kapatma `close-pregnancy-panel.tsx`. Denetim API’de. Klinik tarih yok | API gebelik testleri ve `close-pregnancy.spec.ts`. Onay ekranı cihazda açılmadı |
 | Ana sayfa | Kısmen tamamlandı | `home-screen.tsx`. Aktif hafta veya “Tarihini eklediğinde”. Dört kart metin yer tutucudur | Kapatma kopyası testli. Ekran cihazda doğrulanmadı |
 | Haftalık gelişim | Kısmen tamamlandı | `week-screen.tsx`, `week-summary.tsx`. Yalnız yayımlanmış ve kaynaklı not. Boş, çevrimdışı ve sunucu hatası ayrıdır. Tekrar deneme vardır. Önbellek kullanıcı ve haftaya göredir. Boyut kartı nottan bağımsızdır ve yayımlanmış kaynaklı ölçü yoksa gizlenir | `week-view.spec.ts`, `week-size.spec.ts`. Boyut kartı Samsung SM-A536E üzerinde test API ile doğrulandı. Yayımlanmış gelişim notu yok |
-| Manevi içerik | Henüz başlamadı | Sekme kapalı. Mobil uç ve yayımlanmış kütüphane yok | Yok |
-| Anı defteri | Henüz başlamadı | Sekme kapalı. API modülü ve medya sağlayıcısı yok | Yok |
+| Manevi içerik | Kısmen başladı | Android kütüphanesi `GET /api/v1/content` ile yayımlanmış ve kaynaklı metni okur. Taslak gösterilmez. Favori uç yoktur | `SpiritLibraryTest`, API `content.spec.ts` |
+| Anı defteri | Metin kayıtları var | Fotoğraf yok. Medya sağlayıcısı seçilmedi | Liste, oluşturma, ayrıntı, düzenleme, silme |
 | Bildirimler | Henüz başlamadı | İzin istenmez. Push sağlayıcısı seçilmedi | Onboarding izni istemez, API testi var |
 | Premium | Henüz başlamadı | Ekran yok. Ücretsiz/premium sınırı ve mağaza ürünü karar değil | Yok |
 | Profil ve ayarlar | Kısmen tamamlandı | `profile-screen.tsx` görünen ad, çıkış, hesap oluşturma ve Google bağlama. Ayarlar ekranı yok | Yok |
@@ -36,7 +36,7 @@ Durumlar kod ve testlere göredir. Gerçek cihaz doğrulaması yoktur.
 | 2 | Mobil yayın altyapısı yok |
 | 3 | Kimlik kodu var. Canlı Google, e-posta sağlayıcısı, misafir saklama süresi ve cihaz testi açık |
 | 4 | Hafta hesabı, tek aktif kayıt, nedensiz kapatma ve tarih denetimi kodda. Saat dilimi ve klinik tarih açık. Faz kapanmaz |
-| 5 | Mobil manevi içerik yok |
+| 5 | Android boş kütüphane ekranı var. Yayımlanmış dua, ayet veya kısa içerik yok |
 | 6 | Anı defteri yok. Medya sağlayıcısı seçilmedi |
 | 7 | Admin beklemeye alındı. Mobil hafta notu yayımlanmış içeriği okur |
 | 8 | Premium ekranı yok. Ekran sınırı ve fiyat hipotezi karar değil |
@@ -112,6 +112,22 @@ Samsung SM-A536E, Expo Go, `adb reverse` ile test API (`127.0.0.1:55432`). Takli
 
 Not ve boyut aynı hafta isteğini paylaşır. Çakışan oturum yenilemeleri tek yenilemede birleşir. Bu, yenileme belirtecinin ikinci kullanımında tüm oturumların düşmesini engeller.
 
+## Android’e taşınan akışlar
+
+`apps/android` Hilt ve MVVM ile Expo’da açılmış akışları taşır. `./gradlew test assembleDebug` geçer. Cihaz doğrulaması bu derleme için yapılmadı. Expo ağacı durur.
+
+| Expo akışı | Android |
+|---|---|
+| Karşılama, çevrimdışı oturum, oturumu bırakma | Var |
+| Tanıtım slaytları, misafir devam | Var |
+| Giriş, kayıt, misafir yükseltme, parola sıfırlama | Var. Google yapılandırılmadı; sahte giriş yok |
+| Kurulum: tarih ve içerik tercihleri | Var. Tarih `YYYY-AA-GG` alanıdır. Takvim ve kayıt öncesi hafta önizlemesi yok |
+| Ana sayfa, gebelik kapatma | Var. Gebelik kartı, iki kısa kart ve gelişim düğmesi. İlerleme çubuğu 293 günlük ölçektedir. Anı kartı defteri açar |
+| Hafta notu, önbellek, boyut kartı, kaynaklar | Var |
+| Profil, silme talebi, hesap bağlama metni | Var. Bağlama API’si çağrılmaz |
+
+Manevi okuma Android’de yayımlanmış kaydı gösterir. Anı defteri metin kaydıdır; fotoğraf yoktur. Favoriler, bildirim ve premium ekranı ayrıdır.
+
 ## Sıradaki iş
 
-Kimlik akışının kodu ve otomatik testleri durur. Cihaz doğrulaması ve canlı Google ile e-posta sağlayıcısı açıktır. Sıradaki ürün işi manevi içeriktir. Yayımlanmış ve kaynaklı metin olmadan ekran açılmaz.
+Android derlemesini bağlı cihazda, test API ile doğrula. Tarih seçici, hafta hesabını istemcide yeniden yazmadan ele alınacak. Expo, bu doğrulama bitene kadar silinmez.

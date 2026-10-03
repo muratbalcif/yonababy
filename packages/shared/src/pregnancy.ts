@@ -18,11 +18,16 @@ export type PregnancyTimeline = {
   totalDays: number;
 };
 
+export type GestationalTrimester = 1 | 2 | 3;
+
 export type PregnancyProfile = {
   startDate: string;
   dueDate: string;
   week: number | null;
   day: number | null;
+  totalDays: number | null;
+  daysRemaining: number | null;
+  trimester: GestationalTrimester | null;
   status: 'active';
   message: string | null;
 };
@@ -186,6 +191,19 @@ export function pregnancyTimeline(
   };
 }
 
+export function gestationalTrimester(week: number): GestationalTrimester | null {
+  if (!isGestationalWeek(week)) {
+    return null;
+  }
+  if (week <= 13) {
+    return 1;
+  }
+  if (week <= 27) {
+    return 2;
+  }
+  return 3;
+}
+
 export function pregnancyProfileFromDates(
   startDate: CalendarDate,
   dueDate: CalendarDate,
@@ -207,13 +225,20 @@ export function pregnancyProfileFromDates(
       ...base,
       week: null,
       day: null,
+      totalDays: null,
+      daysRemaining: null,
+      trimester: null,
       message: pregnancyDateMessages.outOfRange,
     };
   }
+  const week = Math.floor(totalDays / 7);
   return {
     ...base,
-    week: Math.floor(totalDays / 7),
+    week,
     day: totalDays % 7,
+    totalDays,
+    daysRemaining: calendarDaysBetween(today, dueDate),
+    trimester: gestationalTrimester(week),
     message: null,
   };
 }

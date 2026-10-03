@@ -115,8 +115,8 @@ function contentData(content: EditorialContent) {
     babyDevelopment: content.babyDevelopment,
     motherChanges: content.motherChanges,
     reviewedAt: content.reviewedAt ? new Date(content.reviewedAt) : null,
-    authorId: content.authorId,
-    approvedById: content.approvedById,
+    authorId: nullableUuid(content.authorId),
+    approvedById: nullableUuid(content.approvedById),
     publishedAt: content.publishedAt ? new Date(content.publishedAt) : null,
   };
 }
@@ -188,6 +188,11 @@ function toContent(
       note: source.reference,
     })),
   };
+}
+
+export function nullableUuid(value: string | null | undefined): string | null {
+  const trimmed = value?.trim() ?? '';
+  return trimmed === '' ? null : trimmed;
 }
 
 function isEditorialStatusValue(value: string): value is EditorialStatus {

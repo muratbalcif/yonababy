@@ -1,0 +1,91 @@
+package com.yonababy.app
+
+import com.yonababy.app.week.PregnancySnapshot
+import com.yonababy.app.week.WeekContent
+import com.yonababy.app.week.WeekFailure
+import com.yonababy.app.week.WeekPayload
+import com.yonababy.app.week.WeekSizeView
+import com.yonababy.app.week.homeCopy
+import com.yonababy.app.week.progressPercent
+import com.yonababy.app.week.noteCopy
+import com.yonababy.app.week.optionalWeightGrams
+import com.yonababy.app.week.sizeCard
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class WeekPresentationTest {
+    @Test
+    fun showsComparisonLengthAndWeightFromTheApiSize() {
+        val card = sizeCard(page(size(weight = 300.0), timing = "current"))
+        assertEquals("Bebeğin bu hafta test-nesne büyüklüğünde.", card?.comparisonLine)
+        assertEquals("Yaklaşık boy: 16,5 cm", card?.lengthLine)
+        assertEquals("Yaklaşık ağırlık: 300 g", card?.weightLine)
+        assertEquals("Ölçüm türü: baş-topuk uzunluğu. Baş-popo uzunluğu değildir.", card?.measurementLine)
+    }
+
+    @Test
+    fun hidesOnlyTheWeightWhenItIsMissing() {
+        val card = sizeCard(page(size(weight = null), timing = "past"))
+        assertEquals("Yaklaşık boy: 2,5 cm", card?.lengthLine)
+        assertNull(card?.weightLine)
+    }
+
+    @Test
+    fun hidesTheCardWhenSizeIsNullOrTimingIsUnknown() {
+        assertNull(sizeCard(page(null, "current")))
+        assertNull(sizeCard(page(size(weight = 300.0), "unknown")))
+    }
+
+    @Test
+    fun keepsTheNoteMessageIndependentFromTheSizeCard() {
+        val failed = page(size(weight = 300.0), "current")
+        assertEquals("Bebeğin bu hafta test-nesne büyüklüğünde.", sizeCard(failed)?.comparisonLine)
+        assertEquals(
+            "Bu hafta için yayımlanmış bir gelişim notu yok. Kaynağı olmayan metin gösterilmez.",
+            noteCopy(content = null, failure = null),
+        )
+        assertEquals(
+            "Gelişim notu alınamadı.",
+            noteCopy(
+                WeekContent("Başlık", "Özet", "Bebek", "Anne", "", listOf(com.yonababy.app.week.WeekSource("Kaynak", null, null))),
+                WeekFailure.Error,
+            ),
+        )
+    }
+
+    @Test
+    fun homeCopyUsesTheServerWeekWithoutRecalculatingIt() {
+        val copy = homeCopy(PregnancySnapshot("2026-06-16", "2027-03-23", 15, 4, null))
+        assertEquals("15. hafta, 4. gün", copy.title)
+        assertEquals("Tahmini doğum 23 Mart 2027", copy.note)
+        assertEquals("Tarihini eklediğinde", homeCopy(null).title)
+    }
+
+    @Test
+    fun progressUsesTheServerWeekAndDayOnTheSharedScale() {
+        assertEquals(0, progressPercent(0, 0))
+        assertEquals(37, progressPercent(15, 4))
+        assertEquals(100, progressPercent(41, 6))
+    }
+
+    @Test
+    fun invalidWeightDropsOnlyTheWeight() {
+        assertNull(optionalWeightGrams("lb", 1.0))
+        assertNull(optionalWeightGrams("g", 0.0))
+        val card = sizeCard(page(size(weight = null), timing = "current"))
+        assertEquals("Yaklaşık boy: 2,5 cm", card?.lengthLine)
+        assertNull(card?.weightLine)
+    }
+
+    private fun page(size: WeekSizeView?, timing: String) = WeekPayload(15, 15, timing, null, size)
+
+    private fun size(weight: Double?) = WeekSizeView(
+        comparisonName = "test-nesne",
+        lengthCm = if (weight == null) 2.5 else 16.5,
+        measurementType = if (weight == null) "crown_rump" else "crown_heel",
+        weightGrams = weight,
+        imageKey = "test-yok",
+        sourceName = "Test ortami kaydi",
+    )
+}

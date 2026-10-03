@@ -35,6 +35,8 @@ model User {
   staffPermissions        StaffPermission[]
   authoredContent         Content[] @relation("ContentAuthor")
   approvedContent         Content[] @relation("ContentApprover")
+  dailyAssignments        DailyAssignment[]
+  contentViews            ContentView[]
 }
 
 model IdentityProviderAccount {
@@ -139,6 +141,8 @@ model Content {
   sources    ContentSource[]
   dailySlots DailyContent[]
   favorites  Favorite[]
+  spiritMeta SpiritMeta?
+  views      ContentView[]
   author     User?            @relation("ContentAuthor", fields: [authorId], references: [id], onDelete: Restrict)
   approver   User?            @relation("ContentApprover", fields: [approvedById], references: [id], onDelete: Restrict)
 
@@ -170,18 +174,45 @@ model DailyContent {
   id          String   @id @default(uuid()) @db.Uuid
   contentId   String   @db.Uuid
   publishDate DateTime @db.Date
+  category    String   @default("message")
+  weekStart   Int?
+  weekEnd     Int?
+  dayStart    Int?
+  dayEnd      Int?
+  priority    Int      @default(0)
   content     Content  @relation(fields: [contentId], references: [id], onDelete: Restrict)
+  assignments DailyAssignment[]
+
+  @@index([publishDate, category])
+}
+
+model DailyAssignment {
+  id        String       @id @default(uuid()) @db.Uuid
+  userId    String       @db.Uuid
+  localDate DateTime     @db.Date
+  purpose   String
+  slotId    String       @db.Uuid
+  user      User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  slot      DailyContent @relation(fields: [slotId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, localDate, purpose])
 }
 
 model JournalEntry {
-  id        String   @id @default(uuid()) @db.Uuid
-  userId    String   @db.Uuid
-  title     String
-  body      String
-  mood      String?
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
-  media     JournalMedia[]
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  title          String?
+  body           String
+  entryDate      DateTime @db.Date
+  pregnancyWeek  Int?
+  mood           String?
+  entryType      String   @default("note")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt @default(now())
+  user           User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  media          JournalMedia[]
+
+  @@index([userId, entryDate])
 }
 
 model JournalMedia {
@@ -189,6 +220,44 @@ model JournalMedia {
   entryId    String       @db.Uuid
   storageKey String
   entry      JournalEntry @relation(fields: [entryId], references: [id], onDelete: Restrict)
+}
+
+model SpiritTheme {
+  id     String       @id @default(uuid()) @db.Uuid
+  slug   String       @unique
+  label  String
+  kind   String
+  active Boolean      @default(true)
+  metas  SpiritMeta[]
+}
+
+model SpiritMeta {
+  contentId       String      @id @db.Uuid
+  lineageId       String      @db.Uuid
+  arabicText      String?
+  transliteration String?
+  mealSource      String?
+  surahName       String?
+  surahNumber     Int?
+  ayahNumber      Int?
+  weekStart       Int?
+  weekEnd         Int?
+  createdAt       DateTime    @default(now())
+  themeId         String?     @db.Uuid
+  content         Content     @relation(fields: [contentId], references: [id], onDelete: Restrict)
+  theme           SpiritTheme? @relation(fields: [themeId], references: [id], onDelete: Restrict)
+
+  @@index([lineageId])
+}
+
+model ContentView {
+  userId    String   @db.Uuid
+  contentId String   @db.Uuid
+  seenAt    DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  content   Content  @relation(fields: [contentId], references: [id], onDelete: Restrict)
+
+  @@id([userId, contentId])
 }
 
 model Favorite {

@@ -15,9 +15,12 @@
 | ContentSource | id, contentId, sourceType, reference, title, url, organization, publishedOn, accessedOn | Kaynak |
 | StaffPermission | userId, permission | İçerik yetkisi. Satır yoksa yayın yapılamaz |
 | DailyContent | id, contentId, publishDate | Günlük içerik |
-| JournalEntry | id, userId, title, body, mood, createdAt | Özel kayıt |
+| JournalEntry | id, userId, title, body, entryDate, pregnancyWeek, mood, entryType, createdAt, updatedAt | Özel kayıt. Başlık boş olabilir. Hafta kayıt anının anlık görüntüsüdür. Fotoğraf satırı yazılmaz |
 | JournalMedia | id, entryId, storageKey | Anı medyası |
-| Favorite | id, userId, contentId | Favori ilişkisi |
+| Favorite | id, userId, contentId | Favori ilişkisi. Misafir de sunucu kullanıcısıdır |
+| SpiritTheme | id, slug, label, kind, active | Tematik kategori. Sonuç vaadi değildir |
+| SpiritMeta | contentId, lineageId, arabicText, transliteration, mealSource, surahName, surahNumber, ayahNumber, weekStart, weekEnd, themeId, createdAt | Ayet ve dua ayrıntısı. Sürüm `lineageId` ile bağlanır |
+| ContentView | userId, contentId, seenAt | Son 30 okuma |
 | NotificationPreference | userId, type, enabled, time | Bildirim tercihi |
 | Subscription | id, userId, plan, status, expiresAt | Abonelik hakkı |
 | PurchaseTransaction | id, subscriptionId, store, transactionId, status | Mağaza işlemi |

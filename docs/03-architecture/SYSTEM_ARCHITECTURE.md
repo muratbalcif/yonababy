@@ -3,7 +3,7 @@
 ## Onaylanmış teknoloji yönü
 | Katman | Teknoloji | Sorumluluk |
 |---|---|---|
-| Mobil | React Native + Expo + TypeScript | iOS/Android deneyimi |
+| Mobil | Android: Kotlin + Jetpack Compose. iOS: ayrı native istemci | yonababy-MB-001. Expo kalkar |
 | Backend | NestJS, REST API | İş kuralları, yetki ve entegrasyon |
 | Veritabanı | PostgreSQL + Prisma | İlişkisel veri ve migration |
 | Yönetim paneli | Next.js | İçerik ve operasyon yönetimi |
