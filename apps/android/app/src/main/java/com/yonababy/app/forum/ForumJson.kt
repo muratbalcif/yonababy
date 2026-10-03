@@ -81,7 +81,7 @@ fun parseForumCatalog(body: String): ForumCatalog {
                     ForumCategory(
                         id = row.optString("id"),
                         name = row.optString("name"),
-                        description = row.optString("description").ifBlank { null },
+                        description = optionalString(row, "description"),
                     ),
                 )
             }
@@ -154,7 +154,7 @@ fun parseForumSelf(body: String): ForumSelf {
     val json = JSONObject(body)
     val topics = json.optJSONArray("topics")
     return ForumSelf(
-        nickname = json.optString("nickname").ifBlank { null },
+        nickname = optionalString(json, "nickname"),
         topics = buildList {
             if (topics != null) {
                 for (index in 0 until topics.length()) {
@@ -164,6 +164,11 @@ fun parseForumSelf(body: String): ForumSelf {
         },
         replies = parseReplies(json.optJSONArray("replies")),
     )
+}
+
+private fun optionalString(json: JSONObject, key: String): String? {
+    if (!json.has(key) || json.isNull(key)) return null
+    return json.optString(key).ifBlank { null }
 }
 
 private fun parseTopics(json: JSONObject): List<ForumTopic> {

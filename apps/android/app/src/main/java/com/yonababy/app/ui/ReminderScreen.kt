@@ -151,7 +151,7 @@ private fun ReminderDetail(state: ReminderUi, model: ReminderViewModel, onBack: 
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         PrimaryButton("Düzenle", enabled = !state.loading, onClick = model::startEdit)
         SecondaryButton("Sil", enabled = !state.loading, onClick = model::askDelete)
-        QuietLink("Ana sayfa", onClick = onBack)
+        QuietLink("Profile dön", onClick = onBack)
     }
 }
 

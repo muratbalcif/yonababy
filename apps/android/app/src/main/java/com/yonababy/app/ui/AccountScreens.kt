@@ -103,6 +103,7 @@ fun ProfileScreen(
     state: UiState,
     onSave: (String) -> Unit,
     onRegister: () -> Unit,
+    onLogin: () -> Unit,
     onLink: () -> Unit,
     onDeletion: () -> Unit,
     onSignOut: () -> Unit,
@@ -165,7 +166,12 @@ fun ProfileScreen(
         Text("Kategorilerin hepsi kapalı olsa da genel karşılama ana sayfada kalır.", color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         PrimaryButton("Kaydet", enabled = !state.busy) { onSave(name) }
-        if (state.role == "guest") SecondaryButton("Hesap oluştur", onClick = onRegister) else SecondaryButton("Google hesabını bağla", onClick = onLink)
+        if (state.role == "guest") {
+            SecondaryButton("Giriş yap", onClick = onLogin)
+            SecondaryButton("Hesap oluştur", onClick = onRegister)
+        } else {
+            SecondaryButton("Google hesabını bağla", onClick = onLink)
+        }
         SecondaryButton("Hesap silme talebi", onClick = onDeletion)
         SecondaryButton("Çıkış", enabled = !state.busy, onClick = onSignOut)
         QuietLink("Geri dön", onClick = onBack)

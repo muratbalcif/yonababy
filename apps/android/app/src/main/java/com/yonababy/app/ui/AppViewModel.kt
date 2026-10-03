@@ -38,6 +38,8 @@ sealed interface Route {
     data object Forgot : Route
     data object Date : Route
     data object Home : Route
+    data object Pregnancy : Route
+    data object Content : Route
     data object Profile : Route
     data object Deletion : Route
     data object Link : Route
@@ -99,7 +101,7 @@ class AppViewModel @Inject constructor(
     val state: StateFlow<UiState> = stateFlow
     private var pendingDaily = false
     private var pendingDailyId: String? = null
-    private var returnToForum = false
+    private var returnRoute: Route? = null
 
     fun requestDaily(id: String? = null) {
         pendingDaily = true
@@ -136,9 +138,36 @@ class AppViewModel @Inject constructor(
     fun openForgot() = move(Route.Forgot)
     fun openDate() = move(Route.Date)
     fun openHome() {
-        returnToForum = false
+        returnRoute = null
         move(Route.Home)
         viewModelScope.launch { refreshDaily() }
+    }
+
+    fun openPregnancy() = move(Route.Pregnancy)
+
+    fun openContent() = move(Route.Content)
+
+    fun openTab(tab: MainTab) {
+        val next = tabRoot(stateFlow.value.route, tab) ?: return
+        when (next) {
+            Route.Home -> openHome()
+            Route.Pregnancy -> openPregnancy()
+            Route.Content -> openContent()
+            Route.Forum -> openForum()
+            Route.Profile -> openProfile()
+            else -> move(next)
+        }
+    }
+
+    fun backWithinShell() {
+        val target = shellBackTarget(stateFlow.value.route) ?: return
+        when (target) {
+            Route.Home -> openHome()
+            Route.Pregnancy -> openPregnancy()
+            Route.Content -> openContent()
+            Route.Profile -> openProfile()
+            else -> move(target)
+        }
     }
 
     fun openDaily() = stateFlow.update { it.copy(route = Route.Daily, dailyFocus = null, error = null) }
@@ -151,15 +180,19 @@ class AppViewModel @Inject constructor(
 
     fun openForum() = stateFlow.update { it.copy(route = Route.Forum, error = null) }
 
-    fun openRegisterForForum() {
-        returnToForum = true
+    fun openRegisterReturning(route: Route) {
+        returnRoute = route
         move(Route.Register)
     }
 
-    fun openLoginForForum() {
-        returnToForum = true
+    fun openLoginReturning(route: Route) {
+        returnRoute = route
         move(Route.Login)
     }
+
+    fun openRegisterForForum() = openRegisterReturning(Route.Forum)
+
+    fun openLoginForForum() = openLoginReturning(Route.Forum)
 
     fun saveDailyNotification(enabled: Boolean, time: String) = launchBusy {
         val saved = session.saveDailyNotification(enabled, time)
@@ -208,9 +241,10 @@ class AppViewModel @Inject constructor(
         }
     }
     fun backToWelcome() {
-        if (returnToForum) {
-            returnToForum = false
-            stateFlow.update { it.copy(route = Route.Forum, error = null, notice = null, fields = FieldErrors(), confirmRelease = false) }
+        val back = returnRoute
+        if (back != null) {
+            returnRoute = null
+            move(back)
             return
         }
         move(Route.Welcome)
@@ -262,12 +296,7 @@ class AppViewModel @Inject constructor(
                 it.copy(
                     pregnancy = saved,
                     preferences = stored,
-                    route = if (returnToForum) {
-                        returnToForum = false
-                        Route.Forum
-                    } else {
-                        Route.Home
-                    },
+                    route = returnRoute.also { returnRoute = null } ?: Route.Home,
                     homeNote = note.text,
                     homeArticle = note.article,
                     homeSizeLine = note.sizeLine,
@@ -334,6 +363,7 @@ class AppViewModel @Inject constructor(
 
     fun releaseSession() = launchBusy {
         session.logout()
+        returnRoute = null
         stateFlow.value = UiState(route = Route.Welcome)
     }
 
@@ -359,11 +389,12 @@ class AppViewModel @Inject constructor(
 
     private suspend fun openAfterSession(setupWhenEmpty: Boolean) {
         val loaded = loadHome()
-        val returning = returnToForum && loaded.first != null
+        val resume = returnRoute
+        val needsDate = loaded.first == null && setupWhenEmpty
         val route = when {
-            loaded.first == null && setupWhenEmpty -> Route.Date
+            needsDate -> Route.Date
             pendingDaily -> Route.Daily.also { pendingDaily = false }
-            returning -> Route.Forum.also { returnToForum = false }
+            resume != null -> resume.also { returnRoute = null }
             else -> Route.Home
         }
         val note = homeNote(loaded.first, loaded.second)

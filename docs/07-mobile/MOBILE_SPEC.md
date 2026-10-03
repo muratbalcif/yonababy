@@ -13,6 +13,8 @@ Android Kotlin + Jetpack Compose. iOS ayrı native istemci. Ayrıntı: yonababy-
 - Premium
 - Ayarlar ve gizlilik
 
+Oturum açıkken alt menü beş sekmedir: Ana Sayfa, Gebelik, İçerikler, Topluluk ve Profil. Gebelik sekmesi kayıtlı hafta özetini, İçerikler sekmesi mevcut manevi, günlük ve anı ekranlarını açar. Karşılama, giriş, kayıt ve gebelik tarihi ekranında alt menü görünmez. Forumun kategori ve konu yığını sekme değişince korunur.
+
 ## Ana sayfa
 Bilgi yoğunluğu sınırlı tutulur. Gebelik haftası, ilgili gelişim içeriği, günlük içerik, anı alanı ve topluluk kartı sunulur. Temel işlevler ücretsiz kullanıcı tarafından erişilebilir olmalıdır. Forum okuması misafir oturumuyla açılır. Yazma, beğeni ve şikâyet hesap ve rumuz ister.
 

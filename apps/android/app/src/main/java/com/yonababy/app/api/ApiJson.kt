@@ -45,7 +45,7 @@ fun parseAuth(body: String): AuthSession {
     val json = JSONObject(body)
     val user = json.getJSONObject("user")
     val tokens = json.getJSONObject("tokens")
-    val displayName = user.optString("displayName").ifBlank { null }
+    val displayName = user.optionalString("displayName")
     return AuthSession(
         userId = user.getString("id"),
         displayName = displayName,
@@ -60,8 +60,8 @@ fun parseUser(body: String): UserGlance {
     val deletion = json.optionalObject("deletionRequest")
     return UserGlance(
         userId = json.optString("id"),
-        email = json.optString("email").ifBlank { null },
-        displayName = json.optString("displayName").ifBlank { null },
+        email = json.optionalString("email"),
+        displayName = json.optionalString("displayName"),
         status = json.optString("status"),
         deletion = deletion?.let {
             DeletionGlance(it.optString("status"), it.optString("requestedAt"))

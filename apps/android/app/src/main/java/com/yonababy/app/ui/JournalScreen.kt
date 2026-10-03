@@ -123,7 +123,7 @@ private fun JournalDetail(state: JournalUi, guest: Boolean, model: JournalViewMo
         }
         PrimaryButton("Düzenle", enabled = !state.loading, onClick = model::startEdit)
         SecondaryButton("Sil", enabled = !state.loading, onClick = model::askDelete)
-        QuietLink("Ana sayfa", onClick = onBack)
+        QuietLink("İçeriklere dön", onClick = onBack)
     }
 }
 

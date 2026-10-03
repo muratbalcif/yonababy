@@ -1,6 +1,7 @@
 
 package com.yonababy.app.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -19,52 +20,41 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Brand colors
-val Cream = Color(0xFFF5F9F8)
-val Ink = Color(0xFF263735)
-val MutedInk = Color(0xFF526E75)
-
-val Clay = Color(0xFF38817D)
-val ClayPressed = Color(0xFF204A46)
-val ClayWash = Color(0xFFCFE3DA)
-
-val Leaf = Color(0xFF9DB9AA)
-val Spiritual = Color(0xFF72938D)
-val ErrorRed = Color(0xFFB65F5F)
-
-private val White = Color(0xFFFFFFFF)
-private val SkyMist = Color(0xFFDCEAF0)
-private val OutlineColor = Color(0xFFB8CCC6)
-
 @Composable
-fun YonababyTheme(content: @Composable () -> Unit) {
+fun YonababyTheme(
+    content: @Composable () -> Unit
+) {
     MaterialTheme(
         colorScheme = lightColorScheme(
-            primary = Clay,
+            primary = DeepRose,
             onPrimary = White,
-            primaryContainer = ClayWash,
-            onPrimaryContainer = Ink,
+            primaryContainer = RoseContainer,
+            onPrimaryContainer = Color(0xFF593343),
 
-            secondary = Spiritual,
+            secondary = DeepSage,
             onSecondary = White,
-            secondaryContainer = SkyMist,
-            onSecondaryContainer = Ink,
+            secondaryContainer = SageContainer,
+            onSecondaryContainer = Color(0xFF314A3B),
 
-            background = Cream,
-            onBackground = Ink,
+            tertiary = Color(0xFFC58A72),
+            onTertiary = White,
 
-            surface = White,
-            onSurface = Ink,
-            surfaceVariant = ClayWash,
-            onSurfaceVariant = MutedInk,
+            background = Background,
+            onBackground = TextPrimary,
 
-            outline = OutlineColor,
-            error = ErrorRed,
+            surface = SurfaceWhite,
+            onSurface = TextPrimary,
+            surfaceVariant = RoseContainer,
+            onSurfaceVariant = TextSecondary,
+
+            outline = Border,
+            error = Error,
             onError = White
         ),
         content = content
     )
 }
+
 
 @Composable
 fun PrimaryButton(
@@ -77,17 +67,17 @@ fun PrimaryButton(
         enabled = enabled,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp),
+            .heightIn(min = 52.dp),
         shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = Clay,
+            containerColor = DeepRose,
             contentColor = White,
-            disabledContainerColor = ClayWash,
-            disabledContentColor = MutedInk
+            disabledContainerColor = RoseContainer,
+            disabledContentColor = TextSecondary
         ),
         contentPadding = PaddingValues(
-            horizontal = 16.dp,
-            vertical = 12.dp
+            horizontal = 20.dp,
+            vertical = 14.dp
         )
     ) {
         Text(
@@ -109,13 +99,22 @@ fun SecondaryButton(
         enabled = enabled,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp),
+            .heightIn(min = 52.dp),
         shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.outlinedButtonColors(
-            contentColor = Ink,
-            disabledContentColor = MutedInk
+            containerColor = White,
+            contentColor = DeepRose,
+            disabledContainerColor = White,
+            disabledContentColor = TextSecondary
         ),
-        border = ButtonDefaults.outlinedButtonBorder(enabled)
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (enabled) DeepRose else Border
+        ),
+        contentPadding = PaddingValues(
+            horizontal = 20.dp,
+            vertical = 14.dp
+        )
     ) {
         Text(
             text = label,
@@ -135,8 +134,8 @@ fun QuietLink(
         onClick = onClick,
         enabled = enabled,
         colors = ButtonDefaults.textButtonColors(
-            contentColor = Spiritual,
-            disabledContentColor = MutedInk
+            contentColor = DeepRose,
+            disabledContentColor = TextSecondary
         )
     ) {
         Text(
@@ -146,3 +145,4 @@ fun QuietLink(
         )
     }
 }
+

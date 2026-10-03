@@ -83,7 +83,16 @@ class ForumViewModel @Inject constructor(
     private var started = false
     private var userId = ""
     private var pending: ForumIntent? = null
+    private var requestedTopicId: String? = null
     private var topicsInFlight = false
+
+    fun requestTopic(id: String) {
+        if (!started) {
+            requestedTopicId = id
+            return
+        }
+        openTopic(id)
+    }
 
     fun sync(isGuest: Boolean, accountId: String) {
         val switched = started && accountId != userId
@@ -95,7 +104,7 @@ class ForumViewModel @Inject constructor(
             trail.clear()
             pending = null
             stateFlow.value = ForumUi()
-            loadHome()
+            if (!openRequestedTopic()) loadHome()
             return
         }
         if (upgraded) {
@@ -208,6 +217,16 @@ class ForumViewModel @Inject constructor(
                 topicsInFlight = false
             }
         }
+    }
+
+    private fun openRequestedTopic(): Boolean {
+        val id = requestedTopicId ?: return false
+        requestedTopicId = null
+        stateFlow.update {
+            it.copy(place = ForumPlace.Topic, topic = null, replies = emptyList(), topicMissing = false, error = null)
+        }
+        loadTopic(id)
+        return true
     }
 
     fun openTopic(id: String) {
@@ -331,8 +350,8 @@ class ForumViewModel @Inject constructor(
             stateFlow.update { it.copy(busy = true, confirmDeleteTopic = false) }
             try {
                 session.deleteForumTopic(id)
-                stateFlow.update { it.copy(busy = false, topic = null, message = "Konu silindi.") }
                 if (!back()) loadHome()
+                stateFlow.update { it.copy(busy = false, topic = null, message = "Konu silindi.") }
             } catch (error: ApiException) {
                 fail(error, missingTopic = error.status == 404)
             }
