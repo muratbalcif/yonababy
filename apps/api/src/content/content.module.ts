@@ -14,5 +14,6 @@ import { SpiritAdminService } from './spirit-admin.service.js';
   imports: [IdentityModule, PregnancyModule],
   controllers: [ContentController, DailyController, DailyAdminController, SpiritAdminController],
   providers: [ContentService, DailyService, DailyAdminService, SpiritAdminService],
+  exports: [DailyService],
 })
 export class ContentModule {}

@@ -24,7 +24,7 @@ Kaynak sırası tektir. Onaylı ürün ve teknoloji kararı bu dosyadır. Faz s�
 | Sağlık içeriği | Bilgilendirici; teşhis/tedavi değil | Uzman incelemesi |
 | Günlük/medya | Varsayılan özel | Açık paylaşım olmadan paylaşılmaz |
 | Yapay zekâ | MVP dışında | Sonraki faz değerlendirmesi |
-| Aile katılımı | MVP dışında | Sonraki faz |
+| Aile katılımı | Geniş aile yok. Yalnız tek davetli eş | Onaylandı. yonababy-CP-001 |
 | Doğum sonrası/bebek gelişimi | MVP dışında | Sonraki faz |
 | Basılı anı ürünü | MVP dışında | Sonraki faz |
 | Uzman programları/iş birlikleri | MVP dışında | Sonraki faz |
@@ -37,6 +37,12 @@ Kaynak sırası tektir. Onaylı ürün ve teknoloji kararı bu dosyadır. Faz s�
 | Görsel kimlik | Yumuşak kil paleti | Seçildi. NUR-DS-001. Ekranda doğrulama bekliyor |
 | Gebelik yaşam döngüsü | Kullanıcı başına tek aktif kayıt. Kapatma nedensizdir ve geri alınamaz | Onaylandı. yonababy-PG-001 |
 | Günlük içerik seçimi | Kullanıcı ve İstanbul günü başına tek ana atama. Aynı gün değişmez | Onaylandı. yonababy-DL-001 |
+
+### yonababy-CP-001 — Tek eş paylaşımı
+
+- Durum: Onaylandı
+- Karar: Bir gebelik profiline en fazla bir eş bağlanır. Davet ve kabul olmadan erişim yoktur. Paylaşım açıkken gebelik haftası, günlük içerik, yayımlanmış gelişim, anılar ve ortak hatırlatmalar görünür. E-posta, parola, oturum ve hesap ayarları paylaşılmaz. Anne, kardeş ve diğer yakınlar eklenmez. Ayrı izin listesi yoktur.
+- Gerekçe: Kullanıcı, geniş aile katılımı yerine tek eşle tam gebelik paylaşımını seçti.
 
 ## Açık kalan uygulama ayrıntıları
 Bunlar ürün vizyonunu yeniden açmaz. Faz 0 kapanış şartı değildir. Hedef faz `docs/14-decisions/PHASES.md` içindedir.

@@ -2,6 +2,7 @@ package com.yonababy.app;
 
 import com.yonababy.app.di.AppModule;
 import com.yonababy.app.ui.AppViewModel_HiltModules;
+import com.yonababy.app.ui.JournalViewModel_HiltModules;
 import dagger.Binds;
 import dagger.Component;
 import dagger.Module;
@@ -156,6 +157,7 @@ public final class YonababyApplication_HiltComponents {
           AppViewModel_HiltModules.KeyModule.class,
           HiltWrapper_ActivityRetainedComponentManager_LifecycleModule.class,
           HiltWrapper_SavedStateHandleModule.class,
+          JournalViewModel_HiltModules.KeyModule.class,
           ActivityCBuilderModule.class,
           ViewModelCBuilderModule.class
       }
@@ -194,7 +196,8 @@ public final class YonababyApplication_HiltComponents {
   @Subcomponent(
       modules = {
           AppViewModel_HiltModules.BindsModule.class,
-          HiltWrapper_HiltViewModelFactory_ViewModelModule.class
+          HiltWrapper_HiltViewModelFactory_ViewModelModule.class,
+          JournalViewModel_HiltModules.BindsModule.class
       }
   )
   @ViewModelScoped

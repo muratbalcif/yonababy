@@ -109,6 +109,8 @@ fun ProfileScreen(
     onBack: () -> Unit,
     onDailyNotification: (Boolean, String) -> Unit,
     onDailyCategory: (String, Boolean) -> Unit,
+    onReminders: () -> Unit,
+    onCouple: () -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf(state.name) }
     var notify by rememberSaveable { mutableStateOf(state.dailyNotify) }
@@ -147,6 +149,8 @@ fun ProfileScreen(
         SecondaryButton("Bildirim saatini kaydet", enabled = !state.busy && notify) { onDailyNotification(true, time) }
         permissionNote?.let { Text(it, color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp) }
         Text("Bildirim kapalıyken günlük içerik ana sayfada durur. İzin onboarding sırasında istenmez.", color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
+        SecondaryButton("Kişisel hatırlatmalar", onClick = onReminders)
+        SecondaryButton("Eş paylaşımı", onClick = onCouple)
         Text("Günlük kategoriler", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         dailyUserCategories.forEach { category ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

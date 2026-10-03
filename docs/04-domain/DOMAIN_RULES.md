@@ -26,11 +26,12 @@
 
 ## Günlük ve medya
 - Günlük/anı kayıtları varsayılan olarak özeldir. Anı metni loga yazılmaz. Admin paneli anı okumaz.
-- Paylaşım varsayılan olarak kapalıdır.
+- Paylaşım varsayılan olarak kapalıdır. Tek istisna yonababy-CP-001: bir gebeliğe bir eş, davet ve kabul ile bağlanır. Açıkken gebelik haftası, günlük içerik, yayımlanmış gelişim, anılar ve ortak hatırlatmalar görünür. E-posta, parola, oturum ve hesap ayarları görünmez. Eş, sahibin kişisel anısını veya kişisel hatırlatmasını değiştiremez. Paylaşım bitince erişim kesilir; kayıtlar silinmez. Anne, kardeş ve diğer yakınlar eklenmez.
 - Medya herkese açık URL ile sunulmaz; erişim kontrollü ve gerektiğinde kısa ömürlü imzalı URL kullanılır. Medya sağlayıcısı seçilmediği için anıya fotoğraf eklenmez. `JournalMedia` tablosu durur, yeni dosya yazılmaz.
 - Anı notu boş olamaz. Başlık boşsa kayıtta boş kalır; listede ilk satır veya tarih yalnızca görünüm için kullanılır.
 - Gebelik haftası, kayıt anındaki aktif gebeliğin başlangıcı ve anı tarihiyle mevcut hafta hesabından yazılır. Gebelik tarihi sonradan değişirse eski anının haftası yerinde kalır. Anı tarihi değişirse hafta yeniden hesaplanır. Gebelik yoksa anı yine kaydedilir ve hafta boş kalır.
 - Misafir anıları sunucu kullanıcı kimliğine yazılır. Hesap yükseltme aynı kimliği korur. Başka bir hesapla giriş anıları taşımaz.
+- Kişisel hatırlatma, günlük içerik bildiriminden ayrıdır. Günlük bildirimi kapatmak kişisel hatırlatmayı kapatmaz. Saat, cihazın yerel saatidir; gebelik günü İstanbul'da kalır. Alarm kimliği cihazda durur, sunucuya yazılmaz. Metin tıbbi talimat değildir. Kilit ekranında başlık varsayılan olarak gizlenir. Hesap silme talebi hatırlatma satırını silmez.
 - Hesap silme talebi anı satırını silmez. Operasyonel silme ayrıca uygulanır.
 
 ## Favoriler

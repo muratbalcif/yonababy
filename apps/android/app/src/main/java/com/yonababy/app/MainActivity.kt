@@ -18,6 +18,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.yonababy.app.ui.AppViewModel
 import com.yonababy.app.ui.Clay
 import com.yonababy.app.ui.Cream
+import com.yonababy.app.ui.CoupleScreen
+import com.yonababy.app.ui.CoupleViewModel
 import com.yonababy.app.ui.CredentialsScreen
 import com.yonababy.app.ui.DailyScreen
 import com.yonababy.app.ui.DeletionScreen
@@ -31,6 +33,8 @@ import com.yonababy.app.ui.SpiritScreen
 import com.yonababy.app.ui.HomeScreen
 import com.yonababy.app.ui.JournalScreen
 import com.yonababy.app.ui.JournalViewModel
+import com.yonababy.app.ui.ReminderScreen
+import com.yonababy.app.ui.ReminderViewModel
 import com.yonababy.app.ui.Route
 import com.yonababy.app.ui.WeekScreen
 import com.yonababy.app.ui.WelcomeScreen
@@ -45,11 +49,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             val model: AppViewModel = hiltViewModel()
             val journalModel: JournalViewModel = hiltViewModel()
+            val reminderModel: ReminderViewModel = hiltViewModel()
+            val coupleModel: CoupleViewModel = hiltViewModel()
             val state by model.state.collectAsState()
             LaunchedEffect(Unit) {
                 val dailyId = intent.getStringExtra("dailyId")
                 if (!dailyId.isNullOrBlank()) {
                     model.requestDaily(dailyId)
+                }
+                val reminderId = intent.getStringExtra("reminderId")
+                if (!reminderId.isNullOrBlank()) {
+                    model.openReminders()
+                    reminderModel.focus(reminderId)
                 }
             }
             YonababyTheme {
@@ -99,7 +110,9 @@ class MainActivity : ComponentActivity() {
                             )
                             Route.Daily -> DailyScreen(state.dailyFocus ?: state.dailyItem, state.dailyNotice, model::openHome)
                             Route.Journal -> JournalScreen(journalModel, state.role == "guest", model::openHome)
-                            Route.Profile -> ProfileScreen(state, model::saveProfile, model::openRegister, model::openLink, model::openDeletion, model::releaseSession, model::openHome, model::saveDailyNotification, model::saveDailyCategory)
+                            Route.Reminders -> ReminderScreen(reminderModel, state.role == "guest", state.dailyNotify, state.dailyTime, model::openProfile, model::openHome)
+                            Route.Couple -> CoupleScreen(coupleModel, state.userId, model::openRegister, model::changeWeek, model::openSpirit, model::openProfile)
+                            Route.Profile -> ProfileScreen(state, model::saveProfile, model::openRegister, model::openLink, model::openDeletion, model::releaseSession, model::openHome, model::saveDailyNotification, model::saveDailyCategory, model::openReminders, model::openCouple)
                             Route.Deletion -> DeletionScreen(state, model::requestDeletion, model::cancelDeletion, model::openProfile)
                             Route.Link -> LinkScreen(model::openProfile)
                             is Route.Week -> WeekScreen(

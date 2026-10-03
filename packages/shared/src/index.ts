@@ -123,6 +123,21 @@ export {
   spiritContentGaps,
 } from './spirit.js';
 
+export type { ReminderPlan, ReminderRecurrence, ReminderType } from './reminder.js';
+
+export {
+  REMINDER_DESCRIPTION_MAX,
+  REMINDER_LIST_MAX,
+  REMINDER_RECURRENCE,
+  REMINDER_TITLE_MAX,
+  REMINDER_TYPES,
+  REMINDER_TYPE_LABELS,
+  isReminderRecurrence,
+  isReminderType,
+  nextReminderSlot,
+  prepareReminder,
+} from './reminder.js';
+
 export type { JournalEntryType, JournalMood } from './journal.js';
 
 export {

@@ -30,6 +30,11 @@ model User {
   journalEntries          JournalEntry[]
   favorites               Favorite[]
   notificationPreferences NotificationPreference[]
+  reminders                Reminder[]
+  ownedSharings            CoupleSharing[] @relation("CoupleOwner")
+  partnerSharings          CoupleSharing[] @relation("CouplePartner")
+  coupleMemories           CoupleMemory[]
+  coupleReminders          CoupleReminder[]
   subscriptions           Subscription[]
   auditLogs               AuditLog[]
   staffPermissions        StaffPermission[]
@@ -99,7 +104,8 @@ model Pregnancy {
   startDate DateTime  @db.Date
   status    String
   closedAt  DateTime?
-  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  user      User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  sharings  CoupleSharing[]
 
   // Tek aktif kayıt PostgreSQL kısmi benzersiz indeksiyle tutulur.
   @@index([userId, status])
@@ -278,6 +284,97 @@ model NotificationPreference {
   user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@id([userId, type])
+}
+
+model Reminder {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @db.Uuid
+  title           String
+  description     String?
+  type            String
+  time            String
+  recurrenceType  String
+  recurrenceDays  Int[]
+  onceDate        DateTime? @db.Date
+  startDate       DateTime? @db.Date
+  endDate         DateTime? @db.Date
+  isEnabled       Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt @default(now())
+  user            User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, isEnabled])
+}
+
+model CoupleSharing {
+  id            String    @id @default(uuid()) @db.Uuid
+  ownerUserId   String    @db.Uuid
+  partnerUserId String?   @db.Uuid
+  pregnancyId   String    @db.Uuid
+  status        String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt @default(now())
+  endedAt       DateTime?
+  owner         User      @relation("CoupleOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  partner       User?     @relation("CouplePartner", fields: [partnerUserId], references: [id], onDelete: Restrict)
+  pregnancy     Pregnancy @relation(fields: [pregnancyId], references: [id], onDelete: Restrict)
+  invitations   CoupleInvitation[]
+  memories      CoupleMemory[]
+  reminders     CoupleReminder[]
+
+  @@index([ownerUserId, status])
+  @@index([partnerUserId, status])
+}
+
+model CoupleInvitation {
+  id            String        @id @default(uuid()) @db.Uuid
+  sharingId     String        @db.Uuid
+  invitedEmail  String
+  tokenHash     String        @unique
+  message       String?
+  status        String
+  expiresAt     DateTime
+  acceptedAt    DateTime?
+  createdAt     DateTime      @default(now())
+  revokedAt     DateTime?
+  sharing       CoupleSharing @relation(fields: [sharingId], references: [id], onDelete: Restrict)
+
+  @@index([sharingId, status])
+  @@index([invitedEmail, status])
+}
+
+model CoupleMemory {
+  id              String        @id @default(uuid()) @db.Uuid
+  sharingId       String        @db.Uuid
+  createdByUserId String        @db.Uuid
+  title           String?
+  body            String
+  memoryDate      DateTime      @db.Date
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt @default(now())
+  sharing         CoupleSharing @relation(fields: [sharingId], references: [id], onDelete: Restrict)
+  createdBy       User          @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@index([sharingId, memoryDate])
+}
+
+model CoupleReminder {
+  id              String        @id @default(uuid()) @db.Uuid
+  sharingId       String        @db.Uuid
+  createdByUserId String        @db.Uuid
+  title           String
+  description     String?
+  time            String
+  recurrenceType  String
+  recurrenceDays  Int[]
+  onceDate        DateTime?     @db.Date
+  isEnabled       Boolean       @default(true)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt @default(now())
+  sharing         CoupleSharing @relation(fields: [sharingId], references: [id], onDelete: Restrict)
+  createdBy       User          @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@index([sharingId, isEnabled])
 }
 
 model Subscription {

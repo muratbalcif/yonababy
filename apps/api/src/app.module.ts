@@ -7,6 +7,8 @@ import { HealthModule } from './health/health.module.js';
 import { IdentityModule } from './identity/identity.module.js';
 import { JournalModule } from './journal/journal.module.js';
 import { PregnancyModule } from './pregnancy/pregnancy.module.js';
+import { CoupleModule } from './couple/couple.module.js';
+import { ReminderModule } from './reminder/reminder.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({
@@ -20,6 +22,8 @@ import { PrismaModule } from './prisma/prisma.module.js';
     IdentityModule,
     PregnancyModule,
     JournalModule,
+    ReminderModule,
+    CoupleModule,
     ContentModule,
     EditorialModule,
   ],

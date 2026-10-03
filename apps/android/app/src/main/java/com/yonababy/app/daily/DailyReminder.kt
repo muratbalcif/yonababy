@@ -30,21 +30,34 @@ class DailyReminder @Inject constructor(@ApplicationContext private val context:
             .putString("id", item?.id)
             .putString("date", item?.date)
             .apply()
-        val alarm = context.getSystemService(AlarmManager::class.java)
-        val pending = pending(context)
-        if (!enabled || time == null) {
-            alarm.cancel(pending)
-            return
-        }
-        val parts = time.split(":")
-        val hour = parts.getOrNull(0)?.toIntOrNull() ?: return
-        val minute = parts.getOrNull(1)?.toIntOrNull() ?: return
-        val trigger = System.currentTimeMillis() + nextIstanbulDelayMillis(System.currentTimeMillis(), hour, minute)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarm.canScheduleExactAlarms()) {
-            alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
-        } else {
-            alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
-        }
+        armDaily(context, enabled, time)
+    }
+
+    fun restore() {
+        armDaily(context, prefs.getBoolean("enabled", false), prefs.getString("time", null))
+    }
+}
+
+fun restoreDailyReminder(context: Context) {
+    val prefs = context.getSharedPreferences("yonababy.daily", Context.MODE_PRIVATE)
+    armDaily(context, prefs.getBoolean("enabled", false), prefs.getString("time", null))
+}
+
+private fun armDaily(context: Context, enabled: Boolean, time: String?) {
+    val alarm = context.getSystemService(AlarmManager::class.java)
+    val pending = pending(context)
+    if (!enabled || time == null) {
+        alarm.cancel(pending)
+        return
+    }
+    val parts = time.split(":")
+    val hour = parts.getOrNull(0)?.toIntOrNull() ?: return
+    val minute = parts.getOrNull(1)?.toIntOrNull() ?: return
+    val trigger = System.currentTimeMillis() + nextIstanbulDelayMillis(System.currentTimeMillis(), hour, minute)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarm.canScheduleExactAlarms()) {
+        alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
+    } else {
+        alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
     }
 }
 

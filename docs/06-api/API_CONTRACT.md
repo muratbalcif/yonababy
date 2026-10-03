@@ -39,7 +39,21 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | GET | `/api/v1/daily/notification` | Bildirim ataması. Ana atamadan bağımsızdır. Bildirim kapalıysa `item` null olur. Kapalı kategori seçilmez |
 | GET/PATCH | `/api/v1/daily/categories` | Kategori tercihleri. Kayıt yoksa kategori açıktır. `general` tercih değildir. Kapalı kategoriler zorla açılmaz |
 | GET | `/api/v1/daily/{id}` | Yayımlanmış ve yayın günü gelmiş günlük ayrıntı. İleri tarih veya taslak 404 `İçerik yok.` Kapalı kategori, sabitlenmiş kaydı veya bildirim bağlantısını gizlemez |
-| GET/PATCH | `/api/v1/notifications/preferences` | Günlük bildirim: `enabled` ve `time` (`SS:dd`). Kapalı varsayılan. Push sağlayıcısı yoktur |
+| GET/PATCH | `/api/v1/notifications/preferences` | Günlük bildirim: `enabled` ve `time` (`SS:dd`). Kapalı varsayılan. Push sağlayıcısı yoktur. Kişisel hatırlatmadan ayrıdır |
+| GET/POST | `/api/v1/reminders` | Sahibin kişisel hatırlatmaları. En fazla 30. İstemciden gelen kullanıcı kimliği kabul edilmez |
+| GET/PATCH/DELETE | `/api/v1/reminders/{id}` | Ayrıntı, güncelleme ve silme. Başkasının kaydı 404 |
+| GET | `/api/v1/couple-sharing` | Eş paylaşım durumu. Misafirde `accountRequired`. Ham token dönmez |
+| POST | `/api/v1/couple-sharing/invitations` | Eş daveti. E-posta yapılandırılmadıysa token yanıtta bir kez döner ve loglanmaz |
+| GET | `/api/v1/couple-sharing/invitations` | Giden ve gelen davetler. Token yok |
+| POST | `/api/v1/couple-sharing/invitations/preview` | Kabul öncesi gebelik özeti. Davet e-postası hesapla eşleşmelidir |
+| POST | `/api/v1/couple-sharing/invitations/{id}/accept` | `confirm: true` ve token ile kabul |
+| POST | `/api/v1/couple-sharing/invitations/{id}/decline` | Daveti reddeder |
+| POST | `/api/v1/couple-sharing/invitations/{id}/revoke` | Sahip daveti iptal eder |
+| POST | `/api/v1/couple-sharing/end` | Sahip erişimi keser. Gebelik kayıtları silinmez |
+| POST | `/api/v1/couple-sharing/leave` | Eş ayrılır. Eşin hesabı silinmez |
+| GET | `/api/v1/couple-sharing/space` | Aktif paylaşımın gebelik, günlük, anı ve ortak hatırlatma görünümü |
+| POST/PATCH/DELETE | `/api/v1/couple-sharing/memories` | Ortak anı. Yalnız yazan değiştirir |
+| POST/PATCH/DELETE | `/api/v1/couple-sharing/reminders` | Ortak hatırlatma. Yalnız yazan değiştirir |
 | GET/POST | `/api/v1/admin/content/daily` | Günlük taslak listesi ve oluşturma. `content.view` / `content.edit` |
 | PATCH | `/api/v1/admin/content/daily/{id}` | Taslak güncelleme. Yayımlanmış satır yerinde değişmez |
 | POST | `/api/v1/admin/content/daily/{id}/publish` | Yayın. Yazan yayımlayamaz. Sağlık ve manevi kategoride kaynak zorunlu. Aynı gün ve kategoride çakışan yayın 409 |

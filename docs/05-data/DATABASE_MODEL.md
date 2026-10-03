@@ -21,7 +21,12 @@
 | SpiritTheme | id, slug, label, kind, active | Tematik kategori. Sonuç vaadi değildir |
 | SpiritMeta | contentId, lineageId, arabicText, transliteration, mealSource, surahName, surahNumber, ayahNumber, weekStart, weekEnd, themeId, createdAt | Ayet ve dua ayrıntısı. Sürüm `lineageId` ile bağlanır |
 | ContentView | userId, contentId, seenAt | Son 30 okuma |
-| NotificationPreference | userId, type, enabled, time | Bildirim tercihi |
+| NotificationPreference | userId, type, enabled, time | Günlük bildirim tercihi. Kişisel hatırlatmadan ayrıdır |
+| Reminder | id, userId, title, description, type, time, recurrenceType, recurrenceDays, onceDate, startDate, endDate, isEnabled, createdAt, updatedAt | Kişisel hatırlatma. Alarm kimliği bu tabloda yoktur |
+| CoupleSharing | id, ownerUserId, partnerUserId, pregnancyId, status, createdAt, updatedAt, endedAt | Tek açık paylaşım. `pending` veya `active` gebelik başına bir satır |
+| CoupleInvitation | id, sharingId, invitedEmail, tokenHash, message, status, expiresAt, acceptedAt, createdAt, revokedAt | Ham token saklanmaz |
+| CoupleMemory | id, sharingId, createdByUserId, title, body, memoryDate, createdAt, updatedAt | Ortak anı. Sahibin kişisel anısından ayrıdır |
+| CoupleReminder | id, sharingId, createdByUserId, title, description, time, recurrenceType, recurrenceDays, onceDate, isEnabled, createdAt, updatedAt | Ortak hatırlatma. Kişisel hatırlatmadan ayrıdır |
 | Subscription | id, userId, plan, status, expiresAt | Abonelik hakkı |
 | PurchaseTransaction | id, subscriptionId, store, transactionId, status | Mağaza işlemi |
 | AuditLog | id, actorId, action, targetType, targetId, note, createdAt | İçerik işlemleri, hesap silme talebi, gebelik tarih değişikliği ve kapatma |

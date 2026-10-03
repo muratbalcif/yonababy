@@ -1,5 +1,10 @@
 package com.yonababy.app.session
 
+import com.yonababy.app.couple.CoupleInviteResult
+import com.yonababy.app.couple.CouplePreview
+import com.yonababy.app.couple.CoupleSpace
+import com.yonababy.app.couple.CoupleStatus
+import com.yonababy.app.reminder.ReminderPlan
 import com.yonababy.app.journal.JournalEntry
 import com.yonababy.app.journal.JournalPage
 import com.yonababy.app.api.ApiException
@@ -106,6 +111,39 @@ class SessionRepository @Inject constructor(
     suspend fun updateJournal(id: String, body: String): JournalEntry = authorized { api.updateJournal(it, id, body) }
 
     suspend fun deleteJournal(id: String) = authorized { api.deleteJournal(it, id) }
+
+    suspend fun reminders(): List<ReminderPlan> = authorized { api.reminders(it) }
+
+    suspend fun createReminder(body: String): ReminderPlan = authorized { api.createReminder(it, body) }
+
+    suspend fun updateReminder(id: String, body: String): ReminderPlan = authorized { api.updateReminder(it, id, body) }
+
+    suspend fun deleteReminder(id: String) = authorized { api.deleteReminder(it, id) }
+
+    suspend fun coupleStatus(): CoupleStatus = authorized { api.coupleStatus(it) }
+
+    suspend fun coupleInvite(email: String, message: String): CoupleInviteResult =
+        authorized { api.coupleInvite(it, email, message) }
+
+    suspend fun couplePreview(token: String): CouplePreview = authorized { api.couplePreview(it, token) }
+
+    suspend fun coupleAccept(id: String, token: String) = authorized { api.coupleAccept(it, id, token) }
+
+    suspend fun coupleDecline(id: String, token: String) = authorized { api.coupleDecline(it, id, token) }
+
+    suspend fun coupleRevoke(id: String) = authorized { api.coupleRevoke(it, id) }
+
+    suspend fun coupleEnd() = authorized { api.coupleEnd(it) }
+
+    suspend fun coupleLeave() = authorized { api.coupleLeave(it) }
+
+    suspend fun coupleSpace(): CoupleSpace = authorized { api.coupleSpace(it) }
+
+    suspend fun coupleMemory(body: String) = authorized { api.coupleMemory(it, body) }
+
+    suspend fun coupleDeleteMemory(id: String) = authorized { api.coupleDeleteMemory(it, id) }
+
+    suspend fun coupleReminder(body: String) = authorized { api.coupleReminder(it, body) }
 
     fun remember(user: UserGlance) {
         if (user.userId.isNotBlank()) {

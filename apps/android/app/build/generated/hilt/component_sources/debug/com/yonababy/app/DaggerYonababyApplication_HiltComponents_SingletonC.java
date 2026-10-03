@@ -17,6 +17,8 @@ import com.yonababy.app.ui.AppViewModel;
 import com.yonababy.app.ui.AppViewModel_HiltModules;
 import com.yonababy.app.ui.JournalViewModel;
 import com.yonababy.app.ui.JournalViewModel_HiltModules;
+import com.yonababy.app.ui.ReminderViewModel;
+import com.yonababy.app.ui.ReminderViewModel_HiltModules;
 import dagger.hilt.android.ActivityRetainedLifecycle;
 import dagger.hilt.android.ViewModelLifecycle;
 import dagger.hilt.android.internal.builders.ActivityComponentBuilder;
@@ -378,7 +380,7 @@ public final class DaggerYonababyApplication_HiltComponents_SingletonC {
 
     @Override
     public Map<Class<?>, Boolean> getViewModelKeys() {
-      return LazyClassKeyMap.<Boolean>of(MapBuilder.<String, Boolean>newMapBuilder(2).put(LazyClassKeyProvider.com_yonababy_app_ui_AppViewModel, AppViewModel_HiltModules.KeyModule.provide()).put(LazyClassKeyProvider.com_yonababy_app_ui_JournalViewModel, JournalViewModel_HiltModules.KeyModule.provide()).build());
+      return LazyClassKeyMap.<Boolean>of(MapBuilder.<String, Boolean>newMapBuilder(3).put(LazyClassKeyProvider.com_yonababy_app_ui_AppViewModel, AppViewModel_HiltModules.KeyModule.provide()).put(LazyClassKeyProvider.com_yonababy_app_ui_JournalViewModel, JournalViewModel_HiltModules.KeyModule.provide()).put(LazyClassKeyProvider.com_yonababy_app_ui_ReminderViewModel, ReminderViewModel_HiltModules.KeyModule.provide()).build());
     }
 
     @Override
@@ -400,10 +402,15 @@ public final class DaggerYonababyApplication_HiltComponents_SingletonC {
     private static final class LazyClassKeyProvider {
       static String com_yonababy_app_ui_AppViewModel = "com.yonababy.app.ui.AppViewModel";
 
+      static String com_yonababy_app_ui_ReminderViewModel = "com.yonababy.app.ui.ReminderViewModel";
+
       static String com_yonababy_app_ui_JournalViewModel = "com.yonababy.app.ui.JournalViewModel";
 
       @KeepFieldType
       AppViewModel com_yonababy_app_ui_AppViewModel2;
+
+      @KeepFieldType
+      ReminderViewModel com_yonababy_app_ui_ReminderViewModel2;
 
       @KeepFieldType
       JournalViewModel com_yonababy_app_ui_JournalViewModel2;
@@ -421,6 +428,8 @@ public final class DaggerYonababyApplication_HiltComponents_SingletonC {
 
     private Provider<JournalViewModel> journalViewModelProvider;
 
+    private Provider<ReminderViewModel> reminderViewModelProvider;
+
     private ViewModelCImpl(SingletonCImpl singletonCImpl,
         ActivityRetainedCImpl activityRetainedCImpl, SavedStateHandle savedStateHandleParam,
         ViewModelLifecycle viewModelLifecycleParam) {
@@ -436,11 +445,12 @@ public final class DaggerYonababyApplication_HiltComponents_SingletonC {
         final ViewModelLifecycle viewModelLifecycleParam) {
       this.appViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 0);
       this.journalViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 1);
+      this.reminderViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 2);
     }
 
     @Override
     public Map<Class<?>, javax.inject.Provider<ViewModel>> getHiltViewModelMap() {
-      return LazyClassKeyMap.<javax.inject.Provider<ViewModel>>of(MapBuilder.<String, javax.inject.Provider<ViewModel>>newMapBuilder(2).put(LazyClassKeyProvider.com_yonababy_app_ui_AppViewModel, ((Provider) appViewModelProvider)).put(LazyClassKeyProvider.com_yonababy_app_ui_JournalViewModel, ((Provider) journalViewModelProvider)).build());
+      return LazyClassKeyMap.<javax.inject.Provider<ViewModel>>of(MapBuilder.<String, javax.inject.Provider<ViewModel>>newMapBuilder(3).put(LazyClassKeyProvider.com_yonababy_app_ui_AppViewModel, ((Provider) appViewModelProvider)).put(LazyClassKeyProvider.com_yonababy_app_ui_JournalViewModel, ((Provider) journalViewModelProvider)).put(LazyClassKeyProvider.com_yonababy_app_ui_ReminderViewModel, ((Provider) reminderViewModelProvider)).build());
     }
 
     @Override
@@ -450,15 +460,20 @@ public final class DaggerYonababyApplication_HiltComponents_SingletonC {
 
     @IdentifierNameString
     private static final class LazyClassKeyProvider {
-      static String com_yonababy_app_ui_AppViewModel = "com.yonababy.app.ui.AppViewModel";
-
       static String com_yonababy_app_ui_JournalViewModel = "com.yonababy.app.ui.JournalViewModel";
 
-      @KeepFieldType
-      AppViewModel com_yonababy_app_ui_AppViewModel2;
+      static String com_yonababy_app_ui_ReminderViewModel = "com.yonababy.app.ui.ReminderViewModel";
+
+      static String com_yonababy_app_ui_AppViewModel = "com.yonababy.app.ui.AppViewModel";
 
       @KeepFieldType
       JournalViewModel com_yonababy_app_ui_JournalViewModel2;
+
+      @KeepFieldType
+      ReminderViewModel com_yonababy_app_ui_ReminderViewModel2;
+
+      @KeepFieldType
+      AppViewModel com_yonababy_app_ui_AppViewModel2;
     }
 
     private static final class SwitchingProvider<T> implements Provider<T> {
@@ -487,6 +502,9 @@ public final class DaggerYonababyApplication_HiltComponents_SingletonC {
 
           case 1: // com.yonababy.app.ui.JournalViewModel 
           return (T) new JournalViewModel(singletonCImpl.sessionRepositoryProvider.get());
+
+          case 2: // com.yonababy.app.ui.ReminderViewModel 
+          return (T) new ReminderViewModel(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.sessionRepositoryProvider.get());
 
           default: throw new AssertionError(id);
         }

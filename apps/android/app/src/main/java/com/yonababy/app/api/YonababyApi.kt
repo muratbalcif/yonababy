@@ -1,5 +1,16 @@
 package com.yonababy.app.api
 
+import com.yonababy.app.couple.CoupleInviteResult
+import com.yonababy.app.couple.CouplePreview
+import com.yonababy.app.couple.CoupleSpace
+import com.yonababy.app.couple.CoupleStatus
+import com.yonababy.app.couple.parseCoupleInvite
+import com.yonababy.app.couple.parseCouplePreview
+import com.yonababy.app.couple.parseCoupleSpace
+import com.yonababy.app.couple.parseCoupleStatus
+import com.yonababy.app.reminder.ReminderPlan
+import com.yonababy.app.reminder.parseReminder
+import com.yonababy.app.reminder.parseReminderList
 import com.yonababy.app.journal.JournalEntry
 import com.yonababy.app.journal.JournalPage
 import com.yonababy.app.journal.parseJournalEntry
@@ -132,6 +143,69 @@ class YonababyApi(
 
     fun deleteJournal(accessToken: String, id: String) {
         delete("/api/v1/journal/$id", accessToken)
+    }
+
+    fun reminders(accessToken: String): List<ReminderPlan> =
+        parseReminderList(get("/api/v1/reminders", accessToken).body)
+
+    fun createReminder(accessToken: String, body: String): ReminderPlan =
+        parseReminder(org.json.JSONObject(post("/api/v1/reminders", body, accessToken)))
+
+    fun updateReminder(accessToken: String, id: String, body: String): ReminderPlan =
+        parseReminder(org.json.JSONObject(patch("/api/v1/reminders/$id", body, accessToken)))
+
+    fun deleteReminder(accessToken: String, id: String) {
+        delete("/api/v1/reminders/$id", accessToken)
+    }
+
+    fun coupleStatus(accessToken: String): CoupleStatus =
+        parseCoupleStatus(get("/api/v1/couple-sharing", accessToken).body)
+
+    fun coupleInvite(accessToken: String, email: String, message: String): CoupleInviteResult {
+        val body = JSONObject().put("email", email).put("message", message).toString()
+        return parseCoupleInvite(post("/api/v1/couple-sharing/invitations", body, accessToken))
+    }
+
+    fun couplePreview(accessToken: String, token: String): CouplePreview {
+        val body = JSONObject().put("token", token).toString()
+        return parseCouplePreview(post("/api/v1/couple-sharing/invitations/preview", body, accessToken))
+    }
+
+    fun coupleAccept(accessToken: String, id: String, token: String) {
+        val body = JSONObject().put("token", token).put("confirm", true).toString()
+        post("/api/v1/couple-sharing/invitations/$id/accept", body, accessToken)
+    }
+
+    fun coupleDecline(accessToken: String, id: String, token: String) {
+        val body = JSONObject().put("token", token).toString()
+        post("/api/v1/couple-sharing/invitations/$id/decline", body, accessToken)
+    }
+
+    fun coupleRevoke(accessToken: String, id: String) {
+        post("/api/v1/couple-sharing/invitations/$id/revoke", "{}", accessToken)
+    }
+
+    fun coupleEnd(accessToken: String) {
+        post("/api/v1/couple-sharing/end", "{}", accessToken)
+    }
+
+    fun coupleLeave(accessToken: String) {
+        post("/api/v1/couple-sharing/leave", "{}", accessToken)
+    }
+
+    fun coupleSpace(accessToken: String): CoupleSpace =
+        parseCoupleSpace(get("/api/v1/couple-sharing/space", accessToken).body)
+
+    fun coupleMemory(accessToken: String, body: String) {
+        post("/api/v1/couple-sharing/memories", body, accessToken)
+    }
+
+    fun coupleDeleteMemory(accessToken: String, id: String) {
+        delete("/api/v1/couple-sharing/memories/$id", accessToken)
+    }
+
+    fun coupleReminder(accessToken: String, body: String) {
+        post("/api/v1/couple-sharing/reminders", body, accessToken)
     }
 
     fun spiritCatalog(accessToken: String): SpiritCatalog =
