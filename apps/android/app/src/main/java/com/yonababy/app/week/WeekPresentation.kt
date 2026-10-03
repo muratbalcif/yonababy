@@ -6,6 +6,9 @@ data class PregnancySnapshot(
     val week: Int?,
     val day: Int?,
     val message: String?,
+    val totalDays: Int? = null,
+    val daysRemaining: Int? = null,
+    val trimester: Int? = null,
 )
 
 data class ContentPreferences(

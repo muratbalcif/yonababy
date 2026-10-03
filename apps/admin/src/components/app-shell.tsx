@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 const items = [
   { href: '/', label: 'Genel bakış' },
   { href: '/content', label: 'Haftalık gelişim' },
+  { href: '/content/daily', label: 'Günlük içerik' },
+  { href: '/content/spirit', label: 'Manevi yolculuk' },
   { href: '/deletion-requests', label: 'Silme talepleri' },
   { href: '/login', label: 'Giriş' },
 ];

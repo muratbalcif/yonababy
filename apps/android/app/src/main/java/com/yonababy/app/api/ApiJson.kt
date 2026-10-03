@@ -1,5 +1,14 @@
 package com.yonababy.app.api
 
+import com.yonababy.app.daily.DailyItem
+import com.yonababy.app.daily.DailyNotificationPref
+import com.yonababy.app.daily.DailyPage
+import com.yonababy.app.daily.DailySource
+import com.yonababy.app.daily.dailyItemOrNull
+import com.yonababy.app.spirit.SpiritCatalog
+import com.yonababy.app.spirit.SpiritItem
+import com.yonababy.app.spirit.SpiritSource
+import com.yonababy.app.spirit.spiritItemOrNull
 import com.yonababy.app.week.PregnancySnapshot
 import com.yonababy.app.week.WeekContent
 import com.yonababy.app.week.WeekPayload
@@ -78,6 +87,9 @@ fun parsePregnancy(body: String): PregnancySnapshot {
         week = json.optionalInt("week"),
         day = json.optionalInt("day"),
         message = json.optString("message").ifBlank { null },
+        totalDays = json.optionalInt("totalDays"),
+        daysRemaining = json.optionalInt("daysRemaining"),
+        trimester = json.optionalInt("trimester"),
     )
 }
 
@@ -158,6 +170,72 @@ fun parseErrorMessage(body: String, fallback: String): String {
         fallback
     }
 }
+
+fun parseDailyPage(body: String): DailyPage {
+    val json = JSONObject(body)
+    return DailyPage(json.optString("date"), json.optionalObject("item")?.let { parseDailyItem(it) })
+}
+
+fun parseDailyCategories(body: String): Map<String, Boolean> {
+    val json = JSONObject(body).optJSONObject("categories") ?: return emptyMap()
+    val categories = linkedMapOf<String, Boolean>()
+    val keys = json.keys()
+    while (keys.hasNext()) {
+        val key = keys.next()
+        categories[key] = json.optBoolean(key, true)
+    }
+    return categories
+}
+
+fun parseDailyNotification(body: String): DailyNotificationPref {
+    val json = JSONObject(body)
+    return DailyNotificationPref(json.optBoolean("enabled"), json.optionalString("time"))
+}
+
+fun parseDailyDetail(body: String): DailyItem? = parseDailyItem(JSONObject(body))
+
+private fun parseDailyItem(json: JSONObject): DailyItem? = dailyItemOrNull(
+    json.optString("id"),
+    json.optString("title"),
+    json.optString("summary"),
+    json.optString("body"),
+    json.optString("category"),
+    json.optString("date"),
+    json.optionalArray("sources").map { source ->
+        DailySource(source.optString("title"), source.optionalString("url"), source.optionalString("organization"))
+    },
+)
+
+fun parseSpiritCatalog(body: String): SpiritCatalog {
+    val json = JSONObject(body)
+    val items = json.optionalArray("items").mapNotNull { parseSpiritItem(it) }
+    return SpiritCatalog(items, json.optionalObject("daily")?.let { parseSpiritItem(it) })
+}
+
+fun parseSpiritItems(body: String): List<SpiritItem> =
+    JSONObject(body).optionalArray("items").mapNotNull { parseSpiritItem(it) }
+
+private fun parseSpiritItem(json: JSONObject) = spiritItemOrNull(
+    json.optString("id"),
+    json.optString("type"),
+    json.optString("title"),
+    json.optString("summary"),
+    json.optString("body"),
+    json.optionalArray("sources").map { source ->
+        SpiritSource(
+            source.optString("title"),
+            source.optionalString("url"),
+            source.optionalString("organization"),
+        )
+    },
+    json.optString("arabicText"),
+    json.optString("transliteration"),
+    json.optString("mealSource"),
+    json.optString("surahName"),
+    json.optInt("surahNumber").takeIf { json.has("surahNumber") && !json.isNull("surahNumber") },
+    json.optInt("ayahNumber").takeIf { json.has("ayahNumber") && !json.isNull("ayahNumber") },
+    json.optString("theme"),
+)
 
 private fun parseWeight(json: JSONObject?): Double? {
     if (json == null) {

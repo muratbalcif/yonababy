@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
+import com.yonababy.app.spirit.SpiritItem
 import com.yonababy.app.spirit.SpiritLibrary
 import com.yonababy.app.spirit.SpiritPlace
 import com.yonababy.app.spirit.spiritLibrary
@@ -37,7 +38,16 @@ private val lightPalette = SpiritPalette(Cream, Color.White, Ink, MutedInk, Spir
 private val darkPalette = SpiritPalette(Color(0xFF241C22), Color(0xFF3A3140), Cream, Color(0xFFD9C9C4), Color(0xFFE7D3EA))
 
 @Composable
-fun SpiritScreen(enabled: Boolean, week: Int?, onBack: () -> Unit) {
+fun SpiritScreen(
+    enabled: Boolean,
+    week: Int?,
+    items: List<SpiritItem>,
+    daily: SpiritItem?,
+    favorites: List<SpiritItem>,
+    history: List<SpiritItem>,
+    onFavorite: (String) -> Unit,
+    onBack: () -> Unit,
+) {
     val library = spiritLibrary(enabled)
     var page by rememberSaveable { mutableStateOf("hub") }
     var scale by rememberSaveable { mutableFloatStateOf(1f) }
@@ -56,6 +66,11 @@ fun SpiritScreen(enabled: Boolean, week: Int?, onBack: () -> Unit) {
             SpiritPages(
                 page = page,
                 library = library,
+                items = items,
+                daily = daily,
+                favorites = favorites,
+                history = history,
+                onFavorite = onFavorite,
                 week = week,
                 reading = reading,
                 palette = palette,

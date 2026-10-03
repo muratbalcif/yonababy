@@ -23,19 +23,29 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import android.content.Intent
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yonababy.app.spirit.SpiritItem
 import com.yonababy.app.spirit.SpiritLibrary
 import com.yonababy.app.spirit.SpiritPlace
 import com.yonababy.app.spirit.publishedSpiritText
+import com.yonababy.app.spirit.spiritItemsOf
+import com.yonababy.app.spirit.spiritShareText
 import com.yonababy.app.spirit.unpublishedSpirit
 
 @Composable
 internal fun SpiritPages(
     page: String,
     library: SpiritLibrary,
+    items: List<SpiritItem>,
+    daily: SpiritItem?,
+    favorites: List<SpiritItem>,
+    history: List<SpiritItem>,
+    onFavorite: (String) -> Unit,
     week: Int?,
     reading: SpiritReading,
     palette: SpiritPalette,
@@ -52,18 +62,29 @@ internal fun SpiritPages(
 ) {
     val scale = reading.scale
     when {
-        page == "categories" -> SpiritCategories(library, palette, scale, onPage)
-        page == "favorites" -> SpiritFavorites(palette, scale, favoriteFilter, onFilter) { onPage("hub") }
+        page == "categories" -> SpiritCategories(library, items, palette, scale, onPage)
+        page == "favorites" -> SpiritFavorites(favorites, palette, scale, favoriteFilter, onFilter, onPage) { onPage("hub") }
+        page == "history" -> SpiritHistory(history, palette, scale, onPage) { onPage("hub") }
         page == "reading" -> SpiritReadingPage(reading, palette, onScale, onTheme, onArabic, onAwake) { onPage("hub") }
-        page == "dhikr" -> SpiritDhikr(palette, scale, dhikrCount, onCount) { onPage("hub") }
-        page.startsWith("place:") -> SpiritDetail(placeFor(library, page), reading, palette, { onPage("hub") }) { onPage("reading") }
-        else -> SpiritHub(library, week, palette, scale, onPage, onBack)
+        page == "dhikr" -> SpiritDhikr(spiritItemsOf(items, "zikir").firstOrNull(), palette, scale, dhikrCount, onCount) { onPage("hub") }
+        page.startsWith("item:") -> SpiritText(
+            (items + favorites + history + listOfNotNull(daily)).firstOrNull { it.id == page.removePrefix("item:") },
+            favorites.any { it.id == page.removePrefix("item:") },
+            reading,
+            palette,
+            onFavorite,
+            { onPage("hub") },
+        ) { onPage("reading") }
+        page.startsWith("place:") -> SpiritDetail(placeFor(library, page), items, reading, palette, onPage) { onPage("reading") }
+        else -> SpiritHub(library, items, daily, week, palette, scale, onPage, onBack)
     }
 }
 
 @Composable
 private fun SpiritHub(
     library: SpiritLibrary,
+    items: List<SpiritItem>,
+    daily: SpiritItem?,
     week: Int?,
     palette: SpiritPalette,
     scale: Float,
@@ -78,6 +99,7 @@ private fun SpiritHub(
             SpiritLink("Bu hafta", palette) { onPage("hub") }
             SpiritLink("Kategoriler", palette) { onPage("categories") }
             SpiritLink("Favoriler", palette) { onPage("favorites") }
+            SpiritLink("Son okunanlar", palette) { onPage("history") }
         }
         Text(
             if (week == null) "Önerilenler" else "$week. hafta için önerilenler",
@@ -85,8 +107,14 @@ private fun SpiritHub(
             fontSize = (18 * scale).sp,
             fontWeight = FontWeight.SemiBold,
         )
+        daily?.let { item ->
+            SpiritRow(item.title, item.summary.ifBlank { "Günün yayımlanmış içeriği" }, palette, scale) {
+                onPage("item:${item.id}")
+            }
+        }
         library.hub.forEach { place ->
-            SpiritRow(place.title, library.note, palette, scale) {
+            val published = spiritItemsOf(items, place.group)
+            SpiritRow(place.title, published.firstOrNull()?.title ?: library.note, palette, scale) {
                 onPage(if (place.id == "dhikr") "dhikr" else "place:${place.id}")
             }
         }
@@ -104,45 +132,108 @@ internal fun SpiritClosed(palette: SpiritPalette, scale: Float, onBack: () -> Un
 }
 
 @Composable
-private fun SpiritCategories(library: SpiritLibrary, palette: SpiritPalette, scale: Float, onPage: (String) -> Unit) {
+private fun SpiritCategories(
+    library: SpiritLibrary,
+    items: List<SpiritItem>,
+    palette: SpiritPalette,
+    scale: Float,
+    onPage: (String) -> Unit,
+) {
     SpiritColumn(palette) {
         SpiritLink("Geri", palette) { onPage("hub") }
         Text("Kategoriler", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
         library.categories.forEach { place ->
-            val note = if (place.group == "note") "Sağlık hizmeti değildir. Yayımlanmış kayıt yok." else library.note
+            val published = spiritItemsOf(items, place.group)
+            val note = when {
+                place.group == "note" -> "Sağlık hizmeti değildir. Yayımlanmış kayıt yok."
+                published.isEmpty() -> library.note
+                else -> published.joinToString { it.title }
+            }
             SpiritRow(place.title, note, palette, scale) { onPage("place:${place.id}") }
         }
     }
 }
 
 @Composable
-private fun SpiritDetail(place: SpiritPlace?, reading: SpiritReading, palette: SpiritPalette, onBack: () -> Unit, onReading: () -> Unit) {
+private fun SpiritDetail(
+    place: SpiritPlace?,
+    items: List<SpiritItem>,
+    reading: SpiritReading,
+    palette: SpiritPalette,
+    onPage: (String) -> Unit,
+    onReading: () -> Unit,
+) {
+    val published = place?.let { spiritItemsOf(items, it.group) }.orEmpty()
     val title = place?.title ?: "İçerik"
-    val body = place?.let { publishedSpiritText(it.id) }
     SpiritColumn(palette) {
-        SpiritLink("Geri", palette, onBack)
+        SpiritLink("Geri", palette) { onPage("hub") }
         SpiritLink("Okuma ayarları", palette, onReading)
         Text(title, color = palette.ink, fontSize = (28 * reading.scale).sp, fontWeight = FontWeight.SemiBold)
-        SpiritBand(palette, title, reading.scale, tall = true)
-        Text(body ?: unpublishedSpirit, color = palette.ink, fontSize = (16 * reading.scale).sp, lineHeight = (24 * reading.scale).sp)
+        if (published.isEmpty()) {
+            Text(place?.let { publishedSpiritText(it.id) } ?: unpublishedSpirit, color = palette.ink, fontSize = (16 * reading.scale).sp, lineHeight = (24 * reading.scale).sp)
+        } else {
+            published.forEach { item ->
+                SpiritRow(item.title, item.summary.ifBlank { "Kaynaklı metin" }, palette, reading.scale) { onPage("item:${item.id}") }
+            }
+        }
         if (place?.group == "note") {
             Text("Bu başlık teşhis, tedavi veya dinî hüküm değildir.", color = palette.muted, fontSize = (14 * reading.scale).sp, lineHeight = (20 * reading.scale).sp)
         }
-        Text(
-            if (reading.showArabic) "Arapça metin, onaylı kayıtla birlikte görünür." else "Arapça metin gizli.",
-            color = palette.muted,
-            fontSize = (14 * reading.scale).sp,
-            lineHeight = (20 * reading.scale).sp,
-        )
     }
 }
 
 @Composable
-private fun SpiritDhikr(palette: SpiritPalette, scale: Float, count: Int, onCount: (Int) -> Unit, onBack: () -> Unit) {
+private fun SpiritText(
+    item: SpiritItem?,
+    favorite: Boolean,
+    reading: SpiritReading,
+    palette: SpiritPalette,
+    onFavorite: (String) -> Unit,
+    onBack: () -> Unit,
+    onReading: () -> Unit,
+) {
+    val context = LocalContext.current
     SpiritColumn(palette) {
         SpiritLink("Geri", palette, onBack)
-        Text("Günün zikri", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        Text(unpublishedSpirit, color = palette.muted, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        SpiritLink("Okuma ayarları", palette, onReading)
+        Text(item?.title ?: "İçerik", color = palette.ink, fontSize = (28 * reading.scale).sp, fontWeight = FontWeight.SemiBold)
+        item?.let { current ->
+            val place = listOf(current.surahName, current.ayahNumber?.let { "$it. ayet" }).filter { !it.isNullOrBlank() }.joinToString(" · ")
+            if (place.isNotBlank()) {
+                Text(place, color = palette.muted, fontSize = (14 * reading.scale).sp)
+            }
+            if (reading.showArabic && current.arabicText.isNotBlank()) {
+                Text(
+                    current.arabicText,
+                    color = palette.ink,
+                    fontSize = (22 * reading.scale).sp,
+                    lineHeight = (36 * reading.scale).sp,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Text(current.body, color = palette.ink, fontSize = (16 * reading.scale).sp, lineHeight = (24 * reading.scale).sp)
+            if (current.mealSource.isNotBlank()) {
+                Text("Meal kaynağı: ${current.mealSource}. Bu meal tek yorum değildir.", color = palette.muted, fontSize = (14 * reading.scale).sp, lineHeight = (20 * reading.scale).sp)
+            }
+            current.sources.forEach { source ->
+                Text(listOfNotNull(source.title, source.organization).joinToString(" · "), color = palette.muted, fontSize = (14 * reading.scale).sp, lineHeight = (20 * reading.scale).sp)
+            }
+            SpiritLink(if (favorite) "Favorilerden çıkar" else "Favorilere ekle", palette) { onFavorite(current.id) }
+            SpiritLink("Paylaş", palette) {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, spiritShareText(current))
+                context.startActivity(Intent.createChooser(send, "Paylaş"))
+            }
+        } ?: Text(unpublishedSpirit, color = palette.ink, fontSize = (16 * reading.scale).sp, lineHeight = (24 * reading.scale).sp)
+    }
+}
+
+@Composable
+private fun SpiritDhikr(item: SpiritItem?, palette: SpiritPalette, scale: Float, count: Int, onCount: (Int) -> Unit, onBack: () -> Unit) {
+    SpiritColumn(palette) {
+        SpiritLink("Geri", palette, onBack)
+        Text(item?.title ?: "Günün zikri", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Text(item?.body ?: unpublishedSpirit, color = palette.muted, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
             SpiritLink("Azalt", palette) { if (count > 0) onCount(count - 1) }
             Text("$count", color = palette.ink, fontSize = (32 * scale).sp, fontWeight = FontWeight.SemiBold)
@@ -152,17 +243,45 @@ private fun SpiritDhikr(palette: SpiritPalette, scale: Float, count: Int, onCoun
 }
 
 @Composable
-private fun SpiritFavorites(palette: SpiritPalette, scale: Float, filter: String, onFilter: (String) -> Unit, onBack: () -> Unit) {
-    val filters = listOf("Tümü", "Dualar", "Ayetler", "Yazılar", "Zikirler")
+private fun SpiritFavorites(
+    items: List<SpiritItem>,
+    palette: SpiritPalette,
+    scale: Float,
+    filter: String,
+    onFilter: (String) -> Unit,
+    onPage: (String) -> Unit,
+    onBack: () -> Unit,
+) {
+    val filters = listOf("Tümü" to "", "Dualar" to "dua", "Ayetler" to "ayet", "Yazılar" to "editorial", "Zikirler" to "zikir")
+    val visible = items.filter { filter == "Tümü" || filters.firstOrNull { name -> name.first == filter }?.second == it.type }
     SpiritColumn(palette) {
         SpiritLink("Geri", palette, onBack)
         Text("Favorilerim", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            filters.forEach { name ->
+            filters.forEach { (name, _) ->
                 SpiritLink(if (name == filter) "$name seçili" else name, palette) { onFilter(name) }
             }
         }
-        Text("Favori yok. Yayımlanmış içerik kaydedilmeden liste dolmaz.", color = palette.muted, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp)
+        if (visible.isEmpty()) {
+            Text("Favori yok. Yayımlanmış içerik kaydedilmeden liste dolmaz.", color = palette.muted, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp)
+        }
+        visible.forEach { item ->
+            SpiritRow(item.title, item.theme.ifBlank { "Kaynaklı metin" }, palette, scale) { onPage("item:${item.id}") }
+        }
+    }
+}
+
+@Composable
+private fun SpiritHistory(items: List<SpiritItem>, palette: SpiritPalette, scale: Float, onPage: (String) -> Unit, onBack: () -> Unit) {
+    SpiritColumn(palette) {
+        SpiritLink("Geri", palette, onBack)
+        Text("Son okunanlar", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
+        if (items.isEmpty()) {
+            Text("Henüz açılmış bir içerik yok.", color = palette.muted, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp)
+        }
+        items.forEach { item ->
+            SpiritRow(item.title, item.summary.ifBlank { "Kaynaklı metin" }, palette, scale) { onPage("item:${item.id}") }
+        }
     }
 }
 

@@ -1,6 +1,10 @@
 package com.yonababy.app
 
+import com.yonababy.app.spirit.SpiritSource
 import com.yonababy.app.spirit.publishedSpiritText
+import com.yonababy.app.spirit.SpiritItem
+import com.yonababy.app.spirit.spiritItemOrNull
+import com.yonababy.app.spirit.spiritShareText
 import com.yonababy.app.spirit.spiritLibrary
 import com.yonababy.app.spirit.unpublishedSpirit
 import org.junit.Assert.assertEquals
@@ -32,5 +36,34 @@ class SpiritLibraryTest {
         assertEquals(unpublishedSpirit, library.note)
         library.hub.forEach { assertNull(publishedSpiritText(it.id)) }
         library.categories.forEach { assertNull(publishedSpiritText(it.id)) }
+    }
+
+    @Test
+    fun spiritItemRequiresAKnownTypeAndASource() {
+        val source = SpiritSource("Kur'an", "https://quran.com/94/5", "Quran.com")
+        assertEquals("ayet", spiritItemOrNull("1", "ayet", "İnşirah", "", "metin", listOf(source))?.type)
+        assertNull(spiritItemOrNull("1", "week_development", "Not", "", "metin", listOf(source)))
+        assertNull(spiritItemOrNull("1", "ayet", "İnşirah", "", "metin", listOf(SpiritSource(" ", null, null))))
+        assertNull(spiritItemOrNull("1", "draft", "İnşirah", "", "metin", listOf(source)))
+    }
+
+    @Test
+    fun shareTextKeepsTheMealSourceAndTheCitation() {
+        val item = SpiritItem(
+            "1",
+            "ayet",
+            "İnşirah",
+            "",
+            "Meal metni",
+            listOf(SpiritSource("Kur'an", "https://quran.com/94/5", "Quran.com")),
+            arabicText = "بِسْمِ",
+            mealSource = "Diyanet İşleri Başkanlığı meali",
+            surahName = "İnşirah",
+            ayahNumber = 5,
+        )
+        val shared = spiritShareText(item)
+        assertTrue(shared.contains("Meal kaynağı: Diyanet İşleri Başkanlığı meali"))
+        assertTrue(shared.contains("https://quran.com/94/5"))
+        assertTrue(shared.contains("tek yorum değildir"))
     }
 }

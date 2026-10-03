@@ -1,7 +1,9 @@
 import {
   addCalendarDays,
+  gestationalTrimester,
   istanbulToday,
   onboardingRequestsNotificationPermission,
+  pregnancyProfileFromDates,
   pregnancyTimeline,
 } from '@yonababy/shared';
 
@@ -79,6 +81,21 @@ describe('pregnancy timeline', () => {
       expect(result.timeline.totalDays).toBe(10);
       expect(result.timeline.dueDate).toEqual({ year: 2024, month: 12, day: 5 });
     }
+  });
+
+  it('groups weeks into trimesters and counts days until the due date', () => {
+    expect(gestationalTrimester(0)).toBe(1);
+    expect(gestationalTrimester(13)).toBe(1);
+    expect(gestationalTrimester(14)).toBe(2);
+    expect(gestationalTrimester(27)).toBe(2);
+    expect(gestationalTrimester(28)).toBe(3);
+    expect(gestationalTrimester(41)).toBe(3);
+    const profile = pregnancyProfileFromDates(
+      addCalendarDays(today, -10),
+      addCalendarDays(today, 270),
+      today,
+    );
+    expect(profile).toMatchObject({ week: 1, day: 3, totalDays: 10, daysRemaining: 270, trimester: 1 });
   });
 
   it('uses the Istanbul calendar day', () => {

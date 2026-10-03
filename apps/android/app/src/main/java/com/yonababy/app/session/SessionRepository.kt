@@ -1,10 +1,17 @@
 package com.yonababy.app.session
 
+import com.yonababy.app.journal.JournalEntry
+import com.yonababy.app.journal.JournalPage
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.api.AuthSession
 import com.yonababy.app.api.DeletionGlance
 import com.yonababy.app.api.UserGlance
 import com.yonababy.app.api.YonababyApi
+import com.yonababy.app.daily.DailyItem
+import com.yonababy.app.daily.DailyNotificationPref
+import com.yonababy.app.daily.DailyPage
+import com.yonababy.app.spirit.SpiritCatalog
+import com.yonababy.app.spirit.SpiritItem
 import com.yonababy.app.week.ContentPreferences
 import com.yonababy.app.week.PregnancySnapshot
 import com.yonababy.app.week.WeekContent
@@ -65,6 +72,40 @@ class SessionRepository @Inject constructor(
     suspend fun cancelDeletion(): DeletionGlance = authorized { api.cancelDeletion(it) }
 
     suspend fun week(week: Int): WeekPayload = authorized { api.week(it, week) }
+
+    suspend fun spiritCatalog(): SpiritCatalog = authorized { api.spiritCatalog(it) }
+
+    suspend fun spiritFavorites(): List<SpiritItem> = authorized { api.spiritFavorites(it) }
+
+    suspend fun spiritHistory(): List<SpiritItem> = authorized { api.spiritHistory(it) }
+
+    suspend fun addSpiritFavorite(id: String) = authorized { api.addSpiritFavorite(it, id) }
+
+    suspend fun removeSpiritFavorite(id: String) = authorized { api.removeSpiritFavorite(it, id) }
+
+    suspend fun daily(): DailyPage = authorized { api.daily(it) }
+
+    suspend fun dailyNotice(): DailyPage = authorized { api.dailyNotice(it) }
+
+    suspend fun dailyById(id: String): DailyItem? = authorized { api.dailyById(it, id) }
+
+    suspend fun dailyCategories(): Map<String, Boolean> = authorized { api.dailyCategories(it) }
+
+    suspend fun saveDailyCategories(categories: Map<String, Boolean>): Map<String, Boolean> =
+        authorized { api.saveDailyCategories(it, categories) }
+
+    suspend fun dailyNotification(): DailyNotificationPref = authorized { api.dailyNotification(it) }
+
+    suspend fun saveDailyNotification(enabled: Boolean, time: String?): DailyNotificationPref =
+        authorized { api.saveDailyNotification(it, enabled, time) }
+
+    suspend fun journal(page: Int): JournalPage = authorized { api.journal(it, page) }
+
+    suspend fun createJournal(body: String): JournalEntry = authorized { api.createJournal(it, body) }
+
+    suspend fun updateJournal(id: String, body: String): JournalEntry = authorized { api.updateJournal(it, id, body) }
+
+    suspend fun deleteJournal(id: String) = authorized { api.deleteJournal(it, id) }
 
     fun remember(user: UserGlance) {
         if (user.userId.isNotBlank()) {

@@ -1,5 +1,10 @@
 package com.yonababy.app.api
 
+import com.yonababy.app.journal.JournalEntry
+import com.yonababy.app.journal.JournalPage
+import com.yonababy.app.journal.parseJournalEntry
+import com.yonababy.app.journal.parseJournalPage
+import com.yonababy.app.spirit.SpiritCatalog
 import com.yonababy.app.week.ContentPreferences
 import com.yonababy.app.week.PregnancySnapshot
 import com.yonababy.app.week.WeekPayload
@@ -91,6 +96,61 @@ class YonababyApi(
         return parsePregnancy(post("/api/v1/pregnancy", body, accessToken))
     }
 
+    fun daily(accessToken: String): com.yonababy.app.daily.DailyPage =
+        parseDailyPage(get("/api/v1/daily", accessToken).body)
+
+    fun dailyNotice(accessToken: String): com.yonababy.app.daily.DailyPage =
+        parseDailyPage(get("/api/v1/daily/notification", accessToken).body)
+
+    fun dailyById(accessToken: String, id: String): com.yonababy.app.daily.DailyItem? =
+        parseDailyDetail(get("/api/v1/daily/$id", accessToken).body)
+
+    fun dailyNotification(accessToken: String): com.yonababy.app.daily.DailyNotificationPref =
+        parseDailyNotification(get("/api/v1/notifications/preferences", accessToken).body)
+
+    fun dailyCategories(accessToken: String): Map<String, Boolean> =
+        parseDailyCategories(get("/api/v1/daily/categories", accessToken).body)
+
+    fun saveDailyCategories(accessToken: String, categories: Map<String, Boolean>): Map<String, Boolean> {
+        val body = org.json.JSONObject().put("categories", org.json.JSONObject(categories)).toString()
+        return parseDailyCategories(patch("/api/v1/daily/categories", body, accessToken))
+    }
+
+    fun saveDailyNotification(accessToken: String, enabled: Boolean, time: String?): com.yonababy.app.daily.DailyNotificationPref {
+        val clock = if (time == null) "null" else org.json.JSONObject.quote(time)
+        return parseDailyNotification(patch("/api/v1/notifications/preferences", """{"enabled":$enabled,"time":$clock}""", accessToken))
+    }
+
+    fun journal(accessToken: String, page: Int): JournalPage =
+        parseJournalPage(get("/api/v1/journal?page=$page&limit=20", accessToken).body)
+
+    fun createJournal(accessToken: String, body: String): JournalEntry =
+        parseJournalEntry(post("/api/v1/journal", body, accessToken))
+
+    fun updateJournal(accessToken: String, id: String, body: String): JournalEntry =
+        parseJournalEntry(patch("/api/v1/journal/$id", body, accessToken))
+
+    fun deleteJournal(accessToken: String, id: String) {
+        delete("/api/v1/journal/$id", accessToken)
+    }
+
+    fun spiritCatalog(accessToken: String): SpiritCatalog =
+        parseSpiritCatalog(get("/api/v1/content", accessToken).body)
+
+    fun spiritFavorites(accessToken: String): List<com.yonababy.app.spirit.SpiritItem> =
+        parseSpiritItems(get("/api/v1/content/favorites", accessToken).body)
+
+    fun spiritHistory(accessToken: String): List<com.yonababy.app.spirit.SpiritItem> =
+        parseSpiritItems(get("/api/v1/content/history", accessToken).body)
+
+    fun addSpiritFavorite(accessToken: String, id: String) {
+        post("/api/v1/content/$id/favorite", "{}", accessToken)
+    }
+
+    fun removeSpiritFavorite(accessToken: String, id: String) {
+        delete("/api/v1/content/$id/favorite", accessToken)
+    }
+
     fun week(accessToken: String, week: Int): WeekPayload {
         val response = get("/api/v1/pregnancy/weeks/$week", accessToken)
         if (response.code == 204) {
@@ -125,6 +185,15 @@ class YonababyApi(
             return ""
         }
         return result.body
+    }
+
+    private fun delete(path: String, accessToken: String): String {
+        val request = Request.Builder()
+            .url(baseUrl.trimEnd('/') + path)
+            .header("authorization", "Bearer $accessToken")
+            .delete()
+            .build()
+        return execute(request).body
     }
 
     private fun patch(path: String, json: String, accessToken: String): String {

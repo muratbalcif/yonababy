@@ -34,6 +34,7 @@ export type {
   ContentPreferences,
   PregnancyDateError,
   PregnancyDateKind,
+  GestationalTrimester,
   PregnancyProfile,
   PregnancyTimeline,
   WeekDevelopment,
@@ -88,6 +89,60 @@ export {
   mobileWeekView,
 } from './editorial.js';
 
+export type {
+  DailyCandidate,
+  DailyCategory,
+  DailyCategoryPreferences,
+  DailyShowing,
+} from './daily.js';
+
+export {
+  DAILY_CATEGORIES,
+  DAILY_CATEGORY_LABELS,
+  DAILY_DEFAULT_SLOT_ID,
+  DAILY_USER_CATEGORIES,
+  claimDailyAssignment,
+  dailyCategoryNeedsSource,
+  dailyCategoryOpen,
+  dailySlotsConflict,
+  dailyWindowMatches,
+  isDailyCategory,
+  selectDailyContent,
+  selectDailyNotification,
+} from './daily.js';
+
+export type { SpiritCatalogRow, SpiritDraft, SpiritItemView, SpiritSourceView, SpiritType } from './spirit.js';
+
+export {
+  SPIRIT_TRANSITIONS,
+  SPIRIT_TYPES,
+  arabicScriptIssues,
+  isSpiritType,
+  publicSpiritItem,
+  spiritActorBlock,
+  spiritContentGaps,
+} from './spirit.js';
+
+export type { JournalEntryType, JournalMood } from './journal.js';
+
+export {
+  JOURNAL_BODY_MAX,
+  JOURNAL_ENTRY_TYPES,
+  JOURNAL_MOMENT_SUGGESTIONS,
+  JOURNAL_MOODS,
+  JOURNAL_MOOD_LABELS,
+  JOURNAL_PAGE_MAX,
+  JOURNAL_TITLE_MAX,
+  JOURNAL_TYPE_LABELS,
+  isJournalEntryType,
+  isJournalMood,
+  journalDisplayTitle,
+  journalPreview,
+  journalToday,
+  prepareJournalWrite,
+  snapshotPregnancyWeek,
+} from './journal.js';
+
 export {
   GESTATION_DAYS,
   MAX_GESTATIONAL_DAYS,
@@ -106,6 +161,7 @@ export {
   parseIsoDate,
   pregnancyDateMessages,
   pregnancyProfileFromDates,
+  gestationalTrimester,
   pregnancyTimeline,
   selectableBounds,
   isGestationalWeek,

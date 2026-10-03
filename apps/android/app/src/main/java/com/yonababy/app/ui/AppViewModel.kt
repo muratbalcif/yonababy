@@ -10,7 +10,10 @@ import com.yonababy.app.identity.authFailureMessage
 import com.yonababy.app.identity.closeFailureMessage
 import com.yonababy.app.identity.credentialFieldErrors
 import com.yonababy.app.identity.FieldErrors
+import com.yonababy.app.daily.DailyItem
+import com.yonababy.app.daily.DailyReminder
 import com.yonababy.app.session.SessionRepository
+import com.yonababy.app.spirit.SpiritItem
 import com.yonababy.app.week.ContentPreferences
 import com.yonababy.app.week.PregnancySnapshot
 import com.yonababy.app.week.WeekContent
@@ -39,6 +42,8 @@ sealed interface Route {
     data object Deletion : Route
     data object Link : Route
     data object Spirit : Route
+    data object Daily : Route
+    data object Journal : Route
     data class Week(val week: Int) : Route
 }
 
@@ -67,6 +72,17 @@ data class UiState(
     val homeArticle: WeekContent? = null,
     val homeSizeLine: String? = null,
     val week: WeekUi? = null,
+    val spiritItems: List<SpiritItem> = emptyList(),
+    val spiritDaily: SpiritItem? = null,
+    val spiritFavorites: List<SpiritItem> = emptyList(),
+    val spiritHistory: List<SpiritItem> = emptyList(),
+    val dailyItem: DailyItem? = null,
+    val dailyFocus: DailyItem? = null,
+    val dailyDate: String? = null,
+    val dailyNotice: String? = null,
+    val dailyNotify: Boolean = false,
+    val dailyCategories: Map<String, Boolean> = emptyMap(),
+    val dailyTime: String = "09:00",
     val confirmRelease: Boolean = false,
     val confirmClose: Boolean = false,
 )
@@ -74,9 +90,36 @@ data class UiState(
 @HiltViewModel
 class AppViewModel @Inject constructor(
     private val session: SessionRepository,
+    private val dailyReminder: DailyReminder,
 ) : ViewModel() {
     private val stateFlow = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = stateFlow
+    private var pendingDaily = false
+    private var pendingDailyId: String? = null
+
+    fun requestDaily(id: String? = null) {
+        pendingDaily = true
+        pendingDailyId = id
+        if (stateFlow.value.route == Route.Home) {
+            viewModelScope.launch { openPendingDaily() }
+        }
+    }
+
+    private suspend fun openPendingDaily() {
+        val id = pendingDailyId
+        pendingDaily = false
+        pendingDailyId = null
+        val focus = if (id.isNullOrBlank()) {
+            null
+        } else {
+            try {
+                session.dailyById(id)
+            } catch (_: ApiException) {
+                null
+            }
+        }
+        stateFlow.update { it.copy(route = Route.Daily, dailyFocus = focus) }
+    }
 
     init {
         restore()
@@ -88,11 +131,61 @@ class AppViewModel @Inject constructor(
     fun openRegister() = move(Route.Register)
     fun openForgot() = move(Route.Forgot)
     fun openDate() = move(Route.Date)
-    fun openHome() = move(Route.Home)
+    fun openHome() {
+        move(Route.Home)
+        viewModelScope.launch { refreshDaily() }
+    }
+
+    fun openDaily() = stateFlow.update { it.copy(route = Route.Daily, dailyFocus = null, error = null) }
+
+    fun openJournal() = stateFlow.update { it.copy(route = Route.Journal, error = null) }
+
+    fun saveDailyNotification(enabled: Boolean, time: String) = launchBusy {
+        val saved = session.saveDailyNotification(enabled, time)
+        val notice = if (saved.enabled) session.dailyNotice().item else null
+        dailyReminder.sync(saved.enabled, saved.time, notice)
+        stateFlow.update { it.copy(dailyNotify = saved.enabled, dailyTime = saved.time ?: time) }
+    }
+
+    fun saveDailyCategory(category: String, enabled: Boolean) = launchBusy {
+        val saved = session.saveDailyCategories(mapOf(category to enabled))
+        stateFlow.update { it.copy(dailyCategories = saved, error = null) }
+    }
     fun openProfile() = move(Route.Profile)
     fun openDeletion() = move(Route.Deletion)
     fun openLink() = move(Route.Link)
-    fun openSpirit() = move(Route.Spirit)
+    fun openSpirit() {
+        move(Route.Spirit)
+        if (!stateFlow.value.preferences.spirit) {
+            stateFlow.update { it.copy(spiritItems = emptyList(), spiritDaily = null, spiritFavorites = emptyList(), spiritHistory = emptyList()) }
+            return
+        }
+        viewModelScope.launch {
+            try {
+                val catalog = session.spiritCatalog()
+                val favorites = session.spiritFavorites()
+                val history = session.spiritHistory()
+                stateFlow.update {
+                    it.copy(spiritItems = catalog.items, spiritDaily = catalog.daily, spiritFavorites = favorites, spiritHistory = history, error = null)
+                }
+            } catch (error: ApiException) {
+                val message = if (error.status == null) "Bağlantı yok. Manevi içerik alınamadı." else error.message
+                stateFlow.update { it.copy(error = message) }
+            }
+        }
+    }
+
+    fun toggleSpiritFavorite(id: String) {
+        viewModelScope.launch {
+            try {
+                val saved = stateFlow.value.spiritFavorites.any { it.id == id }
+                if (saved) session.removeSpiritFavorite(id) else session.addSpiritFavorite(id)
+                stateFlow.update { it.copy(spiritFavorites = session.spiritFavorites(), error = null) }
+            } catch (error: ApiException) {
+                stateFlow.update { it.copy(error = if (error.status == null) "Bağlantı yok. Favori kaydedilemedi." else error.message) }
+            }
+        }
+    }
     fun backToWelcome() = move(Route.Welcome)
 
     fun continueAsGuest() = launchBusy {
@@ -233,7 +326,11 @@ class AppViewModel @Inject constructor(
 
     private suspend fun openAfterSession(setupWhenEmpty: Boolean) {
         val loaded = loadHome()
-        val route = if (loaded.first == null && setupWhenEmpty) Route.Date else Route.Home
+        val route = when {
+            loaded.first == null && setupWhenEmpty -> Route.Date
+            pendingDaily -> Route.Daily.also { pendingDaily = false }
+            else -> Route.Home
+        }
         val note = homeNote(loaded.first, loaded.second)
         stateFlow.update {
             it.copy(
@@ -245,6 +342,43 @@ class AppViewModel @Inject constructor(
                 homeSizeLine = note.sizeLine,
                 error = null,
             )
+        }
+        if (route == Route.Home || route == Route.Daily) {
+            refreshDaily()
+        }
+        val focusId = pendingDailyId
+        pendingDailyId = null
+        if (route == Route.Daily && !focusId.isNullOrBlank()) {
+            val focus = try {
+                session.dailyById(focusId)
+            } catch (_: ApiException) {
+                null
+            }
+            stateFlow.update { it.copy(dailyFocus = focus) }
+        }
+    }
+
+    private suspend fun refreshDaily() {
+        try {
+            val page = session.daily()
+            val pref = session.dailyNotification()
+            val categories = session.dailyCategories()
+            val notice = if (pref.enabled) session.dailyNotice().item else null
+            dailyReminder.sync(pref.enabled, pref.time, notice)
+            stateFlow.update {
+                it.copy(
+                    dailyItem = page.item,
+                    dailyDate = page.date,
+                    dailyNotice = null,
+                    dailyNotify = pref.enabled,
+                    dailyTime = pref.time ?: it.dailyTime,
+                    dailyCategories = categories,
+                )
+            }
+        } catch (error: ApiException) {
+            stateFlow.update {
+                it.copy(dailyNotice = if (error.status == null) "Bağlantı yok. Bugünün içeriği alınamadı." else error.message)
+            }
         }
     }
 
