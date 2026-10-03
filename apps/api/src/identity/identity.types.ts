@@ -62,7 +62,11 @@ export type AuthResponse = {
 
 export type DeletionRequestResponse = AccountDeletionRequest;
 
-export type MeResponse = PublicUser & {
+export type ProfileView = PublicUser & {
+  emailVerified: boolean | null;
+};
+
+export type MeResponse = ProfileView & {
   deletionRequest: DeletionRequestResponse | null;
 };
 

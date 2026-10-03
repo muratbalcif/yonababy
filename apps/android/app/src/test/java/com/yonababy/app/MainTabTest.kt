@@ -41,6 +41,8 @@ class MainTabTest {
         assertEquals(MainTab.Content, Route.Journal.mainTab())
         assertEquals(MainTab.Community, Route.Forum.mainTab())
         assertEquals(MainTab.Profile, Route.Deletion.mainTab())
+        assertEquals(MainTab.Profile, Route.Settings.mainTab())
+        assertEquals(MainTab.Profile, Route.PregnancyDates.mainTab())
         assertEquals(MainTab.Profile, Route.Couple.mainTab())
     }
 
@@ -64,9 +66,12 @@ class MainTabTest {
         assertEquals(Route.Content, shellBackTarget(Route.Spirit))
         assertEquals(Route.Content, shellBackTarget(Route.Daily))
         assertEquals(Route.Content, shellBackTarget(Route.Journal))
-        assertEquals(Route.Profile, shellBackTarget(Route.Reminders))
-        assertEquals(Route.Profile, shellBackTarget(Route.Deletion))
-        assertEquals(Route.Profile, shellBackTarget(Route.Link))
+        assertEquals(Route.Profile, shellBackTarget(Route.Settings))
+        assertEquals(Route.Profile, shellBackTarget(Route.ProfileEdit))
+        assertEquals(Route.Settings, shellBackTarget(Route.Notifications))
+        assertEquals(Route.Notifications, shellBackTarget(Route.Reminders))
+        assertEquals(Route.Privacy, shellBackTarget(Route.Deletion))
+        assertEquals(Route.Account, shellBackTarget(Route.Link))
         assertEquals(Route.Profile, shellBackTarget(Route.Couple))
     }
 }

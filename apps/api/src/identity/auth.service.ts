@@ -3,12 +3,13 @@ import { googleEmailLinkDecision } from '@yonababy/shared';
 import { assertEmail, assertPasswordPolicy } from './identity-policy.js';
 import { DELETION_STATUS, IDENTITY_PROVIDER, USER_STATUS } from './identity.constants.js';
 import { identityErrors } from './identity.errors.js';
+import { emailVerifiedStatus } from './profile-policy.js';
 import { IDENTITY_STORE, type IdentityStore } from './identity.store.js';
 import {
   type AuthResponse,
   type DeletionRequestResponse,
   type MeResponse,
-  type PublicUser,
+  type ProfileView,
   toDeletionResponse,
   toPublicUser,
   type UserRecord,
@@ -215,7 +216,7 @@ export class AuthService {
     const user = await this.requireUser(this.store, userId);
     const deletion = await this.store.findOpenDeletionRequest(userId);
     return {
-      ...toPublicUser(user),
+      ...(await this.presentProfile(user)),
       deletionRequest: deletion ? toDeletionResponse(deletion) : null,
     };
   }
@@ -263,16 +264,24 @@ export class AuthService {
     });
   }
 
-  async profile(userId: string): Promise<PublicUser> {
-    return toPublicUser(await this.requireUser(this.store, userId));
+  async profile(userId: string): Promise<ProfileView> {
+    return this.presentProfile(await this.requireUser(this.store, userId));
   }
 
   async updateProfile(
     userId: string,
     input: { displayName?: string | null; avatarUrl?: string | null },
-  ): Promise<PublicUser> {
+  ): Promise<ProfileView> {
     const updated = await this.store.updateProfile(userId, input);
-    return toPublicUser(updated);
+    return this.presentProfile(updated);
+  }
+
+  private async presentProfile(user: UserRecord): Promise<ProfileView> {
+    const identities = await this.store.listIdentities(user.id);
+    return {
+      ...toPublicUser(user),
+      emailVerified: emailVerifiedStatus(user.email, identities),
+    };
   }
 
   async ownDeletion(

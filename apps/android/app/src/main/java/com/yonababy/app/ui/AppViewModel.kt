@@ -41,6 +41,15 @@ sealed interface Route {
     data object Pregnancy : Route
     data object Content : Route
     data object Profile : Route
+    data object ProfileEdit : Route
+    data object PregnancyDates : Route
+    data object Settings : Route
+    data object Account : Route
+    data object Notifications : Route
+    data object AppPreferences : Route
+    data object Privacy : Route
+    data object Support : Route
+    data object About : Route
     data object Deletion : Route
     data object Link : Route
     data object Spirit : Route
@@ -69,6 +78,8 @@ data class UiState(
     val role: String = "guest",
     val email: String? = null,
     val name: String = "Misafir",
+    val displayName: String? = null,
+    val emailVerified: Boolean? = null,
     val pregnancy: PregnancySnapshot? = null,
     val preferences: ContentPreferences = ContentPreferences(),
     val deletion: DeletionGlance? = null,
@@ -206,6 +217,15 @@ class AppViewModel @Inject constructor(
         stateFlow.update { it.copy(dailyCategories = saved, error = null) }
     }
     fun openProfile() = move(Route.Profile)
+    fun openProfileEdit() = move(Route.ProfileEdit)
+    fun openPregnancyDates() = move(Route.PregnancyDates)
+    fun openSettings() = move(Route.Settings)
+    fun openAccount() = move(Route.Account)
+    fun openNotifications() = move(Route.Notifications)
+    fun openAppPreferences() = move(Route.AppPreferences)
+    fun openPrivacy() = move(Route.Privacy)
+    fun openSupport() = move(Route.Support)
+    fun openAbout() = move(Route.About)
     fun openDeletion() = move(Route.Deletion)
     fun openLink() = move(Route.Link)
     fun openSpirit() {
@@ -283,8 +303,9 @@ class AppViewModel @Inject constructor(
     }
 
     fun saveOnboarding(kind: String, date: String, preferences: ContentPreferences) {
-        if (!ISO_DATE.matches(date)) {
-            stateFlow.update { it.copy(error = "Bu tarih geçerli değil.") }
+        val dateError = pregnancyDateError(date)
+        if (dateError != null) {
+            stateFlow.update { it.copy(error = dateError) }
             return
         }
         launchBusy {
@@ -325,8 +346,56 @@ class AppViewModel @Inject constructor(
         }
     }
 
-    fun saveProfile(displayName: String) = launchBusy {
-        remember(session.updateProfile(displayName))
+    fun saveProfile(given: String, family: String) {
+        val nameError = profileNameError(given, family)
+        if (nameError != null) {
+            stateFlow.update { it.copy(error = nameError) }
+            return
+        }
+        launchBusy {
+            remember(session.updateProfile(joinProfileName(given, family)))
+            stateFlow.update { it.copy(route = Route.Profile, notice = "Profil kaydedildi.", error = null) }
+        }
+    }
+
+    fun savePregnancyDates(kind: String, date: String) {
+        val dateError = pregnancyDateError(date)
+        if (kind != "lastPeriod" && kind != "due") {
+            stateFlow.update { it.copy(error = "Tarih türü geçersiz.") }
+            return
+        }
+        if (dateError != null) {
+            stateFlow.update { it.copy(error = dateError) }
+            return
+        }
+        launchBusy {
+            val saved = session.savePregnancy(kind, date)
+            val note = homeNote(saved, stateFlow.value.preferences)
+            stateFlow.update {
+                it.copy(
+                    pregnancy = saved,
+                    notice = "Gebelik tarihi kaydedildi.",
+                    homeNote = note.text,
+                    homeArticle = note.article,
+                    homeSizeLine = note.sizeLine,
+                    error = null,
+                )
+            }
+            refreshDaily()
+        }
+    }
+
+    fun saveContentPreference(field: String, enabled: Boolean) = launchBusy {
+        val current = stateFlow.value.preferences
+        val next = when (field) {
+            "growth" -> current.copy(growth = enabled)
+            "spirit" -> current.copy(spirit = enabled)
+            "care" -> current.copy(care = enabled)
+            "journal" -> current.copy(journal = enabled)
+            else -> return@launchBusy
+        }
+        val saved = session.savePreferences(next)
+        stateFlow.update { it.copy(preferences = saved, error = null) }
     }
 
     fun requestDeletion() = launchBusy {
@@ -517,13 +586,17 @@ class AppViewModel @Inject constructor(
 
     private fun remember(user: UserGlance) {
         session.remember(user)
-        val name = user.displayName?.trim().orEmpty().ifBlank { if (user.status == "guest") "Misafir" else "" }
+        val storedName = user.displayName?.trim()?.ifBlank { null }
+        val name = storedName ?: "Misafir"
+        val guest = user.status == "guest"
         stateFlow.update {
             it.copy(
                 userId = user.userId.ifBlank { it.userId },
                 role = user.status.ifBlank { it.role },
-                email = user.email ?: it.email,
-                name = name.ifBlank { "Misafir" },
+                email = if (guest) null else user.email ?: it.email,
+                emailVerified = if (guest) null else user.emailVerified ?: it.emailVerified,
+                displayName = storedName,
+                name = name,
                 deletion = user.deletion ?: it.deletion,
             )
         }
@@ -547,9 +620,6 @@ class AppViewModel @Inject constructor(
         }
     }
 
-    private companion object {
-        val ISO_DATE = Regex("""\d{4}-\d{2}-\d{2}""")
-    }
 }
 
 private data class HomeNote(
@@ -563,5 +633,6 @@ private fun com.yonababy.app.api.AuthSession.toGlance(): UserGlance = UserGlance
     email = null,
     displayName = displayName,
     status = status,
+    emailVerified = null,
     deletion = null,
 )

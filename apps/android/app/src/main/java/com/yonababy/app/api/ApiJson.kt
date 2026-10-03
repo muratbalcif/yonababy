@@ -28,6 +28,7 @@ data class UserGlance(
     val email: String?,
     val displayName: String?,
     val status: String,
+    val emailVerified: Boolean?,
     val deletion: DeletionGlance?,
 )
 
@@ -63,6 +64,7 @@ fun parseUser(body: String): UserGlance {
         email = json.optionalString("email"),
         displayName = json.optionalString("displayName"),
         status = json.optString("status"),
+        emailVerified = json.optionalBoolean("emailVerified"),
         deletion = deletion?.let {
             DeletionGlance(it.optString("status"), it.optString("requestedAt"))
         },
@@ -264,6 +266,13 @@ private fun JSONObject.optionalArray(key: String): List<JSONObject> {
     }
     val array = optJSONArray(key) ?: return emptyList()
     return (0 until array.length()).mapNotNull { array.optJSONObject(it) }
+}
+
+private fun JSONObject.optionalBoolean(key: String): Boolean? {
+    if (!has(key) || isNull(key)) {
+        return null
+    }
+    return getBoolean(key)
 }
 
 private fun JSONObject.optionalString(key: String): String? {

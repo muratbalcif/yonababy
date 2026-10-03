@@ -66,6 +66,10 @@ export class InMemoryIdentityStore implements IdentityStore {
     );
   }
 
+  async listIdentities(userId: string): Promise<IdentityRecord[]> {
+    return this.identities.filter((identity) => identity.userId === userId);
+  }
+
   async findPasswordIdentity(userId: string): Promise<IdentityRecord | null> {
     return (
       this.identities.find(
@@ -225,6 +229,10 @@ export class InMemoryIdentityStore implements IdentityStore {
     }
     request.status = DELETION_STATUS.cancelled;
     request.processedAt = new Date();
+    this.audits.push({
+      actorId: request.userId,
+      action: 'account_deletion_cancelled',
+    });
     return request;
   }
 

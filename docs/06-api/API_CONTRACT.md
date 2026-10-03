@@ -15,12 +15,11 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | POST | `/api/v1/auth/password-reset/request` | Parola sıfırlama isteği. E-posta yapılandırılmadıysa 503. Kayıtlı adres aynı genel yanıtı alır |
 | POST | `/api/v1/auth/password-reset/confirm` | Tek kullanımlık sıfırlama tokenı ile yeni parola |
 | POST | `/api/v1/auth/link-account` | Oturum açıkken Google hesabını aynı e-postayla bağlama |
-| GET | `/api/v1/me` | Kullanıcı bilgisi ve açık silme talebi |
+| GET | `/api/v1/me` | Kullanıcı bilgisi, `emailVerified` ve açık silme talebi. Misafirde `emailVerified` yoktur |
 | DELETE | `/api/v1/me` | Hesap silme talebi |
-| GET | `/api/v1/users/me` | Profil |
-| PATCH | `/api/v1/users/me` | Görünen ad ve avatar |
+| GET/PATCH | `/api/v1/users/me` | Görünen ad, avatar adresi ve `emailVerified`. E-posta değişmez. Ad ve soyad tek `displayName` alanındadır |
 | GET | `/api/v1/account-deletion-requests/me` | Açık silme talebi. Talep yoksa gövde JSON `null` |
-| POST | `/api/v1/account-deletion-requests/me/cancel` | Bekleyen talebi iptal |
+| POST | `/api/v1/account-deletion-requests/me/cancel` | Bekleyen talebi iptal. Audit eylemi `account_deletion_cancelled`. Açık talep varken yeni satır açılmaz |
 | GET/POST | `/api/v1/pregnancy` | Aktif gebelik. Gövde `kind` (`lastPeriod` veya `due`) ve `YYYY-MM-DD` tarih. Yanıt hafta, gün, `totalDays`, `daysRemaining` ve `trimester` içerir. Kayıt yoksa GET 204 döner. Aktif kayıt varsa tarih aynı satırda güncellenir. Yoksa yeni satır açılır. Aynı tarihte denetim yazılmaz. Aynı günün günlük ataması bu değişiklikle yenilenmez |
 | POST | `/api/v1/pregnancy/close` | Aktif gebeliği neden sormadan kapatır. Gövde yok. Kayıt silinmez ve yeniden açılmaz. Aktif kayıt yoksa 404 `Aktif gebelik yok.` İkinci aktif kayıt 409 `Aktif gebelik zaten var.` |
 | GET/PATCH | `/api/v1/preferences` | İçerik tercihleri: `growth`, `spirit`, `care`, `journal` |

@@ -38,6 +38,7 @@ export interface IdentityStore {
     providerSubject: string,
   ): Promise<IdentityRecord | null>;
   findPasswordIdentity(userId: string): Promise<IdentityRecord | null>;
+  listIdentities(userId: string): Promise<IdentityRecord[]>;
   createGuest(): Promise<UserRecord>;
   createPasswordUser(input: CreatePasswordUserInput): Promise<UserRecord>;
   createGoogleUser(input: CreateGoogleUserInput): Promise<UserRecord>;

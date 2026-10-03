@@ -13,7 +13,9 @@ fun Route.mainTab(): MainTab? = when (this) {
     Route.Pregnancy, is Route.Week -> MainTab.Pregnancy
     Route.Content, Route.Spirit, Route.Daily, Route.Journal -> MainTab.Content
     Route.Forum -> MainTab.Community
-    Route.Profile, Route.Deletion, Route.Link, Route.Reminders, Route.Couple -> MainTab.Profile
+    Route.Profile, Route.ProfileEdit, Route.PregnancyDates, Route.Settings, Route.Account,
+    Route.Notifications, Route.AppPreferences, Route.Privacy, Route.Support, Route.About,
+    Route.Deletion, Route.Link, Route.Reminders, Route.Couple -> MainTab.Profile
     else -> null
 }
 
@@ -32,6 +34,11 @@ fun shellBackTarget(route: Route): Route? = when (route) {
     Route.Pregnancy, Route.Content, Route.Profile -> Route.Home
     is Route.Week -> Route.Pregnancy
     Route.Spirit, Route.Daily, Route.Journal -> Route.Content
-    Route.Deletion, Route.Link, Route.Reminders, Route.Couple -> Route.Profile
+    Route.Settings, Route.ProfileEdit, Route.PregnancyDates -> Route.Profile
+    Route.Account, Route.Notifications, Route.AppPreferences, Route.Privacy, Route.Support, Route.About -> Route.Settings
+    Route.Deletion -> Route.Privacy
+    Route.Link -> Route.Account
+    Route.Reminders -> Route.Notifications
+    Route.Couple -> Route.Profile
     else -> null
 }

@@ -52,6 +52,13 @@ export class PrismaIdentityStore implements IdentityStore {
     });
   }
 
+  async listIdentities(userId: string): Promise<IdentityRecord[]> {
+    return this.db.identityProviderAccount.findMany({
+      where: { userId },
+      select: identitySelect,
+    });
+  }
+
   async findPasswordIdentity(userId: string): Promise<IdentityRecord | null> {
     return this.db.identityProviderAccount.findFirst({
       where: { userId, provider: IDENTITY_PROVIDER.password },
@@ -221,11 +228,15 @@ export class PrismaIdentityStore implements IdentityStore {
   }
 
   async cancelDeletionRequest(id: string): Promise<DeletionRequestRecord> {
-    return this.db.accountDeletionRequest.update({
+    const cancelled = await this.db.accountDeletionRequest.update({
       where: { id },
       data: { status: DELETION_STATUS.cancelled, processedAt: new Date() },
       select: deletionSelect,
     });
+    await this.db.auditLog.create({
+      data: { actorId: cancelled.userId, action: 'account_deletion_cancelled' },
+    });
+    return cancelled;
   }
 
   async updateProfile(

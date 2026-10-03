@@ -24,7 +24,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.yonababy.app.ui.AboutScreen
+import com.yonababy.app.ui.AccountScreen
 import com.yonababy.app.ui.AppBottomBar
+import com.yonababy.app.ui.AppPreferencesScreen
 import com.yonababy.app.ui.AppViewModel
 import com.yonababy.app.ui.Clay
 import com.yonababy.app.ui.ContentHubScreen
@@ -40,9 +43,15 @@ import com.yonababy.app.ui.ForumViewModel
 import com.yonababy.app.ui.GuestScreen
 import com.yonababy.app.ui.IntroScreen
 import com.yonababy.app.ui.LinkScreen
+import com.yonababy.app.ui.NotificationSettingsScreen
+import com.yonababy.app.ui.PregnancyDatesScreen
 import com.yonababy.app.ui.PregnancyHubScreen
-import com.yonababy.app.ui.ProfileScreen
+import com.yonababy.app.ui.PrivacyScreen
+import com.yonababy.app.ui.ProfileEditScreen
+import com.yonababy.app.ui.ProfileHubScreen
+import com.yonababy.app.ui.SettingsHomeScreen
 import com.yonababy.app.ui.SetupScreen
+import com.yonababy.app.ui.SupportScreen
 import com.yonababy.app.ui.SpiritScreen
 import com.yonababy.app.ui.HomeScreen
 import com.yonababy.app.ui.JournalScreen
@@ -206,22 +215,48 @@ private fun ShellRoutes(
             model::openRegisterForForum,
             model::openLoginForForum,
         )
-        Route.Profile -> ProfileScreen(
+        Route.Profile -> ProfileHubScreen(
             state,
-            model::saveProfile,
+            model::openProfileEdit,
+            model::openPregnancyDates,
+            model::openSettings,
+            model::openCouple,
             { model.openRegisterReturning(Route.Profile) },
             { model.openLoginReturning(Route.Profile) },
-            model::openLink,
-            model::openDeletion,
-            model::releaseSession,
             model::openHome,
+        )
+        Route.ProfileEdit -> ProfileEditScreen(state, model::saveProfile, model::openProfile)
+        Route.PregnancyDates -> PregnancyDatesScreen(state, model::savePregnancyDates, model::openProfile)
+        Route.Settings -> SettingsHomeScreen(
+            model::openAccount,
+            model::openNotifications,
+            model::openAppPreferences,
+            model::openPrivacy,
+            model::openSupport,
+            model::openAbout,
+            model::openProfile,
+        )
+        Route.Account -> AccountScreen(
+            state,
+            { model.openLoginReturning(Route.Account) },
+            { model.openRegisterReturning(Route.Account) },
+            model::openLink,
+            model::releaseSession,
+            model::openSettings,
+        )
+        Route.Notifications -> NotificationSettingsScreen(
+            state,
             model::saveDailyNotification,
             model::saveDailyCategory,
             model::openReminders,
-            model::openCouple,
+            model::openSettings,
         )
-        Route.Deletion -> DeletionScreen(state, model::requestDeletion, model::cancelDeletion, model::openProfile)
-        Route.Link -> LinkScreen(model::openProfile)
+        Route.AppPreferences -> AppPreferencesScreen(state, model::saveContentPreference, model::openSettings)
+        Route.Privacy -> PrivacyScreen(model::openDeletion, model::openSettings)
+        Route.Support -> SupportScreen(model::openSettings)
+        Route.About -> AboutScreen(model::openSettings)
+        Route.Deletion -> DeletionScreen(state, model::requestDeletion, model::cancelDeletion, model::openPrivacy)
+        Route.Link -> LinkScreen(model::openAccount)
         is Route.Week -> WeekScreen(
             state,
             onBack = model::openPregnancy,

@@ -1,5 +1,15 @@
 import { identityErrors } from './identity.errors.js';
 
+export function emailVerifiedStatus(
+  email: string | null,
+  identities: Array<{ emailVerified: boolean }>,
+): boolean | null {
+  if (!email || identities.length === 0) {
+    return null;
+  }
+  return identities.some((identity) => identity.emailVerified);
+}
+
 export function parseProfileUpdate(input: {
   displayName?: string | null;
   avatarUrl?: string | null;
