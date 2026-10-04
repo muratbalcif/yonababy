@@ -41,6 +41,8 @@ fun HomeScreen(
     onCancelClose: () -> Unit,
     onRelease: () -> Unit,
     onSpirit: () -> Unit,
+    onSpiritDaily: () -> Unit,
+    onSpiritPrayers: () -> Unit,
     onOpenDaily: () -> Unit,
     onJournal: () -> Unit,
     onForum: () -> Unit,
@@ -62,6 +64,9 @@ fun HomeScreen(
         }
         HomeHero(state.pregnancy, state.homeComparison, state.homeLength, state.homeWeight, onEditDate)
         HomeDevelopment(state.preferences.growth, state.homeComparison, state.homeNote, state.homeArticle, onOpenWeek)
+        if (state.preferences.spirit) {
+            HomeTodaySpirit(onSpirit, onSpiritDaily, onSpiritPrayers, onSpirit)
+        }
         HomeRituals(dash.board.rituals, onReminders)
         HomeFeeling(dash, homeModel::selectMood, homeModel::editNote, homeModel::saveFeeling, onJournal)
         HomeVisitCard(

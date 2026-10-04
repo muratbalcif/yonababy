@@ -36,6 +36,13 @@ describe('public spirit item', () => {
     }));
     expect(verse?.mealSource).toBe('Diyanet İşleri Başkanlığı meali');
     expect(verse?.surahNumber).toBe(94);
+    expect(verse?.weekStart).toBeNull();
+    expect(publicSpiritItem(row({
+      type: 'dua',
+      body: 'Kısa bir dua metni.',
+      weekStart: 20,
+      weekEnd: 22,
+    }))?.weekEnd).toBe(22);
   });
 
   it('hides drafts, week notes, blank text and sourceless rows', () => {

@@ -17,6 +17,8 @@ type SpiritRow = {
     surahName: string | null;
     surahNumber: number | null;
     ayahNumber: number | null;
+    weekStart: number | null;
+    weekEnd: number | null;
     theme: { label: string } | null;
   } | null;
 };
@@ -37,5 +39,7 @@ export function toSpiritCatalogRow(row: SpiritRow): SpiritCatalogRow {
     surahNumber: row.spiritMeta?.surahNumber,
     ayahNumber: row.spiritMeta?.ayahNumber,
     theme: row.spiritMeta?.theme?.label,
+    weekStart: row.spiritMeta?.weekStart,
+    weekEnd: row.spiritMeta?.weekEnd,
   };
 }

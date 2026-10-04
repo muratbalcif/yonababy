@@ -4,6 +4,11 @@ import com.yonababy.app.feature.spirit.model.SpiritPalette
 import com.yonababy.app.feature.spirit.model.SpiritReading
 
 import com.yonababy.app.ui.*
+import com.yonababy.core.designsystem.color.SpiritCream
+import com.yonababy.core.designsystem.color.SpiritInk
+import com.yonababy.core.designsystem.color.SpiritMuted
+import com.yonababy.core.designsystem.color.SpiritRose
+import com.yonababy.core.designsystem.color.SpiritSurface
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -25,7 +30,7 @@ import com.yonababy.app.feature.spirit.model.SpiritLibrary
 import com.yonababy.app.feature.spirit.model.SpiritPlace
 import com.yonababy.app.feature.spirit.model.spiritLibrary
 
-private val lightPalette = SpiritPalette(WarmSand, White, TextPrimary, TextSecondary, Fuchsia)
+private val lightPalette = SpiritPalette(SpiritCream, SpiritSurface, SpiritInk, SpiritMuted, SpiritRose)
 private val darkPalette = SpiritPalette(TextPrimary, DeepFuchsia, White, SoftRose, FuchsiaWash)
 
 @Composable
@@ -39,6 +44,12 @@ fun SpiritScreen(
     LaunchedEffect(enabled) { model.open(enabled) }
     val library = spiritLibrary(enabled)
     var page by rememberSaveable { mutableStateOf("hub") }
+    LaunchedEffect(catalog.start) {
+        if (catalog.start.isNotBlank()) {
+            page = catalog.start
+            model.consumeStart()
+        }
+    }
     var scale by rememberSaveable { mutableFloatStateOf(1f) }
     var theme by rememberSaveable { mutableStateOf("light") }
     var showArabic by rememberSaveable { mutableStateOf(true) }
@@ -61,6 +72,8 @@ fun SpiritScreen(
                 history = catalog.history,
                 onFavorite = model::toggleFavorite,
                 error = catalog.error,
+                loading = catalog.loading,
+                themes = catalog.themes,
                 week = week,
                 reading = reading,
                 palette = palette,

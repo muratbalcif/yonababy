@@ -25,6 +25,7 @@ import com.yonababy.app.feature.daily.model.DailyNotificationPref
 import com.yonababy.app.feature.daily.model.DailyPage
 import com.yonababy.app.feature.spirit.model.SpiritCatalog
 import com.yonababy.app.feature.spirit.model.SpiritItem
+import com.yonababy.app.feature.spirit.model.SpiritTheme
 import com.yonababy.app.feature.pregnancy.model.ContentPreferences
 import com.yonababy.app.feature.pregnancy.model.PregnancySnapshot
 import com.yonababy.app.feature.pregnancy.model.WeekContent
@@ -87,6 +88,8 @@ class SessionRepository @Inject constructor(
     suspend fun week(week: Int): WeekPayload = authorized { api.week(it, week) }
 
     suspend fun spiritCatalog(): SpiritCatalog = authorized { api.spiritCatalog(it) }
+
+    suspend fun spiritThemes(): List<SpiritTheme> = authorized { api.spiritThemes(it) }
 
     suspend fun spiritFavorites(): List<SpiritItem> = authorized { api.spiritFavorites(it) }
 

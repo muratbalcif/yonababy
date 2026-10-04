@@ -27,25 +27,41 @@ class SpiritViewModel @Inject constructor(
     val state: StateFlow<SpiritUi> = stateFlow
     private var loadJob: Job? = null
 
+    fun openAt(page: String) {
+        stateFlow.update { it.copy(start = page) }
+    }
+
+    fun consumeStart() {
+        stateFlow.update { it.copy(start = "") }
+    }
+
     fun open(enabled: Boolean) {
         loadJob?.cancel()
         if (!enabled) {
             stateFlow.value = SpiritUi()
             return
         }
+        val start = stateFlow.value.start
+        stateFlow.update { it.copy(loading = true, error = null, start = start) }
         loadJob = viewModelScope.launch {
             try {
                 val catalog = session.spiritCatalog()
                 val favorites = session.spiritFavorites()
                 val history = session.spiritHistory()
-                stateFlow.value = SpiritUi(
-                    items = catalog.items,
-                    daily = catalog.daily,
-                    favorites = favorites,
-                    history = history,
-                )
+                val themes = session.spiritThemes()
+                stateFlow.update {
+                    it.copy(
+                        items = catalog.items,
+                        daily = catalog.daily,
+                        favorites = favorites,
+                        history = history,
+                        themes = themes,
+                        loading = false,
+                        error = null,
+                    )
+                }
             } catch (error: ApiException) {
-                stateFlow.update { it.copy(error = spiritLoadMessage(error.status, error.message)) }
+                stateFlow.update { it.copy(loading = false, error = spiritLoadMessage(error.status, error.message)) }
             }
         }
     }

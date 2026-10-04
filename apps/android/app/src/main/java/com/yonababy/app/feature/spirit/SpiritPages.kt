@@ -38,8 +38,10 @@ import com.yonababy.app.feature.spirit.model.SpiritItem
 import com.yonababy.app.feature.spirit.model.SpiritLibrary
 import com.yonababy.app.feature.spirit.model.SpiritPlace
 import com.yonababy.app.feature.spirit.model.publishedSpiritText
+import com.yonababy.app.feature.spirit.model.SpiritTheme
 import com.yonababy.app.feature.spirit.model.spiritItemsOf
 import com.yonababy.app.feature.spirit.model.spiritShareText
+import com.yonababy.app.feature.spirit.model.spiritWeekBoard
 import com.yonababy.app.feature.spirit.model.unpublishedSpirit
 
 @Composable
@@ -52,6 +54,8 @@ internal fun SpiritPages(
     history: List<SpiritItem>,
     onFavorite: (String) -> Unit,
     error: String? = null,
+    loading: Boolean = false,
+    themes: List<SpiritTheme> = emptyList(),
     week: Int?,
     reading: SpiritReading,
     palette: SpiritPalette,
@@ -68,11 +72,19 @@ internal fun SpiritPages(
 ) {
     val scale = reading.scale
     when {
-        page == "categories" -> SpiritCategories(library, items, palette, scale, onPage)
+        page == "categories" -> SpiritCategories(themes, items, palette, scale, onPage)
+        page == "daily" -> SpiritDaily(daily, palette, scale, { onPage("hub") }, onPage)
+        page.startsWith("theme:") -> SpiritThemeItems(themes, items, page.removePrefix("theme:"), palette, scale, onPage)
         page == "favorites" -> SpiritFavorites(favorites, palette, scale, favoriteFilter, onFilter, onPage) { onPage("hub") }
         page == "history" -> SpiritHistory(history, palette, scale, onPage) { onPage("hub") }
         page == "reading" -> SpiritReadingPage(reading, palette, onScale, onTheme, onArabic, onAwake) { onPage("hub") }
-        page == "dhikr" -> SpiritDhikr(spiritItemsOf(items, "zikir").firstOrNull(), palette, scale, dhikrCount, onCount) { onPage("hub") }
+        page == "dhikr" -> SpiritDhikr(
+            spiritItemsOf(spiritWeekBoard(items, week).items, "zikir").firstOrNull(),
+            palette,
+            scale,
+            dhikrCount,
+            onCount,
+        ) { onPage("hub") }
         page.startsWith("item:") -> SpiritText(
             (items + favorites + history + listOfNotNull(daily)).firstOrNull { it.id == page.removePrefix("item:") },
             favorites.any { it.id == page.removePrefix("item:") },
@@ -81,8 +93,8 @@ internal fun SpiritPages(
             onFavorite,
             { onPage("hub") },
         ) { onPage("reading") }
-        page.startsWith("place:") -> SpiritDetail(placeFor(library, page), items, reading, palette, onPage) { onPage("reading") }
-        else -> SpiritHub(library, items, daily, week, palette, scale, error, onPage, onBack)
+        page.startsWith("place:") -> SpiritDetail(placeFor(library, page), items, week, reading, palette, onPage) { onPage("reading") }
+        else -> SpiritHub(library, items, daily, week, palette, scale, error, loading, onPage, onBack)
     }
 }
 
@@ -95,19 +107,24 @@ private fun SpiritHub(
     palette: SpiritPalette,
     scale: Float,
     error: String?,
+    loading: Boolean,
     onPage: (String) -> Unit,
     onBack: () -> Unit,
 ) {
+    val board = spiritWeekBoard(items, week)
     SpiritColumn(palette) {
         SpiritLink("Geri", palette, onBack)
-        Text("Manevi yolculuk", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
-        SpiritBand(palette, "İsteğe bağlı manevi alan. Yalnız onaylanmış ve kaynaklı metin gösterilir. yonababy dinî otorite değildir.", scale)
+        Text("Manevi Yolculuk", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
+        Text(
+            "İsteğe bağlı manevi alan. Yalnız onaylanmış ve kaynaklı metin gösterilir. yonababy dinî otorite değildir.",
+            color = palette.muted,
+            fontSize = (16 * scale).sp,
+            lineHeight = (24 * scale).sp,
+        )
+        SpiritTabs("hub", palette, onPage)
         error?.let { Text(it, color = palette.ink, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp) }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SpiritLink("Bu hafta", palette) { onPage("hub") }
-            SpiritLink("Kategoriler", palette) { onPage("categories") }
-            SpiritLink("Favoriler", palette) { onPage("favorites") }
-            SpiritLink("Son okunanlar", palette) { onPage("history") }
+        if (loading && items.isEmpty() && error == null) {
+            Text("İçerik yükleniyor.", color = palette.muted, fontSize = (16 * scale).sp)
         }
         Text(
             if (week == null) "Önerilenler" else "$week. hafta için önerilenler",
@@ -115,17 +132,29 @@ private fun SpiritHub(
             fontSize = (18 * scale).sp,
             fontWeight = FontWeight.SemiBold,
         )
+        if (!board.matched && board.items.isNotEmpty()) {
+            Text(
+                "Bu haftaya özel yayımlanmış kayıt yok. Haftası belirtilmemiş kaynaklı içerikler gösteriliyor.",
+                color = palette.muted,
+                fontSize = (14 * scale).sp,
+                lineHeight = (20 * scale).sp,
+            )
+        }
         daily?.let { item ->
             SpiritRow(item.title, item.summary.ifBlank { "Günün yayımlanmış içeriği" }, palette, scale) {
                 onPage("item:${item.id}")
             }
         }
+        if (board.items.isEmpty() && daily == null && !loading) {
+            Text(library.note, color = palette.ink, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp)
+        }
         library.hub.forEach { place ->
-            val published = spiritItemsOf(items, place.group)
+            val published = spiritItemsOf(board.items, place.group)
             SpiritRow(place.title, published.firstOrNull()?.title ?: library.note, palette, scale) {
                 onPage(if (place.id == "dhikr") "dhikr" else "place:${place.id}")
             }
         }
+        SpiritLink("Son okunanlar", palette) { onPage("history") }
         SpiritLink("Okuma ayarları", palette) { onPage("reading") }
     }
 }
@@ -141,7 +170,7 @@ internal fun SpiritClosed(palette: SpiritPalette, scale: Float, onBack: () -> Un
 
 @Composable
 private fun SpiritCategories(
-    library: SpiritLibrary,
+    themes: List<SpiritTheme>,
     items: List<SpiritItem>,
     palette: SpiritPalette,
     scale: Float,
@@ -150,14 +179,55 @@ private fun SpiritCategories(
     SpiritColumn(palette) {
         SpiritLink("Geri", palette) { onPage("hub") }
         Text("Kategoriler", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
-        library.categories.forEach { place ->
-            val published = spiritItemsOf(items, place.group)
-            val note = when {
-                place.group == "note" -> "Sağlık hizmeti değildir. Yayımlanmış kayıt yok."
-                published.isEmpty() -> library.note
-                else -> published.joinToString { it.title }
-            }
-            SpiritRow(place.title, note, palette, scale) { onPage("place:${place.id}") }
+        SpiritTabs("categories", palette, onPage)
+        if (themes.isEmpty()) {
+            Text(
+                "Yayımlanmış kategori yok. Liste yönetici panelindeki temalardan gelir.",
+                color = palette.muted,
+                fontSize = (16 * scale).sp,
+                lineHeight = (24 * scale).sp,
+            )
+        }
+        themes.forEach { theme ->
+            val count = items.count { it.theme == theme.label }
+            val note = if (count == 0) unpublishedSpirit else "$count yayımlanmış içerik"
+            SpiritRow(theme.label, note, palette, scale) { onPage("theme:${theme.slug}") }
+        }
+    }
+}
+
+@Composable
+private fun SpiritThemeItems(
+    themes: List<SpiritTheme>,
+    items: List<SpiritItem>,
+    slug: String,
+    palette: SpiritPalette,
+    scale: Float,
+    onPage: (String) -> Unit,
+) {
+    val theme = themes.firstOrNull { it.slug == slug }
+    val published = items.filter { theme != null && it.theme == theme.label }
+    SpiritColumn(palette) {
+        SpiritLink("Geri", palette) { onPage("categories") }
+        Text(theme?.label ?: "Kategori", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
+        if (published.isEmpty()) {
+            Text(unpublishedSpirit, color = palette.ink, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp)
+        }
+        published.forEach { item ->
+            SpiritRow(item.title, item.summary.ifBlank { "Kaynaklı metin" }, palette, scale) { onPage("item:${item.id}") }
+        }
+    }
+}
+
+@Composable
+private fun SpiritDaily(item: SpiritItem?, palette: SpiritPalette, scale: Float, onBack: () -> Unit, onOpen: (String) -> Unit) {
+    SpiritColumn(palette) {
+        SpiritLink("Geri", palette, onBack)
+        Text("Günlük okumalar", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
+        if (item == null) {
+            Text("Bugünün yayımlanmış manevi ataması yok.", color = palette.muted, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp)
+        } else {
+            SpiritRow(item.title, item.summary.ifBlank { "Günün yayımlanmış içeriği" }, palette, scale) { onOpen("item:${item.id}") }
         }
     }
 }
@@ -166,12 +236,13 @@ private fun SpiritCategories(
 private fun SpiritDetail(
     place: SpiritPlace?,
     items: List<SpiritItem>,
+    week: Int?,
     reading: SpiritReading,
     palette: SpiritPalette,
     onPage: (String) -> Unit,
     onReading: () -> Unit,
 ) {
-    val published = place?.let { spiritItemsOf(items, it.group) }.orEmpty()
+    val published = place?.let { spiritItemsOf(spiritWeekBoard(items, week).items, it.group) }.orEmpty()
     val title = place?.title ?: "İçerik"
     SpiritColumn(palette) {
         SpiritLink("Geri", palette) { onPage("hub") }
@@ -220,6 +291,9 @@ private fun SpiritText(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+            if (current.transliteration.isNotBlank()) {
+                Text(current.transliteration, color = palette.muted, fontSize = (16 * reading.scale).sp, lineHeight = (24 * reading.scale).sp)
+            }
             Text(current.body, color = palette.ink, fontSize = (16 * reading.scale).sp, lineHeight = (24 * reading.scale).sp)
             if (current.mealSource.isNotBlank()) {
                 Text("Meal kaynağı: ${current.mealSource}. Bu meal tek yorum değildir.", color = palette.muted, fontSize = (14 * reading.scale).sp, lineHeight = (20 * reading.scale).sp)
@@ -264,7 +338,8 @@ private fun SpiritFavorites(
     val visible = items.filter { filter == "Tümü" || filters.firstOrNull { name -> name.first == filter }?.second == it.type }
     SpiritColumn(palette) {
         SpiritLink("Geri", palette, onBack)
-        Text("Favorilerim", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
+        Text("Favoriler", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
+        SpiritTabs("favorites", palette, onPage)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             filters.forEach { (name, _) ->
                 SpiritLink(if (name == filter) "$name seçili" else name, palette) { onFilter(name) }
@@ -330,6 +405,15 @@ private fun SettingRow(label: String, value: Boolean, palette: SpiritPalette, sc
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(label, color = palette.ink, fontSize = (16 * scale).sp, modifier = Modifier.weight(1f), lineHeight = (24 * scale).sp)
         Switch(checked = value, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+private fun SpiritTabs(selected: String, palette: SpiritPalette, onPage: (String) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        listOf("hub" to "Bu hafta", "categories" to "Kategoriler", "favorites" to "Favoriler").forEach { (id, label) ->
+            SpiritLink(if (selected == id) "$label seçili" else label, palette) { onPage(id) }
+        }
     }
 }
 

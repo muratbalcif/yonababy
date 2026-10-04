@@ -25,6 +25,7 @@ import com.yonababy.app.feature.reminder.model.ReminderPlan
 import com.yonababy.app.feature.spirit.model.SpiritCatalog
 import com.yonababy.app.feature.spirit.model.SpiritItem
 import com.yonababy.app.feature.spirit.model.SpiritSource
+import com.yonababy.app.feature.spirit.model.SpiritTheme
 import com.yonababy.app.feature.spirit.model.spiritItemOrNull
 import com.yonababy.app.feature.pregnancy.model.ContentPreferences
 import com.yonababy.app.feature.pregnancy.model.PregnancySnapshot
@@ -127,7 +128,17 @@ data class SpiritItemWire(
     val surahNumber: Int? = null,
     val ayahNumber: Int? = null,
     val theme: String? = null,
+    val weekStart: Int? = null,
+    val weekEnd: Int? = null,
 )
+
+data class SpiritThemeWire(
+    val slug: String? = null,
+    val label: String? = null,
+    val kind: String? = null,
+)
+
+data class SpiritThemesWire(val items: List<SpiritThemeWire>? = null)
 
 data class SpiritCatalogWire(val items: List<SpiritItemWire>? = null, val daily: SpiritItemWire? = null)
 data class SpiritListWire(val items: List<SpiritItemWire>? = null)
@@ -400,7 +411,15 @@ private fun SpiritItemWire.toItem(): SpiritItem? = spiritItemOrNull(
     surahNumber,
     ayahNumber,
     theme.orEmpty(),
+    weekStart,
+    weekEnd,
 )
+
+fun SpiritThemesWire.toThemes() = items.orEmpty().mapNotNull { wire ->
+    val slug = wire.slug?.trim().orEmpty()
+    val label = wire.label?.trim().orEmpty()
+    if (slug.isEmpty() || label.isEmpty()) null else SpiritTheme(slug, label, wire.kind?.trim().orEmpty())
+}
 
 fun JournalPageWire.toPage() = JournalPage(items.orEmpty().map { it.toEntry() }, page ?: 1, hasMore == true)
 

@@ -155,7 +155,8 @@ class AppViewModel @Inject constructor(
         }
     }
 
-    fun openDaily() = stateFlow.update { it.copy(route = Route.Daily, dailyFocus = null, error = null) }
+    fun openDaily() =
+        stateFlow.update { it.copy(route = Route.Daily, dailyFocus = null, error = null) }
 
     fun openJournal() = stateFlow.update { it.copy(route = Route.Journal, error = null) }
 
@@ -190,6 +191,7 @@ class AppViewModel @Inject constructor(
         val saved = session.saveDailyCategories(mapOf(category to enabled))
         stateFlow.update { it.copy(dailyCategories = saved, error = null) }
     }
+
     fun openProfile() = move(Route.Profile)
     fun openProfileEdit() = move(Route.ProfileEdit)
     fun openPregnancyDates() = move(Route.PregnancyDates)
@@ -210,6 +212,7 @@ class AppViewModel @Inject constructor(
             }
         }
     }
+
     fun openPassword() = move(Route.Password)
     fun openPasswordReset() = move(Route.PasswordReset)
     fun openNotifications() = move(Route.Notifications)
@@ -273,7 +276,11 @@ class AppViewModel @Inject constructor(
             session.changePassword(current, next)
             remember(session.me())
             stateFlow.update {
-                it.copy(route = Route.Account, notice = "Parola güncellendi. Bu cihazdaki oturum yenilendi.", error = null)
+                it.copy(
+                    route = Route.Account,
+                    notice = "Parola güncellendi. Bu cihazdaki oturum yenilendi.",
+                    error = null
+                )
             }
         }
     }
@@ -290,7 +297,12 @@ class AppViewModel @Inject constructor(
     fun requestPasswordReset(email: String) = launchBusy {
         val result = session.passwordReset(email)
         val failed = result.first == 0 || result.first >= 400
-        stateFlow.update { it.copy(error = if (failed) result.second else null, notice = if (failed) null else result.second) }
+        stateFlow.update {
+            it.copy(
+                error = if (failed) result.second else null,
+                notice = if (failed) null else result.second
+            )
+        }
     }
 
     fun saveOnboarding(kind: String, date: String, preferences: ContentPreferences) {
@@ -339,7 +351,14 @@ class AppViewModel @Inject constructor(
                 )
             }
         } catch (error: ApiException) {
-            stateFlow.update { it.copy(error = closeFailureMessage(error.status, error.message ?: "İşlem tamamlanamadı.")) }
+            stateFlow.update {
+                it.copy(
+                    error = closeFailureMessage(
+                        error.status,
+                        error.message ?: "İşlem tamamlanamadı."
+                    )
+                )
+            }
         }
     }
 
@@ -351,7 +370,13 @@ class AppViewModel @Inject constructor(
         }
         launchBusy {
             remember(session.updateProfile(joinProfileName(given, family)))
-            stateFlow.update { it.copy(route = Route.Profile, notice = "Profil kaydedildi.", error = null) }
+            stateFlow.update {
+                it.copy(
+                    route = Route.Profile,
+                    notice = "Profil kaydedildi.",
+                    error = null
+                )
+            }
         }
     }
 
@@ -430,6 +455,7 @@ class AppViewModel @Inject constructor(
         weekSession.invalidate()
         restore()
     }
+
     fun askRelease() = stateFlow.update { it.copy(confirmRelease = true) }
     fun cancelRelease() = stateFlow.update { it.copy(confirmRelease = false) }
 
@@ -458,11 +484,19 @@ class AppViewModel @Inject constructor(
                 openAfterSession(setupWhenEmpty = stateFlow.value.role == "guest")
             } catch (error: ApiException) {
                 if (error.status == null) {
-                    stateFlow.update { it.copy(route = Route.Held, error = "Bağlantı kurulamadı. Kayıtlı oturum silinmedi.") }
+                    stateFlow.update {
+                        it.copy(
+                            route = Route.Held,
+                            error = "Bağlantı kurulamadı. Kayıtlı oturum silinmedi."
+                        )
+                    }
                 } else {
                     session.clear()
                     weekSession.invalidate()
-                    stateFlow.value = UiState(route = Route.Welcome, error = authFailureMessage(error.status, error.message ?: ""))
+                    stateFlow.value = UiState(
+                        route = Route.Welcome,
+                        error = authFailureMessage(error.status, error.message ?: "")
+                    )
                 }
             }
         }
@@ -532,7 +566,10 @@ class AppViewModel @Inject constructor(
         }
     }
 
-    private suspend fun homeNote(pregnancy: PregnancySnapshot?, preferences: ContentPreferences): HomeNote {
+    private suspend fun homeNote(
+        pregnancy: PregnancySnapshot?,
+        preferences: ContentPreferences
+    ): HomeNote {
         val week = pregnancy?.week
         if (week == null || pregnancy.day == null) {
             return HomeNote("Haftalık not, gebelik tarihi eklendiğinde hazırlanacak.", null)
@@ -579,12 +616,20 @@ class AppViewModel @Inject constructor(
         val known = if (force) null else weekSession.cached(week)
         if (known != null) {
             stateFlow.update {
-                it.copy(route = Route.Week(week), week = WeekUi(week, loading = false, failure = null, payload = known), error = null)
+                it.copy(
+                    route = Route.Week(week),
+                    week = WeekUi(week, loading = false, failure = null, payload = known),
+                    error = null
+                )
             }
             return
         }
         stateFlow.update {
-            it.copy(route = Route.Week(week), week = WeekUi(week, loading = true, failure = null, payload = null), error = null)
+            it.copy(
+                route = Route.Week(week),
+                week = WeekUi(week, loading = true, failure = null, payload = null),
+                error = null
+            )
         }
         viewModelScope.launch {
             val loaded = try {
@@ -596,7 +641,13 @@ class AppViewModel @Inject constructor(
                 val failure = if (error.status == null) WeekFailure.Offline else WeekFailure.Error
                 val cached = session.readWeek(week)
                 val payload = cached?.let { offlineWeekPayload(week, it) }
-                WeekUi(week, loading = false, failure = failure, payload = payload, cached = cached != null)
+                WeekUi(
+                    week,
+                    loading = false,
+                    failure = failure,
+                    payload = payload,
+                    cached = cached != null
+                )
             }
             stateFlow.update { current ->
                 if ((current.route as? Route.Week)?.week != week) current else current.copy(week = loaded)
@@ -618,7 +669,10 @@ class AppViewModel @Inject constructor(
                     ?: throw CancellationException()
             } else {
                 val content = payload.content
-                if (content == null) session.clearWeek(payload.week) else session.saveWeek(payload.week, content)
+                if (content == null) session.clearWeek(payload.week) else session.saveWeek(
+                    payload.week,
+                    content
+                )
                 payload
             }
         } catch (error: CancellationException) {
@@ -632,7 +686,8 @@ class AppViewModel @Inject constructor(
     private fun noteFrom(payload: WeekPayload): HomeNote {
         val card = sizeCard(payload)
         return HomeNote(
-            payload.content?.summary ?: "Bu hafta için yayımlanmış bir gelişim notu yok. Kaynağı olmayan metin gösterilmez.",
+            payload.content?.summary
+                ?: "Bu hafta için yayımlanmış bir gelişim notu yok. Kaynağı olmayan metin gösterilmez.",
             payload.content,
             card?.comparisonLine,
             card?.lengthLine,
@@ -662,7 +717,15 @@ class AppViewModel @Inject constructor(
     }
 
     private fun move(route: Route) {
-        stateFlow.update { it.copy(route = route, error = null, notice = null, fields = FieldErrors(), confirmRelease = false) }
+        stateFlow.update {
+            it.copy(
+                route = route,
+                error = null,
+                notice = null,
+                fields = FieldErrors(),
+                confirmRelease = false
+            )
+        }
     }
 
     private fun launchBusy(block: suspend () -> Unit) {
@@ -676,7 +739,14 @@ class AppViewModel @Inject constructor(
                     weekSession.invalidate()
                     stateFlow.value = UiState(route = Route.Welcome, error = "Oturum yenilenemedi.")
                 } else {
-                    stateFlow.update { it.copy(error = authFailureMessage(error.status, error.message ?: "")) }
+                    stateFlow.update {
+                        it.copy(
+                            error = authFailureMessage(
+                                error.status,
+                                error.message ?: ""
+                            )
+                        )
+                    }
                 }
             } finally {
                 stateFlow.update { it.copy(busy = false) }

@@ -249,6 +249,9 @@ interface YonababyService {
     @GET("api/v1/content")
     fun spiritCatalog(@Header("authorization") authorization: String): Call<SpiritCatalogWire>
 
+    @GET("api/v1/content/themes")
+    fun spiritThemes(@Header("authorization") authorization: String): Call<SpiritThemesWire>
+
     @GET("api/v1/content/favorites")
     fun spiritFavorites(@Header("authorization") authorization: String): Call<SpiritListWire>
 

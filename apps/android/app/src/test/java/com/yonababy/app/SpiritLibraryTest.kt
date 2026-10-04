@@ -7,6 +7,7 @@ import com.yonababy.app.feature.spirit.model.spiritItemOrNull
 import com.yonababy.app.feature.spirit.model.spiritShareText
 import com.yonababy.app.feature.spirit.model.spiritFavoriteMessage
 import com.yonababy.app.feature.spirit.model.spiritLibrary
+import com.yonababy.app.feature.spirit.model.spiritWeekBoard
 import com.yonababy.app.feature.spirit.model.spiritLoadMessage
 import com.yonababy.app.feature.spirit.model.unpublishedSpirit
 import org.junit.Assert.assertEquals
@@ -38,13 +39,23 @@ class SpiritLibraryTest {
             listOf("Haftanın duası", "İlham verici yazı", "Kur'an'dan bir ayet", "Günün zikri"),
             library.hub.map { it.title },
         )
-        assertEquals(
-            listOf("Dualar", "Kur'an'dan ayetler", "Peygamberimizden öğütler", "İlham verici yazılar", "Zikirler", "Ruh sağlığı ve huzur"),
-            library.categories.map { it.title },
-        )
+        assertTrue(library.categories.isEmpty())
         assertEquals(unpublishedSpirit, library.note)
         library.hub.forEach { assertNull(publishedSpiritText(it.id)) }
-        library.categories.forEach { assertNull(publishedSpiritText(it.id)) }
+    }
+
+    @Test
+    fun weekBoardPrefersThePregnancyRangeThenGeneralItems() {
+        val source = SpiritSource("Kaynak", "https://example.com/kaynak", null)
+        val week = SpiritItem("1", "dua", "Haftalık", "", "Metin", listOf(source), weekStart = 20, weekEnd = 22)
+        val other = SpiritItem("2", "dua", "Başka hafta", "", "Metin", listOf(source), weekStart = 4, weekEnd = 6)
+        val general = SpiritItem("3", "editorial", "Genel", "", "Metin", listOf(source))
+        val matched = spiritWeekBoard(listOf(week, other, general), 21)
+        assertTrue(matched.matched)
+        assertEquals(listOf("1"), matched.items.map { it.id })
+        val fallback = spiritWeekBoard(listOf(other, general), 21)
+        assertTrue(!fallback.matched)
+        assertEquals(listOf("3"), fallback.items.map { it.id })
     }
 
     @Test

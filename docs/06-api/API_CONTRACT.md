@@ -85,7 +85,7 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | POST | `/api/v1/admin/content/daily/{id}/publish` | Yayın. Yazan yayımlayamaz. Sağlık ve manevi kategoride kaynak zorunlu. Aynı gün ve kategoride çakışan yayın 409 |
 | POST | `/api/v1/admin/content/daily/{id}/archive` | Pasife alma |
 | GET | `/api/v1/home` | Ana sayfa |
-| GET | `/api/v1/content` | Yayımlanmış manevi liste. İsteğe bağlı `type`, `theme` ve `offset`. Sayfa 20 kayıttır. Taslak, arşiv, haftalık not, kaynaksız satır ve meal kaynağı eksik ayet dönmez. Manevi tercih kapalıysa liste ve `daily` boştur. `daily`, bugünün ana ataması yayımlanmış manevi kayıtsa doludur |
+| GET | `/api/v1/content` | Yayımlanmış manevi liste. İsteğe bağlı `type`, `theme` ve `offset`. Sayfa 20 kayıttır. Taslak, arşiv, haftalık not, kaynaksız satır ve meal kaynağı eksik ayet dönmez. Manevi tercih kapalıysa liste ve `daily` boştur. `daily`, bugünün ana ataması yayımlanmış manevi kayıtsa doludur. Kayıtta `weekStart` ve `weekEnd` gebelik haftası aralığıdır; ikisi de boşsa içerik haftaya özel değildir |
 | GET | `/api/v1/content/themes` | Açık tematik kategoriler |
 | GET | `/api/v1/content/favorites` | Kullanıcının yayımlanmış favorileri |
 | GET | `/api/v1/content/history` | Son 30 okuma |

@@ -23,6 +23,8 @@ export type SpiritItemView = {
   surahNumber: number | null;
   ayahNumber: number | null;
   theme: string;
+  weekStart: number | null;
+  weekEnd: number | null;
   sources: SpiritSourceView[];
 };
 
@@ -46,6 +48,8 @@ export type SpiritCatalogRow = {
   surahNumber?: number | null;
   ayahNumber?: number | null;
   theme?: string | null;
+  weekStart?: number | null;
+  weekEnd?: number | null;
 };
 
 export type SpiritDraft = {
@@ -124,6 +128,8 @@ export function publicSpiritItem(row: SpiritCatalogRow): SpiritItemView | null {
     surahNumber: row.surahNumber ?? null,
     ayahNumber: row.ayahNumber ?? null,
     theme: row.theme?.trim() ?? '',
+    weekStart: row.weekStart ?? null,
+    weekEnd: row.weekEnd ?? null,
     sources,
   };
 }

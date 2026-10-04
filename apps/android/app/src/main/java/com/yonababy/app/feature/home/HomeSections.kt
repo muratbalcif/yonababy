@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.daily.model.DailyItem
 import com.yonababy.app.feature.daily.model.dailyCategoryLabel
+import com.yonababy.app.feature.home.components.SpiritualJourneyCard
 import com.yonababy.app.feature.home.model.HomeVisit
 import com.yonababy.app.feature.journal.model.journalMoodLabel
 import com.yonababy.app.feature.journal.model.journalMoods
@@ -46,7 +47,6 @@ import com.yonababy.app.feature.pregnancy.model.WeekContent
 import com.yonababy.app.feature.pregnancy.model.formatIsoDateTr
 import com.yonababy.app.feature.reminder.model.ReminderPlan
 import com.yonababy.app.feature.reminder.model.reminderTypeLabel
-import com.yonababy.app.feature.spirit.model.SpiritItem
 import com.yonababy.app.ui.DeepFuchsia
 import com.yonababy.app.ui.PrimaryButton
 import com.yonababy.app.ui.Fuchsia
@@ -66,10 +66,19 @@ fun HomeHeader(name: String, greeting: String, onNotifications: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("$greeting,", color = MutedInk, fontSize = 15.sp)
-            Text("$name, nasılsın?", color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                "$name, nasılsın?",
+                color = TextPrimary,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.SemiBold
+            )
         }
         IconButton(onClick = onNotifications) {
-            Icon(Icons.Outlined.Notifications, contentDescription = "Bildirimler", tint = DeepFuchsia)
+            Icon(
+                Icons.Outlined.Notifications,
+                contentDescription = "Bildirimler",
+                tint = DeepFuchsia
+            )
         }
     }
 }
@@ -95,7 +104,8 @@ fun HomeHero(
     ) {
         if (week == null || day == null) {
             Text(
-                if (pregnancy == null) "Gebelik tarihin eklendiğinde haftan burada görünür." else (pregnancy.message ?: "Bu tarih aralığın dışında."),
+                if (pregnancy == null) "Gebelik tarihin eklendiğinde haftan burada görünür." else (pregnancy.message
+                    ?: "Bu tarih aralığın dışında."),
                 color = Color.White,
                 fontSize = 18.sp,
                 lineHeight = 26.sp,
@@ -113,13 +123,24 @@ fun HomeHero(
             )
             return
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
             Box(
-                Modifier.size(84.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)),
+                Modifier
+                    .size(84.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("$week", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "$week",
+                        color = Color.White,
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                     Text("hafta", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
                     Text("$day. gün", color = FuchsiaWash, fontSize = 12.sp)
                 }
@@ -144,7 +165,11 @@ fun HomeHero(
                     fontWeight = FontWeight.SemiBold,
                     lineHeight = 26.sp,
                 )
-                Text("Tahmini doğum ${formatIsoDateTr(pregnancy.dueDate)}", color = Color.White.copy(alpha = 0.86f), fontSize = 13.sp)
+                Text(
+                    "Tahmini doğum ${formatIsoDateTr(pregnancy.dueDate)}",
+                    color = Color.White.copy(alpha = 0.86f),
+                    fontSize = 13.sp
+                )
                 pregnancy.daysRemaining?.let { days ->
                     Text(
                         if (days >= 0) "$days gün kaldı" else "Tahmini doğum tarihi geçti",
@@ -173,10 +198,18 @@ fun HomeHero(
                             Modifier
                                 .size(if (index == month) 10.dp else 6.dp)
                                 .clip(CircleShape)
-                                .background(if (index == month) Color.White else Color.White.copy(alpha = 0.35f)),
+                                .background(
+                                    if (index == month) Color.White else Color.White.copy(
+                                        alpha = 0.35f
+                                    )
+                                ),
                         )
                         if (index == month || index == month - 1 || index == month + 1) {
-                            Text("$index. ay", color = Color.White.copy(alpha = 0.8f), fontSize = 10.sp)
+                            Text(
+                                "$index. ay",
+                                color = Color.White.copy(alpha = 0.8f),
+                                fontSize = 10.sp
+                            )
                         }
                     }
                 }
@@ -199,17 +232,34 @@ fun HomeDevelopment(
             Text("Gebelik gelişimi kapalı.", color = MutedInk, fontSize = 15.sp)
             return@SectionCard
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Box(
-                Modifier.size(72.dp).clip(CircleShape).background(FuchsiaWash),
+                Modifier
+                    .size(72.dp)
+                    .clip(CircleShape)
+                    .background(FuchsiaWash),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(comparison ?: "Hafta", color = DeepFuchsia, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    comparison ?: "Hafta",
+                    color = DeepFuchsia,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("BU HAFTA", color = Fuchsia, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 Text(
-                    article?.babyDevelopment?.ifBlank { null } ?: note ?: "Yayımlanmış gelişim notu yok.",
+                    "BU HAFTA",
+                    color = Fuchsia,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    article?.babyDevelopment?.ifBlank { null } ?: note
+                    ?: "Yayımlanmış gelişim notu yok.",
                     color = Ink,
                     fontSize = 15.sp,
                     lineHeight = 22.sp,
@@ -231,25 +281,28 @@ fun HomeDevelopment(
             "Gelişim notunu oku",
             color = DeepFuchsia,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.clickable(onClick = onOpenWeek).semantics { role = Role.Button },
+            modifier = Modifier
+                .clickable(onClick = onOpenWeek)
+                .semantics { role = Role.Button },
         )
     }
 }
 
 @Composable
-fun HomeTodaySpirit(dua:List<SpiritItem>, onOpen:()-> Unit){
-    SectionCard {
-        SectionTitle("Günlük Dua","Manevi Yolculuk",onOpen)
-            if (dua.isEmpty()){
-                Text("Manevi içerik bulunamadı", color = MutedInk, fontSize = 15.sp)
-            }else{
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    
-                }
-            }
-        }
-    }
+fun HomeTodaySpirit(
+    onOpen: () -> Unit,
+    onDaily: () -> Unit,
+    onPrayers: () -> Unit,
+    onWeek: () -> Unit,
+) {
+    SpiritualJourneyCard(
+        onClick = onOpen,
+        onDailyReadingsClick = onDaily,
+        onPrayersClick = onPrayers,
+        onPersonalContentClick = onWeek,
+    )
 }
+
 @Composable
 fun HomeRituals(rituals: List<ReminderPlan>, onOpen: () -> Unit) {
     SectionCard {
@@ -269,7 +322,13 @@ fun HomeRituals(rituals: List<ReminderPlan>, onOpen: () -> Unit) {
                             .semantics { role = Role.Button },
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text(plan.title, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                        Text(
+                            plan.title,
+                            color = Ink,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 2
+                        )
                         Text(reminderTypeLabel(plan.type), color = MutedInk, fontSize = 12.sp)
                         Text(plan.time, color = DeepFuchsia, fontSize = 12.sp)
                     }
@@ -280,18 +339,29 @@ fun HomeRituals(rituals: List<ReminderPlan>, onOpen: () -> Unit) {
             "Ekle",
             color = DeepFuchsia,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.clickable(onClick = onOpen).semantics { role = Role.Button },
+            modifier = Modifier
+                .clickable(onClick = onOpen)
+                .semantics { role = Role.Button },
         )
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun HomeFeeling(dash: HomeDash, onMood: (String) -> Unit, onNote: (String) -> Unit, onSave: () -> Unit, onJournal: () -> Unit) {
+fun HomeFeeling(
+    dash: HomeDash,
+    onMood: (String) -> Unit,
+    onNote: (String) -> Unit,
+    onSave: () -> Unit,
+    onJournal: () -> Unit
+) {
     SectionCard {
         SectionTitle("Nasıl hissediyorsun?", "Anı defteri", onJournal)
         Text("Bugünkü not anı defterine yazılır.", color = MutedInk, fontSize = 13.sp)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             journalMoods.forEach { mood ->
                 val selected = dash.mood == mood
                 Text(
@@ -321,7 +391,13 @@ fun HomeFeeling(dash: HomeDash, onMood: (String) -> Unit, onNote: (String) -> Un
 }
 
 @Composable
-fun HomeVisitCard(title: String, action: String, visit: HomeVisit?, empty: String, onOpen: () -> Unit) {
+fun HomeVisitCard(
+    title: String,
+    action: String,
+    visit: HomeVisit?,
+    empty: String,
+    onOpen: () -> Unit
+) {
     val today = LocalDate.now(ZoneId.of("Europe/Istanbul"))
     SectionCard {
         SectionTitle(title, action, onOpen)
@@ -329,7 +405,10 @@ fun HomeVisitCard(title: String, action: String, visit: HomeVisit?, empty: Strin
             Text(empty, color = MutedInk, fontSize = 15.sp)
         } else {
             val remaining = daysUntil(today, visit.slot.date)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Column(
                     Modifier
                         .clip(RoundedCornerShape(16.dp))
@@ -337,14 +416,37 @@ fun HomeVisitCard(title: String, action: String, visit: HomeVisit?, empty: Strin
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(formatIsoDateTr(visit.slot.date), color = DeepFuchsia, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        formatIsoDateTr(visit.slot.date),
+                        color = DeepFuchsia,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                     Text(visit.slot.time, color = Ink, fontSize = 14.sp)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(visit.plan.title, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        visit.plan.title,
+                        color = Ink,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                     Text(reminderTypeLabel(visit.plan.type), color = MutedInk, fontSize = 13.sp)
-                    visit.plan.description?.let { Text(it, color = MutedInk, fontSize = 13.sp, maxLines = 2) }
-                    remaining?.let { Text(if (it == 0) "Bugün" else "$it gün kaldı", color = Fuchsia, fontSize = 13.sp) }
+                    visit.plan.description?.let {
+                        Text(
+                            it,
+                            color = MutedInk,
+                            fontSize = 13.sp,
+                            maxLines = 2
+                        )
+                    }
+                    remaining?.let {
+                        Text(
+                            if (it == 0) "Bugün" else "$it gün kaldı",
+                            color = Fuchsia,
+                            fontSize = 13.sp
+                        )
+                    }
                 }
             }
         }
@@ -360,10 +462,19 @@ fun HomeTasks(tasks: List<HomeVisit>, onOpen: () -> Unit) {
         } else {
             tasks.forEach { task ->
                 Row(
-                    Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 6.dp).semantics { role = Role.Button },
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onOpen)
+                        .padding(vertical = 6.dp)
+                        .semantics { role = Role.Button },
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(task.plan.title, color = Ink, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    Text(
+                        task.plan.title,
+                        color = Ink,
+                        fontSize = 15.sp,
+                        modifier = Modifier.weight(1f)
+                    )
                     Text(task.slot.date, color = MutedInk, fontSize = 13.sp)
                 }
             }
@@ -372,13 +483,21 @@ fun HomeTasks(tasks: List<HomeVisit>, onOpen: () -> Unit) {
             "Yeni görev ekle",
             color = DeepFuchsia,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.clickable(onClick = onOpen).semantics { role = Role.Button },
+            modifier = Modifier
+                .clickable(onClick = onOpen)
+                .semantics { role = Role.Button },
         )
     }
 }
 
 @Composable
-fun HomeArticles(item: DailyItem?, date: String?, spiritOpen: Boolean, onDaily: () -> Unit, onSpirit: () -> Unit) {
+fun HomeArticles(
+    item: DailyItem?,
+    date: String?,
+    spiritOpen: Boolean,
+    onDaily: () -> Unit,
+    onSpirit: () -> Unit
+) {
     SectionCard {
         SectionTitle("Sana özel yazılar", "Tümü", onDaily)
         if (item == null) {
@@ -387,7 +506,12 @@ fun HomeArticles(item: DailyItem?, date: String?, spiritOpen: Boolean, onDaily: 
             ArticleRow(dailyCategoryLabel(item.category), item.title, item.summary, onDaily)
         }
         if (spiritOpen) {
-            ArticleRow("Manevi yolculuk", "İsteğe bağlı okuma", "Kütüphane, hafta önerisiyle açılır.", onSpirit)
+            ArticleRow(
+                "Manevi yolculuk",
+                "İsteğe bağlı okuma",
+                "Kütüphane, hafta önerisiyle açılır.",
+                onSpirit
+            )
         }
         date?.let { Text(formatIsoDateTr(it), color = MutedInk, fontSize = 12.sp) }
     }
@@ -407,7 +531,13 @@ private fun ArticleRow(kicker: String, title: String, body: String, onClick: () 
     ) {
         Text(kicker, color = Fuchsia, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         Text(title, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-        Text(body, color = MutedInk, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(
+            body,
+            color = MutedInk,
+            fontSize = 13.sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -415,7 +545,12 @@ private fun ArticleRow(kicker: String, title: String, body: String, onClick: () 
 fun HomeCommunity(onForum: () -> Unit) {
     SectionCard {
         SectionTitle("Topluluk", "Aç", onForum)
-        Text("Rumuzlu forum. Okuma misafir oturumuyla açılır.", color = MutedInk, fontSize = 15.sp, lineHeight = 22.sp)
+        Text(
+            "Rumuzlu forum. Okuma misafir oturumuyla açılır.",
+            color = MutedInk,
+            fontSize = 15.sp,
+            lineHeight = 22.sp
+        )
     }
 }
 
@@ -435,17 +570,23 @@ private fun SectionCard(content: @Composable () -> Unit) {
 
 @Composable
 private fun SectionTitle(title: String, action: String, onAction: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Text(title, color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         Text(
             action,
             color = Fuchsia,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.clickable(onClick = onAction).semantics {
-                role = Role.Button
-                contentDescription = "$title, $action"
-            },
+            modifier = Modifier
+                .clickable(onClick = onAction)
+                .semantics {
+                    role = Role.Button
+                    contentDescription = "$title, $action"
+                },
         )
     }
 }

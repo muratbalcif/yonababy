@@ -237,6 +237,8 @@ class YonababyApi(
 
     fun spiritCatalog(accessToken: String) = ok(service.spiritCatalog(bearer(accessToken))).toCatalog()
 
+    fun spiritThemes(accessToken: String) = ok(service.spiritThemes(bearer(accessToken))).toThemes()
+
     fun spiritFavorites(accessToken: String) = ok(service.spiritFavorites(bearer(accessToken))).toItems()
 
     fun spiritHistory(accessToken: String) = ok(service.spiritHistory(bearer(accessToken))).toItems()
