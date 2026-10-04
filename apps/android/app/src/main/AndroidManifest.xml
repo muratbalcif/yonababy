@@ -14,13 +14,13 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Yonababy">
         <receiver
-            android:name=".daily.DailyReminderReceiver"
+            android:name=".feature.daily.DailyReminderReceiver"
             android:exported="false" />
         <receiver
-            android:name=".reminder.ReminderAlarmReceiver"
+            android:name=".feature.reminder.ReminderAlarmReceiver"
             android:exported="false" />
         <receiver
-            android:name=".reminder.ReminderRestoreReceiver"
+            android:name=".feature.reminder.ReminderRestoreReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

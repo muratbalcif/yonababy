@@ -1,34 +1,34 @@
 package com.yonababy.app.session
 
-import com.yonababy.app.couple.CoupleInviteResult
-import com.yonababy.app.couple.CouplePreview
-import com.yonababy.app.couple.CoupleSpace
-import com.yonababy.app.couple.CoupleStatus
-import com.yonababy.app.reminder.ReminderPlan
-import com.yonababy.app.forum.ForumCatalog
-import com.yonababy.app.forum.ForumLikeResult
-import com.yonababy.app.forum.ForumReply
-import com.yonababy.app.forum.ForumReplyPage
-import com.yonababy.app.forum.ForumSelf
-import com.yonababy.app.forum.ForumTopic
-import com.yonababy.app.forum.ForumTopicDetail
-import com.yonababy.app.forum.ForumTopicPage
-import com.yonababy.app.journal.JournalEntry
-import com.yonababy.app.journal.JournalPage
+import com.yonababy.app.feature.couple.model.CoupleInviteResult
+import com.yonababy.app.feature.couple.model.CouplePreview
+import com.yonababy.app.feature.couple.model.CoupleSpace
+import com.yonababy.app.feature.couple.model.CoupleStatus
+import com.yonababy.app.feature.reminder.model.ReminderPlan
+import com.yonababy.app.feature.forum.model.ForumCatalog
+import com.yonababy.app.feature.forum.model.ForumLikeResult
+import com.yonababy.app.feature.forum.model.ForumReply
+import com.yonababy.app.feature.forum.model.ForumReplyPage
+import com.yonababy.app.feature.forum.model.ForumSelf
+import com.yonababy.app.feature.forum.model.ForumTopic
+import com.yonababy.app.feature.forum.model.ForumTopicDetail
+import com.yonababy.app.feature.forum.model.ForumTopicPage
+import com.yonababy.app.feature.journal.model.JournalEntry
+import com.yonababy.app.feature.journal.model.JournalPage
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.api.AuthSession
 import com.yonababy.app.api.DeletionGlance
 import com.yonababy.app.api.UserGlance
 import com.yonababy.app.api.YonababyApi
-import com.yonababy.app.daily.DailyItem
-import com.yonababy.app.daily.DailyNotificationPref
-import com.yonababy.app.daily.DailyPage
-import com.yonababy.app.spirit.SpiritCatalog
-import com.yonababy.app.spirit.SpiritItem
-import com.yonababy.app.week.ContentPreferences
-import com.yonababy.app.week.PregnancySnapshot
-import com.yonababy.app.week.WeekContent
-import com.yonababy.app.week.WeekPayload
+import com.yonababy.app.feature.daily.model.DailyItem
+import com.yonababy.app.feature.daily.model.DailyNotificationPref
+import com.yonababy.app.feature.daily.model.DailyPage
+import com.yonababy.app.feature.spirit.model.SpiritCatalog
+import com.yonababy.app.feature.spirit.model.SpiritItem
+import com.yonababy.app.feature.pregnancy.model.ContentPreferences
+import com.yonababy.app.feature.pregnancy.model.PregnancySnapshot
+import com.yonababy.app.feature.pregnancy.model.WeekContent
+import com.yonababy.app.feature.pregnancy.model.WeekPayload
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -114,17 +114,17 @@ class SessionRepository @Inject constructor(
 
     suspend fun journal(page: Int): JournalPage = authorized { api.journal(it, page) }
 
-    suspend fun createJournal(body: com.yonababy.app.journal.JournalWrite): JournalEntry = authorized { api.createJournal(it, body) }
+    suspend fun createJournal(body: com.yonababy.app.feature.journal.model.JournalWrite): JournalEntry = authorized { api.createJournal(it, body) }
 
-    suspend fun updateJournal(id: String, body: com.yonababy.app.journal.JournalWrite): JournalEntry = authorized { api.updateJournal(it, id, body) }
+    suspend fun updateJournal(id: String, body: com.yonababy.app.feature.journal.model.JournalWrite): JournalEntry = authorized { api.updateJournal(it, id, body) }
 
     suspend fun deleteJournal(id: String) = authorized { api.deleteJournal(it, id) }
 
     suspend fun reminders(): List<ReminderPlan> = authorized { api.reminders(it) }
 
-    suspend fun createReminder(body: com.yonababy.app.reminder.ReminderWrite): ReminderPlan = authorized { api.createReminder(it, body) }
+    suspend fun createReminder(body: com.yonababy.app.feature.reminder.model.ReminderWrite): ReminderPlan = authorized { api.createReminder(it, body) }
 
-    suspend fun updateReminder(id: String, body: com.yonababy.app.reminder.ReminderWrite): ReminderPlan = authorized { api.updateReminder(it, id, body) }
+    suspend fun updateReminder(id: String, body: com.yonababy.app.feature.reminder.model.ReminderWrite): ReminderPlan = authorized { api.updateReminder(it, id, body) }
 
     suspend fun deleteReminder(id: String) = authorized { api.deleteReminder(it, id) }
 
@@ -151,7 +151,7 @@ class SessionRepository @Inject constructor(
 
     suspend fun coupleDeleteMemory(id: String) = authorized { api.coupleDeleteMemory(it, id) }
 
-    suspend fun coupleReminder(body: com.yonababy.app.couple.CoupleReminderWrite) = authorized { api.coupleReminder(it, body) }
+    suspend fun coupleReminder(body: com.yonababy.app.feature.couple.model.CoupleReminderWrite) = authorized { api.coupleReminder(it, body) }
 
     suspend fun forumCategories(): ForumCatalog = authorized { api.forumCategories(it) }
 
@@ -182,8 +182,8 @@ class SessionRepository @Inject constructor(
         authorized { api.reportForum(it, targetType, targetId, reason, note) }
 
     suspend fun forumMe(): ForumSelf = authorized { token ->
-        val topics = linkedMapOf<String, com.yonababy.app.forum.ForumTopic>()
-        val replies = linkedMapOf<String, com.yonababy.app.forum.ForumReply>()
+        val topics = linkedMapOf<String, com.yonababy.app.feature.forum.model.ForumTopic>()
+        val replies = linkedMapOf<String, com.yonababy.app.feature.forum.model.ForumReply>()
         var nickname: String? = null
         var page = 1
         while (page <= 10) {

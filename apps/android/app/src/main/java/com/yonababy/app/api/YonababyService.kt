@@ -1,8 +1,8 @@
 package com.yonababy.app.api
 
-import com.yonababy.app.couple.CoupleReminderWrite
-import com.yonababy.app.journal.JournalWrite
-import com.yonababy.app.reminder.ReminderWrite
+import com.yonababy.app.feature.couple.model.CoupleReminderWrite
+import com.yonababy.app.feature.journal.model.JournalWrite
+import com.yonababy.app.feature.reminder.model.ReminderWrite
 import retrofit2.Call
 import retrofit2.http.Body
 import retrofit2.http.DELETE

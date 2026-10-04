@@ -2,16 +2,16 @@ package com.yonababy.app.navigation
 
 import com.yonababy.app.ui.UiState
 import com.yonababy.app.ui.Route
-import com.yonababy.app.week.failureNote
-import com.yonababy.app.week.futureNote
-import com.yonababy.app.week.noteCopy
-import com.yonababy.app.week.sizeCard
-import com.yonababy.feature.pregnancy.PregnancyViewModel
-import com.yonababy.feature.pregnancy.model.PregnancyArticleUi
-import com.yonababy.feature.pregnancy.model.PregnancyInput
-import com.yonababy.feature.pregnancy.model.PregnancySizeUi
-import com.yonababy.feature.pregnancy.model.PregnancySourceUi
-import com.yonababy.feature.pregnancy.model.PregnancyUiState
+import com.yonababy.app.feature.pregnancy.model.failureNote
+import com.yonababy.app.feature.pregnancy.model.futureNote
+import com.yonababy.app.feature.pregnancy.model.noteCopy
+import com.yonababy.app.feature.pregnancy.model.sizeCard
+import com.yonababy.app.feature.pregnancy.PregnancyViewModel
+import com.yonababy.app.feature.pregnancy.model.PregnancyArticleUi
+import com.yonababy.app.feature.pregnancy.model.PregnancyInput
+import com.yonababy.app.feature.pregnancy.model.PregnancySizeUi
+import com.yonababy.app.feature.pregnancy.model.PregnancySourceUi
+import com.yonababy.app.feature.pregnancy.model.PregnancyUiState
 
 fun pregnancyState(state: UiState): PregnancyUiState? {
     val route = state.route as? Route.Week ?: return null

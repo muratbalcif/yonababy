@@ -1,16 +1,16 @@
 package com.yonababy.app
 
 import com.yonababy.app.api.apiBaseUrl
-import com.yonababy.app.identity.accountAction
-import com.yonababy.app.identity.authFailureMessage
-import com.yonababy.app.identity.closeFailureMessage
-import com.yonababy.app.identity.credentialFieldErrors
-import com.yonababy.app.identity.passwordChangeError
-import com.yonababy.app.identity.shouldSendClose
-import com.yonababy.app.week.WeekFailure
-import com.yonababy.app.week.WeekSource
-import com.yonababy.app.week.failureNote
-import com.yonababy.app.week.sourcedNote
+import com.yonababy.app.feature.auth.model.accountAction
+import com.yonababy.app.feature.auth.model.authFailureMessage
+import com.yonababy.app.feature.auth.model.closeFailureMessage
+import com.yonababy.app.feature.auth.model.credentialFieldErrors
+import com.yonababy.app.feature.auth.model.passwordChangeError
+import com.yonababy.app.feature.auth.model.shouldSendClose
+import com.yonababy.app.feature.pregnancy.model.WeekFailure
+import com.yonababy.app.feature.pregnancy.model.WeekSource
+import com.yonababy.app.feature.pregnancy.model.failureNote
+import com.yonababy.app.feature.pregnancy.model.sourcedNote
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

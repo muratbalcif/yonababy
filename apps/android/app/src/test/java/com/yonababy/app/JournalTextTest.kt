@@ -1,6 +1,6 @@
 package com.yonababy.app
 
-import com.yonababy.app.journal.journalDisplayTitle
+import com.yonababy.app.feature.journal.model.journalDisplayTitle
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

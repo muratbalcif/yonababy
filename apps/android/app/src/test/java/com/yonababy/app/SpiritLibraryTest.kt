@@ -1,14 +1,14 @@
 package com.yonababy.app
 
-import com.yonababy.app.spirit.SpiritSource
-import com.yonababy.app.spirit.publishedSpiritText
-import com.yonababy.app.spirit.SpiritItem
-import com.yonababy.app.spirit.spiritItemOrNull
-import com.yonababy.app.spirit.spiritShareText
-import com.yonababy.app.spirit.spiritFavoriteMessage
-import com.yonababy.app.spirit.spiritLibrary
-import com.yonababy.app.spirit.spiritLoadMessage
-import com.yonababy.app.spirit.unpublishedSpirit
+import com.yonababy.app.feature.spirit.model.SpiritSource
+import com.yonababy.app.feature.spirit.model.publishedSpiritText
+import com.yonababy.app.feature.spirit.model.SpiritItem
+import com.yonababy.app.feature.spirit.model.spiritItemOrNull
+import com.yonababy.app.feature.spirit.model.spiritShareText
+import com.yonababy.app.feature.spirit.model.spiritFavoriteMessage
+import com.yonababy.app.feature.spirit.model.spiritLibrary
+import com.yonababy.app.feature.spirit.model.spiritLoadMessage
+import com.yonababy.app.feature.spirit.model.unpublishedSpirit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

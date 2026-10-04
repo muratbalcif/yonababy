@@ -12,12 +12,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.yonababy.app.navigation.AppNavHost
+import com.yonababy.app.feature.couple.CoupleViewModel
+import com.yonababy.app.feature.forum.ForumViewModel
+import com.yonababy.app.feature.journal.JournalViewModel
+import com.yonababy.app.feature.reminder.ReminderViewModel
+import com.yonababy.app.feature.spirit.SpiritViewModel
 import com.yonababy.app.ui.AppViewModel
-import com.yonababy.app.ui.CoupleViewModel
-import com.yonababy.app.ui.ForumViewModel
-import com.yonababy.app.ui.JournalViewModel
-import com.yonababy.app.ui.ReminderViewModel
-import com.yonababy.app.ui.SpiritViewModel
 import com.yonababy.app.ui.Route
 import com.yonababy.app.ui.mainTab
 import dagger.hilt.android.AndroidEntryPoint

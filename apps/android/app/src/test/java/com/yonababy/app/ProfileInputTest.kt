@@ -1,11 +1,11 @@
 package com.yonababy.app
 
-import com.yonababy.app.ui.displayNameError
-import com.yonababy.app.ui.emailVerificationLabel
-import com.yonababy.app.ui.joinProfileName
-import com.yonababy.app.ui.pregnancyDateError
-import com.yonababy.app.ui.profileNameError
-import com.yonababy.app.ui.splitProfileName
+import com.yonababy.app.feature.profile.model.displayNameError
+import com.yonababy.app.feature.profile.model.emailVerificationLabel
+import com.yonababy.app.feature.profile.model.joinProfileName
+import com.yonababy.app.feature.profile.model.pregnancyDateError
+import com.yonababy.app.feature.profile.model.profileNameError
+import com.yonababy.app.feature.profile.model.splitProfileName
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

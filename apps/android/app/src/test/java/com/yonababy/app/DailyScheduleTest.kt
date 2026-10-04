@@ -1,9 +1,9 @@
 package com.yonababy.app
 
-import com.yonababy.app.daily.DailySource
-import com.yonababy.app.daily.dailyItemOrNull
-import com.yonababy.app.daily.dailyNoticeDue
-import com.yonababy.app.daily.nextIstanbulDelayMillis
+import com.yonababy.app.feature.daily.model.DailySource
+import com.yonababy.app.feature.daily.model.dailyItemOrNull
+import com.yonababy.app.feature.daily.model.dailyNoticeDue
+import com.yonababy.app.feature.daily.model.nextIstanbulDelayMillis
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

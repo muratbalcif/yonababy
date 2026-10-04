@@ -1,11 +1,11 @@
 package com.yonababy.app
 
 import com.yonababy.app.session.weekCacheKey
-import com.yonababy.app.week.WeekContent
-import com.yonababy.app.week.WeekPayload
-import com.yonababy.app.week.WeekSession
-import com.yonababy.app.week.WeekSource
-import com.yonababy.app.week.offlineWeekPayload
+import com.yonababy.app.feature.pregnancy.model.WeekContent
+import com.yonababy.app.feature.pregnancy.model.WeekPayload
+import com.yonababy.app.feature.pregnancy.WeekSession
+import com.yonababy.app.feature.pregnancy.model.WeekSource
+import com.yonababy.app.feature.pregnancy.offlineWeekPayload
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

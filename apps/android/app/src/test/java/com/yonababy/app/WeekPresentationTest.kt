@@ -1,16 +1,16 @@
 package com.yonababy.app
 
-import com.yonababy.app.week.PregnancySnapshot
-import com.yonababy.app.week.WeekContent
-import com.yonababy.app.week.WeekFailure
-import com.yonababy.app.week.WeekPayload
-import com.yonababy.app.week.WeekSizeView
-import com.yonababy.app.week.homeCopy
-import com.yonababy.app.week.progressPercent
-import com.yonababy.app.week.noteCopy
-import com.yonababy.app.week.optionalWeightGrams
-import com.yonababy.app.week.rememberedWeek
-import com.yonababy.app.week.sizeCard
+import com.yonababy.app.feature.pregnancy.model.PregnancySnapshot
+import com.yonababy.app.feature.pregnancy.model.WeekContent
+import com.yonababy.app.feature.pregnancy.model.WeekFailure
+import com.yonababy.app.feature.pregnancy.model.WeekPayload
+import com.yonababy.app.feature.pregnancy.model.WeekSizeView
+import com.yonababy.app.feature.pregnancy.model.homeCopy
+import com.yonababy.app.feature.pregnancy.model.progressPercent
+import com.yonababy.app.feature.pregnancy.model.noteCopy
+import com.yonababy.app.feature.pregnancy.model.optionalWeightGrams
+import com.yonababy.app.feature.pregnancy.model.rememberedWeek
+import com.yonababy.app.feature.pregnancy.model.sizeCard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -49,7 +49,7 @@ class WeekPresentationTest {
         assertEquals(
             "Gelişim notu alınamadı.",
             noteCopy(
-                WeekContent("Başlık", "Özet", "Bebek", "Anne", "", listOf(com.yonababy.app.week.WeekSource("Kaynak", null, null))),
+                WeekContent("Başlık", "Özet", "Bebek", "Anne", "", listOf(com.yonababy.app.feature.pregnancy.model.WeekSource("Kaynak", null, null))),
                 WeekFailure.Error,
             ),
         )

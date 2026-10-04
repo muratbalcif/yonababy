@@ -1,8 +1,8 @@
 package com.yonababy.app
 
-import com.yonababy.app.reminder.ReminderPlan
-import com.yonababy.app.reminder.ReminderSlot
-import com.yonababy.app.reminder.nextReminderSlot
+import com.yonababy.app.feature.reminder.model.ReminderPlan
+import com.yonababy.app.feature.reminder.model.ReminderSlot
+import com.yonababy.app.feature.reminder.model.nextReminderSlot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

@@ -1,14 +1,14 @@
 package com.yonababy.app
 
-import com.yonababy.app.forum.forumBodyError
-import com.yonababy.app.forum.forumErrorField
-import com.yonababy.app.forum.forumNicknameError
-import com.yonababy.app.forum.forumNoteError
-import com.yonababy.app.forum.forumPreview
-import com.yonababy.app.forum.forumReasonLabel
-import com.yonababy.app.forum.forumTitleError
-import com.yonababy.app.forum.ownsForumPost
-import com.yonababy.app.forum.appendForumPage
+import com.yonababy.app.feature.forum.model.forumBodyError
+import com.yonababy.app.feature.forum.model.forumErrorField
+import com.yonababy.app.feature.forum.model.forumNicknameError
+import com.yonababy.app.feature.forum.model.forumNoteError
+import com.yonababy.app.feature.forum.model.forumPreview
+import com.yonababy.app.feature.forum.model.forumReasonLabel
+import com.yonababy.app.feature.forum.model.forumTitleError
+import com.yonababy.app.feature.forum.model.ownsForumPost
+import com.yonababy.app.feature.forum.model.appendForumPage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
