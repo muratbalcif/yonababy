@@ -50,6 +50,7 @@ export {
   RETIRED_DISPLAY_NAME,
   SUPER_ADMIN_ROLE,
   allows,
+  isSuperAdmin,
   retiredNicknameKey,
 } from './access.js';
 export type { AccessPermission, AccessSnapshot } from './access.js';

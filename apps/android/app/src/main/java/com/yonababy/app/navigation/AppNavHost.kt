@@ -170,21 +170,7 @@ private fun ShellRoutes(
             onReminders = model::openReminders,
             onNotifications = model::openNotifications,
         )
-        Route.Pregnancy -> {
-            val page = pregnancyState(state)
-            if (page != null) {
-                val week = page.week
-                PregnancyDestination(
-                    state = page,
-                    onBack = model::backWithinShell,
-                    onPrevious = { model.changeWeek(week - 1) },
-                    onNext = { model.changeWeek(week + 1) },
-                    onRetry = model::retryWeek,
-                    onOpenCurrent = model::changeWeek,
-                )
-            }
-        }
-           // PregnancyHubScreen(state, model::openWeek, model::openDate)
+        Route.Pregnancy -> PregnancyHubScreen(state, model::openWeek, model::openDate)
         Route.Content -> ContentHubScreen(
             state,
             model::openSpirit,

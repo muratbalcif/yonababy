@@ -27,8 +27,12 @@ export type AccessSnapshot = {
   granted: readonly string[];
 };
 
+export function isSuperAdmin(roleKeys: readonly string[]): boolean {
+  return roleKeys.includes(SUPER_ADMIN_ROLE);
+}
+
 export function allows(snapshot: AccessSnapshot, permission: string): boolean {
-  if (snapshot.roleKeys.includes(SUPER_ADMIN_ROLE)) {
+  if (isSuperAdmin(snapshot.roleKeys)) {
     return true;
   }
   const held = new Set([...snapshot.direct, ...snapshot.granted]);

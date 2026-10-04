@@ -5,6 +5,7 @@ import {
   SPIRIT_TYPES,
   isEditorialStatus,
   isPlainText,
+  isSuperAdmin,
   spiritActorBlock,
   spiritContentGaps,
   type SpiritDraft,
@@ -117,7 +118,7 @@ export class SpiritAdminService {
     if (!step || !isPlainText(note)) {
       throw new ApiError(400, 'validation_error', 'Durum değişikliği geçersiz.');
     }
-    await this.require(actorId, step.permission);
+    const snapshot = await this.require(actorId, step.permission);
     if (action === 'revise' && !note.trim()) {
       throw new ApiError(400, 'validation_error', 'Geri gönderme notu gerekli.');
     }
@@ -125,7 +126,13 @@ export class SpiritAdminService {
     if (!isEditorialStatus(current.status) || !step.from.includes(current.status)) {
       throw new ApiError(409, 'invalid_transition', 'Bu durum değişikliği yapılamaz.');
     }
-    const block = spiritActorBlock(action, actorId, current.authorId, current.approvedById);
+    const block = spiritActorBlock(
+      action,
+      actorId,
+      current.authorId,
+      current.approvedById,
+      isSuperAdmin(snapshot.roleKeys),
+    );
     if (block) {
       throw new ApiError(403, 'forbidden', block);
     }
@@ -294,7 +301,7 @@ export class SpiritAdminService {
     }
   }
 
-  private require(actorId: string, permission: string): Promise<void> {
+  private require(actorId: string, permission: string) {
     return assertStaffPermission(this.prisma, actorId, permission);
   }
 

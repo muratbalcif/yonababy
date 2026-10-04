@@ -27,7 +27,7 @@
 - Ayet, hadis, dua ve editoryal manevi öneri birbirinden ayrılır.
 - Kaynağı doğrulanamayan dini içerik yayımlanmaz.
 - Tıbbi içerik uzman incelemesinden geçer.
-- Haftalık gelişim içeriğinin durumları: `draft`, `review_requested`, `in_review`, `revision_requested`, `approved`, `published`, `archived`. Yazan onaylayamaz. Onaylayan yayımlayamaz. Yayımlanmış satır yerinde değişmez; düzenleme yeni taslak sürüm açar.
+- Haftalık gelişim içeriğinin durumları: `draft`, `review_requested`, `in_review`, `revision_requested`, `approved`, `published`, `archived`. Yazan onaylayamaz. Onaylayan yayımlayamaz. `super-admin` bu ayrımı aşar; kaynak ve tamamlık koşulları durur. Yayımlanmış satır yerinde değişmez; düzenleme yeni taslak sürüm açar.
 - İçerik türü, kaynak, yazan, onaylayan, sürüm ve yayın tarihi saklanır. Mobil uygulama notu ancak `published` durumdaysa, özet, bebek ve anne metni ve en az bir kaynak varken görür. Kaynak adresinin biçimi, bilimsel doğrulama değildir. Örnek tıbbi metin yayımlanmaz.
 - İçerik kişisel tıbbi öneri veya bağlayıcı dinî hüküm gibi sunulmaz.
 - Manevi okuma `ayet`, `hadis`, `dua`, `editorial` ve `zikir` türlerindedir. Mobil liste yalnızca `published`, başlıklı, gövdeli ve en az bir kaynaklı satırı görür. Ayet ayrıca sure, ayet numarası, Arapça metin ve meal kaynağı olmadan görünmez. Meal tek yorum diye sunulmaz. Haftalık not ve boyut bu listede değildir. Günün manevi kartı, o günün ana ataması aynı kuralları geçerse görünür. Taslak ayet yayımlanmış sayılmaz. Ayrı bir reddedildi durumu yoktur; geri gönderme `revision_requested` olur. Yayımlanmış metin yerinde değişmez; düzenleme yeni taslak sürüm açar. Okuma geçmişi kullanıcı başına son 30 kayıttır. Favori misafir dahil sunucu kullanıcısına yazılır.

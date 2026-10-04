@@ -55,7 +55,7 @@ Kaynak sırası tektir. Onaylı ürün ve teknoloji kararı bu dosyadır. Faz s�
 ### yonababy-AU-001 — Merkezi yetki ve super-admin
 
 - Durum: Onaylandı
-- Karar: Roller izinlerden ayrıdır. `forum.view` moderasyonu okur. `forum.moderate` gizler, geri açar, şikâyeti sonuçlandırır ve görüntülemeyi de kapsar. `forum.category.manage` kategoriyi yönetir. `permissions.manage` rol atar. `super-admin` izin satırına bağlanmadan bütün mevcut ve sonraki izinleri kapsar. Halka açık kayıt veya profil bu rolü veremez. Son super-admin ve kendi rolünü kaldırma durur. Hesap silme tamamlanınca forum satırları kalır, rumuz ve görünen ad anonimleşir.
+- Karar: Roller izinlerden ayrıdır. `forum.view` moderasyonu okur. `forum.moderate` gizler, geri açar, şikâyeti sonuçlandırır ve görüntülemeyi de kapsar. `forum.category.manage` kategoriyi yönetir. `permissions.manage` rol atar. `super-admin` izin satırına bağlanmadan bütün mevcut ve sonraki izinleri kapsar. Yazan onaylayamaz ve onaylayan yayımlayamaz kuralları diğer personel için durur; `super-admin` kendi yazdığını onaylayabilir ve onayladığını yayımlayabilir. Kaynak ve tamamlık koşulları super-admin için de durur. Halka açık kayıt veya profil bu rolü veremez. Son super-admin ve kendi rolünü kaldırma durur. Hesap silme tamamlanınca forum satırları kalır, rumuz ve görünen ad anonimleşir.
 - Gerekçe: Kullanıcı, forum moderasyonu ve yetki devrini tek merkezden istedi.
 - Bağlı kararlar: yonababy-FR-001, yonababy-ID-003. İçerik yetkisi forum yetkisi vermez.
 

@@ -3,6 +3,7 @@ import {
   dailyCategoryNeedsSource,
   dailySlotsConflict,
   isPlainText,
+  isSuperAdmin,
   type DailyCandidate,
 } from '@yonababy/shared';
 import { assertStaffPermission } from '../access/assert-staff.js';
@@ -94,12 +95,12 @@ export class DailyAdminService {
   }
 
   async publish(actorId: string, id: string) {
-    await this.require(actorId, 'content.publish');
+    const snapshot = await this.require(actorId, 'content.publish');
     const current = await this.slot(id);
     if (current.content.type !== 'daily') {
       return toDailyCandidate(current);
     }
-    if (current.content.authorId === actorId) {
+    if (!isSuperAdmin(snapshot.roleKeys) && current.content.authorId === actorId) {
       throw new ApiError(403, 'forbidden', 'Yazan kişi aynı içeriği yayımlayamaz.');
     }
     const candidate = toDailyCandidate(current);
@@ -214,7 +215,7 @@ export class DailyAdminService {
     };
   }
 
-  private require(actorId: string, permission: string): Promise<void> {
+  private require(actorId: string, permission: string) {
     return assertStaffPermission(this.prisma, actorId, permission);
   }
 

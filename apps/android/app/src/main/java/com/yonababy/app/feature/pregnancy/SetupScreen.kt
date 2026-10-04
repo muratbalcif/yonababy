@@ -5,11 +5,9 @@ import com.yonababy.app.ui.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +20,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.pregnancy.model.ContentPreferences
+import java.time.LocalDate
+import java.time.ZoneId
 
 @Composable
 fun SetupScreen(state: UiState, onSave: (String, String, ContentPreferences) -> Unit) {
@@ -41,9 +41,16 @@ fun SetupScreen(state: UiState, onSave: (String, String, ContentPreferences) -> 
             0 -> {
                 Text("Yolculuğunun başlangıcını belirleyelim.", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, lineHeight = 36.sp)
                 Text("Bebeğinin gelişimini doğru haftada takip edebilmen için bir tarih seç. Haftayı sunucu hesaplar.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
-                SecondaryButton(if (kind == "lastPeriod") "Son adet tarihi seçili" else "Son adet tarihi") { kind = "lastPeriod" }
-                SecondaryButton(if (kind == "due") "Tahmini doğum tarihi seçili" else "Tahmini doğum tarihi") { kind = "due" }
-                OutlinedTextField(value = date, onValueChange = { date = it.trim() }, modifier = Modifier.fillMaxWidth(), label = { Text("YYYY-AA-GG") }, singleLine = true)
+                PregnancyDateChooser(
+                    kind,
+                    date,
+                    enabled = !state.busy,
+                    onKind = { next ->
+                        kind = next
+                        date = keptDateForKind(next, date, LocalDate.now(ZoneId.of("Europe/Istanbul")))
+                    },
+                    onDate = { date = it },
+                )
                 PrimaryButton("Devam", enabled = date.isNotBlank()) { step = 1 }
             }
             1 -> {

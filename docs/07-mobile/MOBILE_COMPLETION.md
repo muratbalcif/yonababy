@@ -121,7 +121,7 @@ Not ve boyut aynı hafta isteğini paylaşır. Çakışan oturum yenilemeleri te
 | Karşılama, çevrimdışı oturum, oturumu bırakma | Var |
 | Tanıtım slaytları, misafir devam | Var |
 | Giriş, kayıt, misafir yükseltme, parola sıfırlama | Var. Google yapılandırılmadı; sahte giriş yok |
-| Kurulum: tarih ve içerik tercihleri | Var. Tarih `YYYY-AA-GG` alanıdır. Takvim ve kayıt öncesi hafta önizlemesi yok |
+| Kurulum: tarih ve içerik tercihleri | Var. Son adet ve tahmini doğum ayrı seçilir. Tarih takvimden gelir. Kayıt öncesi hafta önizlemesi yok |
 | Ana sayfa, gebelik kapatma | Var. Gebelik kartı, iki kısa kart ve gelişim düğmesi. İlerleme çubuğu 293 günlük ölçektedir. Anı kartı defteri açar |
 | Hafta notu, önbellek, boyut kartı, kaynaklar | Var |
 | Profil, silme talebi, hesap bağlama metni | Var. Bağlama API’si çağrılmaz |
@@ -130,4 +130,4 @@ Manevi okuma Android’de yayımlanmış kaydı gösterir. Anı defteri metin ka
 
 ## Sıradaki iş
 
-Android derlemesini bağlı cihazda, test API ile doğrula. Tarih seçici, hafta hesabını istemcide yeniden yazmadan ele alınacak. Expo, bu doğrulama bitene kadar silinmez.
+Android derlemesini bağlı cihazda, test API ile doğrula. Tarih seçici haftayı istemcide hesaplamaz. Expo, bu doğrulama bitene kadar silinmez.

@@ -63,6 +63,15 @@ fun HomeScreen(
             QuietLink("Hesabını oluştur", onClick = onRegister)
         }
         HomeHero(state.pregnancy, state.homeComparison, state.homeLength, state.homeWeight, onEditDate)
+        HomeMeasure(
+            state.pregnancy?.week,
+            state.preferences.growth,
+            state.homeSizeLine,
+            state.homeLength,
+            state.homeWeight,
+            onOpenWeek,
+            onEditDate,
+        )
         HomeDevelopment(state.preferences.growth, state.homeComparison, state.homeNote, state.homeArticle, onOpenWeek)
         if (state.preferences.spirit) {
             HomeTodaySpirit(onSpirit, onSpiritDaily, onSpiritPrayers, onSpirit)

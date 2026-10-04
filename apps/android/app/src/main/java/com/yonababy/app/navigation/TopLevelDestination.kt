@@ -4,6 +4,7 @@ import com.yonababy.app.ui.Route
 
 enum class TopLevelDestination(val label: String) {
     Home("Ana Sayfa"),
+    Pregnancy("Gebelik"),
     Content("İçerikler"),
     Community("Topluluk"),
     Profile("Profil"),
@@ -11,6 +12,7 @@ enum class TopLevelDestination(val label: String) {
 
 fun Route.mainTab(): TopLevelDestination? = when (this) {
     Route.Home -> TopLevelDestination.Home
+    Route.Pregnancy, is Route.Week -> TopLevelDestination.Pregnancy
     Route.Content, Route.Spirit, Route.Daily, Route.Journal -> TopLevelDestination.Content
     Route.Forum -> TopLevelDestination.Community
     Route.Profile, Route.ProfileEdit, Route.PregnancyDates, Route.Settings, Route.Account,
@@ -24,6 +26,7 @@ fun tabRoot(current: Route, tab: TopLevelDestination): Route? {
     if (current.mainTab() == tab) return null
     return when (tab) {
         TopLevelDestination.Home -> Route.Home
+        TopLevelDestination.Pregnancy -> Route.Pregnancy
         TopLevelDestination.Content -> Route.Content
         TopLevelDestination.Community -> Route.Forum
         TopLevelDestination.Profile -> Route.Profile

@@ -8,6 +8,7 @@ import {
   isHttpUrl,
   isPlainText,
   allows,
+  isSuperAdmin,
   isSourceType,
   type EditorialContent,
   type EditorialSource,
@@ -182,7 +183,7 @@ export class EditorialService {
       markPublished?: boolean;
     },
   ): Promise<EditorialContent> {
-    await this.require(actorId, permission);
+    const snapshot = await this.require(actorId, permission);
     const week = this.week(weekValue);
     const note = options.note.trim();
     if ((options.requireNote && !note) || !isPlainText(note)) {
@@ -199,10 +200,10 @@ export class EditorialService {
         throw new ApiError(400, 'validation_error', gaps.join(' '));
       }
     }
-    if (to === 'approved' && actorId === current.authorId) {
+    if (!isSuperAdmin(snapshot.roleKeys) && to === 'approved' && actorId === current.authorId) {
       throw new ApiError(403, 'forbidden', 'İçeriği yazan kişi onaylayamaz.');
     }
-    if (to === 'published' && (!current.approvedById || actorId === current.approvedById)) {
+    if (!isSuperAdmin(snapshot.roleKeys) && to === 'published' && (!current.approvedById || actorId === current.approvedById)) {
       throw new ApiError(403, 'forbidden', 'Onaylayan kişi yayımlayamaz.');
     }
     const now = new Date().toISOString();
@@ -278,11 +279,12 @@ export class EditorialService {
     return Number(value);
   }
 
-  private async require(actorId: string, permission: string): Promise<void> {
+  private async require(actorId: string, permission: string) {
     const snapshot = await this.store.access(actorId);
     if (!allows(snapshot, permission)) {
       throw new ApiError(403, 'forbidden', 'İçerik yetkisi yok. Sahte inceleyen kimliği açılmaz.');
     }
+    return snapshot;
   }
 
   private audit(actorId: string, targetId: string, action: string, note: string) {

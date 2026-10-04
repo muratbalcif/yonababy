@@ -189,7 +189,11 @@ export function spiritActorBlock(
   actorId: string,
   authorId: string | null,
   approvedById: string | null,
+  superAdmin = false,
 ): string | null {
+  if (superAdmin) {
+    return null;
+  }
   if (action === 'approve' && authorId === actorId) {
     return 'İçeriği yazan kişi onaylayamaz.';
   }

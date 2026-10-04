@@ -71,5 +71,8 @@ describe('public spirit item', () => {
     expect(spiritActorBlock('approve', 'author', 'author', null)).toMatch(/onaylayamaz/);
     expect(spiritActorBlock('publish', 'editor', 'author', 'editor')).toMatch(/yayımlayamaz/);
     expect(spiritActorBlock('publish', 'publisher', 'author', 'editor')).toBeNull();
+    expect(spiritActorBlock('approve', 'author', 'author', null, true)).toBeNull();
+    expect(spiritActorBlock('publish', 'editor', 'author', 'editor', true)).toBeNull();
+    expect(spiritActorBlock('publish', 'editor', 'author', null, true)).toBeNull();
   });
 });

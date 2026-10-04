@@ -24,7 +24,7 @@ export function AdminNav() {
     adminRequest<Session>('/admin/access/session')
       .then(setSession)
       .catch(() => setSession({ superAdmin: false, permissions: [] }));
-  }, []);
+  }, [pathname]);
 
   const extra = [
     session.permissions.includes('forum.view') ? { href: '/forum', label: 'Forum' } : null,

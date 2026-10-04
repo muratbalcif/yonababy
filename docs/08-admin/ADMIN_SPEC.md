@@ -40,6 +40,6 @@ Yayın kuralı: durum `published` olmadan `size` null döner. Kaynak adı, http 
 - Yetkiler: `content.view`, `content.edit`, `content.review`, `content.approve`, `content.publish`, `content.archive`. Forum için `forum.view`, `forum.moderate` ve `forum.category.manage` vardır. `permissions.manage` rol atar. İçerik yetkisi forum yetkisi vermez. `super-admin` izin satırı olmadan hepsini kapsar. Menü, `GET /admin/access/session` sonucuna göre gizlenir. Sunucu aynı izni tekrar kontrol eder.
 - Yetki `StaffPermission` satırıdır ve API’de doğrulanır. Giriş yapmak yayın hakkı vermez.
 - Örnek veya sahte inceleyen kimliği yoktur. Satır, mevcut bir kullanıcıya elle bağlanır.
-- Yazan kişi kendi içeriğini onaylayamaz. Onaylayan kişi aynı içeriği yayımlayamaz.
+- Yazan kişi kendi içeriğini onaylayamaz. Onaylayan kişi aynı içeriği yayımlayamaz. `super-admin` bu ayrımı aşar. Kaynak ve tamamlık koşulları durur.
 - Durum değişiklikleri `AuditLog` içine hedef ve not ile yazılır.
 - Hesap silme talebi listesi yönetici rolü seçilmediği için kapalı kalır.

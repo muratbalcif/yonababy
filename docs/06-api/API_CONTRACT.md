@@ -32,8 +32,8 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | POST | `/api/v1/admin/content/weeks/{week}/review` | İncelemeye alma. `content.review` |
 | POST | `/api/v1/admin/content/weeks/{week}/revision` | Revizyon isteme. Not gerekir |
 | POST | `/api/v1/admin/content/weeks/{week}/comments` | İnceleme yorumu |
-| POST | `/api/v1/admin/content/weeks/{week}/approve` | Onay. Yazan onaylayamaz. `content.approve` |
-| POST | `/api/v1/admin/content/weeks/{week}/publish` | Yayın. Onaylayan yayımlayamaz. Özet, her iki metin ve kaynak zorunlu. `content.publish` |
+| POST | `/api/v1/admin/content/weeks/{week}/approve` | Onay. Yazan onaylayamaz. `super-admin` aşar. `content.approve` |
+| POST | `/api/v1/admin/content/weeks/{week}/publish` | Yayın. Onaylayan yayımlayamaz. `super-admin` aşar. Özet, her iki metin ve kaynak zorunlu. `content.publish` |
 | POST | `/api/v1/admin/content/weeks/{week}/archive` | Arşiv. `content.archive` |
 | GET | `/api/v1/daily` | İstanbul gününün sabit ana ataması. İlk istek seçer, aynı gün sonraki istekler aynı kaydı döner. Tercih veya hafta değişse de o günün ataması durur |
 | GET | `/api/v1/daily/notification` | Bildirim ataması. Ana atamadan bağımsızdır. Bildirim kapalıysa `item` null olur. Kapalı kategori seçilmez |
@@ -86,7 +86,7 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | POST | `/api/v1/admin/account-deletions/{userId}/complete` | Forum satırlarını tutar, rumuz ve görünen adı anonimleştirir. Yeniden çağrı aynı sonucu verir |
 | GET/POST | `/api/v1/admin/content/daily` | Günlük taslak listesi ve oluşturma. `content.view` / `content.edit` |
 | PATCH | `/api/v1/admin/content/daily/{id}` | Taslak güncelleme. Yayımlanmış satır yerinde değişmez |
-| POST | `/api/v1/admin/content/daily/{id}/publish` | Yayın. Yazan yayımlayamaz. Sağlık ve manevi kategoride kaynak zorunlu. Aynı gün ve kategoride çakışan yayın 409 |
+| POST | `/api/v1/admin/content/daily/{id}/publish` | Yayın. Yazan yayımlayamaz. `super-admin` aşar. Sağlık ve manevi kategoride kaynak zorunlu. Aynı gün ve kategoride çakışan yayın 409 |
 | POST | `/api/v1/admin/content/daily/{id}/archive` | Pasife alma |
 | GET | `/api/v1/home` | Ana sayfa |
 | GET | `/api/v1/content` | Yayımlanmış manevi liste. İsteğe bağlı `type`, `theme` ve `offset`. Sayfa 20 kayıttır. Taslak, arşiv, haftalık not, kaynaksız satır ve meal kaynağı eksik ayet dönmez. Manevi tercih kapalıysa liste ve `daily` boştur. `daily`, bugünün ana ataması yayımlanmış manevi kayıtsa doludur. Kayıtta `weekStart` ve `weekEnd` gebelik haftası aralığıdır; ikisi de boşsa içerik haftaya özel değildir |
@@ -98,7 +98,7 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | GET/POST | `/api/v1/admin/content/spirit` | Manevi taslak listesi ve oluşturma. `content.view` / `content.edit` |
 | GET | `/api/v1/admin/content/spirit/{id}` | Ayrıntı, sürümler ve denetim kayıtları |
 | PATCH | `/api/v1/admin/content/spirit/{id}` | Taslak güncelleme. Yayımlanmış satır yeni taslak sürüm açar |
-| POST | `/api/v1/admin/content/spirit/{id}/transition` | `submit`, `review`, `revise`, `approve`, `publish`, `archive`. Yazan onaylayamaz. Onaylayan yayımlayamaz |
+| POST | `/api/v1/admin/content/spirit/{id}/transition` | `submit`, `review`, `revise`, `approve`, `publish`, `archive`. Yazan onaylayamaz. Onaylayan yayımlayamaz. `super-admin` bu ayrımı aşar |
 | GET/POST | `/api/v1/admin/content/spirit/themes` | Tematik kategori |
 | GET | `/api/v1/journal` | Sahibin anıları. `entryDate` azalan, sonra `createdAt` ve `id`. `page`, `limit` (en fazla 20), `from`, `to`, `type`, `week`. Başka kullanıcının kaydı dönmez |
 | POST | `/api/v1/journal` | Anı oluşturur. Not zorunlu. Tarih boşsa İstanbul bugünü. Hafta sunucuda hesaplanır. İstemciden gelen kullanıcı kimliği kabul edilmez |
