@@ -23,7 +23,7 @@ val Error = Color(0xFFB94F59)
 val Background = White
 val SurfaceWhite = White
 val Page = White
-val Cream = WarmSand
+val Cream = White
 
 val Rose = SoftRose
 val DeepRose = DeepFuchsia

@@ -185,7 +185,16 @@ private fun ShellRoutes(
             }
         }
            // PregnancyHubScreen(state, model::openWeek, model::openDate)
-        Route.Content -> ContentHubScreen(state, model::openSpirit, model::openDaily, model::openJournal)
+        Route.Content -> ContentHubScreen(
+            state,
+            model::openSpirit,
+            model::openDaily,
+            model::openJournal,
+            model::openWeek,
+            model::openProfile,
+            model::openNotifications,
+            model::openDate,
+        )
         Route.Spirit -> SpiritScreen(
             spiritModel,
             state.preferences.spirit,

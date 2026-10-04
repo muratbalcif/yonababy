@@ -67,6 +67,7 @@ class MainTabTest {
         assertEquals(true, showsShellToolbar(Route.Password))
         assertEquals(true, showsShellToolbar(Route.Profile))
         assertEquals(false, showsShellToolbar(Route.Home))
+        assertEquals(false, showsShellToolbar(Route.Content))
         assertEquals(false, showsShellToolbar(Route.Week(8)))
         assertEquals(false, showsShellToolbar(Route.Journal))
         assertEquals(false, showsShellToolbar(Route.Forum))

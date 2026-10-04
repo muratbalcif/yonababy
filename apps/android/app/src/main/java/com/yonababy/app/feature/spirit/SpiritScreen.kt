@@ -4,7 +4,6 @@ import com.yonababy.app.feature.spirit.model.SpiritPalette
 import com.yonababy.app.feature.spirit.model.SpiritReading
 
 import com.yonababy.app.ui.*
-import com.yonababy.core.designsystem.color.SpiritCream
 import com.yonababy.core.designsystem.color.SpiritInk
 import com.yonababy.core.designsystem.color.SpiritMuted
 import com.yonababy.core.designsystem.color.SpiritRose
@@ -30,7 +29,7 @@ import com.yonababy.app.feature.spirit.model.SpiritLibrary
 import com.yonababy.app.feature.spirit.model.SpiritPlace
 import com.yonababy.app.feature.spirit.model.spiritLibrary
 
-private val lightPalette = SpiritPalette(SpiritCream, SpiritSurface, SpiritInk, SpiritMuted, SpiritRose)
+private val lightPalette = SpiritPalette(White, SpiritSurface, SpiritInk, SpiritMuted, SpiritRose)
 private val darkPalette = SpiritPalette(TextPrimary, DeepFuchsia, White, SoftRose, FuchsiaWash)
 
 @Composable
