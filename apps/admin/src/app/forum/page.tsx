@@ -5,6 +5,14 @@ import { adminRequest, describeAdminError } from '@/features/content/content-api
 
 type Report = { id: string; targetType: string; targetId: string; reason: string; note: string | null; status: string };
 type Tab = 'overview' | 'reports' | 'hidden' | 'categories' | 'history';
+
+const forumTabs: Array<{ id: Tab; label: string }> = [
+  { id: 'overview', label: 'Özet' },
+  { id: 'reports', label: 'Şikâyetler' },
+  { id: 'hidden', label: 'Gizlenenler' },
+  { id: 'categories', label: 'Kategoriler' },
+  { id: 'history', label: 'Geçmiş' },
+];
 type Phase = 'loading' | 'ready' | 'error';
 
 export default function ForumAdminPage() {
@@ -106,21 +114,21 @@ export default function ForumAdminPage() {
   );
 
   return (
-    <section className="stack">
+    <section>
       <h1>Forum moderasyonu</h1>
-      <p>Menü yetkiye göre gizlenir. Her işlem sunucuda yeniden kontrol edilir.</p>
+      <p className="lede">Menü yetkiye göre gizlenir. Her işlem sunucuda yeniden kontrol edilir.</p>
       {phase === 'loading' ? <p>Yükleniyor.</p> : null}
-      {phase === 'error' ? <p>{message}</p> : null}
-      <div>
-        {(['overview', 'reports', 'hidden', 'categories', 'history'] as Tab[]).map((item) => (
-          <button key={item} type="button" onClick={() => void load(item)}>{item}</button>
+      {phase === 'error' ? <p className="status status-error">{message}</p> : null}
+      <div className="tabs" role="tablist" aria-label="Forum bölümleri">
+        {forumTabs.map((item) => (
+          <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} onClick={() => void load(item.id)}>{item.label}</button>
         ))}
       </div>
       {phase === 'ready' && tab === 'overview' && overview ? (
         <p>Açık şikâyet {overview.openReports}. Gizli konu {overview.hiddenTopics}. Gizli yanıt {overview.hiddenReplies}. Kategori {overview.categories}.</p>
       ) : null}
       {phase === 'ready' && tab === 'reports' ? (
-        <ul>
+        <ul className="records">
           {reports.map((item) => (
             <li key={item.id}>
               <button type="button" onClick={() => void openReport(item)}>{item.reason} · {item.status}</button>
@@ -133,7 +141,9 @@ export default function ForumAdminPage() {
           <h2>Şikâyet</h2>
           <p>{selected.targetType} {selected.targetId}</p>
           <p>{selected.note ?? 'Not yok.'}</p>
-          <input value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Gerekçe" />
+          <div className="stack">
+          <input value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Gerekçe" aria-label="Gerekçe" />
+          <div className="row-actions">
           <button type="button" onClick={() => void act(`/forum/admin/reports/${selected.id}/start`)}>İşleme al</button>
           <button type="button" onClick={() => void act(`/forum/admin/reports/${selected.id}/resolve`, { reason })}>Sonuçlandır</button>
           <button type="button" onClick={() => void act(`/forum/admin/reports/${selected.id}/reject`, { reason })}>Reddet</button>
@@ -147,17 +157,19 @@ export default function ForumAdminPage() {
               <button type="button" onClick={() => void act(`/forum/admin/topics/${selected.targetId}/reopen`)}>Çözüldü işaretini kaldır</button>
             </>
           ) : null}
+          </div>
+          </div>
         </article>
       ) : null}
-      {phase === 'ready' && tab === 'hidden' ? <ul>{hidden.map((item) => <li key={item.id}>{item.title ?? item.topicId} · {item.status}</li>)}</ul> : null}
+      {phase === 'ready' && tab === 'hidden' ? <ul className="records">{hidden.map((item) => <li key={item.id}>{item.title ?? item.topicId} · {item.status}</li>)}</ul> : null}
       {phase === 'ready' && tab === 'categories' ? (
         <form className="stack" onSubmit={(event) => { event.preventDefault(); void act('/forum/admin/categories', { name: categoryName }); }}>
-          <ul>{categories.map((item) => <li key={item.id}>{item.name} · {item.active ? 'açık' : 'kapalı'} · {item.sortOrder}</li>)}</ul>
+          <ul className="records">{categories.map((item) => <li key={item.id}>{item.name} · {item.active ? 'açık' : 'kapalı'} · {item.sortOrder}</li>)}</ul>
           <input value={categoryName} onChange={(event) => setCategoryName(event.target.value)} placeholder="Kategori adı" />
           <button type="submit">Kategori ekle</button>
         </form>
       ) : null}
-      {phase === 'ready' && tab === 'history' ? <ul>{history.map((item) => <li key={`${item.createdAt}-${item.action}`}>{item.action} · {item.note}</li>)}</ul> : null}
+      {phase === 'ready' && tab === 'history' ? <ul className="records">{history.map((item) => <li key={`${item.createdAt}-${item.action}`}>{item.action} · {item.note}</li>)}</ul> : null}
       {empty ? <p>Kayıt yok.</p> : null}
     </section>
   );

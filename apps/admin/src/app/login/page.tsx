@@ -45,7 +45,7 @@ export default function LoginPage() {
   return (
     <section>
       <h1>Yönetim girişi</h1>
-      <p>İçerik yetkisi, kayıtlı bir kullanıcıya ayrıca tanımlanır. Giriş tek başına yayın hakkı vermez.</p>
+      <p className="lede">İçerik yetkisi, kayıtlı bir kullanıcıya ayrıca tanımlanır. Giriş tek başına yayın hakkı vermez.</p>
       <form className="stack" onSubmit={(event) => void submit(event)}>
         <label>
           E-posta

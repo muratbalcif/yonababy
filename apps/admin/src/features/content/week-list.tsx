@@ -53,7 +53,7 @@ export function WeekList() {
   return (
     <section>
       <h1>Haftalık gelişim</h1>
-      <p>Hafta numarası tamamlanan gebelik haftasıdır: 0–41. Boş haftada yayımlanmış metin yoktur.</p>
+      <p className="lede">Hafta numarası tamamlanan gebelik haftasıdır: 0–41. Boş haftada yayımlanmış metin yoktur.</p>
       <div className="toolbar">
         <input
           aria-label="Ara"

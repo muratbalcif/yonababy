@@ -1,7 +1,14 @@
 :root {
-  color: #1f2933;
+  color: #302b2a;
   background: #ffffff;
   font-family: 'Segoe UI', sans-serif;
+  --ink: #302b2a;
+  --muted: #71635f;
+  --line: #e7dfe3;
+  --wash: #f8f4f6;
+  --accent: #d64b87;
+  --accent-soft: #fde8f1;
+  --error: #8c2f2f;
 }
 
 * {
@@ -10,43 +17,91 @@
 
 body {
   margin: 0;
+  color: var(--ink);
+  background: #ffffff;
 }
 
 a {
   color: inherit;
 }
 
+h1,
+h2,
+p {
+  margin-top: 0;
+}
+
+h1 {
+  margin-bottom: 8px;
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+h2 {
+  margin-bottom: 8px;
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+p,
+li {
+  line-height: 1.5;
+}
+
+.lede {
+  max-width: 68ch;
+  color: var(--muted);
+}
+
 .shell {
   display: grid;
-  grid-template-columns: 220px 1fr;
+  grid-template-columns: 240px 1fr;
   min-height: 100vh;
 }
 
 .sidebar {
   padding: 24px 16px;
   background: #ffffff;
-  border-right: 1px solid #e4e7eb;
+  border-right: 1px solid var(--line);
 }
 
 .brand {
-  margin: 0 0 24px;
+  margin: 0;
+  font-size: 20px;
   font-weight: 700;
+}
+
+.brand-note {
+  margin: 4px 0 20px;
+  color: var(--muted);
+  font-size: 14px;
 }
 
 .sidebar ul {
   list-style: none;
   margin: 0;
   padding: 0;
+  display: grid;
+  gap: 4px;
 }
 
 .sidebar a {
-  display: block;
-  padding: 8px 0;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
   text-decoration: none;
 }
 
+.sidebar a[aria-current='page'] {
+  background: var(--accent-soft);
+  color: #9d2458;
+  font-weight: 600;
+}
+
 .content {
-  padding: 32px;
+  padding: 32px 40px 48px;
 }
 
 .status {
@@ -54,25 +109,80 @@ a {
 }
 
 .status-error {
-  color: #9b1c1c;
+  color: var(--error);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: var(--ink);
 }
 
 button {
-  margin-top: 8px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+button[type='submit'] {
+  border-color: transparent;
+  background: var(--accent);
+  color: #ffffff;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .stack {
   display: grid;
   gap: 12px;
-  max-width: 760px;
+  max-width: 720px;
+}
+
+.stack label,
+.form label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 14px;
 }
 
 .stack input,
 .stack textarea,
-.stack select {
-  display: block;
+.stack select,
+.form input,
+.form textarea,
+.form select,
+.toolbar input,
+.toolbar select {
   width: 100%;
-  margin-top: 4px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #d9d0d4;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.stack textarea,
+.form textarea {
+  min-height: 120px;
+  resize: vertical;
 }
 
 .toolbar {
@@ -82,8 +192,29 @@ button {
   margin: 16px 0;
 }
 
+.toolbar input,
+.toolbar select {
+  width: auto;
+  min-width: 180px;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.tabs button[aria-selected='true'] {
+  border-color: transparent;
+  background: var(--accent);
+  color: #ffffff;
+}
+
 .table-wrap {
   overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
 }
 
 table {
@@ -94,23 +225,63 @@ table {
 
 th,
 td {
-  padding: 8px;
+  padding: 12px;
   text-align: left;
-  border-bottom: 1px solid #e4e7eb;
+  border-bottom: 1px solid var(--line);
   vertical-align: top;
 }
 
-.preview {
+th {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+tr:last-child td {
+  border-bottom: 0;
+}
+
+td a {
+  color: #9d2458;
+  font-weight: 600;
+}
+
+.preview,
+.panel,
+fieldset {
   padding: 16px;
   background: #ffffff;
-  border: 1px solid #e4e7eb;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.preview {
   white-space: pre-wrap;
 }
 
 fieldset {
   margin: 0;
-  padding: 12px;
-  border: 1px solid #e4e7eb;
+}
+
+.records {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.records li {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
 }
 
 @media (max-width: 720px) {
@@ -120,6 +291,10 @@ fieldset {
 
   .sidebar {
     border-right: 0;
-    border-bottom: 1px solid #e4e7eb;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .content {
+    padding: 24px 16px 40px;
   }
 }

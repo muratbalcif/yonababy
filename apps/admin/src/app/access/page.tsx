@@ -47,7 +47,7 @@ export default function AccessPage() {
   return (
     <section className="stack">
       <h1>Roller ve yetkiler</h1>
-      <ul>
+      <ul className="records">
         {roles.map((role) => (
           <li key={role.key}>{role.name} · {role.system ? 'sistem rolü, izin satırı yok' : role.permissions.join(', ')}</li>
         ))}
@@ -80,8 +80,8 @@ export default function AccessPage() {
         </article>
       ) : null}
       <h2>Geçmiş</h2>
-      <ul>{history.map((item) => <li key={`${item.createdAt}-${item.action}`}>{item.action} · {item.note}</li>)}</ul>
-      {message ? <p>{message}</p> : null}
+      <ul className="records">{history.map((item) => <li key={`${item.createdAt}-${item.action}`}>{item.action} · {item.note}</li>)}</ul>
+      {message ? <p className="status">{message}</p> : null}
     </section>
   );
 }

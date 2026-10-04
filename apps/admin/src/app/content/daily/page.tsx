@@ -58,8 +58,8 @@ export default function DailyContentPage() {
   return (
     <section>
       <h1>Günlük içerik</h1>
-      <p>{message}</p>
-      <form onSubmit={onCreate}>
+      <p className="status">{message}</p>
+      <form className="stack" onSubmit={onCreate}>
         <label>
           Başlık
           <input value={title} onChange={(event) => setTitle(event.target.value)} required />
@@ -94,12 +94,14 @@ export default function DailyContentPage() {
         </label>
         <button type="submit">Taslak kaydet</button>
       </form>
-      <ul>
+      <ul className="records">
         {rows.map((row) => (
           <li key={row.id}>
             {row.publishDate} · {DAILY_CATEGORY_LABELS[row.category as DailyCategory] ?? row.category} · {row.title} · {row.status} · öncelik {row.priority}
-            <button type="button" onClick={() => void act(row.id, 'publish', setRows, setMessage)}>Yayınla</button>
-            <button type="button" onClick={() => void act(row.id, 'archive', setRows, setMessage)}>Pasife al</button>
+            <div className="row-actions">
+              <button type="button" onClick={() => void act(row.id, 'publish', setRows, setMessage)}>Yayınla</button>
+              <button type="button" onClick={() => void act(row.id, 'archive', setRows, setMessage)}>Pasife al</button>
+            </div>
           </li>
         ))}
       </ul>

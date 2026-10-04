@@ -6,7 +6,14 @@ import { adminRequest } from '@/features/content/content-api';
 
 type SpiritRow = { id: string; type: string; status: string; title: string; version: number };
 
-const actions = ['submit', 'review', 'revise', 'approve', 'publish', 'archive'] as const;
+const actions = [
+  ['submit', 'İncelemeye gönder'],
+  ['review', 'İncelemeye al'],
+  ['revise', 'Geri gönder'],
+  ['approve', 'Onayla'],
+  ['publish', 'Yayınla'],
+  ['archive', 'Arşivle'],
+] as const;
 
 export default function SpiritAdminPage() {
   const [rows, setRows] = useState<SpiritRow[]>([]);
@@ -70,56 +77,58 @@ export default function SpiritAdminPage() {
   return (
     <section>
       <h1>Manevi yolculuk</h1>
-      <p>Yeni kayıt taslaktır. Ayet meal kaynağı olmadan yayımlanmaz. Kategori bir sonuç vaadi değildir.</p>
-      <p>{message}</p>
-      <form onSubmit={onCreate} style={{ display: 'grid', gap: 12, maxWidth: 520 }}>
-        <label style={{ display: 'grid', gap: 4 }}>
+      <p className="lede">Yeni kayıt taslaktır. Ayet meal kaynağı olmadan yayımlanmaz. Kategori bir sonuç vaadi değildir.</p>
+      <p className="status">{message}</p>
+      <form className="stack" onSubmit={onCreate}>
+        <label>
           Tür
           <select value={type} onChange={(event) => setType(event.target.value as SpiritType)}>
             {SPIRIT_TYPES.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>
+        <label>
           Başlık
           <input value={title} onChange={(event) => setTitle(event.target.value)} required />
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>
+        <label>
           Metin
           <textarea value={body} onChange={(event) => setBody(event.target.value)} required />
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>
+        <label>
           Arapça
           <textarea value={arabicText} onChange={(event) => setArabicText(event.target.value)} />
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>
+        <label>
           Meal kaynağı
           <input value={mealSource} onChange={(event) => setMealSource(event.target.value)} />
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>
+        <label>
           Sure adı
           <input value={surahName} onChange={(event) => setSurahName(event.target.value)} />
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>
+        <label>
           Sure numarası
           <input value={surahNumber} onChange={(event) => setSurahNumber(event.target.value)} inputMode="numeric" />
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>
+        <label>
           Ayet numarası
           <input value={ayahNumber} onChange={(event) => setAyahNumber(event.target.value)} inputMode="numeric" />
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>
+        <label>
           Kaynak
           <input value={sourceTitle} onChange={(event) => setSourceTitle(event.target.value)} />
         </label>
         <button type="submit">Taslak kaydet</button>
       </form>
-      <ul>
+      <ul className="records">
         {rows.map((row) => (
           <li key={row.id}>
             {row.title} · {row.type} · {row.status} · s{row.version}
-            {actions.map((action) => (
-              <button key={action} type="button" onClick={() => void move(row.id, action)}>{action}</button>
-            ))}
+            <div className="row-actions">
+              {actions.map(([action, label]) => (
+                <button key={action} type="button" onClick={() => void move(row.id, action)}>{label}</button>
+              ))}
+            </div>
           </li>
         ))}
       </ul>

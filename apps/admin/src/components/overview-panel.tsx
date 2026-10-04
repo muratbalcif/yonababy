@@ -39,7 +39,8 @@ export function OverviewPanel() {
   return (
     <section>
       <h1>Genel bakış</h1>
-      <p>Yönetim paneli iskeleti. İçerik ve kullanıcı yönetimi henüz yok.</p>
+      <p className="lede">API bağlantısının durumudur. İçerik, forum ve yetki ekranları soldaki menüdedir.</p>
+      <div className="panel">
       {status === 'loading' ? <LoadingState /> : null}
       {status === 'error' ? (
         <ErrorState
@@ -51,6 +52,7 @@ export function OverviewPanel() {
         />
       ) : null}
       {status === 'ready' ? <p className="status">{message}</p> : null}
+      </div>
     </section>
   );
 }
