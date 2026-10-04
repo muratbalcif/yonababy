@@ -89,7 +89,10 @@ class AppViewModel @Inject constructor(
         viewModelScope.launch { refreshDaily() }
     }
 
-    fun openPregnancy() = move(Route.Pregnancy)
+    fun openPregnancy() {
+        val week = stateFlow.value.pregnancy?.week
+        if (week == null) move(Route.Pregnancy) else showWeek(week)
+    }
 
     fun openContent() = move(Route.Content)
 
@@ -109,7 +112,7 @@ class AppViewModel @Inject constructor(
         val target = shellBackTarget(stateFlow.value.route) ?: return
         when (target) {
             Route.Home -> openHome()
-            Route.Pregnancy -> openPregnancy()
+            Route.Pregnancy -> move(Route.Pregnancy)
             Route.Content -> openContent()
             Route.Profile -> openProfile()
             else -> move(target)
