@@ -4,10 +4,10 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
-import com.yonababy.app.feature.pregnancy.PregnancyRoute
+import com.yonababy.app.feature.pregnancy.page.PregnancyRoute
 import com.yonababy.app.feature.pregnancy.model.PregnancyUiAction
 import com.yonababy.app.feature.pregnancy.model.PregnancyUiEffect
-import com.yonababy.app.feature.pregnancy.model.PregnancyUiState
+import com.yonababy.app.feature.pregnancy.state.PregnancyUiState
 
 @Composable
 fun PregnancyDestination(

@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.pregnancy.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -33,11 +36,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.yonababy.app.feature.pregnancy.model.PregnancyArticleUi
-import com.yonababy.app.feature.pregnancy.model.PregnancySizeUi
+import com.yonababy.app.feature.pregnancy.weekBabyDrawable
+import com.yonababy.app.feature.pregnancy.state.PregnancyArticleUi
+import com.yonababy.app.feature.pregnancy.state.PregnancySizeUi
 import com.yonababy.app.feature.pregnancy.model.PregnancyUiAction
 import com.yonababy.app.feature.pregnancy.model.PregnancyUiEffect
-import com.yonababy.app.feature.pregnancy.model.PregnancyUiState
+import com.yonababy.app.feature.pregnancy.state.PregnancyUiState
 import com.yonababy.app.ui.DeepFuchsia
 import com.yonababy.app.ui.Fuchsia
 import com.yonababy.app.ui.FuchsiaWash
@@ -83,7 +87,7 @@ fun WeekDetail(
         }
         state.future?.let { Text(it, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp) }
         TitleBlock(state)
-        Illustration(state.size?.comparisonName)
+        Illustration(state.week)
         state.size?.let { Stats(it) }
         state.article?.let { article ->
             BabyCard(article, onEffect)
@@ -162,18 +166,30 @@ private fun TitleBlock(state: PregnancyUiState) {
 }
 
 @Composable
-private fun Illustration(name: String?) {
-    Box(
-        Modifier.fillMaxWidth().height(168.dp).clip(Card).background(FuchsiaWash),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(Modifier.size(72.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-                Text(name?.take(1)?.uppercase() ?: "•", color = DeepFuchsia, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+private fun Illustration(week: Int) {
+    val art = weekBabyDrawable(week)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (art == null) {
+            Box(
+                Modifier.fillMaxWidth().height(168.dp).clip(Card).background(FuchsiaWash),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("Bu hafta için gelişim çizimi yok.", color = MutedInk, fontSize = 15.sp)
             }
-            Text(name ?: "Görsel yok", color = DeepFuchsia, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text("Benzetme görseli değil. Ölçü metinle gösterilir.", color = MutedInk, fontSize = 12.sp)
+        } else {
+            Image(
+                painterResource(art),
+                contentDescription = "$week. hafta gelişim çizimi",
+                modifier = Modifier.fillMaxWidth().height(240.dp).clip(Card),
+                contentScale = ContentScale.Crop,
+            )
         }
+        Text(
+            "Gelişim çizimidir. Tıbbi görüntü veya ölçü değildir.",
+            color = MutedInk,
+            fontSize = 12.sp,
+            lineHeight = 18.sp,
+        )
     }
 }
 

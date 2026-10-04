@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.home
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,6 +25,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -34,10 +37,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yonababy.app.feature.pregnancy.weekBabyDrawable
 import com.yonababy.app.feature.daily.model.DailyItem
 import com.yonababy.app.feature.daily.model.dailyCategoryLabel
 import com.yonababy.app.feature.home.components.SpiritualJourneyCard
 import com.yonababy.app.feature.home.model.HomeVisit
+import com.yonababy.app.feature.home.state.HomeDash
 import com.yonababy.app.feature.journal.model.journalMoodLabel
 import com.yonababy.app.feature.journal.model.journalMoods
 import com.yonababy.app.feature.home.model.daysUntil
@@ -220,6 +225,7 @@ fun HomeHero(
 
 @Composable
 fun HomeDevelopment(
+    week: Int?,
     growthOpen: Boolean,
     comparison: String?,
     note: String?,
@@ -236,19 +242,29 @@ fun HomeDevelopment(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                Modifier
-                    .size(72.dp)
-                    .clip(CircleShape)
-                    .background(FuchsiaWash),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    comparison ?: "Hafta",
-                    color = DeepFuchsia,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold
+            val art = week?.let { weekBabyDrawable(it) }
+            if (art != null) {
+                Image(
+                    painterResource(art),
+                    contentDescription = "$week. hafta gelişim çizimi",
+                    modifier = Modifier.size(72.dp).clip(CircleShape),
+                    contentScale = ContentScale.Crop,
                 )
+            } else {
+                Box(
+                    Modifier
+                        .size(72.dp)
+                        .clip(CircleShape)
+                        .background(FuchsiaWash),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        comparison ?: "Hafta",
+                        color = DeepFuchsia,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(

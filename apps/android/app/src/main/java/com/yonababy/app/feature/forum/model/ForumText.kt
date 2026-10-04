@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.forum.model
 
+import com.yonababy.app.feature.forum.state.ForumTab
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter

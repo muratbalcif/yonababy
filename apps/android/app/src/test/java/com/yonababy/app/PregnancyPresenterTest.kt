@@ -1,7 +1,7 @@
 package com.yonababy.app
 
-import com.yonababy.app.feature.pregnancy.PregnancyViewModel
-import com.yonababy.app.feature.pregnancy.model.PregnancyInput
+import com.yonababy.app.feature.pregnancy.viewmodel.PregnancyViewModel
+import com.yonababy.app.feature.pregnancy.state.PregnancyInput
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

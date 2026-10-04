@@ -4,7 +4,7 @@ import com.yonababy.app.feature.forum.model.forumBodyError
 import com.yonababy.app.feature.forum.model.forumErrorField
 import com.yonababy.app.feature.forum.model.forumNicknameError
 import com.yonababy.app.feature.forum.model.forumNoteError
-import com.yonababy.app.feature.forum.model.ForumTab
+import com.yonababy.app.feature.forum.state.ForumTab
 import com.yonababy.app.feature.forum.model.forumFollowEmpty
 import com.yonababy.app.feature.forum.model.forumFollowHint
 import com.yonababy.app.feature.forum.model.forumFollowLabel
