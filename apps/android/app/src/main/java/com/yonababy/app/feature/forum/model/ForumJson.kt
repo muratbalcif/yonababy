@@ -4,6 +4,7 @@ data class ForumCategory(
     val id: String,
     val name: String,
     val description: String?,
+    val topicCount: Int = 0,
 )
 
 data class ForumTopic(
@@ -19,6 +20,9 @@ data class ForumTopic(
     val liked: Boolean,
     val lastActivityAt: String,
     val createdAt: String,
+    val pinned: Boolean = false,
+    val resolved: Boolean = false,
+    val followed: Boolean = false,
 )
 
 data class ForumReply(

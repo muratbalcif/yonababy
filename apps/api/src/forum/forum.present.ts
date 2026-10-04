@@ -3,6 +3,7 @@ import type { ForumDb, ForumReplyRow, ForumTopicRow } from './forum.db.js';
 export async function presentTopics(db: ForumDb, rows: ForumTopicRow[], userId: string, includeBody: boolean) {
   const names = await db.nicknames(rows.map((row) => row.authorUserId));
   const categories = await db.listCategories(false);
+  const followed = await db.followedTopicIds(userId, rows.map((row) => row.id));
   return Promise.all(rows.map(async (row) => ({
     id: row.id,
     title: row.title,
@@ -13,6 +14,9 @@ export async function presentTopics(db: ForumDb, rows: ForumTopicRow[], userId: 
     replyCount: row.replyCount,
     likeCount: row.likeCount,
     liked: userId ? await db.hasLike(userId, 'topic', row.id) : false,
+    pinned: row.pinned,
+    resolved: row.resolved,
+    followed: followed.has(row.id),
     lastActivityAt: row.lastActivityAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

@@ -21,6 +21,7 @@ fun ForumScreen(
     onBack: () -> Unit,
     onRegister: () -> Unit,
     onLogin: () -> Unit,
+    onNotifications: () -> Unit,
 ) {
     val state by model.state.collectAsState()
     LaunchedEffect(guest, userId) { model.sync(guest, userId) }
@@ -31,7 +32,7 @@ fun ForumScreen(
         AlertDialog(
             onDismissRequest = model::dismissAccount,
             title = { Text("Hesap gerekli") },
-            text = { Text("Okuma misafir oturumuyla sürer. Yazmak, beğenmek ve şikâyet için hesabını oluştur veya giriş yap.") },
+            text = { Text("Okuma misafir oturumuyla sürer. Yazmak, beğenmek, şikâyet ve konu takibi için hesabını oluştur veya giriş yap.") },
             confirmButton = { TextButton(onClick = onRegister) { Text("Hesap oluştur") } },
             dismissButton = { TextButton(onClick = onLogin) { Text("Giriş yap") } },
         )
@@ -55,7 +56,7 @@ fun ForumScreen(
         )
     }
     when (state.place) {
-        ForumPlace.Home -> ForumHomePage(state, guest, model, onBack)
+        ForumPlace.Home -> ForumHomePage(state, guest, model, onBack, onNotifications, onLogin, onRegister)
         ForumPlace.Category -> ForumCategoryPage(state, guest, model)
         ForumPlace.Topic -> ForumTopicPage(state, guest, model)
         ForumPlace.Compose -> ForumComposePage(state, model)

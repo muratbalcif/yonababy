@@ -54,8 +54,8 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | GET | `/api/v1/couple-sharing/space` | Aktif paylaşımın gebelik, günlük, anı ve ortak hatırlatma görünümü |
 | POST/PATCH/DELETE | `/api/v1/couple-sharing/memories` | Ortak anı. Yalnız yazan değiştirir |
 | POST/PATCH/DELETE | `/api/v1/couple-sharing/reminders` | Ortak hatırlatma. Yalnız yazan değiştirir |
-| GET | `/api/v1/forum/categories` | Açık forum kategorileri ve sabit bilgi metni. Belirteç gerekmez |
-| GET | `/api/v1/forum/topics` | Görünür konular. Belirteç gerekmez. `categoryId`, `page`, `limit` en fazla 20. `lastActivityAt` azalan |
+| GET | `/api/v1/forum/categories` | Açık forum kategorileri, görünür konu sayısı ve sabit bilgi metni. Belirteç gerekmez. Gizli ve silinmiş konular sayılmaz |
+| GET | `/api/v1/forum/topics` | Görünür konular. Belirteç gerekmez. `categoryId`, `q`, `sort`, `page`, `limit` en fazla 20. `q` başlık ve metinde, en az 2 karakter, Türkçe harf katlaması `forum_search_fold` ile yapılır (`Işık` ve `ışık`, `İstanbul` ve `istanbul`). `sort=latest` son hareket; `sort=popular` yanıt sayısı, sonra beğeni, sonra son hareket. Sabit konular üstte. Gizli ve silinmiş konular dönmez |
 | GET | `/api/v1/forum/topics/{id}` | Konu ve yanıtlar. Belirteç gerekmez. Gizli veya silinmiş konu başkasına 404. Sahip gizli konuyu görür. Yanıt `notice` alanındadır |
 | POST | `/api/v1/forum/topics` | Hesap ve rumuz. `{ categoryId, title, body }`. `authorUserId` reddedilir. Pasif kategori 409 |
 | PATCH/DELETE | `/api/v1/forum/topics/{id}` | Yalnız yazar. Başkası 404. Silme durumu `deleted` yapar, satırı düşürmez |
@@ -63,6 +63,9 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | PATCH/DELETE | `/api/v1/forum/replies/{id}` | Yalnız yazar |
 | POST/DELETE | `/api/v1/forum/likes` | `{ targetType, targetId }`. İkinci beğeni sayacı artırmaz |
 | POST | `/api/v1/forum/reports` | `{ targetType, targetId, reason, note }`. Neden `spam`, `personal`, `insult`, `health`, `other`. Not en fazla 280. Tekrar 409. Herkese açık yanıtta not yoktur |
+| POST/DELETE | `/api/v1/forum/topics/{id}/follow` | Hesap takip eder veya bırakır. Misafir 403. Aynı istek yeniden aynı sonucu verir. Gizli veya silinmiş konu 404. Kayıt yalnız çağıranın kendisine yazılır |
+| GET | `/api/v1/forum/topics/{id}/follow-status` | Çağıranın bu konuyu takip edip etmediği. Hesap gerekir |
+| GET | `/api/v1/forum/following` | Çağıranın takip ettiği görünür konular. `page`, `limit`, isteğe bağlı `q`. Son hareket azalan. Gizli ve silinmiş konular dönmez. Konu silinmez |
 | GET | `/api/v1/forum/me` | Hesabın rumuzu, konuları ve yanıtları. E-posta ve gebelik dönmez |
 | PUT | `/api/v1/forum/me/profile` | `{ nickname }`. 3–24 karakter, harf ve rakam |
 | GET | `/api/v1/forum/admin/reports` | Şikâyet kuyruğu. `forum.view`. İçerik yetkisi yetmez |
@@ -74,6 +77,7 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | GET | `/api/v1/forum/admin/history` | Forum denetim kayıtları. `forum.view`. Kayıt değiştirilemez |
 | GET/POST/PATCH | `/api/v1/forum/admin/categories` | Okuma `forum.view`, yazma `forum.category.manage` |
 | POST | `/api/v1/forum/admin/topics/{id}/hide` ve `/restore` | `forum.moderate`. İsteğe bağlı gerekçe yalnız denetim notuna yazılır |
+| POST | `/api/v1/forum/admin/topics/{id}/pin`, `/unpin`, `/resolve`, `/reopen` | `forum.moderate`. Sabit ve çözüldü işaretleri. Yazar ve içerik yetkisi yetmez |
 | POST | `/api/v1/forum/admin/replies/{id}/hide` ve `/restore` | `forum.moderate` |
 | GET | `/api/v1/admin/access/session` | Çağıranın etkin izinleri. Başkasının rolü dönmez |
 | GET/POST/DELETE | `/api/v1/admin/access/users/{id}/roles` | Rol görüntüleme, atama ve kaldırma. `permissions.manage`. Super-admin devri yalnız super-admin |

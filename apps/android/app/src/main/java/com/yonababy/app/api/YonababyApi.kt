@@ -192,8 +192,17 @@ class YonababyApi(
 
     fun forumCategories(accessToken: String): ForumCatalog = ok(service.forumCategories(bearer(accessToken))).toCatalog()
 
-    fun forumTopics(accessToken: String, categoryId: String?, page: Int): ForumTopicPage =
-        ok(service.forumTopics(bearer(accessToken), page, 20, categoryId?.takeIf { it.isNotBlank() })).toPage()
+    fun forumTopics(accessToken: String, categoryId: String?, page: Int, sort: String? = null, query: String? = null): ForumTopicPage =
+        ok(service.forumTopics(bearer(accessToken), page, 20, categoryId?.takeIf { it.isNotBlank() }, query?.takeIf { it.isNotBlank() }, sort?.takeIf { it.isNotBlank() })).toPage()
+
+    fun followForumTopic(accessToken: String, id: String): Boolean =
+        ok(service.followForumTopic(bearer(accessToken), id, empty)).following == true
+
+    fun unfollowForumTopic(accessToken: String, id: String): Boolean =
+        ok(service.unfollowForumTopic(bearer(accessToken), id)).following == true
+
+    fun forumFollowing(accessToken: String, page: Int, query: String?): ForumTopicPage =
+        ok(service.forumFollowing(bearer(accessToken), page, 20, query?.takeIf { it.isNotBlank() })).toPage()
 
     fun forumTopic(accessToken: String, id: String): ForumTopicDetail = ok(service.forumTopic(bearer(accessToken), id)).toDetail()
 

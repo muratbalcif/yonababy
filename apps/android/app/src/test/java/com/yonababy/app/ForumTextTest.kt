@@ -4,7 +4,12 @@ import com.yonababy.app.feature.forum.model.forumBodyError
 import com.yonababy.app.feature.forum.model.forumErrorField
 import com.yonababy.app.feature.forum.model.forumNicknameError
 import com.yonababy.app.feature.forum.model.forumNoteError
+import com.yonababy.app.feature.forum.model.ForumTab
+import com.yonababy.app.feature.forum.model.forumFollowEmpty
+import com.yonababy.app.feature.forum.model.forumFollowHint
+import com.yonababy.app.feature.forum.model.forumFollowLabel
 import com.yonababy.app.feature.forum.model.forumPreview
+import com.yonababy.app.feature.forum.model.forumShouldLoad
 import com.yonababy.app.feature.forum.model.forumReasonLabel
 import com.yonababy.app.feature.forum.model.forumTitleError
 import com.yonababy.app.feature.forum.model.ownsForumPost
@@ -50,6 +55,19 @@ class ForumTextTest {
         assertEquals("Kişisel bilgi", forumReasonLabel("personal"))
         assertEquals("title", forumErrorField("Başlık gerekli."))
         assertEquals("nickname", forumErrorField("Bu rumuz kullanılıyor."))
+    }
+
+    @Test
+    fun followLabelAndTabFetchStayOnTheServerContract() {
+        assertEquals("Takip et", forumFollowLabel(false))
+        assertEquals("Takipten çık", forumFollowLabel(true))
+        assertEquals("Henüz takip ettiğin bir konu yok.", forumFollowEmpty)
+        assertEquals("İlgini çeken konuları takip ederek son gelişmeleri burada görebilirsin.", forumFollowHint)
+        assertFalse(forumShouldLoad(ForumTab.Latest, loadedForQuery = true, guest = false))
+        assertTrue(forumShouldLoad(ForumTab.Latest, loadedForQuery = false, guest = false))
+        assertFalse(forumShouldLoad(ForumTab.Categories, loadedForQuery = false, guest = false))
+        assertFalse(forumShouldLoad(ForumTab.Following, loadedForQuery = false, guest = true))
+        assertTrue(forumShouldLoad(ForumTab.Popular, loadedForQuery = false, guest = true))
     }
 
     @Test

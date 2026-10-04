@@ -21,13 +21,25 @@ export class ForumService {
   ) {}
 
   async categories() {
-    return { notice: FORUM_NOTICE, categories: await this.db.listCategories(true) };
+    const categories = await this.db.listCategories(true);
+    const counts = await this.db.visibleTopicCounts();
+    return {
+      notice: FORUM_NOTICE,
+      categories: categories.map((row) => ({ ...row, topicCount: counts.get(row.id) ?? 0 })),
+    };
   }
 
-  async topics(userId: string | null, categoryId: string | undefined, page = 1, limit = FORUM_PAGE_MAX) {
+  async topics(
+    userId: string | null,
+    categoryId: string | undefined,
+    page = 1,
+    limit = FORUM_PAGE_MAX,
+    q?: string,
+    sort: 'latest' | 'popular' = 'latest',
+  ) {
     await this.reader(userId);
     const size = cap(limit);
-    const listed = await this.db.listTopics({ categoryId, publicOnly: true, page, limit: size });
+    const listed = await this.db.listTopics({ categoryId, publicOnly: true, q: searchTerm(q), sort, page, limit: size });
     return { items: await presentTopics(this.db, listed.rows, userId ?? '', false), page, limit: size, hasMore: listed.hasMore };
   }
 
@@ -68,6 +80,8 @@ export class ForumService {
       status: 'visible',
       replyCount: 0,
       likeCount: 0,
+      pinned: false,
+      resolved: false,
       lastActivityAt: stamp,
       createdAt: stamp,
       updatedAt: stamp,
@@ -195,6 +209,43 @@ export class ForumService {
     return { status: 'open' as const };
   }
 
+  async follow(userId: string, topicId: string) {
+    await this.member(userId);
+    await this.followable(topicId);
+    const result = await this.db.follow({
+      id: randomUUID(),
+      userId,
+      topicId,
+      createdAt: new Date().toISOString(),
+    });
+    if (result === 'created') {
+      await this.db.audit({ actorId: userId, action: 'forum_topic_followed', targetType: 'forum_topic', targetId: topicId, note: 'followed' });
+    }
+    return { following: true };
+  }
+
+  async unfollow(userId: string, topicId: string) {
+    await this.member(userId);
+    const removed = await this.db.unfollow(userId, topicId);
+    if (removed) {
+      await this.db.audit({ actorId: userId, action: 'forum_topic_unfollowed', targetType: 'forum_topic', targetId: topicId, note: 'unfollowed' });
+    }
+    return { following: false };
+  }
+
+  async followStatus(userId: string, topicId: string) {
+    await this.member(userId);
+    await this.followable(topicId);
+    return { following: await this.db.hasFollow(userId, topicId) };
+  }
+
+  async following(userId: string, page = 1, limit = FORUM_PAGE_MAX, q?: string) {
+    await this.member(userId);
+    const size = cap(limit);
+    const listed = await this.db.listFollowing(userId, { q: searchTerm(q), page, limit: size });
+    return { items: await presentTopics(this.db, listed.rows, userId, false), page, limit: size, hasMore: listed.hasMore };
+  }
+
   async me(userId: string, page = 1, limit = FORUM_PAGE_MAX) {
     await this.member(userId);
     const size = cap(limit);
@@ -231,6 +282,14 @@ export class ForumService {
     topic.replyCount = stats.count;
     topic.lastActivityAt = stats.latestAt && stats.latestAt > topic.createdAt ? stats.latestAt : topic.createdAt;
     await this.db.saveTopic(topic);
+  }
+
+  private async followable(id: string) {
+    const row = await this.db.findTopic(id);
+    if (!row || row.status !== 'visible') {
+      throw new ApiError(404, 'forum_not_found', 'Konu bulunamadı.');
+    }
+    return row;
   }
 
   private async visibleTopic(id: string, userId: string) {
@@ -304,6 +363,20 @@ export class ForumService {
       throw new ApiError(403, 'forum_nickname', 'Yazmadan önce bir rumuz belirle.');
     }
   }
+}
+
+function searchTerm(q: string | undefined) {
+  const term = q?.trim() ?? '';
+  if (!term) {
+    return undefined;
+  }
+  if (term.length < 2) {
+    throw new ApiError(400, 'forum_query', 'Arama en az 2 karakter olmalı.');
+  }
+  if (term.length > 80) {
+    throw new ApiError(400, 'forum_query', 'Arama en fazla 80 karakter olabilir.');
+  }
+  return term;
 }
 
 function cap(limit: number): number {

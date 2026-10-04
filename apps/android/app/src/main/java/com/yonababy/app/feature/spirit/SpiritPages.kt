@@ -72,10 +72,14 @@ internal fun SpiritPages(
 ) {
     val scale = reading.scale
     when {
-        page == "categories" -> SpiritCategories(themes, items, palette, scale, onPage)
+        page == "categories" -> SpiritTabShell("categories", scale, onBack, onPage) {
+            SpiritCategories(themes, items, palette, scale, onPage)
+        }
         page == "daily" -> SpiritDaily(daily, palette, scale, { onPage("hub") }, onPage)
         page.startsWith("theme:") -> SpiritThemeItems(themes, items, page.removePrefix("theme:"), palette, scale, onPage)
-        page == "favorites" -> SpiritFavorites(favorites, palette, scale, favoriteFilter, onFilter, onPage) { onPage("hub") }
+        page == "favorites" -> SpiritTabShell("favorites", scale, onBack, onPage) {
+            SpiritFavorites(favorites, palette, scale, favoriteFilter, onFilter, onPage)
+        }
         page == "history" -> SpiritHistory(history, palette, scale, onPage) { onPage("hub") }
         page == "reading" -> SpiritReadingPage(reading, palette, onScale, onTheme, onArabic, onAwake) { onPage("hub") }
         page == "dhikr" -> SpiritDhikr(
@@ -115,10 +119,7 @@ private fun SpiritCategories(
     scale: Float,
     onPage: (String) -> Unit,
 ) {
-    SpiritColumn(palette) {
-        SpiritLink("Geri", palette) { onPage("hub") }
-        Text("Kategoriler", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
-        SpiritTabs("categories", palette, onPage)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (themes.isEmpty()) {
             Text(
                 "Yayımlanmış kategori yok. Liste yönetici panelindeki temalardan gelir.",
@@ -271,14 +272,10 @@ private fun SpiritFavorites(
     filter: String,
     onFilter: (String) -> Unit,
     onPage: (String) -> Unit,
-    onBack: () -> Unit,
 ) {
     val filters = listOf("Tümü" to "", "Dualar" to "dua", "Ayetler" to "ayet", "Yazılar" to "editorial", "Zikirler" to "zikir")
     val visible = items.filter { filter == "Tümü" || filters.firstOrNull { name -> name.first == filter }?.second == it.type }
-    SpiritColumn(palette) {
-        SpiritLink("Geri", palette, onBack)
-        Text("Favoriler", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
-        SpiritTabs("favorites", palette, onPage)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             filters.forEach { (name, _) ->
                 SpiritLink(if (name == filter) "$name seçili" else name, palette) { onFilter(name) }
@@ -345,11 +342,6 @@ private fun SettingRow(label: String, value: Boolean, palette: SpiritPalette, sc
         Text(label, color = palette.ink, fontSize = (16 * scale).sp, modifier = Modifier.weight(1f), lineHeight = (24 * scale).sp)
         Switch(checked = value, onCheckedChange = onChange)
     }
-}
-
-@Composable
-private fun SpiritTabs(selected: String, palette: SpiritPalette, onPage: (String) -> Unit) {
-    SpiritPills(selected, onPage)
 }
 
 @Composable

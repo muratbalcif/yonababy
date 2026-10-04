@@ -81,6 +81,26 @@ export class ForumAdminController {
     return this.moderation.restoreTopic(principal.userId, id, body.reason);
   }
 
+  @Post('topics/:id/pin')
+  pinTopic(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.moderation.pinTopic(principal.userId, id, true);
+  }
+
+  @Post('topics/:id/unpin')
+  unpinTopic(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.moderation.pinTopic(principal.userId, id, false);
+  }
+
+  @Post('topics/:id/resolve')
+  resolveTopic(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.moderation.resolveTopic(principal.userId, id, true);
+  }
+
+  @Post('topics/:id/reopen')
+  reopenTopic(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.moderation.resolveTopic(principal.userId, id, false);
+  }
+
   @Post('replies/:id/hide')
   hideReply(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string, @Body() body: ModerationReasonDto) {
     return this.moderation.hideReply(principal.userId, id, body.reason);

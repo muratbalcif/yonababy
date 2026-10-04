@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -77,23 +78,7 @@ internal fun SpiritHub(
     onBack: () -> Unit,
 ) {
     val board = spiritWeekBoard(items, week)
-    Column(Modifier.fillMaxSize().background(White).verticalScroll(rememberScrollState())) {
-        SpiritMast(onBack)
-        Column(
-            Modifier
-                .offset(y = (-28).dp)
-                .clip(Sheet)
-                .background(White)
-                .padding(horizontal = 20.dp, vertical = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(
-                "Bu özel yolculukta, sana ve bebeğine eşlik edecek manevi içerikler, dualar ve ilham verici yazılar burada durur. Yalnız onaylanmış ve kaynaklı metin gösterilir.",
-                color = SpiritInk,
-                fontSize = (16 * scale).sp,
-                lineHeight = (24 * scale).sp,
-            )
-            SpiritPills("hub", onPage)
+    SpiritTabShell("hub", scale, onBack, onPage) {
             error?.let { Text(it, color = SpiritInk, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp) }
             if (loading && items.isEmpty() && error == null) {
                 Text("İçerik yükleniyor.", color = SpiritMuted, fontSize = (16 * scale).sp)
@@ -138,6 +123,35 @@ internal fun SpiritHub(
                 Quiet("Son okunanlar") { onPage("history") }
                 Quiet("Okuma ayarları") { onPage("reading") }
             }
+    }
+}
+
+@Composable
+internal fun SpiritTabShell(
+    selected: String,
+    scale: Float,
+    onBack: () -> Unit,
+    onPage: (String) -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Column(Modifier.fillMaxSize().background(White).verticalScroll(rememberScrollState())) {
+        SpiritMast(onBack)
+        Column(
+            Modifier
+                .offset(y = (-28).dp)
+                .clip(Sheet)
+                .background(White)
+                .padding(horizontal = 20.dp, vertical = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                "Bu özel yolculukta, sana ve bebeğine eşlik edecek manevi içerikler, dualar ve ilham verici yazılar burada durur. Yalnız onaylanmış ve kaynaklı metin gösterilir.",
+                color = SpiritInk,
+                fontSize = (16 * scale).sp,
+                lineHeight = (24 * scale).sp,
+            )
+            SpiritPills(selected, onPage)
+            content()
         }
     }
 }
@@ -188,28 +202,33 @@ private fun SpiritMast(onBack: () -> Unit) {
 
 @Composable
 internal fun SpiritPills(selected: String, onPage: (String) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf("hub" to "Bu Hafta", "categories" to "Kategoriler", "favorites" to "Favoriler").forEach { (id, label) ->
             val on = selected == id
             Surface(
                 onClick = { onPage(id) },
                 shape = RoundedCornerShape(20.dp),
-                color = if (on) White else Color.Transparent,
-                shadowElevation = if (on) 2.dp else 0.dp,
-                border = if (on) BorderStroke(1.dp, Color(0xFFE7DFE3)) else null,
-                modifier = Modifier.semantics {
-                    role = Role.Tab
-                    this.selected = on
-                    contentDescription = label
-                },
+                color = if (on) SpiritRose else White,
+                border = if (on) null else BorderStroke(1.dp, Color(0xFFE7DFE3)),
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 44.dp)
+                    .semantics {
+                        role = Role.Tab
+                        this.selected = on
+                        contentDescription = if (on) "$label seçili" else label
+                    },
             ) {
-                Text(
-                    label,
-                    color = SpiritInk,
-                    fontSize = 14.sp,
-                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                )
+                Box(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        label,
+                        color = if (on) White else SpiritInk,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }

@@ -1,9 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { loadAccess } from '../access/prisma-access.store.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type {
   ForumCategoryRow,
   ForumDb,
+  ForumFollowQuery,
+  ForumFollowRow,
   ForumProfileRow,
   ForumReplyRow,
   ForumReportRow,
@@ -90,17 +93,122 @@ export class PrismaForumDb implements ForumDb {
   }
 
   async listTopics(query: ForumTopicQuery) {
+    const term = query.q?.trim();
+    if (term) {
+      return this.searchTopics(query, term);
+    }
     const where = {
       categoryId: query.categoryId,
       authorUserId: query.authorUserId,
       status: query.status ?? (query.publicOnly ? 'visible' : undefined),
     };
+    const popular = query.sort === 'popular';
     const rows = await this.prisma.forumTopic.findMany({
       where,
-      orderBy: [{ lastActivityAt: 'desc' }, { id: 'desc' }],
+      orderBy: [
+        ...(query.publicOnly ? [{ pinned: 'desc' as const }] : []),
+        ...(popular ? [{ replyCount: 'desc' as const }, { likeCount: 'desc' as const }] : []),
+        { lastActivityAt: 'desc' },
+        { id: 'desc' },
+      ],
       skip: (query.page - 1) * query.limit,
       take: query.limit + 1,
     });
+    return { rows: rows.slice(0, query.limit).map(toTopic), hasMore: rows.length > query.limit };
+  }
+
+  async visibleTopicCounts() {
+    const rows = await this.prisma.forumTopic.groupBy({
+      by: ['categoryId'],
+      where: { status: 'visible' },
+      _count: { _all: true },
+    });
+    return new Map(rows.map((row) => [row.categoryId, row._count._all]));
+  }
+
+  async followedTopicIds(userId: string, topicIds: string[]) {
+    if (!userId || topicIds.length === 0) {
+      return new Set<string>();
+    }
+    const rows = await this.prisma.forumTopicFollow.findMany({
+      where: { userId, topicId: { in: topicIds } },
+      select: { topicId: true },
+    });
+    return new Set(rows.map((row) => row.topicId));
+  }
+
+  async hasFollow(userId: string, topicId: string) {
+    const row = await this.prisma.forumTopicFollow.findUnique({ where: { userId_topicId: { userId, topicId } } });
+    return row !== null;
+  }
+
+  async follow(row: ForumFollowRow) {
+    try {
+      await this.prisma.forumTopicFollow.create({
+        data: { id: row.id, userId: row.userId, topicId: row.topicId, createdAt: new Date(row.createdAt) },
+      });
+      return 'created' as const;
+    } catch (error) {
+      if (isUnique(error)) {
+        return 'exists' as const;
+      }
+      throw error;
+    }
+  }
+
+  async unfollow(userId: string, topicId: string) {
+    const removed = await this.prisma.forumTopicFollow.deleteMany({ where: { userId, topicId } });
+    return removed.count > 0;
+  }
+
+  async listFollowing(userId: string, query: ForumFollowQuery) {
+    const term = query.q?.trim();
+    if (term) {
+      return this.searchFollowing(userId, query, term);
+    }
+    const rows = await this.prisma.forumTopicFollow.findMany({
+      where: {
+        userId,
+        topic: { status: 'visible' },
+      },
+      include: { topic: true },
+      orderBy: [{ topic: { pinned: 'desc' } }, { topic: { lastActivityAt: 'desc' } }, { topic: { id: 'desc' } }],
+      skip: (query.page - 1) * query.limit,
+      take: query.limit + 1,
+    });
+    return { rows: rows.slice(0, query.limit).map((row) => toTopic(row.topic)), hasMore: rows.length > query.limit };
+  }
+
+  private async searchTopics(query: ForumTopicQuery, term: string) {
+    const status = query.status ?? (query.publicOnly ? 'visible' : undefined);
+    const filters = [Prisma.sql`TRUE`];
+    if (status) filters.push(Prisma.sql`status = ${status}`);
+    if (query.categoryId) filters.push(Prisma.sql`"categoryId" = ${query.categoryId}::uuid`);
+    if (query.authorUserId) filters.push(Prisma.sql`"authorUserId" = ${query.authorUserId}::uuid`);
+    filters.push(Prisma.sql`(${foldedMatch(term)})`);
+    const rows = await this.prisma.$queryRaw<TopicSql[]>`
+      SELECT ${topicColumns}
+      FROM "ForumTopic"
+      WHERE ${Prisma.join(filters, ' AND ')}
+      ORDER BY ${topicOrder(query.publicOnly, query.sort === 'popular')}
+      OFFSET ${(query.page - 1) * query.limit}
+      LIMIT ${query.limit + 1}
+    `;
+    return { rows: rows.slice(0, query.limit).map(toTopic), hasMore: rows.length > query.limit };
+  }
+
+  private async searchFollowing(userId: string, query: ForumFollowQuery, term: string) {
+    const rows = await this.prisma.$queryRaw<TopicSql[]>`
+      SELECT ${topicSelect('topic')}
+      FROM "ForumTopicFollow" AS follow
+      JOIN "ForumTopic" AS topic ON topic.id = follow."topicId"
+      WHERE follow."userId" = ${userId}::uuid
+        AND topic.status = 'visible'
+        AND (${foldedMatch(term, 'topic')})
+      ORDER BY topic.pinned DESC, topic."lastActivityAt" DESC, topic.id DESC
+      OFFSET ${(query.page - 1) * query.limit}
+      LIMIT ${query.limit + 1}
+    `;
     return { rows: rows.slice(0, query.limit).map(toTopic), hasMore: rows.length > query.limit };
   }
 
@@ -274,7 +382,40 @@ function toCategory(row: ForumCategoryRow): ForumCategoryRow {
   };
 }
 
-function toTopic(row: { id: string; categoryId: string; authorUserId: string; title: string; body: string; status: string; replyCount: number; likeCount: number; lastActivityAt: Date; createdAt: Date; updatedAt: Date }): ForumTopicRow {
+type TopicSql = {
+  id: string;
+  categoryId: string;
+  authorUserId: string;
+  title: string;
+  body: string;
+  status: string;
+  replyCount: number;
+  likeCount: number;
+  pinned: boolean;
+  resolved: boolean;
+  lastActivityAt: Date;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const topicColumns = Prisma.sql`id, "categoryId", "authorUserId", title, body, status, "replyCount", "likeCount", pinned, resolved, "lastActivityAt", "createdAt", "updatedAt"`;
+
+function topicSelect(alias: string) {
+  const table = Prisma.raw(alias);
+  return Prisma.sql`${table}.id, ${table}."categoryId", ${table}."authorUserId", ${table}.title, ${table}.body, ${table}.status, ${table}."replyCount", ${table}."likeCount", ${table}.pinned, ${table}.resolved, ${table}."lastActivityAt", ${table}."createdAt", ${table}."updatedAt"`;
+}
+
+function foldedMatch(term: string, alias?: string) {
+  const title = alias ? Prisma.sql`${Prisma.raw(`${alias}.title`)}` : Prisma.sql`title`;
+  const body = alias ? Prisma.sql`${Prisma.raw(`${alias}.body`)}` : Prisma.sql`body`;
+  return Prisma.sql`strpos(forum_search_fold(${title}), forum_search_fold(${term})) > 0 OR strpos(forum_search_fold(${body}), forum_search_fold(${term})) > 0`;
+}
+
+function topicOrder(pinFirst: boolean, popular: boolean) {
+  return Prisma.sql`${pinFirst ? Prisma.sql`pinned DESC,` : Prisma.empty}${popular ? Prisma.sql`"replyCount" DESC, "likeCount" DESC,` : Prisma.empty}"lastActivityAt" DESC, id DESC`;
+}
+
+function toTopic(row: TopicSql): ForumTopicRow {
   return {
     id: row.id,
     categoryId: row.categoryId,
@@ -284,6 +425,8 @@ function toTopic(row: { id: string; categoryId: string; authorUserId: string; ti
     status: row.status,
     replyCount: row.replyCount,
     likeCount: row.likeCount,
+    pinned: row.pinned,
+    resolved: row.resolved,
     lastActivityAt: row.lastActivityAt.toISOString(),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -326,6 +469,8 @@ function topicData(row: ForumTopicRow) {
     status: row.status,
     replyCount: row.replyCount,
     likeCount: row.likeCount,
+    pinned: row.pinned,
+    resolved: row.resolved,
     lastActivityAt: new Date(row.lastActivityAt),
     createdAt: new Date(row.createdAt),
     updatedAt: new Date(row.updatedAt),

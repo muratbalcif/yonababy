@@ -139,6 +139,14 @@ export default function ForumAdminPage() {
           <button type="button" onClick={() => void act(`/forum/admin/reports/${selected.id}/reject`, { reason })}>Reddet</button>
           <button type="button" onClick={() => void act(`/forum/admin/topics/${selected.targetId}/hide`, { reason })}>Konuyu gizle</button>
           <button type="button" onClick={() => void act(`/forum/admin/topics/${selected.targetId}/restore`, { reason })}>Konuyu aç</button>
+          {selected.targetType === 'topic' ? (
+            <>
+              <button type="button" onClick={() => void act(`/forum/admin/topics/${selected.targetId}/pin`)}>Sabitle</button>
+              <button type="button" onClick={() => void act(`/forum/admin/topics/${selected.targetId}/unpin`)}>Sabitlemeyi kaldır</button>
+              <button type="button" onClick={() => void act(`/forum/admin/topics/${selected.targetId}/resolve`)}>Çözüldü işaretle</button>
+              <button type="button" onClick={() => void act(`/forum/admin/topics/${selected.targetId}/reopen`)}>Çözüldü işaretini kaldır</button>
+            </>
+          ) : null}
         </article>
       ) : null}
       {phase === 'ready' && tab === 'hidden' ? <ul>{hidden.map((item) => <li key={item.id}>{item.title ?? item.topicId} · {item.status}</li>)}</ul> : null}

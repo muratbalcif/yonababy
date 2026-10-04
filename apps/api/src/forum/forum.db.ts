@@ -26,6 +26,8 @@ export type ForumTopicRow = {
   status: string;
   replyCount: number;
   likeCount: number;
+  pinned: boolean;
+  resolved: boolean;
   lastActivityAt: string;
   createdAt: string;
   updatedAt: string;
@@ -53,14 +55,58 @@ export type ForumReportRow = {
   createdAt: string;
 };
 
+export type ForumSort = 'latest' | 'popular';
+
 export type ForumTopicQuery = {
   categoryId?: string;
   authorUserId?: string;
   status?: string;
   publicOnly: boolean;
+  q?: string;
+  sort?: ForumSort;
   page: number;
   limit: number;
 };
+
+export type ForumFollowRow = {
+  id: string;
+  userId: string;
+  topicId: string;
+  createdAt: string;
+};
+
+export type ForumFollowQuery = {
+  q?: string;
+  page: number;
+  limit: number;
+};
+
+export function compareForumTopics(left: ForumTopicRow, right: ForumTopicRow, sort: ForumSort, pinFirst: boolean) {
+  if (pinFirst && left.pinned !== right.pinned) {
+    return left.pinned ? -1 : 1;
+  }
+  if (sort === 'popular') {
+    if (left.replyCount !== right.replyCount) {
+      return right.replyCount - left.replyCount;
+    }
+    if (left.likeCount !== right.likeCount) {
+      return right.likeCount - left.likeCount;
+    }
+  }
+  const activity = right.lastActivityAt.localeCompare(left.lastActivityAt);
+  if (activity !== 0) {
+    return activity;
+  }
+  return right.id.localeCompare(left.id);
+}
+
+export function forumTextMatches(row: Pick<ForumTopicRow, 'title' | 'body'>, q: string | undefined) {
+  const needle = q?.trim().toLocaleLowerCase('tr-TR') ?? '';
+  if (!needle) {
+    return true;
+  }
+  return row.title.toLocaleLowerCase('tr-TR').includes(needle) || row.body.toLocaleLowerCase('tr-TR').includes(needle);
+}
 
 export type ForumAccess = {
   direct: readonly string[];
@@ -89,6 +135,12 @@ export interface ForumDb {
   saveProfile(row: ForumProfileRow): Promise<ForumProfileRow>;
   nicknames(userIds: string[]): Promise<Map<string, string>>;
   listTopics(query: ForumTopicQuery): Promise<{ rows: ForumTopicRow[]; hasMore: boolean }>;
+  visibleTopicCounts(): Promise<Map<string, number>>;
+  followedTopicIds(userId: string, topicIds: string[]): Promise<Set<string>>;
+  hasFollow(userId: string, topicId: string): Promise<boolean>;
+  follow(row: ForumFollowRow): Promise<'created' | 'exists'>;
+  unfollow(userId: string, topicId: string): Promise<boolean>;
+  listFollowing(userId: string, query: ForumFollowQuery): Promise<{ rows: ForumTopicRow[]; hasMore: boolean }>;
   findTopic(id: string): Promise<ForumTopicRow | null>;
   insertTopic(row: ForumTopicRow): Promise<ForumTopicRow>;
   saveTopic(row: ForumTopicRow): Promise<ForumTopicRow>;

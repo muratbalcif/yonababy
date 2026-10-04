@@ -158,7 +158,15 @@ class SessionRepository @Inject constructor(
 
     suspend fun forumCategories(): ForumCatalog = authorized { api.forumCategories(it) }
 
-    suspend fun forumTopics(categoryId: String?, page: Int): ForumTopicPage = authorized { api.forumTopics(it, categoryId, page) }
+    suspend fun forumTopics(categoryId: String?, page: Int, sort: String? = null, query: String? = null): ForumTopicPage =
+        authorized { api.forumTopics(it, categoryId, page, sort, query) }
+
+    suspend fun followForumTopic(id: String): Boolean = authorized { api.followForumTopic(it, id) }
+
+    suspend fun unfollowForumTopic(id: String): Boolean = authorized { api.unfollowForumTopic(it, id) }
+
+    suspend fun forumFollowing(page: Int, query: String): ForumTopicPage =
+        authorized { api.forumFollowing(it, page, query.takeIf { it.isNotBlank() }) }
 
     suspend fun forumTopic(id: String): ForumTopicDetail = authorized { api.forumTopic(it, id) }
 

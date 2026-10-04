@@ -14,8 +14,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -33,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yonababy.app.feature.forum.model.forumFollowLabel
 import com.yonababy.app.feature.forum.model.forumReasons
 import com.yonababy.app.feature.forum.model.forumReasonLabel
 import com.yonababy.app.feature.forum.model.forumWhen
@@ -63,7 +68,21 @@ fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumViewModel) {
         state.message?.let { Text(it, color = Ink, fontSize = 15.sp) }
         if (topic != null) {
             if (topic.categoryName.isNotBlank()) Text(topic.categoryName, color = MutedInk, fontSize = 14.sp)
+            val marks = listOfNotNull(if (topic.pinned) "Sabit" else null, if (topic.resolved) "Çözüldü" else null)
+            if (marks.isNotEmpty()) Text(marks.joinToString(" · "), color = Fuchsia, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Text("${topic.nickname} · ${forumWhen(topic.createdAt)}", color = MutedInk, fontSize = 14.sp)
+            if (topic.status == "visible") {
+                TextButton(
+                    onClick = { model.toggleFollow(guest) },
+                    enabled = !state.followBusy,
+                ) {
+                    Icon(
+                        if (topic.followed) Icons.Filled.Star else Icons.Outlined.Star,
+                        contentDescription = forumFollowLabel(topic.followed),
+                    )
+                    Text(forumFollowLabel(topic.followed))
+                }
+            }
             if (topic.status == "hidden") {
                 Text("Bu konu yayından alındı.", color = MutedInk, fontSize = 14.sp)
             }

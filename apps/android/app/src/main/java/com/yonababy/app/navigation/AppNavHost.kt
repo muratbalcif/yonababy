@@ -225,6 +225,7 @@ private fun ShellRoutes(
             model::openHome,
             model::openRegisterForForum,
             model::openLoginForForum,
+            model::openNotifications,
         )
         Route.Profile -> ProfileHubScreen(
             state,

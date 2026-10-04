@@ -2,6 +2,8 @@ package com.yonababy.app.feature.forum.model
 
 enum class ForumPlace { Home, Category, Topic, Compose, Nickname }
 
+enum class ForumTab { Latest, Categories, Popular, Following }
+
 data class ForumTarget(val type: String, val id: String)
 
 data class ForumFields(
@@ -14,6 +16,9 @@ data class ForumFields(
 
 data class ForumUi(
     val place: ForumPlace = ForumPlace.Home,
+    val tab: ForumTab = ForumTab.Latest,
+    val query: String = "",
+    val followBusy: Boolean = false,
     val loading: Boolean = true,
     val busy: Boolean = false,
     val error: String? = null,

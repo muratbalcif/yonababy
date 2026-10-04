@@ -10,7 +10,9 @@
 
 ## Forum
 - Forum kullanıcı yazısıdır. Teşhis, tedavi veya doğrulanmış tıbbi bilgi değildir. Sabit metin: “Bu alandaki yazılar kullanıcı deneyimidir. Teşhis, tedavi veya doğrulanmış tıbbi bilgi değildir. Acil bir belirti için sağlık kuruluşuna başvur.”
-- Misafir oturumu okur. Yazma, beğeni ve şikâyet hesap ve rumuz ister. Rumuz `displayName` değildir. E-posta ve gebelik tarihi yanıtta yoktur.
+- Misafir oturumu okur. Yazma, beğeni ve şikâyet hesap ve rumuz ister. Konu takibi hesap ister, rumuz istemez. Rumuz `displayName` değildir. E-posta ve gebelik tarihi yanıtta yoktur.
+- Takip kaydı yalnız çağıran kullanıcıya aittir. Aynı konu bir kez takip edilir. Takipten çıkmak konuyu veya yanıtları silmez. Gizli ve silinmiş konular takip listesine girmez. Takip bildirimi üretmez.
+- Popüler sıra sunucudadır: yanıt sayısı, sonra beğeni sayısı, sonra son hareket. Sabit konular her iki sırada da üsttedir. Sabitleme ve çözüldü işareti `forum.moderate` ister.
 - Kategori pasife alınır, silinmez. Pasif kategoriye yeni konu açılmaz. Eski görünür konular okunur.
 - Gizli konu başkasına kapalıdır. Sahibi durumunu görür. Silinen konu herkese kapanır. Yanıt satırları durur.
 - Eş paylaşımı forum kimliğini değiştirmez.

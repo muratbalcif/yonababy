@@ -34,6 +34,17 @@ fun forumNoteError(value: String): String? {
     return null
 }
 
+const val forumFollowEmpty = "Henüz takip ettiğin bir konu yok."
+const val forumFollowHint = "İlgini çeken konuları takip ederek son gelişmeleri burada görebilirsin."
+
+fun forumFollowLabel(followed: Boolean) = if (followed) "Takipten çık" else "Takip et"
+
+fun forumShouldLoad(tab: ForumTab, loadedForQuery: Boolean, guest: Boolean): Boolean {
+    if (tab == ForumTab.Categories) return false
+    if (tab == ForumTab.Following && guest) return false
+    return !loadedForQuery
+}
+
 fun forumPreview(body: String?): String? {
     val text = body?.trim()?.replace(Regex("\\s+"), " ").orEmpty()
     if (text.isEmpty()) return null

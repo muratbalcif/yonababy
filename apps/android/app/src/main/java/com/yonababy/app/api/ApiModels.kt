@@ -218,7 +218,12 @@ data class CoupleSpaceWire(
 
 data class ForumRefWire(val id: String? = null, val name: String? = null, val nickname: String? = null)
 
-data class ForumCategoryWire(val id: String? = null, val name: String? = null, val description: String? = null)
+data class ForumCategoryWire(
+    val id: String? = null,
+    val name: String? = null,
+    val description: String? = null,
+    val topicCount: Int? = null,
+)
 
 data class ForumCatalogWire(val notice: String? = null, val categories: List<ForumCategoryWire>? = null)
 
@@ -232,6 +237,9 @@ data class ForumTopicWire(
     val replyCount: Int? = null,
     val likeCount: Int? = null,
     val liked: Boolean? = null,
+    val pinned: Boolean? = null,
+    val resolved: Boolean? = null,
+    val followed: Boolean? = null,
     val lastActivityAt: String? = null,
     val createdAt: String? = null,
 )
@@ -259,6 +267,7 @@ data class ForumTopicDetailWire(
 
 data class ForumReplyPageWire(val items: List<ForumReplyWire>? = null, val page: Int? = null, val hasMore: Boolean? = null)
 data class ForumLikeWire(val liked: Boolean? = null, val likeCount: Int? = null)
+data class ForumFollowWire(val following: Boolean? = null)
 
 data class ForumSelfWire(
     val nickname: String? = null,
@@ -498,7 +507,9 @@ private fun CoupleNoteWire.toNote(title: String?, body: String?) = CoupleNote(
 
 fun ForumCatalogWire.toCatalog() = ForumCatalog(
     notice.blankToNull(),
-    categories.orEmpty().map { ForumCategory(it.id.orEmpty(), it.name.orEmpty(), it.description.blankToNull()) },
+    categories.orEmpty().map {
+        ForumCategory(it.id.orEmpty(), it.name.orEmpty(), it.description.blankToNull(), it.topicCount ?: 0)
+    },
 )
 
 fun ForumTopicPageWire.toPage() = ForumTopicPage(items.orEmpty().map { it.toTopic() }, page ?: 1, hasMore == true)
@@ -528,6 +539,9 @@ fun ForumTopicWire.toTopic() = ForumTopic(
     liked = liked == true,
     lastActivityAt = lastActivityAt.orEmpty(),
     createdAt = createdAt.orEmpty(),
+    pinned = pinned == true,
+    resolved = resolved == true,
+    followed = followed == true,
 )
 
 fun ForumReplyWire.toReply() = ForumReply(

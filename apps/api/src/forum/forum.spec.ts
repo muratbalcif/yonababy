@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { type INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -121,12 +122,106 @@ describe('forum', () => {
     expect(page.limit).toBe(20);
   });
 
+  it('searches visible text, filters by category and ranks popular topics on the server', async () => {
+    const { forum, moderation, db } = harness();
+    db.categories.push({ id: 'cat-two', slug: 'beslenme', name: 'Beslenme', description: null, sortOrder: 3, active: true });
+    await forum.saveNickname('member', 'Defne');
+    await forum.saveNickname('other', 'Ali');
+    const quiet = await forum.createTopic('member', 'cat-open', 'Sakin baslik', 'elma suyu', now);
+    const busy = await forum.createTopic('member', 'cat-open', 'Hareketli baslik', 'baska metin', now);
+    const hidden = await forum.createTopic('member', 'cat-open', 'Gizli elma', 'gizli govde', now);
+    const otherCategory = await forum.createTopic('member', 'cat-two', 'Kapali elma', 'baska kategori', now);
+    await moderation.hideTopic('mod', hidden.id);
+    await forum.createReply('other', busy.id, 'Yanit', later);
+    await forum.like('other', 'topic', quiet.id);
+    const found = await forum.topics(null, 'cat-open', 1, 20, 'elma');
+    expect(found.items.map((item) => item.title)).toEqual(['Sakin baslik']);
+    expect(JSON.stringify(found)).not.toContain('Gizli elma');
+    expect(JSON.stringify(found)).not.toContain('Kapali elma');
+    const popular = await forum.topics(null, undefined, 1, 20, undefined, 'popular');
+    expect(popular.items.map((item) => item.id).slice(0, 2)).toEqual([busy.id, quiet.id]);
+    expect((await code(forum.topics(null, undefined, 1, 20, 'a'))).code).toBe('forum_query');
+    const dotted = await forum.createTopic('member', 'cat-open', 'Işık ölçüsü', 'İstanbul notu', now);
+    expect((await forum.topics(null, undefined, 1, 20, 'ışık')).items.map((item) => item.id)).toContain(dotted.id);
+    expect((await forum.topics(null, undefined, 1, 20, 'istanbul')).items.map((item) => item.id)).toContain(dotted.id);
+    expect((await forum.topics(null, undefined, 1, 20, 'çiçek')).items.map((item) => item.id)).not.toContain(dotted.id);
+    expect(otherCategory.title).toBe('Kapali elma');
+    const counts = await forum.categories();
+    expect(counts.categories.find((row) => row.id === 'cat-open')?.topicCount).toBe(3);
+  });
+
+  it('follows a topic once, lists it by activity and drops it when hidden or deleted', async () => {
+    const { forum, moderation, db } = harness();
+    await forum.saveNickname('member', 'Defne');
+    await forum.saveNickname('other', 'Ali');
+    const older = await forum.createTopic('member', 'cat-open', 'Eski', 'Metin', now);
+    const newer = await forum.createTopic('member', 'cat-open', 'Yeni', 'Metin', later);
+    const hidden = await forum.createTopic('member', 'cat-open', 'Gizli takip', 'Gizli', now);
+    expect((await code(forum.follow('guest', older.id))).code).toBe('forum_account');
+    await moderation.hideTopic('mod', hidden.id);
+    expect((await code(forum.follow('other', hidden.id))).code).toBe('forum_not_found');
+    expect(await forum.follow('other', older.id)).toEqual({ following: true });
+    expect(await forum.follow('other', older.id)).toEqual({ following: true });
+    await Promise.all([forum.follow('other', newer.id), forum.follow('other', newer.id)]);
+    expect(db.follows.filter((row) => row.userId === 'other' && row.topicId === newer.id)).toHaveLength(1);
+    expect(await forum.followStatus('other', older.id)).toEqual({ following: true });
+    expect(await forum.unfollow('member', older.id)).toEqual({ following: false });
+    expect(await forum.followStatus('other', older.id)).toEqual({ following: true });
+    await forum.createReply('member', newer.id, 'Yeni yanit', new Date('2026-10-03T14:00:00.000Z'));
+    const page = await forum.following('other', 1, 1);
+    expect(page.items.map((item) => item.id)).toEqual([newer.id]);
+    expect(page.items[0]?.followed).toBe(true);
+    expect(page.hasMore).toBe(true);
+    const rest = await forum.following('other', 2, 1);
+    expect(rest.items.map((item) => item.id)).toEqual([older.id]);
+    expect(JSON.stringify(page)).not.toContain('Gizli takip');
+    await forum.deleteTopic('member', older.id, later);
+    const afterDelete = await forum.following('other');
+    expect(afterDelete.items.map((item) => item.id)).not.toContain(older.id);
+    expect(db.topics.find((row) => row.id === older.id)?.status).toBe('deleted');
+    expect(db.replies.some((row) => row.topicId === newer.id)).toBe(true);
+    expect(await forum.unfollow('other', older.id)).toEqual({ following: false });
+    expect(db.audits.some((row) => row.action === 'forum_topic_followed' && row.actorId === 'other')).toBe(true);
+  });
+
+  it('lets only a moderator pin or resolve a topic and keeps pinned topics first', async () => {
+    const { forum, moderation } = harness();
+    await forum.saveNickname('member', 'Defne');
+    const topic = await forum.createTopic('member', 'cat-open', 'Sabitlenecek', 'Metin', now);
+    await forum.createTopic('member', 'cat-open', 'Daha yeni', 'Metin', later);
+    expect((await code(moderation.pinTopic('editor', topic.id, true))).code).toBe('forbidden');
+    expect((await code(moderation.pinTopic('member', topic.id, true))).code).toBe('forbidden');
+    expect(await moderation.pinTopic('mod', topic.id, true)).toEqual({ pinned: true });
+    expect(await moderation.resolveTopic('mod', topic.id, true)).toEqual({ resolved: true });
+    const listed = await forum.topics(null, undefined);
+    expect(listed.items[0]?.id).toBe(topic.id);
+    expect(listed.items[0]?.pinned).toBe(true);
+    expect(listed.items[0]?.resolved).toBe(true);
+    await moderation.pinTopic('mod', topic.id, false);
+    expect((await forum.topics(null, undefined)).items[0]?.title).toBe('Daha yeni');
+  });
+
   it('rejects an author id sent by the client', async () => {
     const pipe = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true });
     await expect(pipe.transform(
       { categoryId: '66666666-0000-4000-8000-000000000002', title: 'Soru', body: 'Metin', authorUserId: 'member' },
       { type: 'body', metatype: SaveForumTopicDto },
     )).rejects.toThrow();
+  });
+});
+
+describe('forum search index migrations', () => {
+  it('does not drop the trigram indexes and keeps the Turkish fold function', () => {
+    const root = new URL('../../prisma/migrations/', import.meta.url);
+    const sql = readdirSync(root)
+      .filter((name) => name !== 'migration_lock.toml')
+      .map((name) => readFileSync(new URL(`${name}/migration.sql`, root), 'utf8'))
+      .join('\n');
+    expect(sql).toContain('CREATE INDEX "ForumTopic_title_trgm_idx"');
+    expect(sql).toContain('CREATE INDEX "ForumTopic_body_trgm_idx"');
+    expect(sql).toContain('CREATE OR REPLACE FUNCTION forum_search_fold');
+    expect(sql).not.toMatch(/DROP INDEX[^;]*ForumTopic_(title|body)_trgm_idx/);
+    expect(sql).not.toMatch(/DROP FUNCTION[^;]*forum_search_fold/);
   });
 });
 
@@ -187,6 +282,9 @@ describe('forum public http', () => {
     expect((await request(server).post(`/api/v1/forum/topics/${visibleId}/replies`).send({ body: 'Yanıt' })).status).toBe(401);
     expect((await request(server).post('/api/v1/forum/likes').send({})).status).toBe(401);
     expect((await request(server).post('/api/v1/forum/reports').send({})).status).toBe(401);
+    expect((await request(server).post(`/api/v1/forum/topics/${visibleId}/follow`)).status).toBe(401);
+    expect((await request(server).delete(`/api/v1/forum/topics/${visibleId}/follow`)).status).toBe(401);
+    expect((await request(server).get('/api/v1/forum/following')).status).toBe(401);
     const hidden = await request(server).get(`/api/v1/forum/topics/${hiddenId}`);
     expect(hidden.status).toBe(404);
     expect(JSON.stringify(hidden.body)).not.toContain('Gizli govde');

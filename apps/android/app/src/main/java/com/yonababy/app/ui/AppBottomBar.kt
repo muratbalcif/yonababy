@@ -66,8 +66,7 @@ fun AppBottomBar(selected: MainTab, onSelect: (MainTab) -> Unit) {
 
 private fun tabIcon(tab: MainTab): ImageVector = when (tab) {
     MainTab.Home -> Icons.Outlined.Home
-    MainTab.Pregnancy -> Icons.Outlined.FavoriteBorder
     MainTab.Content -> BookIcon
     MainTab.Community -> CommunityIcon
-    MainTab.Profile -> Icons.Outlined.Person
+    else -> Icons.Outlined.Person
 }

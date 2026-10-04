@@ -1,12 +1,16 @@
-import type {
-  ForumAccount,
-  ForumCategoryRow,
-  ForumDb,
-  ForumProfileRow,
-  ForumReplyRow,
-  ForumReportRow,
-  ForumTopicQuery,
-  ForumTopicRow,
+import {
+  compareForumTopics,
+  forumTextMatches,
+  type ForumAccount,
+  type ForumCategoryRow,
+  type ForumDb,
+  type ForumFollowQuery,
+  type ForumFollowRow,
+  type ForumProfileRow,
+  type ForumReplyRow,
+  type ForumReportRow,
+  type ForumTopicQuery,
+  type ForumTopicRow,
 } from './forum.db.js';
 
 function page<T>(rows: T[], pageNo: number, limit: number) {
@@ -25,6 +29,7 @@ export class MemoryForumDb implements ForumDb {
   topics: ForumTopicRow[] = [];
   replies: ForumReplyRow[] = [];
   likes: Array<{ userId: string; targetType: string; targetId: string }> = [];
+  follows: ForumFollowRow[] = [];
   reports: ForumReportRow[] = [];
   audits: Array<{ actorId: string; action: string; targetType: string; targetId: string; note: string; createdAt: string }> = [];
 
@@ -114,7 +119,53 @@ export class MemoryForumDb implements ForumDb {
       .filter((row) => !query.categoryId || row.categoryId === query.categoryId)
       .filter((row) => !query.authorUserId || row.authorUserId === query.authorUserId)
       .filter((row) => (query.status ? row.status === query.status : !query.publicOnly || row.status === 'visible'))
-      .sort((left, right) => right.lastActivityAt.localeCompare(left.lastActivityAt) || right.id.localeCompare(left.id));
+      .filter((row) => forumTextMatches(row, query.q))
+      .sort((left, right) => compareForumTopics(left, right, query.sort ?? 'latest', query.publicOnly));
+    return page(rows, query.page, query.limit);
+  }
+
+  async visibleTopicCounts() {
+    const counts = new Map<string, number>();
+    for (const row of this.topics) {
+      if (row.status !== 'visible') {
+        continue;
+      }
+      counts.set(row.categoryId, (counts.get(row.categoryId) ?? 0) + 1);
+    }
+    return counts;
+  }
+
+  async followedTopicIds(userId: string, topicIds: string[]) {
+    if (!userId || topicIds.length === 0) {
+      return new Set<string>();
+    }
+    return new Set(this.follows.filter((row) => row.userId === userId && topicIds.includes(row.topicId)).map((row) => row.topicId));
+  }
+
+  async hasFollow(userId: string, topicId: string) {
+    return this.follows.some((row) => row.userId === userId && row.topicId === topicId);
+  }
+
+  async follow(row: ForumFollowRow) {
+    const existing = this.follows.some((item) => item.userId === row.userId && item.topicId === row.topicId);
+    if (existing) {
+      return 'exists' as const;
+    }
+    this.follows.push(row);
+    return 'created' as const;
+  }
+
+  async unfollow(userId: string, topicId: string) {
+    const before = this.follows.length;
+    this.follows = this.follows.filter((row) => !(row.userId === userId && row.topicId === topicId));
+    return this.follows.length !== before;
+  }
+
+  async listFollowing(userId: string, query: ForumFollowQuery) {
+    const ids = new Set(this.follows.filter((row) => row.userId === userId).map((row) => row.topicId));
+    const rows = this.topics
+      .filter((row) => ids.has(row.id) && row.status === 'visible' && forumTextMatches(row, query.q))
+      .sort((left, right) => compareForumTopics(left, right, 'latest', true));
     return page(rows, query.page, query.limit);
   }
 

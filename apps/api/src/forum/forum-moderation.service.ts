@@ -117,6 +117,36 @@ export class ForumModerationService {
     return this.setTopic(actorId, id, 'visible', 'forum_topic_restored', reason);
   }
 
+  async pinTopic(actorId: string, id: string, pinned: boolean) {
+    await this.permit(actorId, 'forum.moderate');
+    const row = await this.openTopic(id);
+    row.pinned = pinned;
+    await this.db.saveTopic(row);
+    await this.db.audit({
+      actorId,
+      action: pinned ? 'forum_topic_pinned' : 'forum_topic_unpinned',
+      targetType: 'forum_topic',
+      targetId: id,
+      note: pinned ? 'pinned' : 'unpinned',
+    });
+    return { pinned };
+  }
+
+  async resolveTopic(actorId: string, id: string, resolved: boolean) {
+    await this.permit(actorId, 'forum.moderate');
+    const row = await this.openTopic(id);
+    row.resolved = resolved;
+    await this.db.saveTopic(row);
+    await this.db.audit({
+      actorId,
+      action: resolved ? 'forum_topic_resolved' : 'forum_topic_reopened',
+      targetType: 'forum_topic',
+      targetId: id,
+      note: resolved ? 'resolved' : 'reopened',
+    });
+    return { resolved };
+  }
+
   async hideReply(actorId: string, id: string, reason?: string) {
     return this.setReply(actorId, id, 'hidden', 'forum_reply_hidden', reason);
   }
@@ -125,12 +155,17 @@ export class ForumModerationService {
     return this.setReply(actorId, id, 'visible', 'forum_reply_restored', reason);
   }
 
-  private async setTopic(actorId: string, id: string, status: 'hidden' | 'visible', action: string, reason?: string) {
-    await this.permit(actorId, 'forum.moderate');
+  private async openTopic(id: string) {
     const row = await this.db.findTopic(id);
     if (!row || row.status === 'deleted') {
       throw new ApiError(404, 'forum_not_found', 'Konu bulunamadı.');
     }
+    return row;
+  }
+
+  private async setTopic(actorId: string, id: string, status: 'hidden' | 'visible', action: string, reason?: string) {
+    await this.permit(actorId, 'forum.moderate');
+    const row = await this.openTopic(id);
     row.status = status;
     await this.db.saveTopic(row);
     await this.db.audit({ actorId, action, targetType: 'forum_topic', targetId: id, note: auditNote(status, reason) });

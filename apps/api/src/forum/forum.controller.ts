@@ -18,7 +18,7 @@ export class ForumController {
   @Get('topics')
   @UseGuards(OptionalAccessTokenGuard)
   topics(@OptionalAuth() principal: AccessPrincipal | null, @Query() query: ForumPageDto) {
-    return this.forum.topics(principal?.userId ?? null, query.categoryId, query.page ?? 1, query.limit ?? 20);
+    return this.forum.topics(principal?.userId ?? null, query.categoryId, query.page ?? 1, query.limit ?? 20, query.q, query.sort ?? 'latest');
   }
 
   @Post('topics')
@@ -90,6 +90,30 @@ export class ForumController {
   @HttpCode(201)
   report(@CurrentAuth() principal: AccessPrincipal, @Body() dto: SaveForumReportDto) {
     return this.forum.report(principal.userId, dto.targetType, dto.targetId, dto.reason, dto.note);
+  }
+
+  @Post('topics/:id/follow')
+  @UseGuards(AccessTokenGuard)
+  follow(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.forum.follow(principal.userId, id);
+  }
+
+  @Delete('topics/:id/follow')
+  @UseGuards(AccessTokenGuard)
+  unfollow(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.forum.unfollow(principal.userId, id);
+  }
+
+  @Get('topics/:id/follow-status')
+  @UseGuards(AccessTokenGuard)
+  followStatus(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.forum.followStatus(principal.userId, id);
+  }
+
+  @Get('following')
+  @UseGuards(AccessTokenGuard)
+  following(@CurrentAuth() principal: AccessPrincipal, @Query() query: ForumPageDto) {
+    return this.forum.following(principal.userId, query.page ?? 1, query.limit ?? 20, query.q);
   }
 
   @Get('me')

@@ -26,6 +26,15 @@ export class ForumPageDto {
   @IsOptional()
   @IsUUID()
   categoryId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  q?: string;
+
+  @IsOptional()
+  @IsIn(['latest', 'popular'])
+  sort?: 'latest' | 'popular';
 }
 
 export class SaveForumTopicDto {

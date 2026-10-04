@@ -184,6 +184,8 @@ interface YonababyService {
         @Query("page") page: Int,
         @Query("limit") limit: Int,
         @Query("categoryId") categoryId: String?,
+        @Query("q") query: String?,
+        @Query("sort") sort: String?,
     ): Call<ForumTopicPageWire>
 
     @GET("api/v1/forum/topics/{id}")
@@ -235,6 +237,24 @@ interface YonababyService {
 
     @POST("api/v1/forum/reports")
     fun reportForum(@Header("authorization") authorization: String, @Body body: ForumReportBody): Call<EmptyBody>
+
+    @POST("api/v1/forum/topics/{id}/follow")
+    fun followForumTopic(
+        @Header("authorization") authorization: String,
+        @Path("id") id: String,
+        @Body body: EmptyBody,
+    ): Call<ForumFollowWire>
+
+    @DELETE("api/v1/forum/topics/{id}/follow")
+    fun unfollowForumTopic(@Header("authorization") authorization: String, @Path("id") id: String): Call<ForumFollowWire>
+
+    @GET("api/v1/forum/following")
+    fun forumFollowing(
+        @Header("authorization") authorization: String,
+        @Query("page") page: Int,
+        @Query("limit") limit: Int,
+        @Query("q") query: String?,
+    ): Call<ForumTopicPageWire>
 
     @GET("api/v1/forum/me")
     fun forumMe(

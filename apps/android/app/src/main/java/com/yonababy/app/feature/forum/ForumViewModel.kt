@@ -2,6 +2,7 @@ package com.yonababy.app.feature.forum
 
 import com.yonababy.app.feature.forum.model.ForumFields
 import com.yonababy.app.feature.forum.model.ForumPlace
+import com.yonababy.app.feature.forum.model.ForumTab
 import com.yonababy.app.feature.forum.model.ForumTarget
 import com.yonababy.app.feature.forum.model.ForumUi
 
@@ -17,6 +18,7 @@ import com.yonababy.app.feature.forum.model.forumBodyError
 import com.yonababy.app.feature.forum.model.forumErrorField
 import com.yonababy.app.feature.forum.model.forumNicknameError
 import com.yonababy.app.feature.forum.model.forumNoteError
+import com.yonababy.app.feature.forum.model.forumShouldLoad
 import com.yonababy.app.feature.forum.model.forumTitleError
 import com.yonababy.app.feature.forum.model.appendForumPage
 import com.yonababy.app.session.SessionRepository
@@ -26,6 +28,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+private data class TopicSlice(
+    val query: String = "",
+    val items: List<ForumTopic> = emptyList(),
+    val page: Int = 1,
+    val hasMore: Boolean = false,
+    val loaded: Boolean = false,
+)
 
 private sealed interface ForumIntent {
     data object Compose : ForumIntent
@@ -47,6 +57,7 @@ class ForumViewModel @Inject constructor(
     private var pending: ForumIntent? = null
     private var requestedTopicId: String? = null
     private var topicsInFlight = false
+    private val slices = mutableMapOf<ForumTab, TopicSlice>()
 
     fun requestTopic(id: String) {
         if (!started) {
@@ -64,6 +75,7 @@ class ForumViewModel @Inject constructor(
         if (!started || switched) {
             started = true
             trail.clear()
+            slices.clear()
             pending = null
             stateFlow.value = ForumUi()
             if (!openRequestedTopic()) loadHome()
@@ -73,6 +85,9 @@ class ForumViewModel @Inject constructor(
             stateFlow.update { it.copy(accountPrompt = false) }
             viewModelScope.launch {
                 refreshSelf()
+                if (stateFlow.value.place == ForumPlace.Home && stateFlow.value.tab == ForumTab.Following) {
+                    fetchFeed(reset = true)
+                }
                 val intent = pending
                 if (intent != null && stateFlow.value.nickname.isNullOrBlank()) {
                     openNickname()
@@ -113,26 +128,98 @@ class ForumViewModel @Inject constructor(
         return true
     }
 
+    fun selectTab(tab: ForumTab) {
+        if (stateFlow.value.tab == tab) return
+        stateFlow.update { it.copy(tab = tab, error = null) }
+        showTab(tab)
+    }
+
+    fun setQuery(value: String) {
+        val query = value.trim()
+        if (stateFlow.value.query == query) return
+        stateFlow.update { it.copy(query = query, error = null) }
+        if (stateFlow.value.place != ForumPlace.Home) return
+        showTab(stateFlow.value.tab)
+    }
+
+    fun loadMore() {
+        if (stateFlow.value.place == ForumPlace.Category) loadTopics(reset = false) else loadFeed(reset = false)
+    }
+
     fun loadHome() {
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = it.categories.isEmpty(), error = null, categoryId = null) }
             try {
                 val catalog = session.forumCategories()
-                val page = session.forumTopics(null, 1)
-                stateFlow.update {
-                    it.copy(
-                        loading = false,
-                        notice = catalog.notice,
-                        categories = catalog.categories,
-                        topics = page.items,
-                        topicPage = page.page,
-                        topicHasMore = page.hasMore,
-                    )
+                stateFlow.update { it.copy(notice = catalog.notice, categories = catalog.categories) }
+                val tab = stateFlow.value.tab
+                if (tab == ForumTab.Categories || (tab == ForumTab.Following && guest)) {
+                    stateFlow.update { it.copy(loading = false, topics = if (tab == ForumTab.Following) emptyList() else it.topics, topicHasMore = false) }
+                } else {
+                    fetchFeed(reset = true)
                 }
                 refreshSelf()
             } catch (error: ApiException) {
                 fail(error)
             }
+        }
+    }
+
+    private fun showTab(tab: ForumTab) {
+        if (tab == ForumTab.Categories) {
+            stateFlow.update { it.copy(loading = false) }
+            return
+        }
+        if (tab == ForumTab.Following && guest) {
+            stateFlow.update { it.copy(loading = false, topics = emptyList(), topicHasMore = false) }
+            return
+        }
+        val query = stateFlow.value.query
+        val slice = slices[tab]
+        val loaded = slice != null && slice.loaded && slice.query == query
+        if (!forumShouldLoad(tab, loaded, guest) && slice != null) {
+            stateFlow.update {
+                it.copy(loading = false, topics = slice.items, topicPage = slice.page, topicHasMore = slice.hasMore, error = null)
+            }
+            return
+        }
+        loadFeed(reset = true)
+    }
+
+    private fun loadFeed(reset: Boolean) {
+        if (topicsInFlight) return
+        val tab = stateFlow.value.tab
+        if (!forumShouldLoad(tab, false, guest) && tab == ForumTab.Following) return
+        if (tab == ForumTab.Categories) return
+        if (!reset && !stateFlow.value.topicHasMore) return
+        topicsInFlight = true
+        viewModelScope.launch {
+            try {
+                fetchFeed(reset)
+            } catch (error: ApiException) {
+                fail(error)
+            } finally {
+                topicsInFlight = false
+            }
+        }
+    }
+
+    private suspend fun fetchFeed(reset: Boolean) {
+        val tab = stateFlow.value.tab
+        val query = stateFlow.value.query
+        val page = if (reset) 1 else stateFlow.value.topicPage + 1
+        stateFlow.update { it.copy(loading = reset && it.topics.isEmpty(), error = null) }
+        val result = if (tab == ForumTab.Following) {
+            session.forumFollowing(page, query)
+        } else {
+            session.forumTopics(null, page, if (tab == ForumTab.Popular) "popular" else "latest", query)
+        }
+        val items = if (reset) result.items else appendForumPage(stateFlow.value.topics, result.items) { topic -> topic.id }
+        slices[tab] = TopicSlice(query, items, result.page, result.hasMore, loaded = true)
+        if (stateFlow.value.tab == tab && stateFlow.value.place != ForumPlace.Category) {
+            stateFlow.update { it.copy(loading = false, topics = items, topicPage = result.page, topicHasMore = result.hasMore) }
+        } else {
+            stateFlow.update { it.copy(loading = false) }
         }
     }
 
@@ -239,6 +326,43 @@ class ForumViewModel @Inject constructor(
                 }
             } catch (error: ApiException) {
                 fail(error, missingTopic = error.status == 404)
+            }
+        }
+    }
+
+    fun toggleFollow(isGuest: Boolean) {
+        val topic = stateFlow.value.topic ?: return
+        if (topic.status != "visible" || stateFlow.value.followBusy) return
+        if (isGuest) {
+            stateFlow.update { it.copy(accountPrompt = true) }
+            return
+        }
+        viewModelScope.launch {
+            stateFlow.update { it.copy(followBusy = true, error = null) }
+            try {
+                val following = if (topic.followed) session.unfollowForumTopic(topic.id) else session.followForumTopic(topic.id)
+                val slice = slices[ForumTab.Following]
+                if (slice != null) {
+                    slices[ForumTab.Following] = if (following) {
+                        slice.copy(loaded = false)
+                    } else {
+                        slice.copy(items = slice.items.filter { item -> item.id != topic.id })
+                    }
+                }
+                stateFlow.update { current ->
+                    current.copy(
+                        followBusy = false,
+                        topic = current.topic?.copy(followed = following),
+                        topics = if (!following && current.tab == ForumTab.Following) {
+                            current.topics.filter { item -> item.id != topic.id }
+                        } else {
+                            current.topics.map { item -> if (item.id == topic.id) item.copy(followed = following) else item }
+                        },
+                    )
+                }
+            } catch (error: ApiException) {
+                stateFlow.update { it.copy(followBusy = false) }
+                fail(error)
             }
         }
     }

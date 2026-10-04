@@ -49,6 +49,7 @@ model User {
   forumReplies            ForumReply[] @relation("ForumReplyAuthor")
   forumLikes              ForumLike[]
   forumReports            ForumReport[]
+  forumTopicFollows       ForumTopicFollow[]
 }
 
 model IdentityProviderAccount {
@@ -447,16 +448,34 @@ model ForumTopic {
   status         String        @default("visible")
   replyCount     Int           @default(0)
   likeCount      Int           @default(0)
+  pinned         Boolean       @default(false)
+  resolved       Boolean       @default(false)
   lastActivityAt DateTime      @default(now())
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt @default(now())
   category       ForumCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   author         User          @relation("ForumTopicAuthor", fields: [authorUserId], references: [id], onDelete: Restrict)
   replies        ForumReply[]
+  follows        ForumTopicFollow[]
 
   @@index([status, lastActivityAt])
   @@index([categoryId, status, lastActivityAt])
   @@index([authorUserId, createdAt])
+  @@index([status, pinned, replyCount, likeCount, lastActivityAt], map: "ForumTopic_status_pinned_replyCount_likeCount_lastActivityAt_id")
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "ForumTopic_title_trgm_idx")
+  @@index([body(ops: raw("gin_trgm_ops"))], type: Gin, map: "ForumTopic_body_trgm_idx")
+}
+
+model ForumTopicFollow {
+  id        String     @id @default(uuid()) @db.Uuid
+  userId    String     @db.Uuid
+  topicId   String     @db.Uuid
+  createdAt DateTime   @default(now())
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic     ForumTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, topicId])
+  @@index([userId, createdAt])
 }
 
 model ForumReply {
