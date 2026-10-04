@@ -11,6 +11,7 @@ fun routeTitle(route: Route): String = when (route) {
     Route.Content -> "İçerikler"
     Route.Spirit -> "Manevi yolculuk"
     Route.Daily -> "Günün içeriği"
+    Route.Readings -> "Sana özel yazılar"
     Route.Journal -> "Anı defteri"
     Route.Forum -> "Topluluk"
     Route.Profile -> "Profil"

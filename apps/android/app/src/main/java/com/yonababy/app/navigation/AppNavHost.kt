@@ -26,6 +26,7 @@ import com.yonababy.app.feature.content.page.ContentHubScreen
 import com.yonababy.app.feature.couple.page.CoupleScreen
 import com.yonababy.app.feature.couple.viewmodel.CoupleViewModel
 import com.yonababy.app.feature.daily.page.DailyScreen
+import com.yonababy.app.feature.daily.page.ReadingsScreen
 import com.yonababy.app.feature.forum.page.ForumScreen
 import com.yonababy.app.feature.forum.viewmodel.ForumViewModel
 import com.yonababy.app.feature.home.page.HomeScreen
@@ -164,7 +165,7 @@ private fun ShellRoutes(
             onSpirit = { spiritModel.openAt("hub"); model.openSpirit() },
             onSpiritDaily = { spiritModel.openAt("daily"); model.openSpirit() },
             onSpiritPrayers = { spiritModel.openAt("place:dua"); model.openSpirit() },
-            onOpenDaily = model::openDaily,
+            onOpenDaily = model::openReadings,
             onOpenReading = model::requestDaily,
             onJournal = model::openJournal,
             onForum = model::openForum,
@@ -189,6 +190,7 @@ private fun ShellRoutes(
             model::openContent,
         )
         Route.Daily -> DailyScreen(state.dailyFocus ?: state.dailyItem, state.dailyNotice)
+        Route.Readings -> ReadingsScreen(state.dailyReadings, state.dailyNotice, model::openListedReading)
         Route.Journal -> JournalScreen(journalModel, state.role == "guest", model::openContent)
         Route.Reminders -> ReminderScreen(
             reminderModel,

@@ -29,6 +29,7 @@ sealed interface Route {
     data object Link : Route
     data object Spirit : Route
     data object Daily : Route
+    data object Readings : Route
     data object Journal : Route
     data object Reminders : Route
     data object Couple : Route

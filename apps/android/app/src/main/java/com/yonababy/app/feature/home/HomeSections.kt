@@ -518,11 +518,7 @@ fun HomeArticles(
 ) {
     val writings = readings.ifEmpty { listOfNotNull(item) }
     SectionCard {
-        SectionTitle(
-            "Sana özel yazılar",
-            "Tümü",
-            if (writings.isNotEmpty()) ({ onOpen(writings.first().id) }) else onDaily,
-        )
+        SectionTitle("Sana özel yazılar", "Tümü", onDaily)
         if (writings.isEmpty()) {
             Text("Bugün için yayımlanmış bir yazı yok.", color = MutedInk, fontSize = 15.sp)
         } else {

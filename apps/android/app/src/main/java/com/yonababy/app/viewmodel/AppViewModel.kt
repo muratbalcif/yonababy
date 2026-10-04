@@ -48,6 +48,7 @@ class AppViewModel @Inject constructor(
     private val weekSession = WeekSession()
     private var pendingDaily = false
     private var pendingDailyId: String? = null
+    private var dailyBack: Route? = null
     private var returnRoute: Route? = null
 
     fun requestDaily(id: String? = null) {
@@ -98,6 +99,7 @@ class AppViewModel @Inject constructor(
     fun openContent() = move(Route.Content)
 
     fun openTab(tab: MainTab) {
+        dailyBack = null
         val next = tabRoot(stateFlow.value.route, tab) ?: return
         when (next) {
             Route.Home -> openHome()
@@ -110,6 +112,13 @@ class AppViewModel @Inject constructor(
     }
 
     fun backWithinShell() {
+        val listed = dailyBack
+        if (stateFlow.value.route == Route.Daily && listed != null) {
+            dailyBack = null
+            move(listed)
+            return
+        }
+        dailyBack = null
         val target = shellBackTarget(stateFlow.value.route) ?: return
         when (target) {
             Route.Home -> openHome()
@@ -120,8 +129,27 @@ class AppViewModel @Inject constructor(
         }
     }
 
-    fun openDaily() =
+    fun openDaily() {
+        dailyBack = null
         stateFlow.update { it.copy(route = Route.Daily, dailyFocus = null, error = null) }
+    }
+
+    fun openReadings() {
+        dailyBack = null
+        move(Route.Readings)
+    }
+
+    fun openListedReading(id: String) {
+        dailyBack = Route.Readings
+        viewModelScope.launch {
+            val focus = try {
+                session.dailyById(id)
+            } catch (_: ApiException) {
+                null
+            }
+            stateFlow.update { it.copy(route = Route.Daily, dailyFocus = focus, error = null) }
+        }
+    }
 
     fun openJournal() = stateFlow.update { it.copy(route = Route.Journal, error = null) }
 

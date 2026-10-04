@@ -3,6 +3,7 @@ package com.yonababy.app.feature.daily.page
 import com.yonababy.app.ui.*
 
 import android.content.Intent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +17,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,6 +66,36 @@ fun DailyScreen(item: DailyItem?, notice: String?) {
             SecondaryButton("Paylaş") {
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${item.title}\n${item.summary}")
                 context.startActivity(Intent.createChooser(send, "Paylaş"))
+            }
+        }
+    }
+}
+
+@Composable
+fun ReadingsScreen(items: List<DailyItem>, notice: String?, onOpen: (String) -> Unit) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (items.isEmpty()) {
+            Text(notice ?: "Yayımlanmış bir yazı yok.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+        } else {
+            items.forEach { item ->
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpen(item.id) }
+                        .semantics { role = Role.Button }
+                        .padding(vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(dailyCategoryLabel(item.category), color = DeepSage, fontSize = 13.sp)
+                    Text(item.title, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    val preview = item.summary.ifBlank { item.body }
+                    if (preview.isNotBlank()) {
+                        Text(preview, color = MutedInk, fontSize = 15.sp, lineHeight = 22.sp)
+                    }
+                }
             }
         }
     }
