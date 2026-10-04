@@ -5,11 +5,11 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 ## Çekirdek endpoint envanteri
 | Metot | Endpoint | Amaç |
 |---|---|---|
-| POST | `/api/v1/auth/register` | E-posta/parola kaydı |
+| POST | `/api/v1/auth/register` | E-posta/parola kaydı. İsteğe bağlı `displayName` ad ve soyadı birlikte tutar |
 | POST | `/api/v1/auth/login` | E-posta/parola girişi |
 | POST | `/api/v1/auth/google` | Google kimlik belirteciyle giriş |
 | POST | `/api/v1/auth/guest` | Misafir oturumu |
-| POST | `/api/v1/auth/upgrade-guest` | Misafir kaydını aynı kullanıcıya bağlama |
+| POST | `/api/v1/auth/upgrade-guest` | Misafir kaydını aynı kullanıcıya bağlama. Parola yönteminde isteğe bağlı `displayName` ad ve soyadı yazar |
 | POST | `/api/v1/auth/refresh` | Oturum yenileme |
 | POST | `/api/v1/auth/logout` | Geçerli yenileme oturumunu iptal etme. Tüm cihazlar için ayrı uç yoktur |
 | POST | `/api/v1/auth/password` | Oturum açıkken mevcut parolayı doğrulayıp parolayı değiştirir. Yalnız parola kimliği olan hesap. Başarıda diğer yenileme oturumları kapanır ve yeni çift döner. Audit `account_password_changed`. Google-only hesap 409 `password_unavailable`. Yanlış mevcut parola 401 `invalid_credentials` |

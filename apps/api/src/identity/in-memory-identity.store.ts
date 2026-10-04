@@ -87,7 +87,7 @@ export class InMemoryIdentityStore implements IdentityStore {
   async createPasswordUser(
     input: CreatePasswordUserInput,
   ): Promise<UserRecord> {
-    const user = this.addUser(input.email, USER_STATUS.active);
+    const user = this.addUser(input.email, USER_STATUS.active, input.displayName);
     this.identities.push({
       id: randomUUID(),
       userId: user.id,
@@ -116,10 +116,14 @@ export class InMemoryIdentityStore implements IdentityStore {
     userId: string,
     email: string,
     passwordHash: string,
+    displayName?: string | null,
   ): Promise<UserRecord> {
     const user = this.requireUser(userId);
     user.email = email;
     user.status = USER_STATUS.active;
+    if (displayName !== undefined) {
+      user.displayName = displayName;
+    }
     this.identities.push({
       id: randomUUID(),
       userId,
@@ -305,11 +309,11 @@ export class InMemoryIdentityStore implements IdentityStore {
     }
   }
 
-  private addUser(email: string | null, status: string): UserRecord {
+  private addUser(email: string | null, status: string, displayName?: string | null): UserRecord {
     const user: UserRecord = {
       id: randomUUID(),
       email,
-      displayName: null,
+      displayName: displayName ?? null,
       avatarUrl: null,
       status,
       createdAt: new Date(),

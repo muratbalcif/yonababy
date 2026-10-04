@@ -54,11 +54,11 @@ class SessionRepository @Inject constructor(
     suspend fun login(email: String, password: String): AuthSession =
         store(withContext(Dispatchers.IO) { api.login(email, password) })
 
-    suspend fun register(email: String, password: String): AuthSession =
-        store(withContext(Dispatchers.IO) { api.register(email, password) })
+    suspend fun register(email: String, password: String, displayName: String): AuthSession =
+        store(withContext(Dispatchers.IO) { api.register(email, password, displayName) })
 
-    suspend fun upgrade(email: String, password: String): AuthSession =
-        store(authorized { api.upgradeGuest(it, email, password) })
+    suspend fun upgrade(email: String, password: String, displayName: String): AuthSession =
+        store(authorized { api.upgradeGuest(it, email, password, displayName) })
 
     suspend fun passwordReset(email: String): Pair<Int, String> = withContext(Dispatchers.IO) { api.passwordReset(email) }
 

@@ -8,6 +8,7 @@ import com.yonababy.app.feature.auth.model.accountAction
 import com.yonababy.app.feature.auth.model.authFailureMessage
 import com.yonababy.app.feature.auth.model.closeFailureMessage
 import com.yonababy.app.feature.auth.model.credentialFieldErrors
+import com.yonababy.app.feature.auth.model.registrationFieldErrors
 import com.yonababy.app.feature.profile.model.joinProfileName
 import com.yonababy.app.feature.profile.model.pregnancyDateError
 import com.yonababy.app.feature.profile.model.profileNameError
@@ -203,20 +204,32 @@ class AppViewModel @Inject constructor(
         openAfterSession(setupWhenEmpty = true)
     }
 
-    fun submitCredentials(login: Boolean, email: String, password: String) {
-        val fields = credentialFieldErrors(email, password)
-        if (fields.email != null || fields.password != null) {
+    fun submitCredentials(
+        login: Boolean,
+        given: String,
+        family: String,
+        email: String,
+        password: String,
+        again: String,
+    ) {
+        val fields = if (login) {
+            credentialFieldErrors(email, password)
+        } else {
+            registrationFieldErrors(given, family, email, password, again)
+        }
+        if (fields.given != null || fields.family != null || fields.email != null || fields.password != null || fields.passwordAgain != null) {
             stateFlow.update { it.copy(fields = fields) }
             return
         }
+        val displayName = joinProfileName(given, family)
         launchBusy {
             val current = stateFlow.value
             val sessionUser = if (login) {
                 session.login(email, password)
             } else if (accountAction(current.role, session.hasSession()) == "upgrade") {
-                session.upgrade(email, password)
+                session.upgrade(email, password, displayName)
             } else {
-                session.register(email, password)
+                session.register(email, password, displayName)
             }
             remember(sessionUser.toGlance())
             try {

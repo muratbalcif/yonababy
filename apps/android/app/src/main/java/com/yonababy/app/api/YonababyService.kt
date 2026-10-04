@@ -23,7 +23,7 @@ interface YonababyService {
     fun login(@Body body: CredentialsBody): Call<AuthWire>
 
     @POST("api/v1/auth/register")
-    fun register(@Body body: CredentialsBody): Call<AuthWire>
+    fun register(@Body body: RegisterBody): Call<AuthWire>
 
     @POST("api/v1/auth/upgrade-guest")
     fun upgradeGuest(@Header("authorization") authorization: String, @Body body: UpgradeBody): Call<AuthWire>

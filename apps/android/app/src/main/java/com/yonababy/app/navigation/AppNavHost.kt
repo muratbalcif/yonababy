@@ -130,8 +130,8 @@ private fun AuthRoutes(state: UiState, model: AppViewModel) {
             )
             Route.Intro -> IntroScreen(onGuest = model::openGuest, onRegister = model::openRegister)
             Route.Guest -> GuestScreen(state, onBack = model::backToWelcome, onContinue = model::continueAsGuest)
-            Route.Login -> CredentialsScreen(true, state, model::backToWelcome, { email, password -> model.submitCredentials(true, email, password) }, model::openForgot, model::openRegister, model::openGuest)
-            Route.Register -> CredentialsScreen(false, state, model::backToWelcome, { email, password -> model.submitCredentials(false, email, password) }, model::openForgot, model::openLogin, model::openGuest)
+            Route.Login -> CredentialsScreen(true, state, model::backToWelcome, { _, _, email, password, _ -> model.submitCredentials(true, "", "", email, password, "") }, model::openForgot, model::openRegister, model::openGuest)
+            Route.Register -> CredentialsScreen(false, state, model::backToWelcome, { given, family, email, password, again -> model.submitCredentials(false, given, family, email, password, again) }, model::openForgot, model::openLogin, model::openGuest)
             Route.Forgot -> ForgotScreen(state, model::requestPasswordReset, model::openLogin)
             Route.Date -> SetupScreen(state, model::saveOnboarding)
             else -> Unit

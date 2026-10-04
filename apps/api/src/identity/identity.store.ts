@@ -11,6 +11,7 @@ export const IDENTITY_STORE = Symbol('IDENTITY_STORE');
 export type CreatePasswordUserInput = {
   email: string;
   passwordHash: string;
+  displayName?: string | null;
 };
 
 export type CreateGoogleUserInput = {
@@ -46,6 +47,7 @@ export interface IdentityStore {
     userId: string,
     email: string,
     passwordHash: string,
+    displayName?: string | null,
   ): Promise<UserRecord>;
   attachGoogle(
     userId: string,

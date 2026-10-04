@@ -81,6 +81,7 @@ export class PrismaIdentityStore implements IdentityStore {
         data: {
           email: input.email,
           status: USER_STATUS.active,
+          ...(input.displayName != null ? { displayName: input.displayName } : {}),
           identities: {
             create: {
               provider: IDENTITY_PROVIDER.password,
@@ -122,6 +123,7 @@ export class PrismaIdentityStore implements IdentityStore {
     userId: string,
     email: string,
     passwordHash: string,
+    displayName?: string | null,
   ): Promise<UserRecord> {
     try {
       return await this.db.user.update({
@@ -129,6 +131,7 @@ export class PrismaIdentityStore implements IdentityStore {
         data: {
           email,
           status: USER_STATUS.active,
+          ...(displayName !== undefined ? { displayName } : {}),
           identities: {
             create: {
               provider: IDENTITY_PROVIDER.password,

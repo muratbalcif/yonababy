@@ -22,7 +22,7 @@ export class AuthController {
   @HttpCode(201)
   @UseGuards(AuthRateLimitGuard)
   register(@Body() dto: RegisterDto) {
-    return this.auth.register(dto.email, dto.password);
+    return this.auth.register(dto.email, dto.password, dto.displayName);
   }
 
   @Post('login')
@@ -63,6 +63,7 @@ export class AuthController {
       principal.userId,
       dto.email ?? '',
       dto.password ?? '',
+      dto.displayName,
     );
   }
 

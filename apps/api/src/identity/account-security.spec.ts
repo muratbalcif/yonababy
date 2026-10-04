@@ -50,6 +50,19 @@ function authFor(store: InMemoryIdentityStore, attempts = new AttemptLimiter(3, 
 }
 
 describe('account security', () => {
+  it('stores the registration name on a new account and a guest upgrade', async () => {
+    const store = new InMemoryIdentityStore();
+    const auth = authFor(store);
+    await auth.register('Ada@Example.com', 'guvenliParola12', 'Ayşe Yılmaz');
+    expect((await store.findUserByEmail('ada@example.com'))?.displayName).toBe('Ayşe Yılmaz');
+
+    const guest = await store.createGuest();
+    await auth.upgradeGuestWithPassword(guest.id, 'elif@example.com', 'guvenliParola12', 'Elif Demir');
+    const upgraded = await store.findUserById(guest.id);
+    expect(upgraded?.id).toBe(guest.id);
+    expect(upgraded?.displayName).toBe('Elif Demir');
+  });
+
   it('reads password and Google sign-in from stored identities', () => {
     expect(
       signInMethods([

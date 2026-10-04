@@ -5,6 +5,7 @@ import com.yonababy.app.feature.auth.model.accountAction
 import com.yonababy.app.feature.auth.model.authFailureMessage
 import com.yonababy.app.feature.auth.model.closeFailureMessage
 import com.yonababy.app.feature.auth.model.credentialFieldErrors
+import com.yonababy.app.feature.auth.model.registrationFieldErrors
 import com.yonababy.app.feature.auth.model.passwordChangeError
 import com.yonababy.app.feature.auth.model.shouldSendClose
 import com.yonababy.app.feature.pregnancy.model.WeekFailure
@@ -35,6 +36,22 @@ class IdentityRulesTest {
         assertEquals("Mevcut parolayı yaz.", passwordChangeError("", "guvenliParola12", "guvenliParola12"))
         assertEquals("Yeni parolalar aynı değil.", passwordChangeError("EskiParola123", "guvenliParola12", "baskaParola12"))
         assertNull(passwordChangeError("EskiParola123", "guvenliParola12", "guvenliParola12"))
+    }
+
+    @Test
+    fun registrationRequiresGivenAndFamilyNames() {
+        val missing = registrationFieldErrors(" ", "", "Ada@Example.com", "guvenliParola12", "")
+        assertEquals("Adını yaz.", missing.given)
+        assertEquals("Soyadını yaz.", missing.family)
+        assertEquals("Parolayı yeniden yaz.", missing.passwordAgain)
+        val mismatch = registrationFieldErrors("Ayşe", "Yılmaz", "Ada@Example.com", "guvenliParola12", "baskaParola12")
+        assertEquals("Parolalar aynı değil.", mismatch.passwordAgain)
+        val kept = registrationFieldErrors(" Ayşe ", " Yılmaz ", "Ada@Example.com", "guvenliParola12", "guvenliParola12")
+        assertNull(kept.given)
+        assertNull(kept.family)
+        assertNull(kept.email)
+        assertNull(kept.password)
+        assertNull(kept.passwordAgain)
     }
 
     @Test

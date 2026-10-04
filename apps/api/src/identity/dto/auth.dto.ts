@@ -23,6 +23,11 @@ export class RegisterDto {
   @MinLength(12)
   @MaxLength(128)
   password!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  displayName?: string | null;
 }
 
 export class LoginDto {
@@ -72,6 +77,11 @@ export class UpgradeGuestDto {
   @MinLength(20)
   @MaxLength(4096)
   idToken?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  displayName?: string | null;
 }
 
 export class LinkAccountDto {

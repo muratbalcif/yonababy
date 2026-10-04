@@ -35,6 +35,14 @@ export function parseProfileUpdate(input: {
   return result;
 }
 
+export function registrationDisplayName(value: string | null | undefined): string | undefined {
+  if (value == null || value.trim() === '') {
+    return undefined;
+  }
+  const name = parseDisplayName(value);
+  return name ?? undefined;
+}
+
 function parseDisplayName(value: string | null): string | null {
   if (value === null || value.trim() === '') {
     return null;

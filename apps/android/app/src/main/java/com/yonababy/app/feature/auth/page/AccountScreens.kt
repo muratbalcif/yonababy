@@ -47,9 +47,20 @@ fun IntroScreen(onGuest: () -> Unit, onRegister: () -> Unit) {
 }
 
 @Composable
-fun CredentialsScreen(login: Boolean, state: UiState, onBack: () -> Unit, onSubmit: (String, String) -> Unit, onForgot: () -> Unit, onSwitch: () -> Unit, onGuest: () -> Unit) {
+fun CredentialsScreen(
+    login: Boolean,
+    state: UiState,
+    onBack: () -> Unit,
+    onSubmit: (String, String, String, String, String) -> Unit,
+    onForgot: () -> Unit,
+    onSwitch: () -> Unit,
+    onGuest: () -> Unit,
+) {
+    var given by rememberSaveable { mutableStateOf("") }
+    var family by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
+    var again by rememberSaveable { mutableStateOf("") }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         QuietLink("Geri", enabled = !state.busy, onClick = onBack)
         Text(if (login) "Giriş yap" else "Hesabını oluştur", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
@@ -67,12 +78,21 @@ fun CredentialsScreen(login: Boolean, state: UiState, onBack: () -> Unit, onSubm
         }
         Text(googleUnconfigured, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
         Text("veya", color = MutedInk, fontSize = 16.sp)
+        if (!login) {
+            OutlinedTextField(given, { given = it }, Modifier.fillMaxWidth(), label = { Text("Ad") }, singleLine = true, isError = state.fields.given != null, supportingText = { state.fields.given?.let { Text(it) } })
+            OutlinedTextField(family, { family = it }, Modifier.fillMaxWidth(), label = { Text("Soyad") }, singleLine = true, isError = state.fields.family != null, supportingText = { state.fields.family?.let { Text(it) } })
+        }
         OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(), label = { Text("E-posta adresi") }, singleLine = true, isError = state.fields.email != null, supportingText = { state.fields.email?.let { Text(it) } })
         OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), label = { Text("Parola") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), isError = state.fields.password != null, supportingText = { state.fields.password?.let { Text(it) } })
-        if (!login) Text("En az 12 karakter; harf ve rakam birlikte.", color = MutedInk, fontSize = 14.sp)
+        if (!login) {
+            OutlinedTextField(again, { again = it }, Modifier.fillMaxWidth(), label = { Text("Parola, yeniden") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), isError = state.fields.passwordAgain != null, supportingText = { state.fields.passwordAgain?.let { Text(it) } })
+            Text("En az 12 karakter; harf ve rakam birlikte.", color = MutedInk, fontSize = 14.sp)
+        }
         if (login) QuietLink("Parolamı unuttum", enabled = !state.busy, onClick = onForgot)
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
-        PrimaryButton(if (login) "Giriş yap" else "Hesap oluştur", enabled = !state.busy) { onSubmit(email, password) }
+        PrimaryButton(if (login) "Giriş yap" else "Hesap oluştur", enabled = !state.busy) {
+            onSubmit(if (login) "" else given, if (login) "" else family, email, password, if (login) "" else again)
+        }
         if (login) QuietLink("Misafir olarak devam et", enabled = !state.busy, onClick = onGuest)
         QuietLink(if (login) "Hesabın yok mu? Hesap oluştur" else "Zaten hesabın var mı? Giriş yap", enabled = !state.busy, onClick = onSwitch)
     }

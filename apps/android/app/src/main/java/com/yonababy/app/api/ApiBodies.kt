@@ -2,7 +2,9 @@ package com.yonababy.app.api
 
 data class CredentialsBody(val email: String, val password: String)
 
-data class UpgradeBody(val method: String, val email: String, val password: String)
+data class RegisterBody(val email: String, val password: String, val displayName: String)
+
+data class UpgradeBody(val method: String, val email: String, val password: String, val displayName: String)
 
 data class PasswordChangeBody(val currentPassword: String, val password: String)
 

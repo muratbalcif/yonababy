@@ -1,11 +1,43 @@
 package com.yonababy.app.feature.auth.model
 
-data class FieldErrors(val email: String? = null, val password: String? = null)
+import com.yonababy.app.feature.profile.model.profileNameError
+
+data class FieldErrors(
+    val given: String? = null,
+    val family: String? = null,
+    val email: String? = null,
+    val password: String? = null,
+    val passwordAgain: String? = null,
+)
 
 fun credentialFieldErrors(email: String, password: String): FieldErrors = FieldErrors(
     email = emailFieldError(email),
     password = passwordFieldError(password),
 )
+
+fun registrationFieldErrors(
+    given: String,
+    family: String,
+    email: String,
+    password: String,
+    again: String,
+): FieldErrors {
+    val credentials = credentialFieldErrors(email, password)
+    val nameError = profileNameError(given, family)
+    return credentials.copy(
+        given = when {
+            given.trim().isEmpty() -> "Adını yaz."
+            nameError != null -> nameError
+            else -> null
+        },
+        family = if (family.trim().isEmpty()) "Soyadını yaz." else null,
+        passwordAgain = when {
+            again.isEmpty() -> "Parolayı yeniden yaz."
+            password != again -> "Parolalar aynı değil."
+            else -> null
+        },
+    )
+}
 
 fun accountAction(role: String?, hasSession: Boolean): String =
     if (role == "guest" && hasSession) "upgrade" else "create"

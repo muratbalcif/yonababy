@@ -53,10 +53,16 @@ class YonababyApi(
 
     fun login(email: String, password: String): AuthSession = ok(service.login(credentials(email, password))).toSession()
 
-    fun register(email: String, password: String): AuthSession = ok(service.register(credentials(email, password))).toSession()
+    fun register(email: String, password: String, displayName: String): AuthSession =
+        ok(service.register(RegisterBody(email.trim().lowercase(), password, displayName.trim()))).toSession()
 
-    fun upgradeGuest(accessToken: String, email: String, password: String): AuthSession =
-        ok(service.upgradeGuest(bearer(accessToken), UpgradeBody("password", email.trim().lowercase(), password))).toSession()
+    fun upgradeGuest(accessToken: String, email: String, password: String, displayName: String): AuthSession =
+        ok(
+            service.upgradeGuest(
+                bearer(accessToken),
+                UpgradeBody("password", email.trim().lowercase(), password, displayName.trim()),
+            ),
+        ).toSession()
 
     fun changePassword(accessToken: String, currentPassword: String, password: String): AuthSession =
         ok(service.changePassword(bearer(accessToken), PasswordChangeBody(currentPassword, password))).toSession()

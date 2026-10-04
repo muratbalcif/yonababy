@@ -3,7 +3,7 @@ import { googleEmailLinkDecision } from '@yonababy/shared';
 import { assertEmail, assertPasswordPolicy } from './identity-policy.js';
 import { DELETION_STATUS, IDENTITY_PROVIDER, USER_STATUS } from './identity.constants.js';
 import { identityErrors } from './identity.errors.js';
-import { emailVerifiedStatus, signInMethods } from './profile-policy.js';
+import { emailVerifiedStatus, registrationDisplayName, signInMethods } from './profile-policy.js';
 import { IDENTITY_STORE, type IdentityStore } from './identity.store.js';
 import {
   type AuthResponse,
@@ -33,16 +33,21 @@ export class AuthService {
     @Inject(LOGIN_ATTEMPTS) private readonly loginAttempts: AttemptLimiter,
   ) {}
 
-  async register(emailInput: string, password: string): Promise<AuthResponse> {
+  async register(
+    emailInput: string,
+    password: string,
+    displayName?: string | null,
+  ): Promise<AuthResponse> {
     const email = assertEmail(emailInput);
     assertPasswordPolicy(password, email);
+    const name = registrationDisplayName(displayName);
     const passwordHash = await this.passwords.hash(password);
     return this.store.transaction(async (tx) => {
       const existing = await tx.findUserByEmail(email);
       if (existing) {
         throw identityErrors.emailUnavailable();
       }
-      const user = await tx.createPasswordUser({ email, passwordHash });
+      const user = await tx.createPasswordUser({ email, passwordHash, displayName: name });
       return (await this.tokens.issue(tx, user)).response;
     });
   }
@@ -106,9 +111,11 @@ export class AuthService {
     userId: string,
     emailInput: string,
     password: string,
+    displayName?: string | null,
   ): Promise<AuthResponse> {
     const email = assertEmail(emailInput);
     assertPasswordPolicy(password, email);
+    const name = registrationDisplayName(displayName);
     return this.store.transaction(async (tx) => {
       const user = await this.requireUser(tx, userId);
       const owner = await tx.findUserByEmail(email);
@@ -126,7 +133,7 @@ export class AuthService {
         );
       }
       const passwordHash = await this.passwords.hash(password);
-      const upgraded = await tx.attachPassword(user.id, email, passwordHash);
+      const upgraded = await tx.attachPassword(user.id, email, passwordHash, name);
       return (await this.tokens.issue(tx, upgraded)).response;
     });
   }
