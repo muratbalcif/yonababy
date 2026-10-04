@@ -72,12 +72,12 @@ internal fun SpiritPages(
 ) {
     val scale = reading.scale
     when {
-        page == "categories" -> SpiritTabShell("categories", scale, onBack, onPage) {
+        page == "categories" -> SpiritTabShell("categories", scale, { onPage("hub") }, onPage) {
             SpiritCategories(themes, items, palette, scale, onPage)
         }
         page == "daily" -> SpiritDaily(daily, palette, scale, { onPage("hub") }, onPage)
         page.startsWith("theme:") -> SpiritThemeItems(themes, items, page.removePrefix("theme:"), palette, scale, onPage)
-        page == "favorites" -> SpiritTabShell("favorites", scale, onBack, onPage) {
+        page == "favorites" -> SpiritTabShell("favorites", scale, { onPage("hub") }, onPage) {
             SpiritFavorites(favorites, palette, scale, favoriteFilter, onFilter, onPage)
         }
         page == "history" -> SpiritHistory(history, palette, scale, onPage) { onPage("hub") }

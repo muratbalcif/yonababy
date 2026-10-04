@@ -34,9 +34,9 @@ fun tabRoot(current: Route, tab: TopLevelDestination): Route? {
 }
 
 fun shellBackTarget(route: Route): Route? = when (route) {
-    Route.Pregnancy, Route.Content, Route.Profile, Route.Readings -> Route.Home
+    Route.Pregnancy, Route.Content, Route.Spirit, Route.Profile, Route.Readings -> Route.Home
     is Route.Week -> Route.Pregnancy
-    Route.Spirit, Route.Daily, Route.Journal -> Route.Content
+    Route.Daily, Route.Journal -> Route.Content
     Route.Settings, Route.ProfileEdit, Route.PregnancyDates -> Route.Profile
     Route.Account, Route.Notifications, Route.AppPreferences, Route.Privacy,
     Route.Support, Route.About -> Route.Settings

@@ -82,7 +82,7 @@ class MainTabTest {
         assertEquals(Route.Home, shellBackTarget(Route.Content))
         assertEquals(Route.Home, shellBackTarget(Route.Profile))
         assertEquals(Route.Pregnancy, shellBackTarget(Route.Week(8)))
-        assertEquals(Route.Content, shellBackTarget(Route.Spirit))
+        assertEquals(Route.Home, shellBackTarget(Route.Spirit))
         assertEquals(Route.Content, shellBackTarget(Route.Daily))
         assertEquals(Route.Home, shellBackTarget(Route.Readings))
         assertEquals("Sana özel yazılar", routeTitle(Route.Readings))
