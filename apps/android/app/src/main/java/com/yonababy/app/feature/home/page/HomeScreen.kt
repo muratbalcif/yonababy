@@ -57,6 +57,7 @@ fun HomeScreen(
     onSpiritDaily: () -> Unit,
     onSpiritPrayers: () -> Unit,
     onOpenDaily: () -> Unit,
+    onOpenReading: (String) -> Unit,
     onJournal: () -> Unit,
     onForum: () -> Unit,
     onReminders: () -> Unit,
@@ -106,7 +107,15 @@ fun HomeScreen(
             onReminders,
         )
         HomeTasks(dash.board.tasks, onReminders)
-        HomeArticles(state.dailyItem, state.dailyDate, state.preferences.spirit, onOpenDaily, onSpirit)
+        HomeArticles(
+            state.dailyReadings,
+            state.dailyItem,
+            state.dailyDate,
+            state.preferences.spirit,
+            onOpenReading,
+            onOpenDaily,
+            onSpirit,
+        )
         HomeCommunity(onForum)
         dash.error?.let { Text(it, color = ErrorRed, fontSize = 15.sp) }
         state.notice?.let { Text(it, color = TextPrimary, fontSize = 15.sp) }

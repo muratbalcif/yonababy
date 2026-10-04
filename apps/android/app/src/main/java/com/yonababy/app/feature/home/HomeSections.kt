@@ -508,18 +508,32 @@ fun HomeTasks(tasks: List<HomeVisit>, onOpen: () -> Unit) {
 
 @Composable
 fun HomeArticles(
+    readings: List<DailyItem>,
     item: DailyItem?,
     date: String?,
     spiritOpen: Boolean,
+    onOpen: (String) -> Unit,
     onDaily: () -> Unit,
-    onSpirit: () -> Unit
+    onSpirit: () -> Unit,
 ) {
+    val writings = readings.ifEmpty { listOfNotNull(item) }
     SectionCard {
-        SectionTitle("Sana özel yazılar", "Tümü", onDaily)
-        if (item == null) {
+        SectionTitle(
+            "Sana özel yazılar",
+            "Tümü",
+            if (writings.isNotEmpty()) ({ onOpen(writings.first().id) }) else onDaily,
+        )
+        if (writings.isEmpty()) {
             Text("Bugün için yayımlanmış bir yazı yok.", color = MutedInk, fontSize = 15.sp)
         } else {
-            ArticleRow(dailyCategoryLabel(item.category), item.title, item.summary, onDaily)
+            writings.forEach { writing ->
+                ArticleRow(
+                    dailyCategoryLabel(writing.category),
+                    writing.title,
+                    writing.summary.ifBlank { writing.body },
+                    { onOpen(writing.id) },
+                )
+            }
         }
         if (spiritOpen) {
             ArticleRow(

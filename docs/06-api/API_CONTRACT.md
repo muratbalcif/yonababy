@@ -35,7 +35,7 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | POST | `/api/v1/admin/content/weeks/{week}/approve` | Onay. Yazan onaylayamaz. `super-admin` aşar. `content.approve` |
 | POST | `/api/v1/admin/content/weeks/{week}/publish` | Yayın. Onaylayan yayımlayamaz. `super-admin` aşar. Özet, her iki metin ve kaynak zorunlu. `content.publish` |
 | POST | `/api/v1/admin/content/weeks/{week}/archive` | Arşiv. `content.archive` |
-| GET | `/api/v1/daily` | İstanbul gününün sabit ana ataması. İlk istek seçer, aynı gün sonraki istekler aynı kaydı döner. Tercih veya hafta değişse de o günün ataması durur |
+| GET | `/api/v1/daily` | İstanbul gününün sabit ana ataması. İlk istek seçer, aynı gün sonraki istekler aynı kaydı döner. Tercih veya hafta değişse de o günün ataması durur. `readings` yayımlanmış, günü gelmiş ve hafta penceresine uyan yazılardır. Varsayılan karşılama yuvası bu listede yoktur |
 | GET | `/api/v1/daily/notification` | Bildirim ataması. Ana atamadan bağımsızdır. Bildirim kapalıysa `item` null olur. Kapalı kategori seçilmez |
 | GET/PATCH | `/api/v1/daily/categories` | Kategori tercihleri. Kayıt yoksa kategori açıktır. `general` tercih değildir. Kapalı kategoriler zorla açılmaz |
 | GET | `/api/v1/daily/{id}` | Yayımlanmış ve yayın günü gelmiş günlük ayrıntı. İleri tarih veya taslak 404 `İçerik yok.` Kapalı kategori, sabitlenmiş kaydı veya bildirim bağlantısını gizlemez |

@@ -16,7 +16,7 @@ data class DailyItem(
     val sources: List<DailySource>,
 )
 
-data class DailyPage(val date: String, val item: DailyItem?)
+data class DailyPage(val date: String, val item: DailyItem?, val readings: List<DailyItem> = emptyList())
 
 data class DailyNotificationPref(val enabled: Boolean, val time: String?)
 

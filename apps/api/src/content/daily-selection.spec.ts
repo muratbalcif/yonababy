@@ -4,6 +4,7 @@ import {
   dailySlotsConflict,
   formatIsoDate,
   istanbulToday,
+  listDailyReadings,
   selectDailyContent,
   selectDailyNotification,
   type DailyCandidate,
@@ -155,6 +156,20 @@ describe('daily selection policy', () => {
     const store = new Map<string, string>();
     store.set('user:2026-10-03:home', 'slot-a');
     expect(claimDailyAssignment(store.get('user:2026-10-04:home') ?? null, 'slot-b')).toBe('slot-b');
+  });
+
+  it('lists published pregnancy writings and leaves the placeholder out', () => {
+    const rows = [
+      fallback(),
+      row({ id: 'future', publishDate: '2026-10-05', title: 'İleri tarih' }),
+      row({ id: 'draft', status: 'draft', title: 'Taslak' }),
+      row({ id: 'early', category: 'growth', weekStart: 0, weekEnd: 13, sourceCount: 1, priority: 2, title: 'İlk aylar' }),
+      row({ id: 'late', category: 'care', weekStart: 28, weekEnd: 41, sourceCount: 1, priority: 3, title: 'Son aylar' }),
+      row({ id: 'rest', category: 'rest', priority: 1, title: 'Mola' }),
+      row({ id: 'unsourced', category: 'advice', sourceCount: 0, title: 'Kaynaksız' }),
+    ];
+    expect(listDailyReadings(rows, today, 8, 2).map((item) => item.id)).toEqual(['early', 'rest']);
+    expect(listDailyReadings(rows, today, null, null).map((item) => item.id)).toEqual(['rest']);
   });
 
   it('can choose a notification that is not the pinned home fallback', () => {

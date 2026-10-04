@@ -165,6 +165,7 @@ private fun ShellRoutes(
             onSpiritDaily = { spiritModel.openAt("daily"); model.openSpirit() },
             onSpiritPrayers = { spiritModel.openAt("place:dua"); model.openSpirit() },
             onOpenDaily = model::openDaily,
+            onOpenReading = model::requestDaily,
             onJournal = model::openJournal,
             onForum = model::openForum,
             onReminders = model::openReminders,

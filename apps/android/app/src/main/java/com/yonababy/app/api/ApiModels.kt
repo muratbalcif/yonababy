@@ -110,7 +110,11 @@ data class DailyItemWire(
     val sources: List<SourceWire>? = null,
 )
 
-data class DailyPageWire(val date: String? = null, val item: DailyItemWire? = null)
+data class DailyPageWire(
+    val date: String? = null,
+    val item: DailyItemWire? = null,
+    val readings: List<DailyItemWire>? = null,
+)
 data class NotificationWire(val enabled: Boolean? = null, val time: String? = null)
 data class CategoriesWire(val categories: Map<String, Any?>? = null)
 
@@ -382,7 +386,11 @@ private fun WeekSizeWire.toView(): WeekSizeView? {
     )
 }
 
-fun DailyPageWire.toPage() = DailyPage(date.orEmpty(), item?.toItem())
+fun DailyPageWire.toPage() = DailyPage(
+    date.orEmpty(),
+    item?.toItem(),
+    readings.orEmpty().mapNotNull { it.toItem() },
+)
 
 fun DailyItemWire.toItem(): DailyItem? = dailyItemOrNull(
     id.orEmpty(),

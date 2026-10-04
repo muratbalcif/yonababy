@@ -33,6 +33,7 @@ data class UiState(
     val homeComparison: String? = null,
     val week: WeekUi? = null,
     val dailyItem: DailyItem? = null,
+    val dailyReadings: List<DailyItem> = emptyList(),
     val dailyFocus: DailyItem? = null,
     val dailyDate: String? = null,
     val dailyNotice: String? = null,

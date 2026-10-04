@@ -119,6 +119,7 @@ export {
   dailySlotsConflict,
   dailyWindowMatches,
   isDailyCategory,
+  listDailyReadings,
   selectDailyContent,
   selectDailyNotification,
 } from './daily.js';

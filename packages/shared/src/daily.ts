@@ -119,6 +119,28 @@ export function claimDailyAssignment(existingSlotId: string | null, selectedSlot
   return existingSlotId ?? selectedSlotId;
 }
 
+export function listDailyReadings(
+  rows: DailyCandidate[],
+  today: string,
+  week: number | null,
+  day: number | null,
+  limit = 8,
+): DailyCandidate[] {
+  return rows
+    .filter((row) => row.id !== DAILY_DEFAULT_SLOT_ID && ready(row, today) && dailyWindowMatches(row, week, day))
+    .sort((left, right) => {
+      const priority = right.priority - left.priority;
+      if (priority !== 0) {
+        return priority;
+      }
+      if (left.publishDate !== right.publishDate) {
+        return left.publishDate < right.publishDate ? 1 : -1;
+      }
+      return left.id.localeCompare(right.id);
+    })
+    .slice(0, limit);
+}
+
 function choose(
   rows: DailyCandidate[],
   today: string,

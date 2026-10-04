@@ -5,6 +5,7 @@ import {
   isDailyCategory,
   istanbulToday,
   SPIRIT_TYPES,
+  listDailyReadings,
   selectDailyContent,
   selectDailyNotification,
   type DailyCategoryPreferences,
@@ -25,10 +26,14 @@ export class DailyService {
     private readonly pregnancy: PregnancyService,
   ) {}
 
-  async today(userId: string): Promise<{ date: string; item: DailyView | null }> {
+  async today(userId: string): Promise<{ date: string; item: DailyView | null; readings: DailyView[] }> {
     const today = formatIsoDate(istanbulToday(new Date()));
     const slotId = await this.assign(userId, today, 'home');
-    return { date: today, item: slotId ? await this.view(slotId) : null };
+    return {
+      date: today,
+      item: slotId ? await this.view(slotId) : null,
+      readings: await this.readings(userId, today),
+    };
   }
 
   async notification(userId: string): Promise<{ date: string; item: DailyView | null }> {
@@ -168,6 +173,31 @@ export class DailyService {
       preferences[category] = row ? row.enabled : true;
     }
     return preferences;
+  }
+
+  private async readings(userId: string, today: string): Promise<DailyView[]> {
+    const date = utcDate(today);
+    const [profile, rows] = await Promise.all([
+      this.pregnancy.read(userId),
+      this.prisma.dailyContent.findMany({
+        where: {
+          publishDate: { lte: date },
+          content: { type: 'daily', status: 'published' },
+        },
+        include: { content: { include: { sources: true } } },
+      }),
+    ]);
+    const chosen = listDailyReadings(
+      rows.map((row) => toDailyCandidate(row)),
+      today,
+      profile?.week ?? null,
+      profile?.day ?? null,
+    );
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return chosen.flatMap((candidate) => {
+      const row = byId.get(candidate.id);
+      return row ? [toDailyView(row)] : [];
+    });
   }
 
   private view(id: string): Promise<DailyView | null> {

@@ -529,6 +529,7 @@ class AppViewModel @Inject constructor(
             stateFlow.update {
                 it.copy(
                     dailyItem = page.item,
+                    dailyReadings = page.readings,
                     dailyDate = page.date,
                     dailyNotice = null,
                     dailyNotify = pref.enabled,
