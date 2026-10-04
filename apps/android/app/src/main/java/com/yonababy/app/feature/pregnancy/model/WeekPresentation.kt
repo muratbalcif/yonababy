@@ -87,6 +87,10 @@ data class SizeCard(
     val disclaimer: String,
     val sourceLine: String,
     val accessibilityLabel: String,
+    val comparisonName: String,
+    val lengthAmount: String,
+    val weightAmount: String?,
+    val measurementShort: String,
 )
 
 private const val GESTATION_SCALE_DAYS = 293
@@ -182,6 +186,10 @@ fun sizeCard(payload: WeekPayload): SizeCard? {
         disclaimer = disclaimer,
         sourceLine = source,
         accessibilityLabel = label,
+        comparisonName = size.comparisonName,
+        lengthAmount = "${formatAmount(size.lengthCm)} cm",
+        weightAmount = size.weightGrams?.let { "${formatAmount(it)} gr" },
+        measurementShort = measurementShort(size.measurementType),
     )
 }
 
@@ -225,6 +233,11 @@ fun optionalWeightGrams(unit: String?, value: Double): Double? {
         return null
     }
     return value
+}
+
+private fun measurementShort(type: String): String = when (type) {
+    "crown_heel" -> "Baş-topuk"
+    else -> "Baş-popo"
 }
 
 private fun measurementLabel(type: String): String? = when (type) {

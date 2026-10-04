@@ -9,6 +9,10 @@ data class PregnancySizeUi(
     val disclaimer: String,
     val sourceLine: String,
     val accessibilityLabel: String,
+    val comparisonName: String,
+    val lengthAmount: String,
+    val weightAmount: String?,
+    val measurementShort: String,
 )
 
 data class PregnancySourceUi(
@@ -49,4 +53,5 @@ data class PregnancyUiState(
     val showRetry: Boolean,
     val canPrevious: Boolean,
     val canNext: Boolean,
+    val chips: List<Int>,
 )

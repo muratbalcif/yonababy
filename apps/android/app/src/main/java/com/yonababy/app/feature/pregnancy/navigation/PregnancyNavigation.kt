@@ -12,6 +12,7 @@ import com.yonababy.app.feature.pregnancy.model.PregnancyUiState
 @Composable
 fun PregnancyDestination(
     state: PregnancyUiState,
+    onBack: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onRetry: () -> Unit,
@@ -20,6 +21,7 @@ fun PregnancyDestination(
     val context = LocalContext.current
     PregnancyRoute(
         state = state,
+        onBack = onBack,
         onAction = { action ->
             when (action) {
                 PregnancyUiAction.Previous -> onPrevious()
@@ -32,6 +34,13 @@ fun PregnancyDestination(
             when (effect) {
                 is PregnancyUiEffect.OpenSource -> {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(effect.url)))
+                }
+                is PregnancyUiEffect.Share -> {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, effect.text)
+                    }
+                    context.startActivity(Intent.createChooser(send, "Haftalık gelişimi paylaş"))
                 }
             }
         },

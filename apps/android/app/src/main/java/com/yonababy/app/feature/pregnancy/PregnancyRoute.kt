@@ -8,8 +8,9 @@ import com.yonababy.app.feature.pregnancy.model.PregnancyUiState
 @Composable
 fun PregnancyRoute(
     state: PregnancyUiState,
+    onBack: () -> Unit,
     onAction: (PregnancyUiAction) -> Unit,
     onEffect: (PregnancyUiEffect) -> Unit,
 ) {
-    PregnancyScreen(state, onAction, onEffect)
+    PregnancyScreen(state, onBack, onAction, onEffect)
 }

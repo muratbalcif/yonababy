@@ -15,6 +15,7 @@ class PregnancyPresenterTest {
         val last = PregnancyViewModel.present(input(week = 41, currentWeek = 8))
         assertFalse(first.canPrevious)
         assertTrue(first.canNext)
+        assertEquals(listOf(20, 21, 22, 23, 24, 25, 26), PregnancyViewModel.present(input(week = 22, currentWeek = 22)).chips)
         assertEquals(8, first.returnWeek)
         assertTrue(last.canPrevious)
         assertFalse(last.canNext)

@@ -61,6 +61,9 @@ data class UiState(
     val homeNote: String? = null,
     val homeArticle: WeekContent? = null,
     val homeSizeLine: String? = null,
+    val homeLength: String? = null,
+    val homeWeight: String? = null,
+    val homeComparison: String? = null,
     val week: WeekUi? = null,
     val dailyItem: DailyItem? = null,
     val dailyFocus: DailyItem? = null,
@@ -309,6 +312,9 @@ class AppViewModel @Inject constructor(
                     homeNote = note.text,
                     homeArticle = note.article,
                     homeSizeLine = note.sizeLine,
+                    homeLength = note.lengthLine,
+                    homeWeight = note.weightLine,
+                    homeComparison = note.comparisonName,
                     error = null,
                 )
             }
@@ -327,6 +333,9 @@ class AppViewModel @Inject constructor(
                     homeNote = null,
                     homeArticle = null,
                     homeSizeLine = null,
+                    homeLength = null,
+                    homeWeight = null,
+                    homeComparison = null,
                 )
             }
         } catch (error: ApiException) {
@@ -366,6 +375,9 @@ class AppViewModel @Inject constructor(
                     homeNote = note.text,
                     homeArticle = note.article,
                     homeSizeLine = note.sizeLine,
+                    homeLength = note.lengthLine,
+                    homeWeight = note.weightLine,
+                    homeComparison = note.comparisonName,
                     error = null,
                 )
             }
@@ -475,6 +487,9 @@ class AppViewModel @Inject constructor(
                 homeNote = note.text,
                 homeArticle = note.article,
                 homeSizeLine = note.sizeLine,
+                homeLength = note.lengthLine,
+                homeWeight = note.weightLine,
+                homeComparison = note.comparisonName,
                 error = null,
             )
         }
@@ -614,11 +629,17 @@ class AppViewModel @Inject constructor(
         }
     }
 
-    private fun noteFrom(payload: WeekPayload): HomeNote = HomeNote(
-        payload.content?.summary ?: "Bu hafta için yayımlanmış bir gelişim notu yok. Kaynağı olmayan metin gösterilmez.",
-        payload.content,
-        sizeCard(payload)?.comparisonLine,
-    )
+    private fun noteFrom(payload: WeekPayload): HomeNote {
+        val card = sizeCard(payload)
+        return HomeNote(
+            payload.content?.summary ?: "Bu hafta için yayımlanmış bir gelişim notu yok. Kaynağı olmayan metin gösterilmez.",
+            payload.content,
+            card?.comparisonLine,
+            card?.lengthLine,
+            card?.weightLine,
+            payload.size?.comparisonName?.takeIf { card != null },
+        )
+    }
 
     private fun remember(user: UserGlance) {
         session.remember(user)
@@ -669,6 +690,9 @@ private data class HomeNote(
     val text: String,
     val article: WeekContent?,
     val sizeLine: String? = null,
+    val lengthLine: String? = null,
+    val weightLine: String? = null,
+    val comparisonName: String? = null,
 )
 
 private fun com.yonababy.app.api.AuthSession.toGlance(): UserGlance = UserGlance(

@@ -35,6 +35,10 @@ fun pregnancyState(state: UiState): PregnancyUiState? {
                 it.disclaimer,
                 it.sourceLine,
                 it.accessibilityLabel,
+                it.comparisonName,
+                it.lengthAmount,
+                it.weightAmount,
+                it.measurementShort,
             )
         },
         failure = if (!loading && failure != null) failureNote(failure, page.cached) else null,

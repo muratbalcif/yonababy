@@ -33,7 +33,7 @@ fun routeTitle(route: Route): String = when (route) {
 }
 
 fun showsShellToolbar(route: Route): Boolean = when (route) {
-    Route.Home, Route.Spirit, Route.Journal, Route.Forum, Route.Reminders -> false
+    Route.Home, is Route.Week, Route.Spirit, Route.Journal, Route.Forum, Route.Reminders -> false
     else -> route.mainTab() != null
 }
 

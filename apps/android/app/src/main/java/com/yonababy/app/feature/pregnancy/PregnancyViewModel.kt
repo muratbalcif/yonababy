@@ -19,6 +19,12 @@ object PregnancyViewModel {
             showRetry = input.showRetry && !loading,
             canPrevious = input.week > 0,
             canNext = input.week < 41,
+            chips = weekChips(input.week),
         )
     }
+}
+
+fun weekChips(week: Int): List<Int> {
+    val start = (week - 2).coerceIn(0, 35)
+    return (start..(start + 6).coerceAtMost(41)).toList()
 }

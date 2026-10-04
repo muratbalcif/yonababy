@@ -29,6 +29,7 @@ import com.yonababy.app.feature.daily.DailyScreen
 import com.yonababy.app.feature.forum.ForumScreen
 import com.yonababy.app.feature.forum.ForumViewModel
 import com.yonababy.app.feature.home.HomeScreen
+import com.yonababy.app.feature.home.HomeViewModel
 import com.yonababy.app.feature.journal.JournalScreen
 import com.yonababy.app.feature.journal.JournalViewModel
 import com.yonababy.app.feature.pregnancy.PregnancyDatesScreen
@@ -72,6 +73,7 @@ fun AppNavHost(
     coupleModel: CoupleViewModel,
     forumModel: ForumViewModel,
     spiritModel: SpiritViewModel,
+    homeModel: HomeViewModel,
 ) {
     YonababyTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = Cream) {
@@ -103,7 +105,7 @@ fun AppNavHost(
                         model.backWithinShell()
                     }
                     Box(Modifier.fillMaxSize().padding(innerPadding)) {
-                        ShellRoutes(state, model, journalModel, reminderModel, coupleModel, forumModel, spiritModel)
+                        ShellRoutes(state, model, journalModel, reminderModel, coupleModel, forumModel, spiritModel, homeModel)
                     }
                 }
             }
@@ -146,13 +148,14 @@ private fun ShellRoutes(
     coupleModel: CoupleViewModel,
     forumModel: ForumViewModel,
     spiritModel: SpiritViewModel,
+    homeModel: HomeViewModel,
 ) {
     when (state.route) {
         Route.Home -> HomeScreen(
             state,
+            homeModel,
             onOpenWeek = model::openWeek,
             onEditDate = model::openDate,
-            onProfile = model::openProfile,
             onRegister = model::openRegister,
             onAskClose = model::askClose,
             onClose = model::closePregnancy,
@@ -162,8 +165,24 @@ private fun ShellRoutes(
             onOpenDaily = model::openDaily,
             onJournal = model::openJournal,
             onForum = model::openForum,
+            onReminders = model::openReminders,
+            onNotifications = model::openNotifications,
         )
-        Route.Pregnancy -> PregnancyHubScreen(state, model::openWeek, model::openDate)
+        Route.Pregnancy -> {
+            val page = pregnancyState(state)
+            if (page != null) {
+                val week = page.week
+                PregnancyDestination(
+                    state = page,
+                    onBack = model::backWithinShell,
+                    onPrevious = { model.changeWeek(week - 1) },
+                    onNext = { model.changeWeek(week + 1) },
+                    onRetry = model::retryWeek,
+                    onOpenCurrent = model::changeWeek,
+                )
+            }
+        }
+           // PregnancyHubScreen(state, model::openWeek, model::openDate)
         Route.Content -> ContentHubScreen(state, model::openSpirit, model::openDaily, model::openJournal)
         Route.Spirit -> SpiritScreen(
             spiritModel,
@@ -244,6 +263,7 @@ private fun ShellRoutes(
                 val week = page.week
                 PregnancyDestination(
                     state = page,
+                    onBack = model::backWithinShell,
                     onPrevious = { model.changeWeek(week - 1) },
                     onNext = { model.changeWeek(week + 1) },
                     onRetry = model::retryWeek,
