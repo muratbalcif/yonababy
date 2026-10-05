@@ -47,6 +47,7 @@ fun ProfileHubScreen(
     onCouple: () -> Unit,
     onRegister: () -> Unit,
     onLogin: () -> Unit,
+    onSupport: () -> Unit,
 ) {
     val pregnancy = state.pregnancy
     val week = pregnancy?.week
@@ -89,6 +90,12 @@ fun ProfileHubScreen(
         SectionTitle("Aile")
 
         CoupleCard(enabled = !state.busy, onClick = onCouple)
+
+        SectionTitle("Yardım")
+
+        SettingsCard {
+            MenuRow("Sıkça sorulan sorular", enabled = !state.busy, onClick = onSupport)
+        }
 
         SectionTitle("Hesap")
 
