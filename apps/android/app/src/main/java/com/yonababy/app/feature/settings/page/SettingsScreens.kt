@@ -22,11 +22,15 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -231,8 +235,100 @@ fun PrivacyScreen(guest: Boolean, onDeletion: () -> Unit) {
 
 @Composable
 fun SupportScreen() {
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Destek kanalı tanımlanmadı. E-posta veya bağlantı gösterilmez.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+    val questions = listOf(
+        "Gebelik haftam nasıl hesaplanıyor?" to
+            "Gebelik haftası, uygulamaya girdiğin gebelik tarihine göre hesaplanır. Hafta ve gün bilgisi ana ekranda ve profilindeki gebelik kartında gösterilir.",
+        "Tahmini doğum tarihi nasıl belirleniyor?" to
+            "Tahmini doğum tarihi, gebelik bilgilerindeki tarihten hesaplanır ve profilindeki gebelik yolculuğu kartında gösterilir.",
+        "Misafir olarak uygulamayı kullanabilir miyim?" to
+            "Evet. Hesap oluşturmadan misafir olarak devam edebilir ve temel gebelik deneyimini kullanabilirsin. Daha sonra hesap oluşturabilirsin.",
+        "Gebelik bilgilerimi değiştirebilir miyim?" to
+            "Evet. Profil ekranındaki Gebelik bilgileri bölümünden mevcut gebelik bilgilerini düzenleyebilirsin.",
+        "İçerik tercihlerini değiştirebilir miyim?" to
+            "Evet. Ayarlar > Uygulama tercihleri bölümünden gelişim, manevi içerik, bakım ve anı defteri tercihlerini değiştirebilirsin.",
+        "Manevi içerikleri kapatabilir miyim?" to
+            "Evet. Uygulama tercihleri bölümündeki Manevi içerik seçeneğini kapatarak bu içerikleri kişiselleştirebilirsin.",
+        "Eşimi nasıl davet ederim?" to
+            "Profil ekranındaki Eşini davet et alanından eş paylaşımı akışına ulaşabilirsin. Bu özellik yalnızca eş paylaşımı için tasarlanmıştır.",
+        "Hesabımı nasıl silebilirim?" to
+            "Ayarlar > Hesap ve güvenlik bölümündeki Hesap silme talebi üzerinden silme talebi oluşturabilirsin. Hesap bu ekrandan doğrudan silinmez.",
+        "Bildirimleri kapatabilir miyim?" to
+            "Evet. Ayarlar > Bildirimler bölümünden günlük içerik bildirimini kapatabilir veya bildirim saatini değiştirebilirsin.",
+        "yonababy tıbbi danışmanlık verir mi?" to
+            "Hayır. yonababy bir sağlık hizmeti veya dinî otorite değildir. Uygulamadaki bilgiler profesyonel sağlık hizmetinin yerine geçmez."
+    )
+
+    var expandedIndex by rememberSaveable { mutableIntStateOf(-1) }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            "Sıkça sorulan sorular",
+            color = Ink,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+
+        Text(
+            "yonababy kullanımı ve gebelik yolculuğunla ilgili sık sorulan soruların cevapları.",
+            color = MutedInk,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+        )
+
+        questions.forEachIndexed { index, (question, answer) ->
+            val expanded = expandedIndex == index
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                onClick = {
+                    expandedIndex = if (expanded) -1 else index
+                },
+            ) {
+                Column(
+                    Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            question,
+                            modifier = Modifier.weight(1f),
+                            color = Ink,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            if (expanded) "−" else "+",
+                            color = Clay,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+
+                    if (expanded) {
+                        Text(
+                            answer,
+                            color = MutedInk,
+                            fontSize = 14.sp,
+                            lineHeight = 21.sp,
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
     }
 }
 
