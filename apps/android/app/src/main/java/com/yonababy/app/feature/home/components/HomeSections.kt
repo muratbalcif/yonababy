@@ -1,4 +1,4 @@
-package com.yonababy.app.feature.home
+package com.yonababy.app.feature.home.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -40,7 +40,6 @@ import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.pregnancy.weekBabyDrawable
 import com.yonababy.app.feature.daily.model.DailyItem
 import com.yonababy.app.feature.daily.model.dailyCategoryLabel
-import com.yonababy.app.feature.home.components.SpiritualJourneyCard
 import com.yonababy.app.feature.home.model.HomeVisit
 import com.yonababy.app.feature.home.state.HomeDash
 import com.yonababy.app.feature.journal.model.journalMoodLabel

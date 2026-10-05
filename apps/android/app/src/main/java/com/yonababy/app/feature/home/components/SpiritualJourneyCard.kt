@@ -1,7 +1,9 @@
 package com.yonababy.app.feature.home.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -29,14 +31,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.R
+import com.yonababy.app.ui.FuchsiaWash
+import com.yonababy.core.designsystem.color.Fuchsia
 import com.yonababy.core.designsystem.color.SpiritInk
 import com.yonababy.core.designsystem.color.SpiritLilac
 import com.yonababy.core.designsystem.color.SpiritMuted
 import com.yonababy.core.designsystem.color.SpiritRose
 import com.yonababy.core.designsystem.color.SpiritRoseWash
 import com.yonababy.core.designsystem.color.SpiritSageWash
-import com.yonababy.core.designsystem.color.SpiritSurface
-
+private val CardShape = RoundedCornerShape(24.dp)
 @Composable
 fun SpiritualJourneyCard(
     onClick: () -> Unit,
@@ -48,10 +51,13 @@ fun SpiritualJourneyCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .border(1.dp, FuchsiaWash, CardShape)
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(28.dp),
+
+
         colors = CardDefaults.cardColors(
-            containerColor = SpiritSurface
+            containerColor = FuchsiaWash
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 0.1.dp

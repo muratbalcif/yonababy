@@ -20,23 +20,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.yonababy.app.feature.home.HomeArticles
-import com.yonababy.app.feature.home.HomeCommunity
-import com.yonababy.app.feature.home.HomeDevelopment
-import com.yonababy.app.feature.home.HomeFeeling
-import com.yonababy.app.feature.home.HomeHeader
-import com.yonababy.app.feature.home.HomeHero
-import com.yonababy.app.feature.home.HomeMeasure
-import com.yonababy.app.feature.home.HomeRituals
-import com.yonababy.app.feature.home.HomeTasks
-import com.yonababy.app.feature.home.HomeTodaySpirit
-import com.yonababy.app.feature.home.HomeVisitCard
+import com.yonababy.app.feature.home.components.HomeArticles
+import com.yonababy.app.feature.home.components.HomeCommunity
+import com.yonababy.app.feature.home.components.HomeDevelopment
+import com.yonababy.app.feature.home.components.HomeFeeling
+import com.yonababy.app.feature.home.components.HomeHeader
+import com.yonababy.app.feature.home.components.HomeHero
+import com.yonababy.app.feature.home.components.HomeRituals
+import com.yonababy.app.feature.home.components.HomeTasks
+import com.yonababy.app.feature.home.components.HomeTodaySpirit
+import com.yonababy.app.feature.home.components.HomeVisitCard
 import com.yonababy.app.feature.home.model.homeGreeting
 import com.yonababy.app.ui.ErrorRed
-import com.yonababy.app.ui.MutedInk
 import com.yonababy.app.ui.Page
-import com.yonababy.app.ui.QuietLink
-import com.yonababy.app.ui.SecondaryButton
 import com.yonababy.app.ui.TextPrimary
 import com.yonababy.app.state.UiState
 import java.time.ZoneId
@@ -73,9 +69,9 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         HomeHeader(state.name, homeGreeting(hour), onNotifications)
-        if (state.role == "guest") {
+        /*if (state.role == "guest") {
             QuietLink("Hesabını oluştur", onClick = onRegister)
-        }
+        }*/
         HomeHero(state.pregnancy, state.homeComparison, state.homeLength, state.homeWeight, onEditDate)
         /*HomeMeasure(
             state.pregnancy?.week,
@@ -120,10 +116,11 @@ fun HomeScreen(
         dash.error?.let { Text(it, color = ErrorRed, fontSize = 15.sp) }
         state.notice?.let { Text(it, color = TextPrimary, fontSize = 15.sp) }
         state.error?.let { Text(it, color = ErrorRed, fontSize = 15.sp) }
-        QuietLink(
+        /*QuietLink(
             if (state.pregnancy == null) "Gebelik tarihi ekle" else "Gebelik tarihini değiştir",
             onClick = onEditDate,
         )
+
         if (state.pregnancy != null) {
             if (state.confirmClose) {
                 Text(
@@ -149,6 +146,6 @@ fun HomeScreen(
             QuietLink("Vazgeç", enabled = !state.busy) { confirmRelease = false }
         } else {
             QuietLink("Oturumu bırak") { confirmRelease = true }
-        }
+        }*/
     }
 }
