@@ -3,47 +3,145 @@ package com.yonababy.app.feature.auth.page
 import com.yonababy.app.state.UiState
 import com.yonababy.app.ui.*
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yonababy.app.R
 import com.yonababy.app.feature.auth.model.googleUnconfigured
 
-private val slides = listOf(
-    "Hafta hafta bebeğinin gelişimini takip et" to "Bebeğinin büyüme sürecini anlaşılır ve güvenilir bilgilerle keşfet.",
-    "Manevi yolculuğuna eşlik eden içerikler" to "İsteğe bağlı manevi içerik, bu yolculukta yanında durabilir.",
-    "Güzel anlarını biriktir" to "Anı defterinde bu yolculuğun senin için değerli anlarını saklayabilirsin.",
+internal data class IntroSlide(
+    @DrawableRes val art: Int,
+    val title: String,
+    val body: String,
+    val description: String,
+)
+
+internal val introSlides = listOf(
+    IntroSlide(
+        R.drawable.onboarding_growth,
+        "Hafta hafta bebeğinin gelişimini takip et",
+        "Bebeğinin büyüme sürecini anlaşılır ve güvenilir bilgilerle keşfet.",
+        "Gebelik ve bebek gelişimini gösteren çizim",
+    ),
+    IntroSlide(
+        R.drawable.onboarding_spirit,
+        "Manevi yolculuğuna eşlik eden içerikler",
+        "İsteğe bağlı manevi içerik, bu yolculukta yanında durabilir.",
+        "Manevi içerikleri gösteren çizim",
+    ),
+    IntroSlide(
+        R.drawable.onboarding_journal,
+        "Güzel anlarını biriktir",
+        "Anı defterinde bu yolculuğun senin için değerli anlarını saklayabilirsin.",
+        "Anı defterini gösteren çizim",
+    ),
 )
 
 @Composable
 fun IntroScreen(onGuest: () -> Unit, onRegister: () -> Unit) {
-    var index by rememberSaveable { mutableStateOf(0) }
-    val slide = slides[index]
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        QuietLink("Atla", onClick = onGuest)
-        Text(slide.first, color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, lineHeight = 36.sp)
-        Text(slide.second, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
-        Text("${index + 1} / ${slides.size}", color = MutedInk)
-        PrimaryButton(if (index == slides.lastIndex) "Başla" else "İleri") {
-            if (index == slides.lastIndex) onGuest() else index += 1
+    var index by rememberSaveable { mutableIntStateOf(0) }
+    val slide = introSlides[index]
+    Column(
+        Modifier
+            .fillMaxSize()
+
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = "Atla",
+            color = Fuchsia,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier
+                .padding(top = 8.dp, start = 16.dp, end = 16.dp)
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp)
+                .weight(2f) // Toplam 3 payın 1'ini alır
+        ) {
+
+
+            WelcomeHero(slide, modifier = Modifier.align(Alignment.BottomCenter))
+
         }
-        QuietLink("Hesap oluştur", onClick = onRegister)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+                .weight(1f) // Toplam 3 payın 1'ini alır
+        ) {
+            Column() {
+                Text(
+                    slide.title,
+                    color = Ink,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    lineHeight = 22.sp
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(slide.body, color = MutedInk, fontSize = 13.sp, lineHeight = 24.sp)
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    "${index + 1} / ${introSlides.size}",
+                    color = MutedInk,
+                    fontSize = 13.sp,
+                    lineHeight = 24.sp
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                PrimaryButton(if (index == introSlides.lastIndex) "Başla" else "İleri") {
+                    if (index == introSlides.lastIndex) onGuest() else index += 1
+                }
+            }
+        }
     }
+}
+
+@Composable
+private fun WelcomeHero(slide: IntroSlide, modifier: Modifier) {
+    Image(
+        painter = painterResource(slide.art),
+        contentDescription = slide.description,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .border(
+                width = 1.dp,
+                color = FuchsiaWash,
+                shape = RoundedCornerShape(28.dp)
+            ),
+        contentScale = ContentScale.FillWidth
+    )
 }
 
 @Composable
@@ -61,9 +159,20 @@ fun CredentialsScreen(
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var again by rememberSaveable { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         QuietLink("Geri", enabled = !state.busy, onClick = onBack)
-        Text(if (login) "Giriş yap" else "Hesabını oluştur", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+        Text(
+            if (login) "Giriş yap" else "Hesabını oluştur",
+            color = Ink,
+            fontSize = 28.sp,
+            fontWeight = FontWeight.SemiBold
+        )
         Text(
             if (login) "E-postanla veya Google ile devam edebilirsin." else "Yolculuğunu güvene saklamak için hesabını oluştur.",
             color = MutedInk,
@@ -71,40 +180,111 @@ fun CredentialsScreen(
             lineHeight = 24.sp,
         )
         if (!login && state.role == "guest" && state.userId.isNotBlank()) {
-            Text("Misafir kaydın bu hesaba bağlanır. Veriler aynı kullanıcıda kalır.", color = MutedInk, fontSize = 16.sp)
+            Text(
+                "Misafir kaydın bu hesaba bağlanır. Veriler aynı kullanıcıda kalır.",
+                color = MutedInk,
+                fontSize = 16.sp
+            )
         }
         if (login && state.role == "guest" && state.userId.isNotBlank()) {
-            Text("Var olan bir hesaba giriş, misafir verisini o hesaba taşımaz.", color = MutedInk, fontSize = 16.sp)
+            Text(
+                "Var olan bir hesaba giriş, misafir verisini o hesaba taşımaz.",
+                color = MutedInk,
+                fontSize = 16.sp
+            )
         }
         Text(googleUnconfigured, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
         Text("veya", color = MutedInk, fontSize = 16.sp)
         if (!login) {
-            OutlinedTextField(given, { given = it }, Modifier.fillMaxWidth(), label = { Text("Ad") }, singleLine = true, isError = state.fields.given != null, supportingText = { state.fields.given?.let { Text(it) } })
-            OutlinedTextField(family, { family = it }, Modifier.fillMaxWidth(), label = { Text("Soyad") }, singleLine = true, isError = state.fields.family != null, supportingText = { state.fields.family?.let { Text(it) } })
+            OutlinedTextField(
+                given,
+                { given = it },
+                Modifier.fillMaxWidth(),
+                label = { Text("Ad") },
+                singleLine = true,
+                isError = state.fields.given != null,
+                supportingText = { state.fields.given?.let { Text(it) } })
+            OutlinedTextField(
+                family,
+                { family = it },
+                Modifier.fillMaxWidth(),
+                label = { Text("Soyad") },
+                singleLine = true,
+                isError = state.fields.family != null,
+                supportingText = { state.fields.family?.let { Text(it) } })
         }
-        OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(), label = { Text("E-posta adresi") }, singleLine = true, isError = state.fields.email != null, supportingText = { state.fields.email?.let { Text(it) } })
-        OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), label = { Text("Parola") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), isError = state.fields.password != null, supportingText = { state.fields.password?.let { Text(it) } })
+        OutlinedTextField(
+            email,
+            { email = it },
+            Modifier.fillMaxWidth(),
+            label = { Text("E-posta adresi") },
+            singleLine = true,
+            isError = state.fields.email != null,
+            supportingText = { state.fields.email?.let { Text(it) } })
+        OutlinedTextField(
+            password,
+            { password = it },
+            Modifier.fillMaxWidth(),
+            label = { Text("Parola") },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            isError = state.fields.password != null,
+            supportingText = { state.fields.password?.let { Text(it) } })
         if (!login) {
-            OutlinedTextField(again, { again = it }, Modifier.fillMaxWidth(), label = { Text("Parola, yeniden") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), isError = state.fields.passwordAgain != null, supportingText = { state.fields.passwordAgain?.let { Text(it) } })
+            OutlinedTextField(
+                again,
+                { again = it },
+                Modifier.fillMaxWidth(),
+                label = { Text("Parola, yeniden") },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                isError = state.fields.passwordAgain != null,
+                supportingText = { state.fields.passwordAgain?.let { Text(it) } })
             Text("En az 12 karakter; harf ve rakam birlikte.", color = MutedInk, fontSize = 14.sp)
         }
         if (login) QuietLink("Parolamı unuttum", enabled = !state.busy, onClick = onForgot)
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         PrimaryButton(if (login) "Giriş yap" else "Hesap oluştur", enabled = !state.busy) {
-            onSubmit(if (login) "" else given, if (login) "" else family, email, password, if (login) "" else again)
+            onSubmit(
+                if (login) "" else given,
+                if (login) "" else family,
+                email,
+                password,
+                if (login) "" else again
+            )
         }
         if (login) QuietLink("Misafir olarak devam et", enabled = !state.busy, onClick = onGuest)
-        QuietLink(if (login) "Hesabın yok mu? Hesap oluştur" else "Zaten hesabın var mı? Giriş yap", enabled = !state.busy, onClick = onSwitch)
+        QuietLink(
+            if (login) "Hesabın yok mu? Hesap oluştur" else "Zaten hesabın var mı? Giriş yap",
+            enabled = !state.busy,
+            onClick = onSwitch
+        )
     }
 }
 
 @Composable
 fun ForgotScreen(state: UiState, onSubmit: (String) -> Unit, onBack: () -> Unit) {
     var email by rememberSaveable { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         Text("Parola sıfırlama", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-        Text("E-posta gönderimi yapılandırılmadıysa bu ekran sıfırlama yapılmış gibi davranmaz.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
-        OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(), label = { Text("E-posta") }, singleLine = true)
+        Text(
+            "E-posta gönderimi yapılandırılmadıysa bu ekran sıfırlama yapılmış gibi davranmaz.",
+            color = MutedInk,
+            fontSize = 16.sp,
+            lineHeight = 24.sp
+        )
+        OutlinedTextField(
+            email,
+            { email = it },
+            Modifier.fillMaxWidth(),
+            label = { Text("E-posta") },
+            singleLine = true
+        )
         state.notice?.let { Text(it, color = Ink, fontSize = 16.sp) }
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         PrimaryButton("Sıfırlama iste", enabled = !state.busy) { onSubmit(email) }
@@ -114,19 +294,49 @@ fun ForgotScreen(state: UiState, onSubmit: (String) -> Unit, onBack: () -> Unit)
 
 @Composable
 fun DeletionScreen(state: UiState, onRequest: () -> Unit, onCancel: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Bu işlem hesabı silmez. Talep kaydedilir ve operasyonel süreçle tamamlanır.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
-        state.deletion?.let { Text("Talep durumu: ${it.status}. Tarih: ${it.requestedAt}", color = Ink, fontSize = 16.sp) }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            "Bu işlem hesabı silmez. Talep kaydedilir ve operasyonel süreçle tamamlanır.",
+            color = MutedInk,
+            fontSize = 16.sp,
+            lineHeight = 24.sp
+        )
+        state.deletion?.let {
+            Text(
+                "Talep durumu: ${it.status}. Tarih: ${it.requestedAt}",
+                color = Ink,
+                fontSize = 16.sp
+            )
+        }
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         SecondaryButton("Silme talebi oluştur", enabled = !state.busy, onClick = onRequest)
-        if (state.deletion?.status == "pending") SecondaryButton("Talebi iptal et", enabled = !state.busy, onClick = onCancel)
+        if (state.deletion?.status == "pending") SecondaryButton(
+            "Talebi iptal et",
+            enabled = !state.busy,
+            onClick = onCancel
+        )
     }
 }
 
 @Composable
 fun LinkScreen() {
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Google hesabı yalnızca bu oturumun doğrulanmış e-postasıyla eşleşirse bağlanır. Başka bir kullanıcıya ait hesap taşınmaz.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+    Column(
+        Modifier
+            .fillMaxSize()
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            "Google hesabı yalnızca bu oturumun doğrulanmış e-postasıyla eşleşirse bağlanır. Başka bir kullanıcıya ait hesap taşınmaz.",
+            color = MutedInk,
+            fontSize = 16.sp,
+            lineHeight = 24.sp
+        )
         Text(googleUnconfigured, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
     }
 }

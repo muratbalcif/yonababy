@@ -1,13 +1,23 @@
 package com.yonababy.app.feature.pregnancy.page
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import com.yonababy.app.state.UiState
 import com.yonababy.app.ui.*
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -16,10 +26,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yonababy.app.R
 import com.yonababy.app.feature.pregnancy.PregnancyDateChooser
 import com.yonababy.app.feature.pregnancy.keptDateForKind
 import com.yonababy.app.feature.pregnancy.model.ContentPreferences
@@ -35,13 +50,13 @@ fun SetupScreen(state: UiState, onSave: (String, String, ContentPreferences) -> 
     var spirit by rememberSaveable { mutableStateOf(true) }
     var care by rememberSaveable { mutableStateOf(true) }
     var journal by rememberSaveable { mutableStateOf(false) }
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text("Adım ${step + 1} / 3", color = MutedInk, fontSize = 14.sp)
-        when (step) {
-            0 -> {
+    when (step) {
+        0, 1 -> Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("Adım ${step + 1} / 3", color = MutedInk, fontSize = 14.sp)
+            if (step == 0) {
                 Text("Yolculuğunun başlangıcını belirleyelim.", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, lineHeight = 36.sp)
                 Text("Bebeğinin gelişimini doğru haftada takip edebilmen için bir tarih seç. Haftayı sunucu hesaplar.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
                 PregnancyDateChooser(
@@ -55,8 +70,7 @@ fun SetupScreen(state: UiState, onSave: (String, String, ContentPreferences) -> 
                     onDate = { date = it },
                 )
                 PrimaryButton("Devam", enabled = date.isNotBlank()) { step = 1 }
-            }
-            1 -> {
+            } else {
                 Text("Sana neler eşlik etsin?", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, lineHeight = 36.sp)
                 Text("İstediğini kapatabilirsin. Bildirim izni istenmez.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
                 Choice("Gebelik gelişimi", "Haftalık takip.", growth) { growth = it }
@@ -66,19 +80,165 @@ fun SetupScreen(state: UiState, onSave: (String, String, ContentPreferences) -> 
                 PrimaryButton("Devam") { step = 2 }
                 QuietLink("Geri") { step = 0 }
             }
-            else -> {
-                Text("Hazırsın", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-                Text("Tarih ve tercihler sunucudaki hesabına yazılır.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
-                state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
-                PrimaryButton("Ana sayfaya geç", enabled = !state.busy) {
-                    onSave(kind, date, ContentPreferences(growth, spirit, care, journal))
-                }
-                QuietLink("Geri", enabled = !state.busy) { step = 1 }
-            }
         }
+        else -> ReadyScreen(
+            enabled = !state.busy,
+            error = state.error,
+            onHome = { onSave(kind, date, ContentPreferences(growth, spirit, care, journal)) },
+            onBack = { step = 1 },
+        )
     }
 }
 
+@Composable
+fun ReadyScreen(
+    enabled: Boolean,
+    error: String?,
+    onHome: () -> Unit,
+    onBack: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Background)
+            .padding(start = 24.dp, end = 24.dp, bottom = 24.dp)
+    ) {
+
+        // ---------------------------------------------------------
+        // STEP
+        // ---------------------------------------------------------
+
+        Text(
+            text = "Adım 3 / 3",
+            color = MutedInk,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(top = 24.dp)
+        )
+
+        // ---------------------------------------------------------
+        // HERO
+        // ---------------------------------------------------------
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            contentAlignment = Alignment.Center
+        ) {
+            ReadyHero()
+        }
+
+        // ---------------------------------------------------------
+        // CONTENT
+        // ---------------------------------------------------------
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+
+            Text(
+                text = "Hazırsın",
+                color = Ink,
+                fontSize = 30.sp,
+                lineHeight = 38.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            Text(
+                text = "Gebelik yolculuğun için her şey hazır. " +
+                        "Artık bebeğinin gelişimini hafta hafta takip edebilirsin.",
+                color = MutedInk,
+                fontSize = 16.sp,
+                lineHeight = 24.sp
+            )
+
+            Spacer(
+                modifier = Modifier.height(4.dp)
+            )
+
+            ReadyFeature(
+                text = "Gebelik bilgilerin kaydedildi"
+            )
+
+            ReadyFeature(
+                text = "Tercihlerin hazır"
+            )
+
+            ReadyFeature(
+                text = "Haftalık gelişim takibin başlayacak"
+            )
+        }
+
+        Spacer(
+            modifier = Modifier.height(20.dp)
+        )
+
+        // ---------------------------------------------------------
+        // PRIMARY ACTION
+        // ---------------------------------------------------------
+
+        error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
+        PrimaryButton(
+            label = "Ana sayfaya geç",
+            enabled = enabled,
+            onClick = onHome,
+        )
+        QuietLink(
+            label = "Geri",
+            enabled = enabled,
+            onClick = onBack,
+        )
+    }
+}
+@Composable
+private fun ReadyFeature(
+    text: String,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(CircleShape)
+                .background(White),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "✓",
+                color = Fuchsia,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Spacer(
+            modifier = Modifier.width(10.dp)
+        )
+
+        Text(
+            text = text,
+            color = Ink,
+            fontSize = 15.sp,
+            lineHeight = 22.sp
+        )
+    }
+}
+@Composable
+private fun ReadyHero() {
+    Image(
+        painter = painterResource(R.drawable.ready_hero),
+        contentDescription = "Gebelik yolculuğuna hazır",
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp),
+        contentScale = ContentScale.Fit
+    )
+}
 @Composable
 private fun Choice(title: String, body: String, value: Boolean, onChange: (Boolean) -> Unit) {
     androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

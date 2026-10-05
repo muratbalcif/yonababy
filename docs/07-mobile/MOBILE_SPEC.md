@@ -4,7 +4,7 @@
 Android Kotlin + Jetpack Compose. iOS ayrı native istemci. Ayrıntı: yonababy-MB-001. Expo kalkar.
 
 ## Temel gezinme
-- Onboarding ve hesap akışı
+- Onboarding ve hesap akışı. Tanıtım üç slayttır; her slayt yerel bir çizim gösterir: gelişim, manevi içerik, anı. Kurulumun üçüncü adımı hazır ekranıdır.
 - Ana sayfa
 - Gebelik haftası detayları
 - Manevi/günlük içerik

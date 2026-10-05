@@ -1,22 +1,34 @@
 package com.yonababy.app.feature.auth.page
 
-import com.yonababy.app.state.UiState
-import com.yonababy.app.ui.*
-
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yonababy.app.R
+import com.yonababy.app.state.UiState
+import com.yonababy.app.ui.*
+
 
 @Composable
 fun WelcomeScreen(
@@ -30,51 +42,316 @@ fun WelcomeScreen(
     onCancelRelease: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Background)
+            .padding(horizontal = 24.dp),
     ) {
-        Text("BİRLİKTE BÜYÜYEN BİR YOLCULUK", color = MutedInk, fontSize = 14.sp)
-        Text("İçindeki mucizeyle tanışmaya hazır mısın?", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, lineHeight = 36.sp)
-        Text(
-            "Gebelik yolculuğunu hafta hafta keşfet. Bebeğinin gelişimini takip et, güzel anlarını biriktir ve kendine iyi bak.",
-            color = MutedInk,
-            fontSize = 16.sp,
-            lineHeight = 24.sp,
-        )
-        state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
-        if (state.route is Route.Held) {
-            PrimaryButton("Tekrar dene", enabled = !state.busy, onClick = onRetry)
-            if (state.confirmRelease) {
-                Text("Kayıtlı oturum bırakılsın mı? Yalnızca bu cihazdaki oturum silinir. Sunucudaki hesap silinmez.", color = MutedInk)
-                PrimaryButton("Oturumu bırak", enabled = !state.busy, onClick = onRelease)
-                SecondaryButton("Vazgeç", enabled = !state.busy, onClick = onCancelRelease)
-            } else {
-                QuietLink("Kayıtlı oturumu bırak", enabled = !state.busy, onClick = onAskRelease)
+
+
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1.2f),
+         ) {
+            Text(
+                text = "Atla",
+                color = Fuchsia,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(top = 8.dp)
+            )
+            WelcomeHero(modifier = Modifier.align(Alignment.BottomCenter))
+        }
+
+        Spacer(modifier = Modifier.padding(top = 16.dp))
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+
+            Text(
+                text = "BİRLİKTE BÜYÜYEN BİR YOLCULUK",
+                color = MutedInk,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.8.sp
+            )
+
+            Text(
+                text = "İçindeki mucizeyle tanışmaya hazır mısın?",
+                color = Ink,
+                fontSize = 18.sp,
+                lineHeight = 22.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            Text(
+                text = "Gebelik yolculuğunu hafta hafta keşfet. " +
+                        "Bebeğinin gelişimini takip et, güzel anlarını " +
+                        "biriktir ve kendine iyi bak.",
+                color = MutedInk,
+                fontSize = 12.sp,
+                lineHeight = 24.sp
+            )
+
+            state.error?.let { error ->
+                Text(
+                    text = error,
+                    color = ErrorRed,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp
+                )
             }
+        }
+
+        Spacer(
+            modifier = Modifier.height(20.dp)
+        )
+
+        if (state.route is Route.Held) {
+
+            PrimaryButton(
+                label = "Tekrar dene",
+                enabled = !state.busy,
+                onClick = onRetry,
+            )
+
+            Spacer(
+                modifier = Modifier.height(4.dp)
+            )
+
+            if (state.confirmRelease) {
+
+                ReleaseSessionCard()
+
+                PrimaryButton(
+                    label = "Oturumu bırak",
+                    enabled = !state.busy,
+                    onClick = onRelease,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                SecondaryButton(
+                    label = "Vazgeç",
+                    enabled = !state.busy,
+                    onClick = onCancelRelease,
+                )
+
+            } else {
+
+                QuietLink(
+                    label = "Kayıtlı oturumu bırak",
+                    enabled = !state.busy,
+                    onClick = onAskRelease,
+                )
+            }
+
         } else {
-            PrimaryButton("Yolculuğa başla", enabled = !state.busy, onClick = onIntro)
-            SecondaryButton("Misafir olarak devam et", enabled = !state.busy, onClick = onStartGuest)
-            QuietLink("Zaten hesabın var mı? Giriş yap", enabled = !state.busy, onClick = onLogin)
+
+            PrimaryButton(
+                label = "Yolculuğa başla",
+                enabled = !state.busy,
+                onClick = onIntro,
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+            SecondaryButton(
+                label = "Misafir olarak devam et",
+                enabled = !state.busy,
+                onClick = onStartGuest,
+            )
+            Spacer(modifier = Modifier.padding(bottom = 24.dp))
+
         }
     }
 }
 
 @Composable
-fun GuestScreen(state: UiState, onBack: () -> Unit, onContinue: () -> Unit) {
+private fun WelcomeHero(modifier: Modifier) {
+    Image(
+        painter = painterResource(R.drawable.welcome_hero),
+        contentDescription = "Anne ve bebeği",
+        modifier = modifier
+            .fillMaxWidth()
+
+            .padding(horizontal = 8.dp),
+        contentScale = ContentScale.FillWidth
+    )
+}
+
+@Composable
+private fun ReleaseSessionCard() {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(FuchsiaWash)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        QuietLink("Geri", enabled = !state.busy, onClick = onBack)
-        Spacer(Modifier.height(12.dp))
-        Text("Misafir olarak devam et", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, lineHeight = 36.sp)
+
         Text(
-            "İstediğin zaman hesap oluşturabilirsin. Hesap açılınca misafir kaydın aynı kullanıcıda kalır.",
-            color = MutedInk,
-            fontSize = 16.sp,
-            lineHeight = 24.sp,
+            text = "Kayıtlı oturum bulundu",
+            color = Ink,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold
         )
-        state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
-        PrimaryButton(if (state.busy) "Devam ediliyor" else "Devam et", enabled = !state.busy, onClick = onContinue)
+
+        Text(
+            text = "Oturumu bırakırsan yalnızca bu cihazdaki " +
+                    "oturum silinir. Sunucudaki hesabın silinmez.",
+            color = MutedInk,
+            fontSize = 14.sp,
+            lineHeight = 20.sp
+        )
     }
+}
+
+
+@Composable
+fun GuestScreen(
+    state: UiState,
+    onBack: () -> Unit,
+    onContinue: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Background)
+            .padding(horizontal = 24.dp)
+    ) {
+
+        QuietLink(
+            label = "Geri",
+            enabled = !state.busy,
+            onClick = onBack,
+        )
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            contentAlignment = Alignment.Center
+        ) {
+            GuestHero()
+        }
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+
+            Text(
+                text = "Misafir olarak\ndevam et",
+                color = Ink,
+                fontSize = 30.sp,
+                lineHeight = 38.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            Text(
+                text = "Hesap oluşturmadan yolculuğuna başlayabilirsin. " +
+                        "İstediğin zaman hesap oluşturarak kaldığın yerden " +
+                        "devam edebilirsin.",
+                color = MutedInk,
+                fontSize = 16.sp,
+                lineHeight = 24.sp
+            )
+
+            Spacer(
+                modifier = Modifier.height(4.dp)
+            )
+
+            GuestFeature(
+                text = "Gebelik bilgilerini kaydet"
+            )
+
+            GuestFeature(
+                text = "Bebeğinin gelişimini hafta hafta takip et"
+            )
+
+            GuestFeature(
+                text = "Güzel anlarını sakla"
+            )
+
+            state.error?.let { error ->
+                Text(
+                    text = error,
+                    color = ErrorRed,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp
+                )
+            }
+        }
+
+        Spacer(
+            modifier = Modifier.height(20.dp)
+        )
+
+        PrimaryButton(
+            label = if (state.busy) {
+                "Devam ediliyor"
+            } else {
+                "Devam et"
+            },
+            enabled = !state.busy,
+            onClick = onContinue,
+        )
+
+        Spacer(
+            modifier = Modifier.height(16.dp)
+        )
+    }
+}
+
+@Composable
+private fun GuestFeature(
+    text: String,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(CircleShape)
+                .background(FuchsiaWash),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "✓",
+                color = Fuchsia,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Spacer(
+            modifier = Modifier.size(10.dp)
+        )
+
+        Text(
+            text = text,
+            color = Ink,
+            fontSize = 15.sp,
+            lineHeight = 22.sp
+        )
+    }
+}
+
+@Composable
+private fun GuestHero() {
+    Image(
+        painter = painterResource(R.drawable.guest_hero),
+        contentDescription = "Gebelik yolculuğu",
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp),
+        contentScale = ContentScale.Fit
+    )
 }
