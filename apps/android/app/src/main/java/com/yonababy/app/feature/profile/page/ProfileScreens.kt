@@ -278,10 +278,11 @@ private fun AccountCard(
                 MenuRow("Hesap oluştur", enabled = !state.busy, onClick = onRegister)
                 QuietLink("Zaten hesabım var — Giriş yap", onClick = onLogin)
             } else {
-                MenuRow(
-                    if (state.hasGoogle) "Google hesabı bağlı" else "Google hesabını bağla",
-                    enabled = !state.busy,
-                    onClick = onLogin,
+                Text(
+                    if (state.hasGoogle) "Google hesabı bağlı" else "Hesabın aktif",
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
+                    color = MutedInk,
+                    fontSize = 14.sp,
                 )
             }
         }
