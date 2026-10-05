@@ -213,6 +213,7 @@ private fun ShellRoutes(
             model::openCouple,
             { model.openRegisterReturning(Route.Profile) },
             { model.openLoginReturning(Route.Profile) },
+            onSupport = {model.openSupport()}
         )
         Route.ProfileEdit -> ProfileEditScreen(state, model::saveProfile)
         Route.PregnancyDates -> PregnancyDatesScreen(state, model::savePregnancyDates)
