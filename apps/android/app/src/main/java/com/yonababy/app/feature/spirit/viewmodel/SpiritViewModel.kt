@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.session.SessionRepository
+import com.yonababy.app.feature.journal.model.journalWrite
 import com.yonababy.app.feature.spirit.model.SpiritItem
 import com.yonababy.app.feature.spirit.model.spiritFavoriteMessage
 import com.yonababy.app.feature.spirit.model.spiritLoadMessage
@@ -49,19 +50,63 @@ class SpiritViewModel @Inject constructor(
                 val favorites = session.spiritFavorites()
                 val history = session.spiritHistory()
                 val themes = session.spiritThemes()
+                val journey = session.spiritJourney()
+                val theme = session.preferences().spiritTheme
                 stateFlow.update {
                     it.copy(
                         items = catalog.items,
                         daily = catalog.daily,
+                        journey = journey,
                         favorites = favorites,
                         history = history,
                         themes = themes,
+                        themeSlug = theme,
                         loading = false,
                         error = null,
                     )
                 }
             } catch (error: ApiException) {
                 stateFlow.update { it.copy(loading = false, error = spiritLoadMessage(error.status, error.message)) }
+            }
+        }
+    }
+
+    fun selectTheme(slug: String?) {
+        if (stateFlow.value.themeSaving) {
+            return
+        }
+        val previous = stateFlow.value.themeSlug
+        stateFlow.update { it.copy(themeSlug = slug, themeSaving = true, error = null) }
+        viewModelScope.launch {
+            try {
+                val current = session.preferences()
+                val saved = session.savePreferences(current.copy(spiritTheme = slug))
+                stateFlow.update { it.copy(themeSlug = saved.spiritTheme, themeSaving = false, error = null) }
+            } catch (error: ApiException) {
+                stateFlow.update {
+                    it.copy(themeSlug = previous, themeSaving = false, error = spiritLoadMessage(error.status, error.message))
+                }
+            }
+        }
+    }
+
+    fun saveBabyNote(body: String) {
+        if (stateFlow.value.noteSaving) {
+            return
+        }
+        val date = stateFlow.value.journey?.date?.takeIf { it.isNotBlank() } ?: return
+        val text = body.trim()
+        if (text.isEmpty()) {
+            stateFlow.update { it.copy(error = "Bebeğine bir cümle yaz.") }
+            return
+        }
+        stateFlow.update { it.copy(noteSaving = true, error = null) }
+        viewModelScope.launch {
+            try {
+                session.createJournal(journalWrite("Bebeğime Not", text, date, null, "letter"))
+                stateFlow.update { it.copy(journey = it.journey?.copy(babyNote = text), noteSaving = false, error = null) }
+            } catch (error: ApiException) {
+                stateFlow.update { it.copy(noteSaving = false, error = spiritLoadMessage(error.status, error.message)) }
             }
         }
     }

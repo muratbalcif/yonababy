@@ -1,0 +1,186 @@
+import { reuseSpiritJourney, selectSpiritJourney, spiritContentGaps, spiritJourneyRole, type SpiritJourneyCandidate, type SpiritJourneyRoles } from '@yonababy/shared';
+
+const user = 'user-a';
+const date = '2026-10-05';
+
+function item(overrides: Partial<SpiritJourneyCandidate> = {}): SpiritJourneyCandidate {
+  return {
+    id: 'item-a',
+    type: 'editorial',
+    status: 'published',
+    purpose: null,
+    themeSlug: null,
+    weekStart: null,
+    weekEnd: null,
+    priority: 0,
+    sourceCount: 1,
+    ...overrides,
+  };
+}
+
+describe('spirit journey selection', () => {
+  it('maps existing types without a stored purpose', () => {
+    expect(spiritJourneyRole({ type: 'dua', purpose: null })).toBe('prayer');
+    expect(spiritJourneyRole({ type: 'ayet', purpose: null })).toBe('verse');
+    expect(spiritJourneyRole({ type: 'editorial', purpose: 'intention' })).toBe('intention');
+    expect(spiritJourneyRole({ type: 'week_development', purpose: null })).toBeNull();
+  });
+
+  it('prefers the pregnancy week, then a general published item', () => {
+    const picked = selectSpiritJourney({
+      items: [
+        item({ id: 'week', type: 'dua', weekStart: 18, weekEnd: 20 }),
+        item({ id: 'other', type: 'dua', weekStart: 30, weekEnd: 32 }),
+        item({ id: 'general', type: 'dua' }),
+      ],
+      userId: user,
+      date,
+      week: 18,
+      themeSlug: null,
+      recentIds: [],
+    });
+    expect(picked.prayer).toBe('week');
+    const fallback = selectSpiritJourney({
+      items: [
+        item({ id: 'other', type: 'dua', weekStart: 30, weekEnd: 32 }),
+        item({ id: 'general', type: 'dua' }),
+      ],
+      userId: user,
+      date,
+      week: 18,
+      themeSlug: null,
+      recentIds: [],
+    });
+    expect(fallback.prayer).toBe('general');
+  });
+
+  it('skips unpublished and sourceless rows and stays stable for the same user and day', () => {
+    const items = [
+      item({ id: 'draft', type: 'dua', status: 'draft', priority: 9 }),
+      item({ id: 'bare', type: 'dua', sourceCount: 0, priority: 9 }),
+      item({ id: 'one', type: 'dua', priority: 1 }),
+      item({ id: 'two', type: 'dua', priority: 1 }),
+    ];
+    const input = { items, userId: user, date, week: null, themeSlug: null, recentIds: [] };
+    const first = selectSpiritJourney(input);
+    const second = selectSpiritJourney(input);
+    expect(first).toEqual(second);
+    expect(['one', 'two']).toContain(first.prayer);
+    expect(first.prayer).not.toBe('draft');
+    expect(first.prayer).not.toBe('bare');
+  });
+
+  it('avoids a recently shown item and does not reuse the verse as the reflection', () => {
+    const picked = selectSpiritJourney({
+      items: [
+        item({ id: 'seen', type: 'dua' }),
+        item({ id: 'fresh', type: 'dua' }),
+        item({ id: 'verse', type: 'ayet' }),
+        item({ id: 'thought', type: 'editorial' }),
+      ],
+      userId: user,
+      date,
+      week: null,
+      themeSlug: 'sukur',
+      recentIds: ['seen'],
+    });
+    expect(picked.prayer).toBe('fresh');
+    expect(picked.reading).toBe('verse');
+    expect(picked.reflection).toBe('thought');
+    expect(picked.reading).not.toBe(picked.reflection);
+  });
+
+  it('prefers the chosen theme and the higher priority', () => {
+    const themed = selectSpiritJourney({
+      items: [
+        item({ id: 'plain', type: 'dua' }),
+        item({ id: 'themed', type: 'dua', themeSlug: 'sukur' }),
+      ],
+      userId: user,
+      date,
+      week: null,
+      themeSlug: 'sukur',
+      recentIds: [],
+    });
+    expect(themed.prayer).toBe('themed');
+    const ranked = selectSpiritJourney({
+      items: [
+        item({ id: 'low', type: 'zikir', priority: 1 }),
+        item({ id: 'high', type: 'zikir', priority: 4 }),
+      ],
+      userId: user,
+      date,
+      week: 32,
+      themeSlug: null,
+      recentIds: [],
+    });
+    expect(ranked.dhikr).toBe('high');
+  });
+
+  it('keeps the same day assignment when the theme changes and opens a new one on the next day', () => {
+    const locked: SpiritJourneyRoles = {
+      intention: 'keep',
+      prayer: 'keep-prayer',
+      reading: null,
+      reflection: null,
+      dhikr: null,
+      babyPrompt: null,
+    };
+    const next: SpiritJourneyRoles = {
+      intention: 'other',
+      prayer: 'other-prayer',
+      reading: 'verse',
+      reflection: null,
+      dhikr: null,
+      babyPrompt: null,
+    };
+    expect(reuseSpiritJourney(locked, next)).toEqual(locked);
+    expect(reuseSpiritJourney(null, next)).toEqual(next);
+    expect(reuseSpiritJourney({ ...locked, intention: null, prayer: null }, next)).toEqual(next);
+  });
+
+  it('prefers a week match over a themed item from another week', () => {
+    const picked = selectSpiritJourney({
+      items: [
+        item({ id: 'week-plain', type: 'dua', weekStart: 18, weekEnd: 20 }),
+        item({ id: 'theme-general', type: 'dua', themeSlug: 'huzur' }),
+        item({ id: 'week-theme', type: 'dua', weekStart: 18, weekEnd: 20, themeSlug: 'huzur' }),
+      ],
+      userId: user,
+      date,
+      week: 18,
+      themeSlug: 'huzur',
+      recentIds: [],
+    });
+    expect(picked.prayer).toBe('week-theme');
+    const weekOnly = selectSpiritJourney({
+      items: [
+        item({ id: 'week-plain', type: 'dua', weekStart: 18, weekEnd: 20 }),
+        item({ id: 'theme-general', type: 'dua', themeSlug: 'huzur' }),
+      ],
+      userId: user,
+      date,
+      week: 18,
+      themeSlug: 'huzur',
+      recentIds: [],
+    });
+    expect(weekOnly.prayer).toBe('week-plain');
+  });
+
+  it('still requires a meal source and ayah identity for a verse', () => {
+    expect(
+      spiritContentGaps({
+        type: 'ayet',
+        title: 'Sure',
+        body: 'Meal',
+        summary: '',
+        arabicText: 'بِسْمِ',
+        mealSource: '',
+        surahName: '',
+        surahNumber: null,
+        ayahNumber: null,
+        sources: [{ title: 'Kur\'an', reference: '1/1', url: '' }],
+      }).join(' '),
+    ).toMatch(/Meal kaynağı/);
+  });
+});

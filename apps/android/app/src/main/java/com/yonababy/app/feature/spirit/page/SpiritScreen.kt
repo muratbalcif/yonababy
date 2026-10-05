@@ -69,6 +69,7 @@ fun SpiritScreen(
                 library = library,
                 items = catalog.items,
                 daily = catalog.daily,
+                journey = catalog.journey,
                 favorites = catalog.favorites,
                 history = catalog.history,
                 onFavorite = model::toggleFavorite,
@@ -88,6 +89,11 @@ fun SpiritScreen(
                 onTheme = { theme = it },
                 onArabic = { showArabic = it },
                 onAwake = { keepAwake = it },
+                onSaveNote = model::saveBabyNote,
+                themeSlug = catalog.themeSlug,
+                themeSaving = catalog.themeSaving,
+                noteSaving = catalog.noteSaving,
+                onSelectTheme = model::selectTheme,
             )
         }
     }

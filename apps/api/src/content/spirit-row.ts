@@ -19,7 +19,9 @@ type SpiritRow = {
     ayahNumber: number | null;
     weekStart: number | null;
     weekEnd: number | null;
-    theme: { label: string } | null;
+    purpose: string | null;
+    priority: number;
+    theme: { label: string; slug: string } | null;
   } | null;
 };
 
@@ -41,5 +43,8 @@ export function toSpiritCatalogRow(row: SpiritRow): SpiritCatalogRow {
     theme: row.spiritMeta?.theme?.label,
     weekStart: row.spiritMeta?.weekStart,
     weekEnd: row.spiritMeta?.weekEnd,
+    purpose: row.spiritMeta?.purpose,
+    priority: row.spiritMeta?.priority,
+    themeSlug: row.spiritMeta?.theme?.slug,
   };
 }

@@ -10,7 +10,7 @@
 | PasswordResetToken | id, userId, tokenHash, expiresAt, usedAt, createdAt | Parola sıfırlama. Düz metin token saklanmaz. Canlı e-posta sağlayıcısı yoktur |
 | AccountDeletionRequest | id, userId, status, requestedAt, completedAt, processedAt, processedBy, internalNote | Silme talebi. Durumlar pending, in_progress, completed, rejected, cancelled. internalNote kullanıcıya dönmez |
 | Pregnancy | id, userId, dueDate, startDate, status, closedAt | Aktif veya kapatılmış gebelik. `closedAt` yalnız kapatılınca doludur. Kapanış nedeni yoktur. Kullanıcı başına tek aktif satır kısmi benzersiz indekstir |
-| UserPreference | userId, key, enabled | İçerik tercihi. Bildirim kaydı değildir |
+| UserPreference | userId, key, enabled, value | İçerik tercihi. `spiritTheme` anahtarının `value` alanı kategori kısa adıdır. Bildirim kaydı değildir |
 | Content | id, title, body, type, status, version, week, summary, babyDevelopment, motherChanges, comparisonName, lengthValue, lengthUnit, lengthMeasurementType, weightValue, weightUnit, imageKey, reviewedAt, authorId, approvedById, publishedAt, updatedAt | Haftalık not `type = week_development`. Boyut `type = week_size`. Yeni ölçü sütunları null olabilir. Mevcut not satırları null kalır. Türüne göre zorunlu alan veritabanında değil, okuma sırasında doğrulanır |
 | ContentSource | id, contentId, sourceType, reference, title, url, organization, publishedOn, accessedOn | Kaynak |
 | StaffPermission | userId, permission | Doğrudan izin. Satır yoksa rol izni veya super-admin aranır |
@@ -22,7 +22,8 @@
 | JournalMedia | id, entryId, storageKey | Anı medyası |
 | Favorite | id, userId, contentId | Favori ilişkisi. Misafir de sunucu kullanıcısıdır |
 | SpiritTheme | id, slug, label, kind, active | Tematik kategori. Sonuç vaadi değildir |
-| SpiritMeta | contentId, lineageId, arabicText, transliteration, mealSource, surahName, surahNumber, ayahNumber, weekStart, weekEnd, themeId, createdAt | Ayet ve dua ayrıntısı. Sürüm `lineageId` ile bağlanır |
+| SpiritMeta | contentId, lineageId, arabicText, transliteration, mealSource, surahName, surahNumber, ayahNumber, weekStart, weekEnd, purpose, priority, themeId, createdAt | Ayet ve dua ayrıntısı. `purpose` günlük rolü tutar; boşsa türden türetilir. Sürüm `lineageId` ile bağlanır |
+| SpiritDailyAssignment | id, userId, localDate, role, contentId | Kullanıcı, İstanbul günü ve rol benzersizdir. Günlük yazı atamasından ayrıdır |
 | ContentView | userId, contentId, seenAt | Son 30 okuma |
 | NotificationPreference | userId, type, enabled, time | Günlük bildirim tercihi. Kişisel hatırlatmadan ayrıdır |
 | Reminder | id, userId, title, description, type, time, recurrenceType, recurrenceDays, onceDate, startDate, endDate, isEnabled, createdAt, updatedAt | Kişisel hatırlatma. Alarm kimliği bu tabloda yoktur |

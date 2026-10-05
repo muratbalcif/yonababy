@@ -70,6 +70,12 @@ export class JournalService {
 
   async create(userId: string, input: JournalWrite, now = new Date()): Promise<JournalEntryView> {
     const prepared = this.prepare(input, now);
+    if (prepared.entryType === 'letter' && prepared.title === 'Bebeğime Not') {
+      const existing = await this.db.findBabyNote(userId, prepared.entryDate);
+      if (existing) {
+        return this.update(userId, existing.id, { ...input, title: 'Bebeğime Not', entryType: 'letter', entryDate: prepared.entryDate }, now);
+      }
+    }
     const start = await this.db.activeStartDate(userId);
     const row = await this.db.insert({
       id: randomUUID(),

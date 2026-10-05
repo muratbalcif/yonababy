@@ -1,4 +1,5 @@
 import { isHttpUrl, isPlainText, type EditorialStatus } from './editorial.js';
+import { spiritJourneyRole } from './spirit-journey.js';
 
 export const SPIRIT_TYPES = ['ayet', 'hadis', 'dua', 'editorial', 'zikir'] as const;
 
@@ -25,6 +26,8 @@ export type SpiritItemView = {
   theme: string;
   weekStart: number | null;
   weekEnd: number | null;
+  purpose: string;
+  priority: number;
   sources: SpiritSourceView[];
 };
 
@@ -50,6 +53,9 @@ export type SpiritCatalogRow = {
   theme?: string | null;
   weekStart?: number | null;
   weekEnd?: number | null;
+  purpose?: string | null;
+  priority?: number | null;
+  themeSlug?: string | null;
 };
 
 export type SpiritDraft = {
@@ -130,6 +136,8 @@ export function publicSpiritItem(row: SpiritCatalogRow): SpiritItemView | null {
     theme: row.theme?.trim() ?? '',
     weekStart: row.weekStart ?? null,
     weekEnd: row.weekEnd ?? null,
+    purpose: spiritJourneyRole({ type: row.type, purpose: row.purpose ?? null }) ?? '',
+    priority: row.priority ?? 0,
     sources,
   };
 }

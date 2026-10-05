@@ -24,6 +24,7 @@ export class InMemoryPregnancyStore implements PregnancyStore {
   readonly rows: StoredPregnancy[] = [];
   readonly audits: AuditRow[] = [];
   readonly preferences = new Map<string, ContentPreferences>();
+  readonly activeThemes = new Set<string>();
   readonly weeks = new Map<number, WeekDevelopment>();
   readonly catalog: CatalogContentRow[] = [];
   failNextWrite = false;
@@ -88,7 +89,13 @@ export class InMemoryPregnancyStore implements PregnancyStore {
   }
 
   async savePreferences(userId: string, preferences: ContentPreferences): Promise<void> {
-    this.preferences.set(userId, preferences);
+    const current = this.preferences.get(userId);
+    const spiritTheme = preferences.spiritTheme === undefined ? current?.spiritTheme ?? null : preferences.spiritTheme;
+    this.preferences.set(userId, { ...preferences, spiritTheme });
+  }
+
+  async hasActiveSpiritTheme(slug: string): Promise<boolean> {
+    return this.activeThemes.has(slug);
   }
 
   async findPublishedWeek(week: number): Promise<WeekDevelopment | null> {

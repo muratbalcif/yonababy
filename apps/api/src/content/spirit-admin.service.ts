@@ -214,6 +214,8 @@ export class SpiritAdminService {
       ayahNumber: dto.ayahNumber ?? null,
       weekStart: dto.weekStart ?? null,
       weekEnd: dto.weekEnd ?? null,
+      purpose: dto.purpose ?? null,
+      priority: dto.priority ?? 0,
       themeId: dto.themeId ?? null,
     };
   }
@@ -269,6 +271,9 @@ export class SpiritAdminService {
       ayahNumber: row.spiritMeta?.ayahNumber ?? null,
       weekStart: row.spiritMeta?.weekStart ?? null,
       weekEnd: row.spiritMeta?.weekEnd ?? null,
+      purpose: row.spiritMeta?.purpose ?? '',
+      priority: row.spiritMeta?.priority ?? 0,
+      themeId: row.spiritMeta?.themeId ?? null,
       theme: row.spiritMeta?.theme?.label ?? '',
       createdAt: row.spiritMeta?.createdAt.toISOString() ?? null,
     };

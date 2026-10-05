@@ -18,7 +18,10 @@ import org.junit.Test
 class SpiritLibraryTest {
     @Test
     fun offlineSpiritLoadKeepsTheServerMessageWhenTheStatusIsKnown() {
-        assertEquals("Bağlantı yok. Manevi içerik alınamadı.", spiritLoadMessage(null, "detay"))
+        assertEquals(
+            "Bağlantı kurulamadı. Daha önce görüntülediğin içerikler kullanılabilir.",
+            spiritLoadMessage(null, "detay"),
+        )
         assertEquals("Katalog yok.", spiritLoadMessage(404, "Katalog yok."))
         assertEquals("Bağlantı yok. Favori kaydedilemedi.", spiritFavoriteMessage(null, null))
     }

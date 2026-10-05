@@ -133,14 +133,23 @@ export class PregnancyService {
   }
 
   async readPreferences(userId: string): Promise<ContentPreferences> {
-    return (await this.store.readPreferences(userId)) ?? defaultContentPreferences;
+    const stored = await this.store.readPreferences(userId);
+    return { ...defaultContentPreferences, ...stored, spiritTheme: stored?.spiritTheme ?? null };
   }
 
   async savePreferences(userId: string, preferences: ContentPreferences): Promise<ContentPreferences> {
     if (!isContentPreferences(preferences)) {
       throw new ApiError(400, 'validation_error', 'İçerik tercihleri geçersiz.');
     }
-    await this.store.savePreferences(userId, preferences);
-    return preferences;
+    if (typeof preferences.spiritTheme === 'string' && !(await this.store.hasActiveSpiritTheme(preferences.spiritTheme))) {
+      throw new ApiError(400, 'validation_error', 'Tema yok veya kapalı.');
+    }
+    const current = await this.readPreferences(userId);
+    const next = {
+      ...preferences,
+      spiritTheme: preferences.spiritTheme === undefined ? current.spiritTheme ?? null : preferences.spiritTheme,
+    };
+    await this.store.savePreferences(userId, next);
+    return this.readPreferences(userId);
   }
 }

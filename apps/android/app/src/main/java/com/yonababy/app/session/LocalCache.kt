@@ -145,7 +145,7 @@ private fun onboardingJson(pregnancy: PregnancySnapshot, preferences: ContentPre
             daysRemaining = pregnancy.daysRemaining,
             trimester = pregnancy.trimester,
         ),
-        preferences = PreferencesWire(preferences.growth, preferences.spirit, preferences.care, preferences.journal),
+        preferences = PreferencesWire(preferences.growth, preferences.spirit, preferences.care, preferences.journal, preferences.spiritTheme),
     )
     return apiGson.toJson(stored)
 }

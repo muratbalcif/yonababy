@@ -16,6 +16,7 @@ data class ContentPreferences(
     val spirit: Boolean = true,
     val care: Boolean = true,
     val journal: Boolean = false,
+    val spiritTheme: String? = null,
 )
 
 data class HomeCopy(

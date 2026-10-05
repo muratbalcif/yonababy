@@ -23,7 +23,7 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | POST | `/api/v1/account-deletion-requests/me/cancel` | Bekleyen talebi iptal. Audit eylemi `account_deletion_cancelled`. Açık talep varken yeni satır açılmaz |
 | GET/POST | `/api/v1/pregnancy` | Aktif gebelik. Gövde `kind` (`lastPeriod` veya `due`) ve `YYYY-MM-DD` tarih. Yanıt hafta, gün, `totalDays`, `daysRemaining` ve `trimester` içerir. Kayıt yoksa GET 204 döner. Aktif kayıt varsa tarih aynı satırda güncellenir. Yoksa yeni satır açılır. Aynı tarihte denetim yazılmaz. Aynı günün günlük ataması bu değişiklikle yenilenmez |
 | POST | `/api/v1/pregnancy/close` | Aktif gebeliği neden sormadan kapatır. Gövde yok. Kayıt silinmez ve yeniden açılmaz. Aktif kayıt yoksa 404 `Aktif gebelik yok.` İkinci aktif kayıt 409 `Aktif gebelik zaten var.` |
-| GET/PATCH | `/api/v1/preferences` | İçerik tercihleri: `growth`, `spirit`, `care`, `journal` |
+| GET/PATCH | `/api/v1/preferences` | İçerik tercihleri: `growth`, `spirit`, `care`, `journal`. `spiritTheme` boşsa tema seçilmemiştir. Doluysa aktif manevi kategori kısa adıdır. Gönderilmezse kayıtlı tema durur |
 | GET | `/api/v1/pregnancy/weeks/{week}` | 0–41. Gövde `week`, `currentWeek`, `timing`, `content`, `size`. Not yalnız `published` `week_development` ve kaynaklıysa doludur. `size` yalnız `published` `week_size` ve zorunlu alanları geçerliyse doludur. Boy `cm`, ağırlık `g` döner. Geçersiz ağırlık `weight` alanını düşürür. Gebelik haftası yoksa `timing` `unknown` kalır ve seçilen haftanın içeriği okunur. Aralık dışı hafta 400 |
 | GET | `/api/v1/admin/content/access` | Oturumdaki kullanıcının içerik yetkileri |
 | GET | `/api/v1/admin/content/weeks` | 0–41 haftanın durum listesi. `content.view` gerekir |
@@ -89,6 +89,7 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | POST | `/api/v1/admin/content/daily/{id}/publish` | Yayın. Yazan yayımlayamaz. `super-admin` aşar. Sağlık ve manevi kategoride kaynak zorunlu. Aynı gün ve kategoride çakışan yayın 409 |
 | POST | `/api/v1/admin/content/daily/{id}/archive` | Pasife alma |
 | GET | `/api/v1/home` | Ana sayfa |
+| GET | `/api/v1/content/journey` | İstanbul gününe sabit günlük manevi durak. Aynı kullanıcı ve günde seçim değişmez. Yayımlanmamış veya kaynaksız içerik seçilmez. Manevi tercih kapalıysa duraklar boştur. Bebeğe not, aynı günün `letter` anı kaydıdır |
 | GET | `/api/v1/content` | Yayımlanmış manevi liste. İsteğe bağlı `type`, `theme` ve `offset`. Sayfa 20 kayıttır. Taslak, arşiv, haftalık not, kaynaksız satır ve meal kaynağı eksik ayet dönmez. Manevi tercih kapalıysa liste ve `daily` boştur. `daily`, bugünün ana ataması yayımlanmış manevi kayıtsa doludur. Kayıtta `weekStart` ve `weekEnd` gebelik haftası aralığıdır; ikisi de boşsa içerik haftaya özel değildir |
 | GET | `/api/v1/content/themes` | Açık tematik kategoriler |
 | GET | `/api/v1/content/favorites` | Kullanıcının yayımlanmış favorileri |

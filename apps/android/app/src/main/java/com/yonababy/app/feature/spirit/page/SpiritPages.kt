@@ -35,6 +35,7 @@ import android.content.Intent
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.spirit.model.SpiritItem
+import com.yonababy.app.feature.spirit.model.SpiritJourney
 import com.yonababy.app.feature.spirit.model.SpiritLibrary
 import com.yonababy.app.feature.spirit.model.SpiritPlace
 import com.yonababy.app.feature.spirit.model.publishedSpiritText
@@ -50,6 +51,7 @@ internal fun SpiritPages(
     library: SpiritLibrary,
     items: List<SpiritItem>,
     daily: SpiritItem?,
+    journey: SpiritJourney?,
     favorites: List<SpiritItem>,
     history: List<SpiritItem>,
     onFavorite: (String) -> Unit,
@@ -69,6 +71,11 @@ internal fun SpiritPages(
     onTheme: (String) -> Unit,
     onArabic: (Boolean) -> Unit,
     onAwake: (Boolean) -> Unit,
+    onSaveNote: (String) -> Unit,
+    themeSlug: String?,
+    themeSaving: Boolean,
+    noteSaving: Boolean,
+    onSelectTheme: (String?) -> Unit,
 ) {
     val scale = reading.scale
     when {
@@ -98,7 +105,25 @@ internal fun SpiritPages(
             { onPage("hub") },
         ) { onPage("reading") }
         page.startsWith("place:") -> SpiritDetail(placeFor(library, page), items, week, reading, palette, onPage) { onPage("reading") }
-        else -> SpiritHub(library, items, daily, week, scale, error, loading, onPage, onBack)
+        else -> SpiritHub(
+            library,
+            items,
+            daily,
+            journey,
+            themes,
+            themeSlug,
+            themeSaving,
+            noteSaving,
+            week,
+            scale,
+            error,
+            loading,
+            onPage,
+            onBack,
+            onFavorite,
+            onSaveNote,
+            onSelectTheme,
+        )
     }
 }
 

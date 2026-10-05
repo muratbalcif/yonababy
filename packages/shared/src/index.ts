@@ -125,6 +125,7 @@ export {
 } from './daily.js';
 
 export type { SpiritCatalogRow, SpiritDraft, SpiritItemView, SpiritSourceView, SpiritType } from './spirit.js';
+export type { SpiritJourneyCandidate, SpiritJourneyRoles, SpiritPurpose } from './spirit-journey.js';
 
 export {
   SPIRIT_TRANSITIONS,
@@ -135,6 +136,7 @@ export {
   spiritActorBlock,
   spiritContentGaps,
 } from './spirit.js';
+export { SPIRIT_PURPOSES, reuseSpiritJourney, selectSpiritJourney, spiritJourneyRole } from './spirit-journey.js';
 
 export type { ReminderPlan, ReminderRecurrence, ReminderType } from './reminder.js';
 

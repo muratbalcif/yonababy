@@ -25,6 +25,11 @@ export class ContentController {
     return this.content.history(principal.userId);
   }
 
+  @Get('journey')
+  journey(@CurrentAuth() principal: AccessPrincipal) {
+    return this.content.journey(principal.userId);
+  }
+
   @Get()
   list(@CurrentAuth() principal: AccessPrincipal, @Query() query: ListContentQuery) {
     return this.content.list(principal.userId, query.type, query.theme, query.offset ?? 0);

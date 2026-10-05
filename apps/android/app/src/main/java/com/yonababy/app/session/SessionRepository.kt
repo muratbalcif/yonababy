@@ -89,6 +89,8 @@ class SessionRepository @Inject constructor(
 
     suspend fun spiritCatalog(): SpiritCatalog = authorized { api.spiritCatalog(it) }
 
+    suspend fun spiritJourney(): com.yonababy.app.feature.spirit.model.SpiritJourney = authorized { api.spiritJourney(it) }
+
     suspend fun spiritThemes(): List<SpiritTheme> = authorized { api.spiritThemes(it) }
 
     suspend fun spiritFavorites(): List<SpiritItem> = authorized { api.spiritFavorites(it) }

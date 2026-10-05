@@ -42,6 +42,14 @@ export class PrismaJournalDb implements JournalDb {
     return row ? toRow(row) : null;
   }
 
+  async findBabyNote(userId: string, entryDate: string): Promise<JournalRow | null> {
+    const row = await this.prisma.journalEntry.findFirst({
+      where: { userId, entryDate: utcDate(entryDate), entryType: 'letter', title: 'Bebeğime Not' },
+      orderBy: { createdAt: 'desc' },
+    });
+    return row ? toRow(row) : null;
+  }
+
   async insert(input: JournalInsert): Promise<JournalRow> {
     const row = await this.prisma.journalEntry.create({
       data: {

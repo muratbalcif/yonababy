@@ -28,6 +28,10 @@ class MemoryJournalDb implements JournalDb {
     return this.rows.find((row) => row.userId === userId && row.id === id) ?? null;
   }
 
+  async findBabyNote(userId: string, entryDate: string) {
+    return this.rows.find((row) => row.userId === userId && row.entryDate === entryDate && row.entryType === 'letter' && row.title === 'Bebeğime Not') ?? null;
+  }
+
   async insert(input: JournalInsert) {
     const row: JournalRow = { ...input, updatedAt: input.createdAt };
     this.rows.push(row);
@@ -156,6 +160,17 @@ describe('journal', () => {
     await expect(service.update('other', created.id, { body: 'Değişmesin' }, now)).rejects.toMatchObject({ status: 404 });
     await expect(service.remove('other', created.id)).rejects.toMatchObject({ status: 404 });
     expect((await service.read('owner', created.id)).body).toBe('Özel not');
+  });
+
+  it('updates the same baby note instead of inserting a second letter', async () => {
+    const db = new MemoryJournalDb();
+    const service = new JournalService(db);
+    const first = await service.create('guest', { title: 'Bebeğime Not', body: 'İlk cümle', entryType: 'letter', entryDate: '2026-10-03' }, now);
+    const second = await service.create('guest', { title: 'Bebeğime Not', body: 'İkinci cümle', entryType: 'letter', entryDate: '2026-10-03' }, now);
+    expect(second.id).toBe(first.id);
+    expect(second.body).toBe('İkinci cümle');
+    expect(second.entryType).toBe('letter');
+    expect(db.rows).toHaveLength(1);
   });
 
   it('rejects a future date and an unknown mood', async () => {

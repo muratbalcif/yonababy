@@ -41,6 +41,18 @@ data class SpiritCatalog(
     val daily: SpiritItem?,
 )
 
+data class SpiritJourney(
+    val date: String,
+    val week: Int?,
+    val intention: SpiritItem?,
+    val prayer: SpiritItem?,
+    val reading: SpiritItem?,
+    val reflection: SpiritItem?,
+    val dhikr: SpiritItem?,
+    val prompt: String,
+    val babyNote: String?,
+)
+
 data class SpiritWeekBoard(
     val items: List<SpiritItem>,
     val matched: Boolean,
@@ -153,7 +165,7 @@ fun spiritShareText(item: SpiritItem): String {
 fun spiritItemsOf(items: List<SpiritItem>, type: String): List<SpiritItem> = items.filter { it.type == type }
 
 fun spiritLoadMessage(status: Int?, message: String?): String =
-    if (status == null) "Bağlantı yok. Manevi içerik alınamadı." else message?.ifBlank { null } ?: "Manevi içerik alınamadı."
+    if (status == null) "Bağlantı kurulamadı. Daha önce görüntülediğin içerikler kullanılabilir." else message?.ifBlank { null } ?: "Manevi içerik alınamadı."
 
 fun spiritFavoriteMessage(status: Int?, message: String?): String =
     if (status == null) "Bağlantı yok. Favori kaydedilemedi." else message?.ifBlank { null } ?: "Favori kaydedilemedi."

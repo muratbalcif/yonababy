@@ -1,10 +1,11 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
-import { SPIRIT_TYPES, type SpiritType } from '@yonababy/shared';
+import { SPIRIT_PURPOSES, SPIRIT_TYPES, type SpiritPurpose, type SpiritType } from '@yonababy/shared';
 import { adminRequest } from '@/features/content/content-api';
 
-type SpiritRow = { id: string; type: string; status: string; title: string; version: number };
+type SpiritRow = { id: string; type: string; status: string; title: string; version: number; purpose?: string };
+type ThemeRow = { id: string; label: string; slug: string };
 
 const actions = [
   ['submit', 'İncelemeye gönder'],
@@ -19,8 +20,15 @@ export default function SpiritAdminPage() {
   const [rows, setRows] = useState<SpiritRow[]>([]);
   const [message, setMessage] = useState('Yükleniyor…');
   const [type, setType] = useState<SpiritType>('dua');
+  const [purpose, setPurpose] = useState<'' | SpiritPurpose>('');
+  const [themes, setThemes] = useState<ThemeRow[]>([]);
+  const [themeId, setThemeId] = useState('');
   const [title, setTitle] = useState('');
+  const [summary, setSummary] = useState('');
   const [body, setBody] = useState('');
+  const [priority, setPriority] = useState('');
+  const [weekStart, setWeekStart] = useState('');
+  const [weekEnd, setWeekEnd] = useState('');
   const [arabicText, setArabicText] = useState('');
   const [mealSource, setMealSource] = useState('');
   const [surahName, setSurahName] = useState('');
@@ -30,6 +38,9 @@ export default function SpiritAdminPage() {
 
   useEffect(() => {
     void load(setRows, setMessage);
+    void adminRequest<{ items: ThemeRow[] }>('/admin/content/spirit/themes')
+      .then((payload) => setThemes(payload.items))
+      .catch(() => setThemes([]));
   }, []);
 
   async function onCreate(event: FormEvent) {
@@ -41,7 +52,13 @@ export default function SpiritAdminPage() {
         body: JSON.stringify({
           type,
           title,
+          summary,
           body,
+          purpose: purpose || undefined,
+          themeId: themeId || undefined,
+          priority: priority ? Number(priority) : undefined,
+          weekStart: weekStart ? Number(weekStart) : undefined,
+          weekEnd: weekEnd ? Number(weekEnd) : undefined,
           arabicText,
           mealSource,
           surahName,
@@ -87,8 +104,26 @@ export default function SpiritAdminPage() {
           </select>
         </label>
         <label>
+          Günlük rol
+          <select value={purpose} onChange={(event) => setPurpose(event.target.value as '' | SpiritPurpose)}>
+            <option value="">Türden türet</option>
+            {SPIRIT_PURPOSES.map((item) => <option key={item} value={item}>{item}</option>)}
+          </select>
+        </label>
+        <label>
+          Kategori
+          <select value={themeId} onChange={(event) => setThemeId(event.target.value)}>
+            <option value="">Seçilmedi</option>
+            {themes.map((theme) => <option key={theme.id} value={theme.id}>{theme.label}</option>)}
+          </select>
+        </label>
+        <label>
           Başlık
           <input value={title} onChange={(event) => setTitle(event.target.value)} required />
+        </label>
+        <label>
+          Özet
+          <input value={summary} onChange={(event) => setSummary(event.target.value)} />
         </label>
         <label>
           Metin
@@ -113,6 +148,18 @@ export default function SpiritAdminPage() {
         <label>
           Ayet numarası
           <input value={ayahNumber} onChange={(event) => setAyahNumber(event.target.value)} inputMode="numeric" />
+        </label>
+        <label>
+          Öncelik
+          <input value={priority} onChange={(event) => setPriority(event.target.value)} inputMode="numeric" />
+        </label>
+        <label>
+          Hafta başlangıcı
+          <input value={weekStart} onChange={(event) => setWeekStart(event.target.value)} inputMode="numeric" />
+        </label>
+        <label>
+          Hafta bitişi
+          <input value={weekEnd} onChange={(event) => setWeekEnd(event.target.value)} inputMode="numeric" />
         </label>
         <label>
           Kaynak

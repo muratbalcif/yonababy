@@ -48,7 +48,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.R
 import com.yonababy.app.feature.spirit.model.SpiritItem
+import com.yonababy.app.feature.spirit.model.SpiritJourney
 import com.yonababy.app.feature.spirit.model.SpiritLibrary
+import com.yonababy.app.feature.spirit.model.SpiritTheme
 import com.yonababy.app.feature.spirit.model.spiritItemsOf
 import com.yonababy.app.feature.spirit.model.spiritWeekBoard
 import com.yonababy.app.ui.White
@@ -70,19 +72,26 @@ internal fun SpiritHub(
     library: SpiritLibrary,
     items: List<SpiritItem>,
     daily: SpiritItem?,
+    journey: SpiritJourney?,
+    themes: List<SpiritTheme>,
+    themeSlug: String?,
+    themeSaving: Boolean,
+    noteSaving: Boolean,
     week: Int?,
     scale: Float,
     error: String?,
     loading: Boolean,
     onPage: (String) -> Unit,
     onBack: () -> Unit,
+    onFavorite: (String) -> Unit,
+    onSaveNote: (String) -> Unit,
+    onSelectTheme: (String?) -> Unit,
 ) {
     val board = spiritWeekBoard(items, week)
     SpiritTabShell("hub", scale, onBack, onPage) {
             error?.let { Text(it, color = SpiritInk, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp) }
-            if (loading && items.isEmpty() && error == null) {
-                Text("İçerik yükleniyor.", color = SpiritMuted, fontSize = (16 * scale).sp)
-            }
+            ThemeChoices(themes, themeSlug, themeSaving, onSelectTheme)
+            SpiritJourneySection(journey, week, loading, noteSaving, onFavorite, onSaveNote)
             Text(
                 if (week == null) "Önerilenler" else "$week. Hafta İçin Önerilenler",
                 color = SpiritInk,
@@ -127,6 +136,39 @@ internal fun SpiritHub(
 }
 
 @Composable
+private fun ThemeChoices(
+    themes: List<SpiritTheme>,
+    selected: String?,
+    saving: Boolean,
+    onSelect: (String?) -> Unit,
+) {
+    if (themes.isEmpty()) {
+        return
+    }
+    Text("Seçtiğin tema bir sonraki günden itibaren eşlik eder.", color = SpiritMuted, fontSize = 14.sp, lineHeight = 20.sp)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        themes.forEach { theme ->
+            val on = selected == theme.slug
+            Surface(
+                onClick = { if (!saving) onSelect(if (on) null else theme.slug) },
+                shape = RoundedCornerShape(20.dp),
+                color = if (on) SpiritRose else White,
+                border = if (on) null else BorderStroke(1.dp, Color(0xFFE7DFE3)),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    theme.label,
+                    color = if (on) White else SpiritInk,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
 internal fun SpiritTabShell(
     selected: String,
     scale: Float,
@@ -145,7 +187,11 @@ internal fun SpiritTabShell(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
-                "Bu özel yolculukta, sana ve bebeğine eşlik edecek manevi içerikler, dualar ve ilham verici yazılar burada durur. Yalnız onaylanmış ve kaynaklı metin gösterilir.",
+                if (selected == "hub") {
+                    "Bugün kendine ve bebeğine biraz zaman ayır."
+                } else {
+                    "Bu özel yolculukta, sana ve bebeğine eşlik edecek manevi içerikler, dualar ve ilham verici yazılar burada durur. Yalnız onaylanmış ve kaynaklı metin gösterilir."
+                },
                 color = SpiritInk,
                 fontSize = (16 * scale).sp,
                 lineHeight = (24 * scale).sp,

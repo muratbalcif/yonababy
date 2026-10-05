@@ -98,15 +98,15 @@ fun SpiritualJourneyCard(
                     }
 
                     Text(
-                        text = "Ruhuna da alan aç",
+                        text = "Bugün kendine ve bebeğine biraz zaman ayır.",
                         color = SpiritInk,
-                        fontSize = 27.sp,
-                        lineHeight = 33.sp,
+                        fontSize = 22.sp,
+                        lineHeight = 28.sp,
                         fontWeight = FontWeight.Bold
                     )
 
                     Text(
-                        text = "Hamilelik sürecinde kendinle, bebeğinle ve inancınla daha derin bir bağ kur.",
+                        text = "Bugünün yolculuğuna başla",
                         color = SpiritMuted,
                         fontSize = 14.sp,
                         lineHeight = 21.sp,
@@ -185,7 +185,7 @@ fun SpiritualJourneyCard(
                 ) {
                     Icon(
                         imageVector = ImageVector.vectorResource(R.drawable.ic_right),
-                        contentDescription = "Manevi yolculuğa git",
+                        contentDescription = "Bugünün yolculuğuna başla",
                         tint = Color.White,
                         modifier = Modifier.size(25.dp)
                     )

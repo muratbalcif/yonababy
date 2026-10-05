@@ -24,6 +24,7 @@ import com.yonababy.app.feature.journal.model.JournalPage
 import com.yonababy.app.feature.reminder.model.ReminderPlan
 import com.yonababy.app.feature.spirit.model.SpiritCatalog
 import com.yonababy.app.feature.spirit.model.SpiritItem
+import com.yonababy.app.feature.spirit.model.SpiritJourney
 import com.yonababy.app.feature.spirit.model.SpiritSource
 import com.yonababy.app.feature.spirit.model.SpiritTheme
 import com.yonababy.app.feature.spirit.model.spiritItemOrNull
@@ -57,6 +58,7 @@ data class PreferencesWire(
     val spirit: Boolean? = null,
     val care: Boolean? = null,
     val journal: Boolean? = null,
+    val spiritTheme: String? = null,
 )
 
 data class PregnancyWire(
@@ -145,6 +147,18 @@ data class SpiritThemeWire(
 data class SpiritThemesWire(val items: List<SpiritThemeWire>? = null)
 
 data class SpiritCatalogWire(val items: List<SpiritItemWire>? = null, val daily: SpiritItemWire? = null)
+
+data class SpiritJourneyWire(
+    val date: String? = null,
+    val week: Int? = null,
+    val intention: SpiritItemWire? = null,
+    val prayer: SpiritItemWire? = null,
+    val reading: SpiritItemWire? = null,
+    val reflection: SpiritItemWire? = null,
+    val dhikr: SpiritItemWire? = null,
+    val babyPrompt: SpiritItemWire? = null,
+    val babyNote: String? = null,
+)
 data class SpiritListWire(val items: List<SpiritItemWire>? = null)
 
 data class JournalEntryWire(
@@ -318,6 +332,7 @@ fun PreferencesWire.toPreferences() = ContentPreferences(
     spirit = spirit ?: true,
     care = care ?: true,
     journal = journal ?: false,
+    spiritTheme = spiritTheme.blankToNull(),
 )
 
 fun PregnancyWire.toSnapshot(): PregnancySnapshot {
@@ -411,6 +426,21 @@ fun CategoriesWire.toMap(): Map<String, Boolean> {
 }
 
 fun SpiritCatalogWire.toCatalog() = SpiritCatalog(items.orEmpty().mapNotNull { it.toItem() }, daily?.toItem())
+
+fun SpiritJourneyWire.toJourney(): SpiritJourney {
+    val prompt = babyPrompt?.toItem()?.body?.ifBlank { null } ?: "Bugün sana söylemek istediğim..."
+    return SpiritJourney(
+        date.orEmpty(),
+        week,
+        intention?.toItem(),
+        prayer?.toItem(),
+        reading?.toItem(),
+        reflection?.toItem(),
+        dhikr?.toItem(),
+        prompt,
+        babyNote.blankToNull(),
+    )
+}
 
 fun SpiritListWire.toItems() = items.orEmpty().mapNotNull { it.toItem() }
 

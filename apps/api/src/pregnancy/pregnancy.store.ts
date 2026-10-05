@@ -36,6 +36,7 @@ export interface PregnancyStore {
   closeActive(id: string, userId: string, audit: PregnancyAuditWrite): Promise<boolean>;
   readPreferences(userId: string): Promise<ContentPreferences | null>;
   savePreferences(userId: string, preferences: ContentPreferences): Promise<void>;
+  hasActiveSpiritTheme(slug: string): Promise<boolean>;
   findPublishedWeek(week: number): Promise<WeekDevelopment | null>;
   findPublishedWeekSize(week: number): Promise<StoredWeekSize | null>;
 }

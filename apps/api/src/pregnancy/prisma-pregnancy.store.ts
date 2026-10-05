@@ -100,6 +100,7 @@ export class PrismaPregnancyStore implements PregnancyStore {
       spirit: enabled.get('spirit') === true,
       care: enabled.get('care') === true,
       journal: enabled.get('journal') === true,
+      spiritTheme: rows.find((row) => row.key === 'spiritTheme')?.value ?? null,
     };
   }
 
@@ -176,6 +177,20 @@ export class PrismaPregnancyStore implements PregnancyStore {
         }),
       ),
     );
+    if (preferences.spiritTheme === null) {
+      await this.prisma.userPreference.deleteMany({ where: { userId, key: 'spiritTheme' } });
+    } else if (typeof preferences.spiritTheme === 'string') {
+      await this.prisma.userPreference.upsert({
+        where: { userId_key: { userId, key: 'spiritTheme' } },
+        create: { userId, key: 'spiritTheme', enabled: true, value: preferences.spiritTheme },
+        update: { enabled: true, value: preferences.spiritTheme },
+      });
+    }
+  }
+
+  async hasActiveSpiritTheme(slug: string): Promise<boolean> {
+    const theme = await this.prisma.spiritTheme.findUnique({ where: { slug } });
+    return theme?.active === true;
   }
 }
 

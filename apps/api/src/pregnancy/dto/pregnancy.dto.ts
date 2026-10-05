@@ -1,4 +1,4 @@
-import { IsBoolean, IsIn, IsString, Matches } from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsString, Matches } from 'class-validator';
 
 export class SavePregnancyDto {
   @IsIn(['lastPeriod', 'due'])
@@ -21,4 +21,9 @@ export class SavePreferencesDto {
 
   @IsBoolean()
   journal!: boolean;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^[a-z0-9-]{2,40}$/)
+  spiritTheme?: string | null;
 }

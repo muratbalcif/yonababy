@@ -37,6 +37,7 @@ export type ContentPreferences = {
   spirit: boolean;
   care: boolean;
   journal: boolean;
+  spiritTheme?: string | null;
 };
 
 export const GESTATION_DAYS = 280;
@@ -48,6 +49,7 @@ export const defaultContentPreferences: ContentPreferences = {
   spirit: true,
   care: true,
   journal: false,
+  spiritTheme: null,
 };
 
 export const onboardingSteps = ['date', 'preferences', 'done'] as const;
@@ -321,12 +323,17 @@ export function homePregnancyCopy(
   };
 }
 
+const spiritThemeKey = /^[a-z0-9-]{2,40}$/;
+
 export function isContentPreferences(value: Partial<ContentPreferences>): value is ContentPreferences {
+  const theme = value.spiritTheme;
+  const themeOk = theme === undefined || theme === null || (typeof theme === 'string' && spiritThemeKey.test(theme));
   return (
     typeof value.growth === 'boolean' &&
     typeof value.spirit === 'boolean' &&
     typeof value.care === 'boolean' &&
-    typeof value.journal === 'boolean'
+    typeof value.journal === 'boolean' &&
+    themeOk
   );
 }
 

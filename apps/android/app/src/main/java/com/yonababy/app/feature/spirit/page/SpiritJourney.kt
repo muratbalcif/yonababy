@@ -1,0 +1,174 @@
+package com.yonababy.app.feature.spirit.page
+
+import android.content.Intent
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.yonababy.app.feature.spirit.model.SpiritItem
+import com.yonababy.app.feature.spirit.model.SpiritJourney
+import com.yonababy.app.feature.spirit.model.spiritShareText
+import com.yonababy.app.feature.spirit.model.unpublishedSpirit
+import com.yonababy.core.designsystem.color.SpiritInk
+import com.yonababy.core.designsystem.color.SpiritMuted
+import com.yonababy.core.designsystem.color.SpiritRose
+
+private val JourneyCard = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
+private val Cream = Color(0xFFFFF8F4)
+
+@Composable
+internal fun SpiritJourneySection(
+    journey: SpiritJourney?,
+    week: Int?,
+    loading: Boolean,
+    noteSaving: Boolean,
+    onFavorite: (String) -> Unit,
+    onSaveNote: (String) -> Unit,
+) {
+    val shownWeek = journey?.week ?: week
+    Text(
+        if (shownWeek == null) {
+            "Bugün kendine ve bebeğine biraz zaman ayır."
+        } else {
+            "$shownWeek. haftandaki yolculuğuna eşlik eden küçük bir manevi durak."
+        },
+        color = SpiritInk,
+        fontSize = 16.sp,
+        lineHeight = 24.sp,
+    )
+    Text("Bugünün Manevi Yolculuğu", color = SpiritInk, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+    if (loading && journey == null) {
+        Text("İçerik yükleniyor.", color = SpiritMuted, fontSize = 16.sp)
+        return
+    }
+    val steps = listOfNotNull(
+        journey?.intention?.let { "Bugünün niyeti" to it },
+        journey?.prayer?.let { "Bugünün duası" to it },
+        journey?.reading?.let { readingTitle(it) to it },
+        journey?.reflection?.let { "Bugünün tefekkürü" to it },
+        journey?.dhikr?.let { "Kısa bir sakinleşme" to it },
+    )
+    if (steps.isEmpty()) {
+        Text(unpublishedSpirit, color = SpiritMuted, fontSize = 15.sp, lineHeight = 22.sp)
+    }
+    steps.forEach { (label, item) ->
+        JourneyCard(label, item, onFavorite)
+    }
+    BabyNote(journey?.prompt ?: "Bugün sana söylemek istediğim...", journey?.babyNote, noteSaving, onSaveNote)
+    Text(
+        "Bu durak tıbbi tavsiye, psikolojik tedavi veya dinî hüküm değildir.",
+        color = SpiritMuted,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+    )
+}
+
+@Composable
+private fun JourneyCard(label: String, item: SpiritItem, onFavorite: (String) -> Unit) {
+    val context = LocalContext.current
+    var done by rememberSaveable(item.id) { mutableStateOf(false) }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = JourneyCard,
+        color = Cream,
+        border = BorderStroke(1.dp, Color(0xFFF0E4EA)),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(label, color = SpiritRose, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(item.title, color = SpiritInk, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp)
+            if (item.summary.isNotBlank()) {
+                Text(item.summary, color = SpiritMuted, fontSize = 15.sp, lineHeight = 22.sp)
+            }
+            if (item.surahName.isNotBlank() || item.ayahNumber != null) {
+                Text(
+                    listOf(item.surahName, item.surahNumber?.toString(), item.ayahNumber?.let { "ayet $it" })
+                        .filter { !it.isNullOrBlank() }
+                        .joinToString(" "),
+                    color = SpiritMuted,
+                    fontSize = 14.sp,
+                )
+            }
+            if (item.arabicText.isNotBlank()) {
+                Text(item.arabicText, color = SpiritInk, fontSize = 22.sp, lineHeight = 36.sp, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+            }
+            if (item.transliteration.isNotBlank()) {
+                Text(item.transliteration, color = SpiritMuted, fontSize = 15.sp, lineHeight = 22.sp)
+            }
+            Text(item.body, color = SpiritInk, fontSize = 16.sp, lineHeight = 24.sp)
+            if (item.type == "ayet" && item.mealSource.isNotBlank()) {
+                Text("Meal kaynağı: ${item.mealSource}. Bu meal tek yorum değildir.", color = SpiritMuted, fontSize = 13.sp, lineHeight = 18.sp)
+            }
+            item.sources.firstOrNull()?.let { source ->
+                Text(listOf(source.title, source.organization).filter { !it.isNullOrBlank() }.joinToString(" · "), color = SpiritMuted, fontSize = 13.sp)
+            }
+            TextButton(onClick = { done = true }) {
+                Text(if (done) "Tamamladın" else "Tamamladım", color = SpiritRose)
+            }
+            TextButton(onClick = { onFavorite(item.id) }) { Text("Favoriye ekle", color = SpiritInk) }
+            TextButton(onClick = {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, spiritShareText(item))
+                context.startActivity(Intent.createChooser(send, item.title))
+            }) { Text("Paylaş", color = SpiritInk) }
+        }
+    }
+}
+
+@Composable
+private fun BabyNote(prompt: String, saved: String?, saving: Boolean, onSave: (String) -> Unit) {
+    var text by rememberSaveable { mutableStateOf(saved.orEmpty()) }
+    var finished by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(saved) {
+        if (text.isBlank() && !saved.isNullOrBlank()) {
+            text = saved
+        }
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = JourneyCard,
+        color = Cream,
+        border = BorderStroke(1.dp, Color(0xFFF0E4EA)),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Bebeğime Not", color = SpiritRose, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text("Bugün bebeğine bir cümle bırak.", color = SpiritInk, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(prompt, color = SpiritMuted, fontSize = 15.sp, lineHeight = 22.sp)
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Bugün sana söylemek istediğim...") },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            )
+            TextButton(onClick = { onSave(text) }, enabled = !saving) { Text(if (saving) "Kaydediliyor" else "Bebeğime Not", color = SpiritRose) }
+            if (!saved.isNullOrBlank()) {
+                Text("Bu cümle anı defterine yazıldı.", color = SpiritMuted, fontSize = 14.sp)
+            }
+            TextButton(onClick = { finished = true }) { Text("Bugünkü yolculuğu tamamla", color = SpiritInk) }
+            if (finished) {
+                Text("Bugünkü manevi yolculuğunu tamamladın.", color = SpiritInk, fontSize = 16.sp, lineHeight = 24.sp)
+            }
+        }
+    }
+}
+
+private fun readingTitle(item: SpiritItem): String = if (item.type == "ayet") "Bugünün ayeti" else "Bugünün tefekkürü"

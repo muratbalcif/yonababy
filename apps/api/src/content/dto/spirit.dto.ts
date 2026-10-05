@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, Min, ValidateNested } from 'class-validator';
-import { SPIRIT_TYPES, type SpiritType } from '@yonababy/shared';
+import { SPIRIT_PURPOSES, SPIRIT_TYPES, type SpiritPurpose, type SpiritType } from '@yonababy/shared';
 import { DailySourceDto } from './daily.dto.js';
 
 export class SaveSpiritDto {
@@ -59,6 +59,16 @@ export class SaveSpiritDto {
   @Min(0)
   @Max(41)
   weekEnd?: number;
+
+  @IsOptional()
+  @IsIn(SPIRIT_PURPOSES)
+  purpose?: SpiritPurpose;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  priority?: number;
 
   @IsOptional()
   @IsArray()

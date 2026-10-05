@@ -100,7 +100,7 @@ class YonababyApi(
     fun preferences(accessToken: String): ContentPreferences = ok(service.preferences(bearer(accessToken))).toPreferences()
 
     fun savePreferences(accessToken: String, preferences: ContentPreferences): ContentPreferences {
-        val body = PreferencesWire(preferences.growth, preferences.spirit, preferences.care, preferences.journal)
+        val body = PreferencesWire(preferences.growth, preferences.spirit, preferences.care, preferences.journal, preferences.spiritTheme)
         return ok(service.savePreferences(bearer(accessToken), body)).toPreferences()
     }
 
@@ -251,6 +251,8 @@ class YonababyApi(
         ok(service.saveForumNickname(bearer(accessToken), ForumNicknameBody(nickname))).toSelf().nickname.orEmpty()
 
     fun spiritCatalog(accessToken: String) = ok(service.spiritCatalog(bearer(accessToken))).toCatalog()
+
+    fun spiritJourney(accessToken: String) = ok(service.spiritJourney(bearer(accessToken))).toJourney()
 
     fun spiritThemes(accessToken: String) = ok(service.spiritThemes(bearer(accessToken))).toThemes()
 
