@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
 import { router } from 'expo-router';
 import { formatCalendarDateTr, parseIsoDate } from '@yonababy/shared';
 import { Screen } from '@/components/screen';
@@ -109,7 +110,7 @@ function SectionTitle({ title }: { title: string }) {
   return <Text style={styles.sectionTitle}>{title}</Text>;
 }
 
-function Card({ children, style }: { children: React.ReactNode; style?: object }) {
+function Card({ children, style }: { children: ReactNode; style?: object }) {
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
