@@ -19,11 +19,21 @@ const rows: SeedRow[] = babyNameCatalog.map((row) => ({
 }));
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
-if (!databaseUrl.includes('127.0.0.1:55432')) {
-  throw new Error('Seed yalnız 127.0.0.1:55432 test veritabanına yazılabilir.');
-}
-if (process.env.BABY_NAME_SEED_ALLOW !== 'true') {
+const seedAllowed = process.env.BABY_NAME_SEED_ALLOW === 'true';
+const seedEnvironment = process.env.BABY_NAME_SEED_ENV ?? 'local';
+
+if (!seedAllowed) {
   throw new Error('BABY_NAME_SEED_ALLOW=true olmadan seed çalıştırılamaz.');
+}
+
+if (seedEnvironment === 'local' && !databaseUrl.includes('127.0.0.1:55432')) {
+  throw new Error(
+    'Local seed yalnız 127.0.0.1:55432 test veritabanına yazılabilir. Production için BABY_NAME_SEED_ENV=production kullan.',
+  );
+}
+
+if (seedEnvironment !== 'local' && seedEnvironment !== 'production') {
+  throw new Error('BABY_NAME_SEED_ENV yalnız local veya production olabilir.');
 }
 
 const prisma = new PrismaClient({
@@ -74,7 +84,15 @@ try {
       },
     });
 
-    if (!existingSource) {
+    if (existingSource) {
+      await prisma.babyNameSource.update({
+        where: { id: existingSource.id },
+        data: {
+          sourceMeaning: row.meaning,
+          sourceGender: row.gender,
+        },
+      });
+    } else {
       await prisma.babyNameSource.create({
         data: {
           babyNameId: saved.id,
@@ -85,6 +103,10 @@ try {
         },
       });
     }
+
+    await prisma.babyNameTraitLink.deleteMany({
+      where: { babyNameId: saved.id },
+    });
 
     for (const key of row.traits) {
       const traitId = traitIds.get(key);
