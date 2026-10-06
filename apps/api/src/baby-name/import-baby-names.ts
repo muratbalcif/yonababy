@@ -96,7 +96,7 @@ async function discoverNames(): Promise<SourceRow[]> {
     const slug = decodeURIComponent(match[1] ?? '').trim();
     if (!slug || seen.has(slug)) continue;
     const name = slug.replace(/[-_]+/g, ' ').replace(/\b\p{L}/gu, (x) => x.toLocaleUpperCase('tr'));
-    if (!name || !/^[\p{L}][\p{L}'’.- ]{1,39}$/u.test(name)) { report.invalid += 1; continue; }
+    if (!name || !/^[\p{L}][\p{L}'’.-]{1,39}$/u.test(name)) { report.invalid += 1; continue; }
     seen.add(slug);
     rows.push({ name, slug, gender: 'unknown', origin: null });
   }
