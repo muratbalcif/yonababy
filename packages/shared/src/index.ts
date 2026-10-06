@@ -189,6 +189,8 @@ export {
   prepareJournalWrite,
   snapshotPregnancyWeek,
 } from './journal.js';
+export type { DiaryImageType } from './journal-media.js';
+export { DIARY_IMAGE_TYPES, diaryStorageKey, isDiaryImageType, isDiaryStorageKey } from './journal-media.js';
 
 export {
   GESTATION_DAYS,

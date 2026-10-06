@@ -107,7 +107,9 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | POST | `/api/v1/journal` | Anı oluşturur. Not zorunlu. Tarih boşsa İstanbul bugünü. Hafta sunucuda hesaplanır. İstemciden gelen kullanıcı kimliği kabul edilmez |
 | GET | `/api/v1/journal/{id}` | Sahibin anı ayrıntısı. Başkasının kaydı 404 |
 | PATCH | `/api/v1/journal/{id}` | Sahibin anısını günceller. Tarih değişmezse kayıtlı hafta korunur |
-| DELETE | `/api/v1/journal/{id}` | Sahibin anısını siler. 204 |
+| DELETE | `/api/v1/journal/{id}` | Sahibin anısını siler. 204. Bağlı medya önce yumuşak silinir, nesne deposundan kalkınca satır da kalkar |
+| GET/POST | `/api/v1/journal/{id}/media` | Sahibin anı fotoğrafı. `DIARY_PHOTO_ENABLED` kapalıyken 404. Başkasının anısı 404 |
+| DELETE | `/api/v1/journal/{id}/media/{mediaId}` | Sahibin fotoğrafını siler. Kapalıyken ve başkasının kaydında 404 |
 | GET | `/api/v1/subscriptions/plans` | Paketler |
 | GET | `/api/v1/subscriptions/me` | Abonelik durumu |
 | POST | `/api/v1/subscriptions/verify` | Satın alma doğrulama |

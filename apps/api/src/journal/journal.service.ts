@@ -37,9 +37,16 @@ export type JournalWrite = {
   entryType?: string | null;
 };
 
+export type JournalMediaCleanup = {
+  releaseEntry(userId: string, entryId: string): Promise<void>;
+};
+
 @Injectable()
 export class JournalService {
-  constructor(private readonly db: JournalDb) {}
+  constructor(
+    private readonly db: JournalDb,
+    private readonly media?: JournalMediaCleanup,
+  ) {}
 
   async list(userId: string, query: JournalListQuery) {
     if (query.from && !parseIsoDate(query.from)) {
@@ -123,6 +130,7 @@ export class JournalService {
   }
 
   async remove(userId: string, id: string): Promise<void> {
+    await this.media?.releaseEntry(userId, id);
     const removed = await this.db.remove(userId, id);
     if (!removed) {
       throw new ApiError(404, 'journal_not_found', 'Anı bulunamadı.');

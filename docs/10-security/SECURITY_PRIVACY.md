@@ -7,7 +7,7 @@ Gebelik bilgileri, günlük metinleri ve medya kayıtları hassas kabul edilir. 
 - API seviyesinde sahiplik ve yetki kontrolü
 - Güvenli parola hashleme ve güvenli oturum yönetimi. Uygulama ayrıntısı `docs/03-architecture/IDENTITY.md` içindedir.
 - TLS ve uygun saklama şifrelemesi
-- Günlük medyası için özel depolama ve kontrollü erişim
+- Günlük medyası için özel depolama ve kontrollü erişim. V1'de fotoğraf kapalıdır; herkese açık adres üretilmez
 - Rate limit ve giriş doğrulaması
 - Yönetim panelinde RBAC ve audit log
 - Yedekleme, geri yükleme ve olay müdahale prosedürü
