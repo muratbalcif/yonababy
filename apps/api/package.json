@@ -16,7 +16,9 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
-    "access:bootstrap": "nest build && node dist/access/bootstrap-super-admin.js"
+    "access:bootstrap": "nest build && node dist/access/bootstrap-super-admin.js",
+    "baby-names:import:isimanalizi": "tsx src/baby-name/import-baby-names.ts",
+    "baby-names:seed": "tsx src/baby-name/seed-baby-names.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
@@ -51,6 +53,7 @@
     "typescript": "^6.0.2",
     "typescript-eslint": "^8.46.0",
     "vite-tsconfig-paths": "^5.1.4",
-    "vitest": "^4.1.2"
+    "vitest": "^4.1.2",
+    "tsx": "^4.20.0"
   }
 }
