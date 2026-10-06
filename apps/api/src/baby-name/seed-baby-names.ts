@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { babyNameTraits, type BabyNameGender } from '@yonababy/shared';
+import { babyNameTraits, normalizeBabyName, type BabyNameGender } from '@yonababy/shared';
 import { PrismaClient } from '../generated/prisma/client.js';
 import { babyNameCatalog } from './baby-name-catalog.js';
 
@@ -45,10 +45,10 @@ try {
 
   for (const row of rows) {
     const saved = await prisma.babyName.upsert({
-      where: { normalizedName: normalizeName(row.name) },
+      where: { normalizedName: normalizeBabyName(row.name) },
       create: {
         name: row.name,
-        normalizedName: normalizeName(row.name),
+        normalizedName: normalizeBabyName(row.name),
         gender: row.gender,
         meaning: row.meaning,
         description: row.meaning,
@@ -64,7 +64,7 @@ try {
     });
 
     const sourceName = 'NUR catalog seed';
-    const sourceNameId = normalizeName(row.name);
+    const sourceNameId = normalizeBabyName(row.name);
 
     const existingSource = await prisma.babyNameSource.findFirst({
       where: {
@@ -113,12 +113,3 @@ try {
   await prisma.$disconnect();
 }
 
-function normalizeName(name: string): string {
-  return name
-    .trim()
-    .toLocaleLowerCase('tr-TR')
-    .normalize('NFD')
-    .replace(/[\\u0300-\\u036f]/g, '')
-    .replace(/ı/g, 'i')
-    .replace(/[^a-z0-9]+/g, '');
-}
