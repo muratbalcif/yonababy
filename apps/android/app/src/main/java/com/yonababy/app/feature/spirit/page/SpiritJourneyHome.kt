@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,8 +49,11 @@ import com.yonababy.app.R
 import com.yonababy.app.feature.spirit.model.SpiritItem
 import com.yonababy.app.feature.spirit.model.SpiritJourney
 import com.yonababy.app.feature.spirit.model.SpiritMoment
-import com.yonababy.app.feature.spirit.model.previewSpiritText
 import com.yonababy.app.feature.spirit.model.spiritCalmNotice
+import com.yonababy.app.feature.spirit.model.spiritCardArabic
+import com.yonababy.app.feature.spirit.model.spiritCardPreview
+import com.yonababy.app.feature.spirit.model.spiritVerseMissing
+import com.yonababy.app.feature.spirit.model.spiritVerseUnavailable
 import com.yonababy.app.feature.spirit.model.spiritMoments
 import com.yonababy.app.feature.spirit.model.spiritVerseReference
 import com.yonababy.app.feature.spirit.model.spiritWeekPill
@@ -211,14 +215,21 @@ private fun MomentCard(moment: SpiritMoment, journalOpen: Boolean, onClick: () -
                     Icon(ImageVector.vectorResource(R.drawable.ic_right), contentDescription = null, tint = Clay, modifier = Modifier.size(18.dp))
                 }
             }
-            Text(
-                previewSpiritText(item.body.ifBlank { item.summary.ifBlank { item.title } }),
-                color = Ink,
-                fontSize = 14.sp,
-                lineHeight = 22.sp,
-                maxLines = if (quote) 4 else 3,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (spiritVerseUnavailable(item)) {
+                Text(spiritVerseMissing, color = Ink, fontSize = 14.sp, lineHeight = 22.sp)
+            } else {
+                spiritCardArabic(item)?.let { arabic ->
+                    Text(arabic, color = Ink, fontSize = 18.sp, lineHeight = 30.sp, textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
+                }
+                Text(
+                    spiritCardPreview(item),
+                    color = Ink,
+                    fontSize = 14.sp,
+                    lineHeight = 22.sp,
+                    maxLines = if (quote) 4 else 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             if (moment.kind == "verse") {
                 spiritVerseReference(item)?.let { Text(it, color = Muted, fontSize = 13.sp) }
             }

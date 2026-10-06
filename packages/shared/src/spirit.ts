@@ -11,6 +11,17 @@ export type SpiritSourceView = {
   organization: string | null;
 };
 
+export type QuranVerseView = {
+  verseKey: string;
+  chapterNumber: number;
+  verseNumber: number;
+  chapterName: string;
+  arabicText: string;
+  translationText: string;
+  translationName: string;
+  source: string;
+};
+
 export type SpiritItemView = {
   id: string;
   type: SpiritType;
@@ -29,6 +40,7 @@ export type SpiritItemView = {
   purpose: string;
   priority: number;
   sources: SpiritSourceView[];
+  quranVerse: QuranVerseView | null;
 };
 
 export type SpiritCatalogRow = {
@@ -56,6 +68,7 @@ export type SpiritCatalogRow = {
   purpose?: string | null;
   priority?: number | null;
   themeSlug?: string | null;
+  quranVerse?: QuranVerseView | null;
 };
 
 export type SpiritDraft = {
@@ -117,7 +130,8 @@ export function publicSpiritItem(row: SpiritCatalogRow): SpiritItemView | null {
   if (sources.length === 0) {
     return null;
   }
-  const draft = spiritDraftFromRow(row, title, body);
+  const verse = publicQuranVerse(row.quranVerse);
+  const draft = spiritDraftFromRow(row, title, body, verse);
   if (spiritContentGaps(draft).length > 0) {
     return null;
   }
@@ -127,18 +141,19 @@ export function publicSpiritItem(row: SpiritCatalogRow): SpiritItemView | null {
     title,
     summary: row.summary?.trim() ?? '',
     body,
-    arabicText: row.arabicText?.trim() ?? '',
+    arabicText: draft.arabicText,
     transliteration: row.transliteration?.trim() ?? '',
-    mealSource: row.mealSource?.trim() ?? '',
-    surahName: row.surahName?.trim() ?? '',
-    surahNumber: row.surahNumber ?? null,
-    ayahNumber: row.ayahNumber ?? null,
+    mealSource: draft.mealSource,
+    surahName: draft.surahName,
+    surahNumber: draft.surahNumber,
+    ayahNumber: draft.ayahNumber,
     theme: row.theme?.trim() ?? '',
     weekStart: row.weekStart ?? null,
     weekEnd: row.weekEnd ?? null,
     purpose: spiritJourneyRole({ type: row.type, purpose: row.purpose ?? null }) ?? '',
     priority: row.priority ?? 0,
     sources,
+    quranVerse: verse,
   };
 }
 
@@ -211,17 +226,44 @@ export function spiritActorBlock(
   return null;
 }
 
-function spiritDraftFromRow(row: SpiritCatalogRow, title: string, body: string): SpiritDraft {
+function publicQuranVerse(verse: QuranVerseView | null | undefined): QuranVerseView | null {
+  if (!verse) {
+    return null;
+  }
+  const arabicText = verse.arabicText.trim();
+  const translationText = verse.translationText.trim();
+  const chapterName = verse.chapterName.trim();
+  if (!verse.verseKey.trim() || verse.chapterNumber < 1 || verse.verseNumber < 1 || !arabicText || !translationText) {
+    return null;
+  }
+  return {
+    verseKey: verse.verseKey.trim(),
+    chapterNumber: verse.chapterNumber,
+    verseNumber: verse.verseNumber,
+    chapterName,
+    arabicText,
+    translationText,
+    translationName: verse.translationName.trim(),
+    source: verse.source.trim() || 'quran-foundation',
+  };
+}
+
+function spiritDraftFromRow(
+  row: SpiritCatalogRow,
+  title: string,
+  body: string,
+  verse: QuranVerseView | null,
+): SpiritDraft {
   return {
     type: row.type,
     title,
     body,
     summary: row.summary?.trim() ?? '',
-    arabicText: row.arabicText?.trim() ?? '',
-    mealSource: row.mealSource?.trim() ?? '',
-    surahName: row.surahName?.trim() ?? '',
-    surahNumber: row.surahNumber ?? null,
-    ayahNumber: row.ayahNumber ?? null,
+    arabicText: row.arabicText?.trim() || verse?.arabicText || '',
+    mealSource: row.mealSource?.trim() || verse?.translationName || '',
+    surahName: row.surahName?.trim() || verse?.chapterName || '',
+    surahNumber: row.surahNumber ?? verse?.chapterNumber ?? null,
+    ayahNumber: row.ayahNumber ?? verse?.verseNumber ?? null,
     sources: row.sources.map((source) => ({
       title: source.title?.trim() ?? '',
       reference: source.reference.trim(),

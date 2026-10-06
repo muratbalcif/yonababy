@@ -45,6 +45,28 @@ describe('public spirit item', () => {
     }))?.weekEnd).toBe(22);
   });
 
+  it('returns a linked quran verse and hides an unpublished one', () => {
+    const quranVerse = {
+      verseKey: '94:5',
+      chapterNumber: 94,
+      verseNumber: 5,
+      chapterName: 'İnşirah',
+      arabicText: 'فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا',
+      translationText: 'Şüphesiz güçlükle beraber bir kolaylık vardır.',
+      translationName: 'Elmalılı Hamdi Yazır',
+      source: 'quran-foundation',
+    };
+    const published = publicSpiritItem(row({
+      body: 'Kısa bir duruş.',
+      quranVerse,
+    }));
+    expect(published?.quranVerse?.verseKey).toBe('94:5');
+    expect(published?.arabicText).toContain('يُسْرًا');
+    expect(published?.mealSource).toBe('Elmalılı Hamdi Yazır');
+    expect(publicSpiritItem(row({ type: 'dua', body: 'Kısa bir dua metni.', quranVerse: null }))?.quranVerse).toBeNull();
+    expect(publicSpiritItem(row({ status: 'draft', body: 'Kısa bir duruş.', quranVerse }))).toBeNull();
+  });
+
   it('hides drafts, week notes, blank text and sourceless rows', () => {
     expect(publicSpiritItem(row({ status: 'draft' }))).toBeNull();
     expect(publicSpiritItem(row({ type: 'week_development' }))).toBeNull();

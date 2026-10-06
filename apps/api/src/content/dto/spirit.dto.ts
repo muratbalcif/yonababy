@@ -49,6 +49,10 @@ export class SaveSpiritDto {
   themeId?: string;
 
   @IsOptional()
+  @IsUUID()
+  quranVerseId?: string;
+
+  @IsOptional()
   @IsInt()
   @Min(0)
   @Max(41)

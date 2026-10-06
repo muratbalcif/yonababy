@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { EDITORIAL_STATUSES, EDITORIAL_STATUS_LABELS, SPIRIT_PURPOSES, SPIRIT_TYPES, type EditorialStatus, type SpiritPurpose, type SpiritType } from '@yonababy/shared';
 import { adminRequest, describeAdminError, fetchAccess, readAdminToken } from '@/features/content/content-api';
+import { QuranVerseField, type QuranVerseChoice } from './quran-verse-field';
 
 type SpiritRow = {
   id: string;
@@ -64,6 +65,7 @@ export default function SpiritAdminPage() {
   const [surahNumber, setSurahNumber] = useState('');
   const [ayahNumber, setAyahNumber] = useState('');
   const [sourceTitle, setSourceTitle] = useState('');
+  const [quranVerse, setQuranVerse] = useState<QuranVerseChoice | null>(null);
 
   useEffect(() => {
     void load(setRows, setMessage);
@@ -96,11 +98,12 @@ export default function SpiritAdminPage() {
           priority: priority ? Number(priority) : undefined,
           weekStart: weekStart ? Number(weekStart) : undefined,
           weekEnd: weekEnd ? Number(weekEnd) : undefined,
-          arabicText,
-          mealSource,
-          surahName,
-          surahNumber: surahNumber ? Number(surahNumber) : undefined,
-          ayahNumber: ayahNumber ? Number(ayahNumber) : undefined,
+          arabicText: quranVerse ? undefined : arabicText,
+          mealSource: quranVerse ? undefined : mealSource,
+          surahName: quranVerse ? undefined : surahName,
+          surahNumber: quranVerse ? undefined : surahNumber ? Number(surahNumber) : undefined,
+          ayahNumber: quranVerse ? undefined : ayahNumber ? Number(ayahNumber) : undefined,
+          quranVerseId: quranVerse?.id,
           sources: sourceTitle.trim()
             ? [{ title: sourceTitle, reference: sourceTitle, sourceType: 'other', url: '' }]
             : [],
@@ -132,6 +135,7 @@ export default function SpiritAdminPage() {
     <section>
       <h1>Manevi içerikler</h1>
       <p className="lede">Yayımlanmış, taslak ve arşiv kayıtları. Yeni kayıt taslaktır. Ayet meal kaynağı olmadan yayımlanmaz.</p>
+      <button type="button" onClick={() => void syncQuran(setMessage)}>Kur’an metnini güncelle</button>
       <div className="toolbar">
         <input aria-label="Ara" placeholder="Başlık" value={query} onChange={(event) => setQuery(event.target.value)} />
         <select aria-label="Tür" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
@@ -217,9 +221,20 @@ export default function SpiritAdminPage() {
             Metin
             <textarea value={body} onChange={(event) => setBody(event.target.value)} required />
           </label>
+          {type === 'ayet' ? (
+            <QuranVerseField
+              selected={quranVerse}
+              onSelect={(verse) => {
+                setQuranVerse(verse);
+                if (verse && body.trim() === '') {
+                  setBody(verse.translationText);
+                }
+              }}
+            />
+          ) : null}
           <label>
             Arapça
-            <textarea value={arabicText} onChange={(event) => setArabicText(event.target.value)} />
+            <textarea value={quranVerse?.arabicText ?? arabicText} onChange={(event) => setArabicText(event.target.value)} readOnly={quranVerse !== null} />
           </label>
           <label>
             Meal kaynağı
@@ -258,6 +273,16 @@ export default function SpiritAdminPage() {
       </details>
     </section>
   );
+}
+
+async function syncQuran(setMessage: (message: string) => void) {
+  setMessage('Kur’an metni eşitleniyor…');
+  try {
+    const stats = await adminRequest<{ chaptersProcessed: number; versesProcessed: number; created: number; updated: number; failed: number }>('/admin/quran/sync', { method: 'POST' });
+    setMessage(`Eşitlendi. Sure ${stats.chaptersProcessed}, ayet ${stats.versesProcessed}, yeni ${stats.created}, güncellenen ${stats.updated}, hatalı ${stats.failed}.`);
+  } catch (caught: unknown) {
+    setMessage(describeAdminError(caught));
+  }
 }
 
 async function load(setRows: (rows: SpiritRow[]) => void, setMessage: (message: string) => void) {

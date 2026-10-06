@@ -22,6 +22,7 @@ import com.yonababy.app.feature.forum.model.ForumTopicPage
 import com.yonababy.app.feature.journal.model.JournalEntry
 import com.yonababy.app.feature.journal.model.JournalPage
 import com.yonababy.app.feature.reminder.model.ReminderPlan
+import com.yonababy.app.feature.spirit.model.QuranVerse
 import com.yonababy.app.feature.spirit.model.SpiritCatalog
 import com.yonababy.app.feature.spirit.model.SpiritItem
 import com.yonababy.app.feature.spirit.model.SpiritJourney
@@ -120,6 +121,17 @@ data class DailyPageWire(
 data class NotificationWire(val enabled: Boolean? = null, val time: String? = null)
 data class CategoriesWire(val categories: Map<String, Any?>? = null)
 
+data class QuranVerseWire(
+    val verseKey: String? = null,
+    val chapterNumber: Int? = null,
+    val verseNumber: Int? = null,
+    val chapterName: String? = null,
+    val arabicText: String? = null,
+    val translationText: String? = null,
+    val translationName: String? = null,
+    val source: String? = null,
+)
+
 data class SpiritItemWire(
     val id: String? = null,
     val type: String? = null,
@@ -136,6 +148,7 @@ data class SpiritItemWire(
     val theme: String? = null,
     val weekStart: Int? = null,
     val weekEnd: Int? = null,
+    val quranVerse: QuranVerseWire? = null,
 )
 
 data class SpiritThemeWire(
@@ -460,7 +473,30 @@ private fun SpiritItemWire.toItem(): SpiritItem? = spiritItemOrNull(
     theme.orEmpty(),
     weekStart,
     weekEnd,
+    quranVerse.toVerse(),
 )
+
+private fun QuranVerseWire?.toVerse(): QuranVerse? {
+    val verse = this ?: return null
+    val key = verse.verseKey?.trim().orEmpty()
+    val arabic = verse.arabicText?.trim().orEmpty()
+    val translation = verse.translationText?.trim().orEmpty()
+    val chapter = verse.chapterNumber
+    val number = verse.verseNumber
+    if (key.isEmpty() || arabic.isEmpty() || translation.isEmpty() || chapter == null || number == null || chapter < 1 || number < 1) {
+        return null
+    }
+    return QuranVerse(
+        key,
+        chapter,
+        number,
+        verse.chapterName?.trim().orEmpty(),
+        arabic,
+        translation,
+        verse.translationName?.trim().orEmpty(),
+        verse.source?.trim().orEmpty().ifEmpty { "quran-foundation" },
+    )
+}
 
 fun SpiritThemesWire.toThemes() = items.orEmpty().mapNotNull { wire ->
     val slug = wire.slug?.trim().orEmpty()

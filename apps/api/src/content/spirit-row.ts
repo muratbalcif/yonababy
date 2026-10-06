@@ -1,6 +1,9 @@
-import type { SpiritCatalogRow } from '@yonababy/shared';
+import type { QuranVerseView, SpiritCatalogRow } from '@yonababy/shared';
 
-export const spiritInclude = { sources: true, spiritMeta: { include: { theme: true } } } as const;
+export const spiritInclude = {
+  sources: true,
+  spiritMeta: { include: { theme: true, quranVerse: true } },
+} as const;
 
 type SpiritRow = {
   id: string;
@@ -22,6 +25,16 @@ type SpiritRow = {
     purpose: string | null;
     priority: number;
     theme: { label: string; slug: string } | null;
+    quranVerse: {
+      verseKey: string;
+      chapterNumber: number;
+      verseNumber: number;
+      chapterName: string | null;
+      arabicText: string;
+      translationText: string;
+      translationName: string;
+      source: string;
+    } | null;
   } | null;
 };
 
@@ -46,5 +59,22 @@ export function toSpiritCatalogRow(row: SpiritRow): SpiritCatalogRow {
     purpose: row.spiritMeta?.purpose,
     priority: row.spiritMeta?.priority,
     themeSlug: row.spiritMeta?.theme?.slug,
+    quranVerse: publicVerse(row.spiritMeta?.quranVerse),
+  };
+}
+
+function publicVerse(verse: NonNullable<SpiritRow['spiritMeta']>['quranVerse'] | undefined): QuranVerseView | null {
+  if (!verse) {
+    return null;
+  }
+  return {
+    verseKey: verse.verseKey,
+    chapterNumber: verse.chapterNumber,
+    verseNumber: verse.verseNumber,
+    chapterName: verse.chapterName ?? '',
+    arabicText: verse.arabicText,
+    translationText: verse.translationText,
+    translationName: verse.translationName,
+    source: verse.source,
   };
 }

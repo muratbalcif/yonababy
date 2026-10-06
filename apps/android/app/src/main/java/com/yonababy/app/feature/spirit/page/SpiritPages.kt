@@ -41,7 +41,10 @@ import com.yonababy.app.feature.spirit.model.SpiritPlace
 import com.yonababy.app.feature.spirit.model.publishedSpiritText
 import com.yonababy.app.feature.spirit.model.SpiritTheme
 import com.yonababy.app.feature.spirit.model.spiritOfferItems
+import com.yonababy.app.feature.spirit.model.spiritQuranReference
 import com.yonababy.app.feature.spirit.model.spiritShareText
+import com.yonababy.app.feature.spirit.model.spiritVerseMissing
+import com.yonababy.app.feature.spirit.model.spiritVerseUnavailable
 import com.yonababy.app.feature.spirit.model.unpublishedSpirit
 
 @Composable
@@ -248,6 +251,28 @@ private fun SpiritText(
         SpiritLink("Okuma ayarları", palette, onReading)
         Text(item?.title ?: "İçerik", color = palette.ink, fontSize = (28 * reading.scale).sp, fontWeight = FontWeight.SemiBold)
         item?.let { current ->
+            val verse = current.quranVerse
+            if (verse != null) {
+                Text("Bir Ayet", color = palette.ink, fontSize = (22 * reading.scale).sp, fontWeight = FontWeight.SemiBold)
+                if (reading.showArabic) {
+                    Text(
+                        verse.arabicText,
+                        color = palette.ink,
+                        fontSize = (28 * reading.scale).sp,
+                        lineHeight = (44 * reading.scale).sp,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Text(spiritQuranReference(verse.chapterName.ifBlank { current.surahName }, verse.verseNumber), color = palette.muted, fontSize = (14 * reading.scale).sp)
+                Text(verse.translationText, color = palette.ink, fontSize = (16 * reading.scale).sp, lineHeight = (24 * reading.scale).sp)
+                if (current.body.isNotBlank() && current.body.trim() != verse.translationText.trim()) {
+                    Text(current.body, color = palette.ink, fontSize = (16 * reading.scale).sp, lineHeight = (24 * reading.scale).sp)
+                }
+                Text("Kaynak: Quran Foundation", color = palette.muted, fontSize = (12 * reading.scale).sp)
+            } else if (spiritVerseUnavailable(current)) {
+                Text(spiritVerseMissing, color = palette.ink, fontSize = (16 * reading.scale).sp, lineHeight = (24 * reading.scale).sp)
+            } else {
             val place = listOf(current.surahName, current.ayahNumber?.let { "$it. ayet" }).filter { !it.isNullOrBlank() }.joinToString(" · ")
             if (place.isNotBlank()) {
                 Text(place, color = palette.muted, fontSize = (14 * reading.scale).sp)
@@ -268,6 +293,7 @@ private fun SpiritText(
             Text(current.body, color = palette.ink, fontSize = (16 * reading.scale).sp, lineHeight = (24 * reading.scale).sp)
             if (current.mealSource.isNotBlank()) {
                 Text("Meal kaynağı: ${current.mealSource}. Bu meal tek yorum değildir.", color = palette.muted, fontSize = (14 * reading.scale).sp, lineHeight = (20 * reading.scale).sp)
+            }
             }
             current.sources.forEach { source ->
                 Text(listOfNotNull(source.title, source.organization).joinToString(" · "), color = palette.muted, fontSize = (14 * reading.scale).sp, lineHeight = (20 * reading.scale).sp)

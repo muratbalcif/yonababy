@@ -22,7 +22,8 @@
 | JournalMedia | id, entryId, storageKey | Anı medyası |
 | Favorite | id, userId, contentId | Favori ilişkisi. Misafir de sunucu kullanıcısıdır |
 | SpiritTheme | id, slug, label, kind, active | Tematik kategori. Sonuç vaadi değildir |
-| SpiritMeta | contentId, lineageId, arabicText, transliteration, mealSource, surahName, surahNumber, ayahNumber, weekStart, weekEnd, purpose, priority, themeId, createdAt | Ayet ve dua ayrıntısı. `purpose` günlük rolü tutar; boşsa türden türetilir. Sürüm `lineageId` ile bağlanır |
+| SpiritMeta | contentId, lineageId, arabicText, transliteration, mealSource, surahName, surahNumber, ayahNumber, weekStart, weekEnd, purpose, priority, themeId, quranVerseId, createdAt | Ayet ve dua ayrıntısı. `purpose` günlük rolü tutar; boşsa türden türetilir. Sürüm `lineageId` ile bağlanır. `quranVerseId` isteğe bağlıdır |
+| QuranVerse | id, verseKey, chapterNumber, verseNumber, chapterName, arabicText, translationText, translationId, translationName, source, sourceVersion, rawPayload | Quran Foundation eşitlemesinin uygulama kaydı. `verseKey` tektir. Mobil bu tabloyu doğrudan okumaz |
 | SpiritDailyAssignment | id, userId, localDate, role, contentId | Kullanıcı, İstanbul günü ve rol benzersizdir. Günlük yazı atamasından ayrıdır |
 | ContentView | userId, contentId, seenAt | Son 30 okuma |
 | NotificationPreference | userId, type, enabled, time | Günlük bildirim tercihi. Kişisel hatırlatmadan ayrıdır |

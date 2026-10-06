@@ -72,6 +72,7 @@ export class SpiritAdminService {
     await this.require(actorId, 'content.edit');
     this.assertEditable(dto);
     await this.themeExists(dto.themeId);
+    await this.verseExists(dto);
     const id = randomUUID();
     const row = await this.prisma.content.create({
       data: {
@@ -92,6 +93,7 @@ export class SpiritAdminService {
     await this.require(actorId, 'content.edit');
     this.assertEditable(dto);
     await this.themeExists(dto.themeId);
+    await this.verseExists(dto);
     const current = await this.row(id);
     if (current.status === 'published') {
       return this.fork(actorId, current, dto);
@@ -217,6 +219,7 @@ export class SpiritAdminService {
       purpose: dto.purpose ?? null,
       priority: dto.priority ?? 0,
       themeId: dto.themeId ?? null,
+      quranVerseId: dto.type === 'ayet' ? dto.quranVerseId ?? null : null,
     };
   }
 
@@ -232,16 +235,17 @@ export class SpiritAdminService {
   }
 
   private draft(row: Awaited<ReturnType<SpiritAdminService['row']>>): SpiritDraft {
+    const verse = row.spiritMeta?.quranVerse;
     return {
       type: row.type,
       title: row.title,
       body: row.body,
       summary: row.summary ?? '',
-      arabicText: row.spiritMeta?.arabicText ?? '',
-      mealSource: row.spiritMeta?.mealSource ?? '',
-      surahName: row.spiritMeta?.surahName ?? '',
-      surahNumber: row.spiritMeta?.surahNumber ?? null,
-      ayahNumber: row.spiritMeta?.ayahNumber ?? null,
+      arabicText: row.spiritMeta?.arabicText || verse?.arabicText || '',
+      mealSource: row.spiritMeta?.mealSource || verse?.translationName || '',
+      surahName: row.spiritMeta?.surahName || verse?.chapterName || '',
+      surahNumber: row.spiritMeta?.surahNumber ?? verse?.chapterNumber ?? null,
+      ayahNumber: row.spiritMeta?.ayahNumber ?? verse?.verseNumber ?? null,
       sources: row.sources.map((source) => ({
         title: source.title ?? '',
         reference: source.reference,
@@ -275,6 +279,7 @@ export class SpiritAdminService {
       priority: row.spiritMeta?.priority ?? 0,
       themeId: row.spiritMeta?.themeId ?? null,
       theme: row.spiritMeta?.theme?.label ?? '',
+      quranVerseId: row.spiritMeta?.quranVerseId ?? null,
       createdAt: row.spiritMeta?.createdAt.toISOString() ?? null,
     };
   }
@@ -293,6 +298,19 @@ export class SpiritAdminService {
     }
     if ((dto.weekStart === undefined) !== (dto.weekEnd === undefined) || (dto.weekStart !== undefined && dto.weekStart > dto.weekEnd!)) {
       throw new ApiError(400, 'validation_error', 'Hafta aralığı birlikte ve küçükten büyüğe yazılmalı.');
+    }
+  }
+
+  private async verseExists(dto: SaveSpiritDto): Promise<void> {
+    if (!dto.quranVerseId) {
+      return;
+    }
+    if (dto.type !== 'ayet') {
+      throw new ApiError(400, 'validation_error', 'Kur’an ayeti yalnız ayet türüne bağlanır.');
+    }
+    const verse = await this.prisma.quranVerse.findUnique({ where: { id: dto.quranVerseId }, select: { id: true } });
+    if (!verse) {
+      throw new ApiError(400, 'validation_error', 'Ayet kaydı yok. Önce Kur’an eşitlemesi gerekir.');
     }
   }
 

@@ -6,6 +6,17 @@ data class SpiritSource(
     val organization: String?,
 )
 
+data class QuranVerse(
+    val verseKey: String,
+    val chapterNumber: Int,
+    val verseNumber: Int,
+    val chapterName: String,
+    val arabicText: String,
+    val translationText: String,
+    val translationName: String,
+    val source: String,
+)
+
 data class SpiritItem(
     val id: String,
     val type: String,
@@ -22,6 +33,7 @@ data class SpiritItem(
     val theme: String = "",
     val weekStart: Int? = null,
     val weekEnd: Int? = null,
+    val quranVerse: QuranVerse? = null,
 )
 
 data class SpiritPlace(
@@ -109,6 +121,7 @@ fun spiritItemOrNull(
     theme: String = "",
     weekStart: Int? = null,
     weekEnd: Int? = null,
+    quranVerse: QuranVerse? = null,
 ): SpiritItem? {
     val usable = sources.filter { it.title.isNotBlank() }
     if (id.isBlank() || type !in spiritTypes || title.isBlank() || body.isBlank() || usable.isEmpty()) {
@@ -130,6 +143,7 @@ fun spiritItemOrNull(
         theme.trim(),
         weekStart,
         weekEnd,
+        quranVerse,
     )
 }
 
@@ -174,6 +188,31 @@ fun spiritWeekPill(week: Int?, day: Int?): String? = when {
     week != null -> "$week. Hafta"
     else -> null
 }
+
+fun spiritCardPreview(item: SpiritItem): String {
+    val translation = item.quranVerse?.translationText?.trim().orEmpty()
+    val source = if (item.type == "ayet" && translation.isNotEmpty()) translation else item.body.ifBlank { item.summary.ifBlank { item.title } }
+    return previewSpiritText(source)
+}
+
+fun spiritCardArabic(item: SpiritItem): String? {
+    val linked = item.quranVerse?.arabicText?.trim().orEmpty()
+    if (linked.isNotEmpty()) {
+        return linked
+    }
+    return item.arabicText.trim().takeIf { item.type == "ayet" && it.isNotEmpty() }
+}
+
+fun spiritVerseUnavailable(item: SpiritItem): Boolean =
+    item.type == "ayet" && spiritCardArabic(item) == null && item.body.isBlank()
+
+fun spiritQuranReference(chapterName: String, verseNumber: Int): String {
+    val name = chapterName.trim()
+    val titled = if (name.endsWith("Suresi")) name else "$name Suresi"
+    return "$titled · $verseNumber. Ayet"
+}
+
+const val spiritVerseMissing = "Bu içerik şu anda görüntülenemiyor."
 
 fun previewSpiritText(text: String, limit: Int = 170): String {
     val clean = text.replace(Regex("\\s+"), " ").trim()

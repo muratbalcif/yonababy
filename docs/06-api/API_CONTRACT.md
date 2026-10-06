@@ -101,6 +101,8 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | PATCH | `/api/v1/admin/content/spirit/{id}` | Taslak güncelleme. Yayımlanmış satır yeni taslak sürüm açar |
 | POST | `/api/v1/admin/content/spirit/{id}/transition` | `submit`, `review`, `revise`, `approve`, `publish`, `archive`. Yazan onaylayamaz. Onaylayan yayımlayamaz. `super-admin` bu ayrımı aşar |
 | GET/POST | `/api/v1/admin/content/spirit/themes` | Tematik kategori |
+| POST | `/api/v1/admin/quran/sync` | Quran Foundation metnini `QuranVerse` tablosuna yazar. `content.edit`. İkinci çağrı aynı `verseKey` satırını günceller |
+| GET | `/api/v1/admin/quran/verses?q=` | Kendi veritabanındaki ayet araması. `content.view`. Mobil bu ucu kullanmaz |
 | GET | `/api/v1/journal` | Sahibin anıları. `entryDate` azalan, sonra `createdAt` ve `id`. `page`, `limit` (en fazla 20), `from`, `to`, `type`, `week`. Başka kullanıcının kaydı dönmez |
 | POST | `/api/v1/journal` | Anı oluşturur. Not zorunlu. Tarih boşsa İstanbul bugünü. Hafta sunucuda hesaplanır. İstemciden gelen kullanıcı kimliği kabul edilmez |
 | GET | `/api/v1/journal/{id}` | Sahibin anı ayrıntısı. Başkasının kaydı 404 |

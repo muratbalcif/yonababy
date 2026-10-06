@@ -11,7 +11,13 @@ import com.yonababy.app.feature.spirit.model.previewSpiritText
 import com.yonababy.app.feature.spirit.model.spiritCalmNotice
 import com.yonababy.app.feature.spirit.model.spiritMoments
 import com.yonababy.app.feature.spirit.model.spiritOfferItems
+import com.yonababy.app.feature.spirit.model.QuranVerse
+import com.yonababy.app.feature.spirit.model.spiritCardArabic
+import com.yonababy.app.feature.spirit.model.spiritCardPreview
+import com.yonababy.app.feature.spirit.model.spiritQuranReference
+import com.yonababy.app.feature.spirit.model.spiritVerseMissing
 import com.yonababy.app.feature.spirit.model.spiritVerseReference
+import com.yonababy.app.feature.spirit.model.spiritVerseUnavailable
 import com.yonababy.app.feature.spirit.model.spiritWeekPill
 import com.yonababy.app.feature.spirit.model.SpiritJourney
 import com.yonababy.app.feature.spirit.model.spiritOfferRoute
@@ -132,5 +138,19 @@ class SpiritLibraryTest {
         assertEquals(listOf("intention", "prayer", "verse"), spiritMoments(journey).map { it.kind })
         assertEquals(listOf("prayer", "verse"), spiritMoments(journey.copy(intention = null)).map { it.kind })
         assertEquals("İnşirah, 94/6", spiritVerseReference(verse))
+    }
+
+    @Test
+    fun quranVersePreviewShowsArabicAndTranslationWithoutCuttingTheWord() {
+        val source = SpiritSource("Kur'an", "https://quran.com/94/5", "Quran Foundation")
+        val verse = QuranVerse("94:5", 94, 5, "İnşirah", "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا", "Şüphesiz güçlükle beraber bir kolaylık vardır.", "Elmalılı", "quran-foundation")
+        val item = SpiritItem("v", "ayet", "Bir Ayet", "", "Kısa not", listOf(source), quranVerse = verse)
+        val missing = SpiritItem("m", "ayet", "Bir Ayet", "", "", listOf(source))
+        assertEquals(verse.arabicText, spiritCardArabic(item))
+        assertEquals(verse.translationText, spiritCardPreview(item))
+        assertEquals("İnşirah Suresi · 5. Ayet", spiritQuranReference(verse.chapterName, verse.verseNumber))
+        assertTrue(spiritVerseUnavailable(missing))
+        assertEquals("Bu içerik şu anda görüntülenemiyor.", spiritVerseMissing)
+        assertTrue(!spiritVerseUnavailable(item))
     }
 }

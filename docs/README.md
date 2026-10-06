@@ -25,6 +25,7 @@ Bu paket, yonababy için hazırlanan **2 Ekim 2026 tarihli Ürün Gereksinimleri
 - `04-domain/DOMAIN_RULES.md`: gebelik, içerik ve günlük kuralları
 - `05-data/DATABASE_MODEL.md`: veri modeli
 - `06-api/API_CONTRACT.md`: API yüzeyi ve sözleşme ilkeleri
+- `06-api/QURAN_FOUNDATION.md`: Kur’an metninin sunucu eşitlemesi
 - `07-mobile/MOBILE_SPEC.md`: mobil deneyim
 - `07-mobile/MOBILE_COMPLETION.md`: mobil tamamlama sırası. Admin bu sıra bitene kadar bekler
 - `08-admin/ADMIN_SPEC.md`: yönetim paneli

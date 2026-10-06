@@ -124,7 +124,7 @@ export {
   selectDailyNotification,
 } from './daily.js';
 
-export type { SpiritCatalogRow, SpiritDraft, SpiritItemView, SpiritSourceView, SpiritType } from './spirit.js';
+export type { QuranVerseView, SpiritCatalogRow, SpiritDraft, SpiritItemView, SpiritSourceView, SpiritType } from './spirit.js';
 export type { SpiritJourneyCandidate, SpiritJourneyRoles, SpiritPurpose } from './spirit-journey.js';
 
 export {

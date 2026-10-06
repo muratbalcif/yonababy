@@ -306,10 +306,33 @@ model SpiritMeta {
   priority        Int         @default(0)
   createdAt       DateTime    @default(now())
   themeId         String?     @db.Uuid
+  quranVerseId    String?     @db.Uuid
   content         Content     @relation(fields: [contentId], references: [id], onDelete: Restrict)
   theme           SpiritTheme? @relation(fields: [themeId], references: [id], onDelete: Restrict)
+  quranVerse      QuranVerse? @relation(fields: [quranVerseId], references: [id], onDelete: Restrict)
 
   @@index([lineageId])
+  @@index([quranVerseId])
+}
+
+model QuranVerse {
+  id              String   @id @default(uuid()) @db.Uuid
+  verseKey        String   @unique
+  chapterNumber   Int
+  verseNumber     Int
+  chapterName     String?
+  arabicText      String
+  translationText String
+  translationId   Int
+  translationName String
+  source          String   @default("quran-foundation")
+  sourceVersion   String?
+  rawPayload      Json?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  spirits         SpiritMeta[]
+
+  @@index([chapterNumber, verseNumber])
 }
 
 model ContentView {
