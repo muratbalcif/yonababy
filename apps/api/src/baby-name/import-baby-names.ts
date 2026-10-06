@@ -95,9 +95,8 @@ async function discoverNames(): Promise<SourceRow[]> {
   for (const match of html.matchAll(pattern)) {
     const slug = decodeURIComponent(match[1] ?? '').trim();
     if (!slug || seen.has(slug)) continue;
-    const label = stripHtml(match[2] ?? '');
-    name = slug.replace(/[-_]+/g, ' ').replace(/\b\w/g, (x) => x.toLocaleUpperCase('tr'));
-    if (!name || !/^[\\p{L}][\\p{L}'’.- ]{1,39}$/u.test(name)) { report.invalid += 1; continue; }
+    const name = slug.replace(/[-_]+/g, ' ').replace(/\b\p{L}/gu, (x) => x.toLocaleUpperCase('tr'));
+    if (!name || !/^[\p{L}][\p{L}'’.- ]{1,39}$/u.test(name)) { report.invalid += 1; continue; }
     seen.add(slug);
     rows.push({ name, slug, gender: 'unknown', origin: null });
   }
@@ -157,7 +156,7 @@ function extractMetaDescription(html: string): string | null {
 }
 
 function stripHtml(value: string): string {
-  return decodeEntities(value.replace(/<script[\\s\\S]*?<\\/script>/gi,' ').replace(/<style[\\s\\S]*?<\\/style>/gi,' ').replace(/<[^>]+>/g,' ').replace(/\\s+/g,' ').trim());
+  return decodeEntities(value.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
 }
 
 function decodeEntities(value: string): string {
