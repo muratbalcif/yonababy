@@ -1,17 +1,10 @@
 import type { ReactNode } from 'react';
-import { AdminNav } from './admin-nav';
+import { AdminGate } from './admin-gate';
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="shell">
-      <aside className="sidebar">
-        <p className="brand">yonababy</p>
-        <p className="brand-note">Yönetim</p>
-        <nav aria-label="Yönetim">
-          <AdminNav />
-        </nav>
-      </aside>
-      <main className="content">{children}</main>
+      <AdminGate>{children}</AdminGate>
     </div>
   );
 }
