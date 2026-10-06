@@ -16,23 +16,29 @@ export function AdminGate({ children }: { children: ReactNode }) {
     if (!token && pathname !== '/login') {
       router.replace('/login');
     }
+    if (token && pathname === '/login') {
+      router.replace('/');
+    }
   }, [pathname, router]);
 
-  const login = pathname === '/login';
-  const showPage = login || signedIn === true;
+  if (signedIn !== true) {
+    return <div className="login-screen">{pathname === '/login' && signedIn === false ? children : null}</div>;
+  }
+
+  if (pathname === '/login') {
+    return null;
+  }
 
   return (
-    <>
+    <div className="shell">
       <aside className="sidebar">
         <p className="brand">yonababy</p>
         <p className="brand-note">Yönetim</p>
-        {signedIn ? (
-          <nav aria-label="Yönetim">
-            <AdminNav />
-          </nav>
-        ) : null}
+        <nav aria-label="Yönetim">
+          <AdminNav />
+        </nav>
       </aside>
-      <main className="content">{showPage ? children : null}</main>
-    </>
+      <main className="content">{children}</main>
+    </div>
   );
 }

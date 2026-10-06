@@ -34,7 +34,7 @@ export default function LoginPage() {
         throw new Error(body.message ?? 'Giriş yapılamadı.');
       }
       storeAdminToken(body.tokens.accessToken);
-      router.push('/content');
+      router.replace('/');
     } catch (caught: unknown) {
       setMessage(caught instanceof Error ? caught.message : 'Giriş yapılamadı.');
     } finally {

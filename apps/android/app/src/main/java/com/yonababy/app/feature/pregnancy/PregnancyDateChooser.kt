@@ -40,6 +40,7 @@ import com.yonababy.app.ui.SurfaceWhite
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Calendar
+import java.util.TimeZone
 
 @Composable
 fun PregnancyDateChooser(
@@ -83,8 +84,9 @@ fun PregnancyDateChooser(
                 initial.monthValue - 1,
                 initial.dayOfMonth,
             )
-            dialog.datePicker.minDate = bounds.start.pickerMillis()
-            dialog.datePicker.maxDate = bounds.endInclusive.pickerMillis()
+            dialog.datePicker.maxDate = bounds.endInclusive.pickerMillis(endOfDay = true)
+            dialog.datePicker.minDate = bounds.start.pickerMillis(endOfDay = false)
+            dialog.datePicker.updateDate(initial.year, initial.monthValue - 1, initial.dayOfMonth)
             dialog.show()
         }
     }
@@ -128,9 +130,15 @@ private fun KindButton(
     }
 }
 
-private fun LocalDate.pickerMillis(): Long {
-    val calendar = Calendar.getInstance()
+private fun LocalDate.pickerMillis(endOfDay: Boolean): Long {
+    val calendar = Calendar.getInstance(TimeZone.getTimeZone("Europe/Istanbul"))
     calendar.clear()
-    calendar.set(year, monthValue - 1, dayOfMonth, 12, 0, 0)
+    if (endOfDay) {
+        calendar.set(year, monthValue - 1, dayOfMonth, 23, 59, 59)
+        calendar.set(Calendar.MILLISECOND, 999)
+    } else {
+        calendar.set(year, monthValue - 1, dayOfMonth, 0, 0, 0)
+        calendar.set(Calendar.MILLISECOND, 0)
+    }
     return calendar.timeInMillis
 }

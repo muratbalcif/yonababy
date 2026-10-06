@@ -14,7 +14,6 @@ const base = [
   { href: '/content/spirit', label: 'Manevi yolculuk' },
   { href: '/content/baby-names', label: 'Bebek isimleri' },
   { href: '/deletion-requests', label: 'Silme talepleri' },
-  { href: '/login', label: 'Giriş' },
 ];
 
 export function AdminNav() {

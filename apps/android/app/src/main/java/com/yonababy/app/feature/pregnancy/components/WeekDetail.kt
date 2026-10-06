@@ -21,6 +21,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -88,16 +92,19 @@ fun WeekDetail(
         state.future?.let { Text(it, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp) }
         TitleBlock(state)
         Illustration(state.week)
-        state.size?.let { Stats(it) }
-        state.article?.let { article ->
-            BabyCard(article, onEffect)
-            MotherCard(article.motherChanges)
+        var section by remember(state.week) { mutableStateOf("bebek") }
+        SectionTabs(section) { section = it }
+        if (section == "anne") {
+            MotherCard(state.article?.motherChanges.orEmpty())
+        } else {
+            state.size?.let { Stats(it) }
+            state.article?.let { BabyCard(it) }
+                ?: Text("Bu hafta için bebek notu yok.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
         }
         state.status?.let { Text(it, color = MutedInk, fontSize = 15.sp, lineHeight = 22.sp) }
         WeekRuler(state.week)
         state.size?.let {
             Text(it.disclaimer, color = MutedInk, fontSize = 13.sp, lineHeight = 18.sp)
-            Text(it.sourceLine, color = MutedInk, fontSize = 13.sp)
         }
     }
 }
@@ -214,7 +221,37 @@ private fun Stat(label: String, value: String, wash: Color, modifier: Modifier) 
 }
 
 @Composable
-private fun BabyCard(article: PregnancyArticleUi, onEffect: (PregnancyUiEffect) -> Unit) {
+private fun SectionTabs(selected: String, onSelect: (String) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(SurfaceWhite)
+            .border(1.dp, Border, RoundedCornerShape(16.dp))
+            .padding(4.dp),
+    ) {
+        listOf("bebek" to "Bebek", "anne" to "Anne").forEach { (key, label) ->
+            val on = key == selected
+            Text(
+                label,
+                color = if (on) Color.White else Ink,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (on) Fuchsia else Color.Transparent)
+                    .clickable { onSelect(key) }
+                    .semantics { role = Role.Button }
+                    .padding(vertical = 12.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun BabyCard(article: PregnancyArticleUi) {
     Column(
         Modifier.fillMaxWidth().clip(Card).background(Brush.verticalGradient(listOf(DeepFuchsia, Fuchsia))).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -238,44 +275,22 @@ private fun BabyCard(article: PregnancyArticleUi, onEffect: (PregnancyUiEffect) 
             fontSize = 12.sp,
             lineHeight = 18.sp,
         )
-        article.sources.forEach { source ->
-            val url = source.url
-            if (url != null && (url.startsWith("https://") || url.startsWith("http://"))) {
-                Text(
-                    source.label,
-                    color = FuchsiaWash,
-                    fontSize = 14.sp,
-                    modifier = Modifier.clickable { onEffect(PregnancyUiEffect.OpenSource(url)) }.semantics { role = Role.Button },
-                )
-            } else {
-                Text(source.label, color = FuchsiaWash, fontSize = 14.sp)
-            }
-        }
     }
 }
 
 @Composable
 private fun MotherCard(text: String) {
-    val lines = publishedLines(text).take(3)
-    if (lines.isEmpty()) {
-        return
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Sende bu hafta", color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val washes = listOf(FuchsiaWash, SageWash, WarmSand)
-            lines.forEachIndexed { index, line ->
-                Text(
-                    line,
-                    color = Ink,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(washes[index % washes.size])
-                        .padding(12.dp),
-                )
+    val lines = publishedLines(text)
+    Column(
+        Modifier.fillMaxWidth().clip(Card).background(Brush.verticalGradient(listOf(DeepFuchsia, Fuchsia))).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("Sende bu hafta", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        if (lines.isEmpty()) {
+            Text("Bu hafta için anne notu yok.", color = Color.White.copy(alpha = 0.8f), fontSize = 16.sp, lineHeight = 24.sp)
+        } else {
+            lines.forEach { line ->
+                Text("• $line", color = Color.White, fontSize = 15.sp, lineHeight = 22.sp)
             }
         }
     }
@@ -339,8 +354,6 @@ private fun shareText(state: PregnancyUiState): String {
             it.weightAmount?.let { weight -> append(", $weight") }
             append("\nÖlçüm ${it.measurementShort.lowercase()} bazlı.\n")
             append(it.disclaimer)
-            append('\n')
-            append(it.sourceLine)
         }
         state.article?.babyDevelopment?.let {
             append("\n\n")

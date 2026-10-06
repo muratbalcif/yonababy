@@ -28,10 +28,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import android.content.Intent
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.spirit.model.SpiritItem
@@ -41,10 +39,6 @@ import com.yonababy.app.feature.spirit.model.SpiritPlace
 import com.yonababy.app.feature.spirit.model.publishedSpiritText
 import com.yonababy.app.feature.spirit.model.SpiritTheme
 import com.yonababy.app.feature.spirit.model.spiritOfferItems
-import com.yonababy.app.feature.spirit.model.spiritQuranReference
-import com.yonababy.app.feature.spirit.model.spiritShareText
-import com.yonababy.app.feature.spirit.model.spiritVerseMissing
-import com.yonababy.app.feature.spirit.model.spiritVerseUnavailable
 import com.yonababy.app.feature.spirit.model.unpublishedSpirit
 
 @Composable
@@ -235,78 +229,6 @@ private fun SpiritDetail(
         if (place?.group == "note") {
             Text("Bu başlık teşhis, tedavi veya dinî hüküm değildir.", color = palette.muted, fontSize = (14 * reading.scale).sp, lineHeight = (20 * reading.scale).sp)
         }
-    }
-}
-
-@Composable
-private fun SpiritText(
-    item: SpiritItem?,
-    favorite: Boolean,
-    reading: SpiritReading,
-    palette: SpiritPalette,
-    onFavorite: (String) -> Unit,
-    onBack: () -> Unit,
-    onReading: () -> Unit,
-) {
-    val context = LocalContext.current
-    SpiritColumn(palette) {
-        SpiritLink("Geri", palette, onBack)
-        SpiritLink("Okuma ayarları", palette, onReading)
-        Text(item?.title ?: "İçerik", color = palette.ink, fontSize = (28 * reading.scale).sp, fontWeight = FontWeight.SemiBold)
-        item?.let { current ->
-            val verse = current.quranVerse
-            if (verse != null) {
-                Text("Bir Ayet", color = palette.ink, fontSize = (22 * reading.scale).sp, fontWeight = FontWeight.SemiBold)
-                if (reading.showArabic) {
-                    Text(
-                        verse.arabicText,
-                        color = palette.ink,
-                        fontSize = (28 * reading.scale).sp,
-                        lineHeight = (44 * reading.scale).sp,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                Text(spiritQuranReference(verse.chapterName.ifBlank { current.surahName }, verse.verseNumber), color = palette.muted, fontSize = (14 * reading.scale).sp)
-                Text(verse.translationText, color = palette.ink, fontSize = (16 * reading.scale).sp, lineHeight = (24 * reading.scale).sp)
-                if (current.body.isNotBlank() && current.body.trim() != verse.translationText.trim()) {
-                    Text(current.body, color = palette.ink, fontSize = (16 * reading.scale).sp, lineHeight = (24 * reading.scale).sp)
-                }
-                Text("Kaynak: Quran Foundation", color = palette.muted, fontSize = (12 * reading.scale).sp)
-            } else if (spiritVerseUnavailable(current)) {
-                Text(spiritVerseMissing, color = palette.ink, fontSize = (16 * reading.scale).sp, lineHeight = (24 * reading.scale).sp)
-            } else {
-            val place = listOf(current.surahName, current.ayahNumber?.let { "$it. ayet" }).filter { !it.isNullOrBlank() }.joinToString(" · ")
-            if (place.isNotBlank()) {
-                Text(place, color = palette.muted, fontSize = (14 * reading.scale).sp)
-            }
-            if (reading.showArabic && current.arabicText.isNotBlank()) {
-                Text(
-                    current.arabicText,
-                    color = palette.ink,
-                    fontSize = (22 * reading.scale).sp,
-                    lineHeight = (36 * reading.scale).sp,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            if (current.transliteration.isNotBlank()) {
-                Text(current.transliteration, color = palette.muted, fontSize = (16 * reading.scale).sp, lineHeight = (24 * reading.scale).sp)
-            }
-            Text(current.body, color = palette.ink, fontSize = (16 * reading.scale).sp, lineHeight = (24 * reading.scale).sp)
-            if (current.mealSource.isNotBlank()) {
-                Text("Meal kaynağı: ${current.mealSource}. Bu meal tek yorum değildir.", color = palette.muted, fontSize = (14 * reading.scale).sp, lineHeight = (20 * reading.scale).sp)
-            }
-            }
-            current.sources.forEach { source ->
-                Text(listOfNotNull(source.title, source.organization).joinToString(" · "), color = palette.muted, fontSize = (14 * reading.scale).sp, lineHeight = (20 * reading.scale).sp)
-            }
-            SpiritLink(if (favorite) "Favorilerden çıkar" else "Favorilere ekle", palette) { onFavorite(current.id) }
-            SpiritLink("Paylaş", palette) {
-                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, spiritShareText(current))
-                context.startActivity(Intent.createChooser(send, "Paylaş"))
-            }
-        } ?: Text(unpublishedSpirit, color = palette.ink, fontSize = (16 * reading.scale).sp, lineHeight = (24 * reading.scale).sp)
     }
 }
 
