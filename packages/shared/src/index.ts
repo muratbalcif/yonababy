@@ -206,6 +206,7 @@ export {
   normalizeBabyName,
   pageBabyNames,
   parseBabyNameInput,
+  prepareAdminBabyName,
   rankBabyNames,
 } from './baby-name.js';
 export { DIARY_IMAGE_TYPES, diaryStorageKey, isDiaryImageType, isDiaryStorageKey } from './journal-media.js';

@@ -18,6 +18,7 @@ Next.js tabanlı yönetim paneli; içerik editoryal sürecini, rol ve operasyon 
 - Onaysız/taslak içerik mobil kullanıcıya gösterilmez.
 - Ayet, hadis, dua ve editoryal manevi öneriler etiketlenir. Yönetim `/content/spirit` altındadır. Aynı yetkiler ve durumlar kullanılır. Yeni yetki adı açılmaz.
 - Kaynağı doğrulanamayan içerik yayımlanmaz.
+- Bebek isimleri `/content/baby-names` altındadır. `content.edit` taslak yazar; kayıt `isActive` false başlar. `content.publish` yayına alır, `content.archive` yayından çeker. Anlam boş bırakılabilir. Yeni yetki adı açılmaz.
 
 ## Haftalık gelişim
 Yönetim ekranları `/content` ve `/content/{hafta}` altındadır. Hafta aralığı mobil hesapla aynıdır: tamamlanan hafta 0–41. Liste boş haftayı “içerik yok” diye gösterir.

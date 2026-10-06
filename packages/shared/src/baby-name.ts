@@ -81,6 +81,42 @@ export function normalizeBabyName(value: string): string {
   return value.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr');
 }
 
+const babyNameGenders = new Set<BabyNameGender>(['female', 'male', 'unisex', 'unknown']);
+
+export function prepareAdminBabyName(input: {
+  name: string;
+  gender: string;
+  origin?: string | null;
+  meaning?: string | null;
+  traits?: string[];
+}):
+  | { ok: true; name: string; normalized: string; gender: BabyNameGender; origin: string | null; meaning: string | null; traits: BabyNameTraitKey[] }
+  | { ok: false; message: string } {
+  const name = parseBabyNameInput(input.name);
+  if (!name) {
+    return { ok: false, message: 'İsim 2-40 harf olabilir.' };
+  }
+  if (!babyNameGenders.has(input.gender as BabyNameGender)) {
+    return { ok: false, message: 'Cinsiyet tanınmıyor.' };
+  }
+  const origin = input.origin?.normalize('NFC').trim().replace(/\s+/g, ' ') || null;
+  if (origin && !/^[\p{L}][\p{L} -]{0,39}$/u.test(origin)) {
+    return { ok: false, message: 'Köken boş bırakılabilir.' };
+  }
+  const meaning = input.meaning?.normalize('NFC').trim().replace(/\s+/g, ' ') || null;
+  if (meaning && meaning.length > 280) {
+    return { ok: false, message: 'Anlam en fazla 280 karakter olabilir.' };
+  }
+  const traits = [...new Set((input.traits ?? []).map((trait) => mapBabyNameTrait(trait)).filter((key): key is BabyNameTraitKey => key != null))];
+  if ((input.traits ?? []).some((trait) => mapBabyNameTrait(trait) == null)) {
+    return { ok: false, message: 'Özellik tanınmıyor.' };
+  }
+  if (traits.length > 3) {
+    return { ok: false, message: 'En fazla 3 özellik seçilebilir.' };
+  }
+  return { ok: true, name, normalized: normalizeBabyName(name), gender: input.gender as BabyNameGender, origin, meaning, traits };
+}
+
 export function parseBabyNameInput(value: string): string | null {
   const clean = value.normalize('NFC').trim().replace(/\s+/g, ' ');
   if (clean.length < 2 || clean.length > 40) {

@@ -5,6 +5,7 @@ import {
   normalizeBabyName,
   pageBabyNames,
   parseBabyNameInput,
+  prepareAdminBabyName,
   rankBabyNames,
   type BabyNameCandidate,
 } from '@yonababy/shared';
@@ -65,5 +66,24 @@ describe('baby name catalog', () => {
     const again = rankBabyNames(items, [], 'alpha-seed').map((item) => item.id);
     expect(left).not.toEqual(right);
     expect(left).toEqual(again);
+  });
+
+  it('keeps an admin draft inactive-ready and rejects a fourth trait', () => {
+    const draft = prepareAdminBabyName({
+      name: '  Atlas ',
+      gender: 'male',
+      origin: '  ',
+      meaning: '',
+      traits: ['güçlü', 'maceracı', 'lider'],
+    });
+    expect(draft.ok).toBe(true);
+    if (draft.ok) {
+      expect(draft.name).toBe('Atlas');
+      expect(draft.meaning).toBeNull();
+      expect(draft.origin).toBeNull();
+      expect(draft.traits).toEqual(['strong', 'adventurous', 'leader']);
+    }
+    expect(prepareAdminBabyName({ name: 'Atlas', gender: 'male', traits: ['strong', 'brave', 'wise', 'free'] }).ok).toBe(false);
+    expect(prepareAdminBabyName({ name: 'A', gender: 'female' }).ok).toBe(false);
   });
 });
