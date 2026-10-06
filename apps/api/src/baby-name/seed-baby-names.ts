@@ -14,7 +14,7 @@ type SeedRow = {
 const rows: SeedRow[] = babyNameCatalog.map((row) => ({
   name: row.name,
   gender: row.gender,
-  meaning: null,
+  meaning: row.meaning,
   traits: row.traits,
 }));
 
