@@ -1,5 +1,7 @@
 package com.yonababy.app.session
 
+import android.util.Log
+import com.yonababy.app.BuildConfig
 import com.yonababy.app.feature.couple.model.CoupleInviteResult
 import com.yonababy.app.feature.couple.model.CouplePreview
 import com.yonababy.app.feature.couple.model.CoupleSpace
@@ -25,11 +27,14 @@ import com.yonababy.app.feature.daily.model.DailyNotificationPref
 import com.yonababy.app.feature.daily.model.DailyPage
 import com.yonababy.app.feature.spirit.model.SpiritCatalog
 import com.yonababy.app.feature.spirit.model.SpiritItem
+import com.yonababy.app.feature.spirit.model.SpiritJourney
 import com.yonababy.app.feature.spirit.model.SpiritTheme
 import com.yonababy.app.feature.pregnancy.model.ContentPreferences
 import com.yonababy.app.feature.pregnancy.model.PregnancySnapshot
 import com.yonababy.app.feature.pregnancy.model.WeekContent
 import com.yonababy.app.feature.pregnancy.model.WeekPayload
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -98,7 +103,32 @@ class SessionRepository @Inject constructor(
 
     suspend fun spiritCatalog(): SpiritCatalog = authorized { api.spiritCatalog(it) }
 
-    suspend fun spiritJourney(): com.yonababy.app.feature.spirit.model.SpiritJourney = authorized { api.spiritJourney(it) }
+    suspend fun spiritJourney(): SpiritJourney = authorized { api.spiritJourney(it) }
+
+    suspend fun spiritJourneyCached(): SpiritJourney {
+        val today = LocalDate.now(ZoneId.of("Europe/Istanbul")).toString()
+        val id = userId
+        if (id.isNotBlank()) {
+            val cached = withContext(Dispatchers.IO) {
+                runCatching { cache.readSpiritJourney(id, today) }.getOrNull()
+            }
+            if (cached != null) {
+                spiritCacheLog("SpiritJourney cache HIT: $today")
+                return cached
+            }
+            spiritCacheLog("SpiritJourney cache MISS: $today")
+        }
+        val journey = spiritJourney()
+        if (id.isNotBlank()) {
+            val date = journey.date.ifBlank { today }
+            val stored = if (journey.date.isBlank()) journey.copy(date = date) else journey
+            withContext(Dispatchers.IO) {
+                runCatching { cache.saveSpiritJourney(id, date, stored) }
+            }
+            spiritCacheLog("SpiritJourney API loaded: $date")
+        }
+        return journey
+    }
 
     suspend fun birthPreparation(): com.yonababy.app.feature.spirit.model.SpiritJourney = authorized { api.birthPreparation(it) }
 
@@ -288,6 +318,12 @@ class SessionRepository @Inject constructor(
         cache.clearUser(userId)
         tokens.clear()
         userId = ""
+    }
+
+    private fun spiritCacheLog(message: String) {
+        if (BuildConfig.DEBUG) {
+            Log.d("SpiritJourney", message)
+        }
     }
 
     private suspend fun <T> authorized(block: (String) -> T): T {

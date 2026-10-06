@@ -51,7 +51,7 @@ class SpiritViewModel @Inject constructor(
                 val favorites = session.spiritFavorites()
                 val history = session.spiritHistory()
                 val themes = session.spiritThemes()
-                val journey = session.spiritJourney()
+                val journey = session.spiritJourneyCached()
                 val theme = session.preferences().spiritTheme
                 stateFlow.update {
                     it.copy(

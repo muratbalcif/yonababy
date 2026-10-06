@@ -7,6 +7,7 @@ import com.yonababy.app.feature.pregnancy.model.ContentPreferences
 import com.yonababy.app.feature.pregnancy.model.PregnancySnapshot
 import com.yonababy.app.feature.pregnancy.model.WeekContent
 import com.yonababy.app.feature.pregnancy.model.WeekSource
+import com.yonababy.app.feature.spirit.model.SpiritJourney
 import com.yonababy.app.api.PreferencesWire
 import com.yonababy.app.api.apiGson
 import com.yonababy.app.api.toPreferences
@@ -44,7 +45,11 @@ class LocalCache @Inject constructor(@ApplicationContext context: Context) {
         }
         val editor = prefs.edit()
         prefs.all.keys
-            .filter { key -> key == onboardingKey(userId) || key.startsWith("week.$userId.") }
+            .filter { key ->
+                key == onboardingKey(userId) ||
+                    key.startsWith("week.$userId.") ||
+                    key.startsWith(spiritJourneyPrefix(userId))
+            }
             .forEach { key -> editor.remove(key) }
         editor.apply()
     }
@@ -75,12 +80,62 @@ class LocalCache @Inject constructor(@ApplicationContext context: Context) {
         prefs.edit().remove(weekKey(userId, week)).apply()
     }
 
+    fun saveSpiritJourney(userId: String, date: String, journey: SpiritJourney) {
+        if (userId.isBlank() || date.isBlank()) {
+            return
+        }
+        prefs.edit().putString(spiritJourneyCacheKey(userId, date), apiGson.toJson(journey)).apply()
+    }
+
+    fun readSpiritJourney(userId: String, date: String): SpiritJourney? {
+        if (userId.isBlank() || date.isBlank()) {
+            return null
+        }
+        val key = spiritJourneyCacheKey(userId, date)
+        val raw = prefs.getString(key, null) ?: return null
+        val journey = acceptedSpiritJourney(raw, date)
+        if (journey == null) {
+            prefs.edit().remove(key).apply()
+        }
+        return journey
+    }
+
+    fun clearSpiritJourney(userId: String, date: String? = null) {
+        if (userId.isBlank()) {
+            return
+        }
+        val editor = prefs.edit()
+        if (date.isNullOrBlank()) {
+            val prefix = spiritJourneyPrefix(userId)
+            prefs.all.keys.filter { key -> key.startsWith(prefix) }.forEach { key -> editor.remove(key) }
+        } else {
+            editor.remove(spiritJourneyCacheKey(userId, date))
+        }
+        editor.apply()
+    }
+
     private fun onboardingKey(userId: String) = "onboarding.$userId"
 
     private fun weekKey(userId: String, week: Int) = weekCacheKey(userId, week)
 }
 
 internal fun weekCacheKey(userId: String, week: Int) = "week.$userId.$week"
+
+internal fun spiritJourneyCacheKey(userId: String, date: String) = "spirit.journey.$userId.$date"
+
+internal fun spiritJourneyPrefix(userId: String) = "spirit.journey.$userId."
+
+internal fun acceptedSpiritJourney(raw: String, date: String): SpiritJourney? {
+    return try {
+        val journey = apiGson.fromJson(raw, SpiritJourney::class.java) ?: return null
+        if (journey.date != date) {
+            return null
+        }
+        journey
+    } catch (_: Exception) {
+        null
+    }
+}
 
 internal fun parseOnboarding(raw: String): Pair<PregnancySnapshot, ContentPreferences>? {
     return try {
