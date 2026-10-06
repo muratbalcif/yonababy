@@ -7,6 +7,14 @@ import com.yonababy.app.feature.spirit.model.spiritItemOrNull
 import com.yonababy.app.feature.spirit.model.spiritShareText
 import com.yonababy.app.feature.spirit.model.spiritFavoriteMessage
 import com.yonababy.app.feature.spirit.model.spiritLibrary
+import com.yonababy.app.feature.spirit.model.previewSpiritText
+import com.yonababy.app.feature.spirit.model.spiritCalmNotice
+import com.yonababy.app.feature.spirit.model.spiritMoments
+import com.yonababy.app.feature.spirit.model.spiritOfferItems
+import com.yonababy.app.feature.spirit.model.spiritVerseReference
+import com.yonababy.app.feature.spirit.model.spiritWeekPill
+import com.yonababy.app.feature.spirit.model.SpiritJourney
+import com.yonababy.app.feature.spirit.model.spiritOfferRoute
 import com.yonababy.app.feature.spirit.model.spiritWeekBoard
 import com.yonababy.app.feature.spirit.model.spiritLoadMessage
 import com.yonababy.app.feature.spirit.model.unpublishedSpirit
@@ -62,6 +70,18 @@ class SpiritLibraryTest {
     }
 
     @Test
+    fun offerUsesGeneralItemsWhenTheWeekMatchHasAnotherType() {
+        val source = SpiritSource("Kaynak", "https://example.com/kaynak", null)
+        val weekDua = SpiritItem("1", "dua", "Haftalık dua", "", "Metin", listOf(source), weekStart = 7, weekEnd = 7)
+        val generalVerse = SpiritItem("2", "ayet", "Genel ayet", "", "Metin", listOf(source))
+        assertEquals(listOf("1"), spiritOfferItems(listOf(weekDua, generalVerse), 7, "dua").map { it.id })
+        assertEquals(listOf("2"), spiritOfferItems(listOf(weekDua, generalVerse), 7, "ayet").map { it.id })
+        assertEquals("item:1", spiritOfferRoute("dua", listOf(weekDua)))
+        assertEquals("place:verse", spiritOfferRoute("verse", listOf(generalVerse, generalVerse.copy(id = "4"))))
+        assertEquals("dhikr", spiritOfferRoute("dhikr", emptyList()))
+    }
+
+    @Test
     fun spiritItemRequiresAKnownTypeAndASource() {
         val source = SpiritSource("Kur'an", "https://quran.com/94/5", "Quran.com")
         assertEquals("ayet", spiritItemOrNull("1", "ayet", "İnşirah", "", "metin", listOf(source))?.type)
@@ -88,5 +108,29 @@ class SpiritLibraryTest {
         assertTrue(shared.contains("Meal kaynağı: Diyanet İşleri Başkanlığı meali"))
         assertTrue(shared.contains("https://quran.com/94/5"))
         assertTrue(shared.contains("tek yorum değildir"))
+    }
+
+    @Test
+    fun previewKeepsAShortTextAndCutsOnAWordOrSentence() {
+        assertEquals("Kısa dua", previewSpiritText("Kısa dua"))
+        val sentence = "Rabbim, bana ve bebeğime sağlık nasip et. Bu cümle sınırın içinde kalır ve devamındaki kelimeler görünmez."
+        assertEquals("Rabbim, bana ve bebeğime sağlık nasip et.", previewSpiritText(sentence, 48))
+        val words = "Bugün kendime ve bebeğime sakin bir alan açıyorum burada"
+        assertEquals("Bugün kendime ve…", previewSpiritText(words, 20))
+        assertEquals("7. Hafta · 3. Gün", spiritWeekPill(7, 3))
+        assertNull(spiritWeekPill(null, 3))
+        assertEquals("Daha sonra tekrar bak.", spiritCalmNotice("Network request failed"))
+    }
+
+    @Test
+    fun momentsFollowTheJourneyRolesAndSkipAMissingIntention() {
+        val source = SpiritSource("Kaynak", "https://example.com/kaynak", null)
+        val intention = SpiritItem("i", "editorial", "Niyet", "", "Kendime alan açıyorum.", listOf(source))
+        val prayer = SpiritItem("p", "dua", "Dua", "", "Rabbim sağlık nasip et.", listOf(source))
+        val verse = SpiritItem("v", "ayet", "Ayet", "", "Her zorlukla birlikte bir kolaylık vardır.", listOf(source), surahName = "İnşirah", surahNumber = 94, ayahNumber = 6)
+        val journey = SpiritJourney("2026-10-06", 7, intention, prayer, verse, null, null, "Not", null)
+        assertEquals(listOf("intention", "prayer", "verse"), spiritMoments(journey).map { it.kind })
+        assertEquals(listOf("prayer", "verse"), spiritMoments(journey.copy(intention = null)).map { it.kind })
+        assertEquals("İnşirah, 94/6", spiritVerseReference(verse))
     }
 }

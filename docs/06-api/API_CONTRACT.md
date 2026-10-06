@@ -96,7 +96,7 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | GET | `/api/v1/content/history` | Son 30 okuma |
 | GET | `/api/v1/content/{id}` | Yayımlanmış manevi ayrıntı ve kaynak. Kayıt yoksa, taslaksa veya tercih kapalıysa 404 `İçerik yok.` Okuma kaydı yazılır |
 | POST/DELETE | `/api/v1/content/{id}/favorite` | Favori. Yalnız yayımlanmış kayıt eklenir. Başka kullanıcının favorisi okunmaz |
-| GET/POST | `/api/v1/admin/content/spirit` | Manevi taslak listesi ve oluşturma. `content.view` / `content.edit` |
+| GET/POST | `/api/v1/admin/content/spirit` | Manevi içerik listesi ve taslak oluşturma. `content.view` / `content.edit` |
 | GET | `/api/v1/admin/content/spirit/{id}` | Ayrıntı, sürümler ve denetim kayıtları |
 | PATCH | `/api/v1/admin/content/spirit/{id}` | Taslak güncelleme. Yayımlanmış satır yeni taslak sürüm açar |
 | POST | `/api/v1/admin/content/spirit/{id}/transition` | `submit`, `review`, `revise`, `approve`, `publish`, `archive`. Yazan onaylayamaz. Onaylayan yayımlayamaz. `super-admin` bu ayrımı aşar |

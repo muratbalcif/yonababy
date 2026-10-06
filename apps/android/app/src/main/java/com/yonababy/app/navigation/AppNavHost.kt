@@ -176,7 +176,10 @@ private fun ShellRoutes(
             spiritModel,
             state.preferences.spirit,
             state.pregnancy?.week,
+            state.pregnancy?.day,
+            state.preferences.journal,
             model::openHome,
+            model::openJournal,
         )
         Route.Daily -> DailyScreen(state.dailyFocus ?: state.dailyItem, state.dailyNotice)
         Route.Readings -> ReadingsScreen(state.dailyReadings, state.dailyNotice, model::openListedReading)

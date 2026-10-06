@@ -31,7 +31,7 @@ export class SpiritAdminService {
       },
       include: spiritInclude,
       orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
-      take: 50,
+      take: 200,
     });
     return { items: rows.map((row) => this.summary(row)) };
   }

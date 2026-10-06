@@ -1,11 +1,37 @@
 'use client';
 
-import { FormEvent, useEffect, useState } from 'react';
-import { SPIRIT_PURPOSES, SPIRIT_TYPES, type SpiritPurpose, type SpiritType } from '@yonababy/shared';
-import { adminRequest } from '@/features/content/content-api';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { EDITORIAL_STATUSES, EDITORIAL_STATUS_LABELS, SPIRIT_PURPOSES, SPIRIT_TYPES, type EditorialStatus, type SpiritPurpose, type SpiritType } from '@yonababy/shared';
+import { adminRequest, describeAdminError, fetchAccess, readAdminToken } from '@/features/content/content-api';
 
-type SpiritRow = { id: string; type: string; status: string; title: string; version: number; purpose?: string };
+type SpiritRow = {
+  id: string;
+  type: string;
+  status: string;
+  title: string;
+  version: number;
+  purpose?: string;
+  theme?: string;
+};
+
 type ThemeRow = { id: string; label: string; slug: string };
+
+const typeLabels: Record<string, string> = {
+  ayet: 'Ayet',
+  hadis: 'Hadis',
+  dua: 'Dua',
+  editorial: 'Yazı',
+  zikir: 'Zikir',
+};
+
+const purposeLabels: Record<string, string> = {
+  intention: 'Niyet',
+  prayer: 'Dua',
+  verse: 'Ayet',
+  reflection: 'Tefekkür',
+  dhikr: 'Zikir',
+  baby_note_prompt: 'Bebeğe not',
+};
 
 const actions = [
   ['submit', 'İncelemeye gönder'],
@@ -19,6 +45,9 @@ const actions = [
 export default function SpiritAdminPage() {
   const [rows, setRows] = useState<SpiritRow[]>([]);
   const [message, setMessage] = useState('Yükleniyor…');
+  const [query, setQuery] = useState('');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [type, setType] = useState<SpiritType>('dua');
   const [purpose, setPurpose] = useState<'' | SpiritPurpose>('');
   const [themes, setThemes] = useState<ThemeRow[]>([]);
@@ -42,6 +71,14 @@ export default function SpiritAdminPage() {
       .then((payload) => setThemes(payload.items))
       .catch(() => setThemes([]));
   }, []);
+
+  const visible = useMemo(() => rows.filter((row) => {
+    const haystack = `${row.title} ${row.theme ?? ''}`.toLocaleLowerCase('tr');
+    const matchesQuery = query.trim() === '' || haystack.includes(query.trim().toLocaleLowerCase('tr'));
+    const matchesType = typeFilter === 'all' || row.type === typeFilter;
+    const matchesStatus = statusFilter === 'all' || row.status === statusFilter;
+    return matchesQuery && matchesType && matchesStatus;
+  }), [rows, query, typeFilter, statusFilter]);
 
   async function onCreate(event: FormEvent) {
     event.preventDefault();
@@ -73,7 +110,7 @@ export default function SpiritAdminPage() {
       setBody('');
       await load(setRows, setMessage);
     } catch (caught: unknown) {
-      setMessage(caught instanceof Error ? caught.message : 'Kayıt tamamlanamadı.');
+      setMessage(describeAdminError(caught));
     }
   }
 
@@ -87,109 +124,159 @@ export default function SpiritAdminPage() {
       });
       await load(setRows, setMessage);
     } catch (caught: unknown) {
-      setMessage(caught instanceof Error ? caught.message : 'Durum değişmedi.');
+      setMessage(describeAdminError(caught));
     }
   }
 
   return (
     <section>
-      <h1>Manevi yolculuk</h1>
-      <p className="lede">Yeni kayıt taslaktır. Ayet meal kaynağı olmadan yayımlanmaz. Kategori bir sonuç vaadi değildir.</p>
+      <h1>Manevi içerikler</h1>
+      <p className="lede">Yayımlanmış, taslak ve arşiv kayıtları. Yeni kayıt taslaktır. Ayet meal kaynağı olmadan yayımlanmaz.</p>
+      <div className="toolbar">
+        <input aria-label="Ara" placeholder="Başlık" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <select aria-label="Tür" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
+          <option value="all">Tüm türler</option>
+          {SPIRIT_TYPES.map((item) => <option key={item} value={item}>{typeLabels[item] ?? item}</option>)}
+        </select>
+        <select aria-label="Durum" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+          <option value="all">Tüm durumlar</option>
+          {EDITORIAL_STATUSES.map((item) => <option key={item} value={item}>{EDITORIAL_STATUS_LABELS[item]}</option>)}
+        </select>
+      </div>
       <p className="status">{message}</p>
-      <form className="stack" onSubmit={onCreate}>
-        <label>
-          Tür
-          <select value={type} onChange={(event) => setType(event.target.value as SpiritType)}>
-            {SPIRIT_TYPES.map((item) => <option key={item} value={item}>{item}</option>)}
-          </select>
-        </label>
-        <label>
-          Günlük rol
-          <select value={purpose} onChange={(event) => setPurpose(event.target.value as '' | SpiritPurpose)}>
-            <option value="">Türden türet</option>
-            {SPIRIT_PURPOSES.map((item) => <option key={item} value={item}>{item}</option>)}
-          </select>
-        </label>
-        <label>
-          Kategori
-          <select value={themeId} onChange={(event) => setThemeId(event.target.value)}>
-            <option value="">Seçilmedi</option>
-            {themes.map((theme) => <option key={theme.id} value={theme.id}>{theme.label}</option>)}
-          </select>
-        </label>
-        <label>
-          Başlık
-          <input value={title} onChange={(event) => setTitle(event.target.value)} required />
-        </label>
-        <label>
-          Özet
-          <input value={summary} onChange={(event) => setSummary(event.target.value)} />
-        </label>
-        <label>
-          Metin
-          <textarea value={body} onChange={(event) => setBody(event.target.value)} required />
-        </label>
-        <label>
-          Arapça
-          <textarea value={arabicText} onChange={(event) => setArabicText(event.target.value)} />
-        </label>
-        <label>
-          Meal kaynağı
-          <input value={mealSource} onChange={(event) => setMealSource(event.target.value)} />
-        </label>
-        <label>
-          Sure adı
-          <input value={surahName} onChange={(event) => setSurahName(event.target.value)} />
-        </label>
-        <label>
-          Sure numarası
-          <input value={surahNumber} onChange={(event) => setSurahNumber(event.target.value)} inputMode="numeric" />
-        </label>
-        <label>
-          Ayet numarası
-          <input value={ayahNumber} onChange={(event) => setAyahNumber(event.target.value)} inputMode="numeric" />
-        </label>
-        <label>
-          Öncelik
-          <input value={priority} onChange={(event) => setPriority(event.target.value)} inputMode="numeric" />
-        </label>
-        <label>
-          Hafta başlangıcı
-          <input value={weekStart} onChange={(event) => setWeekStart(event.target.value)} inputMode="numeric" />
-        </label>
-        <label>
-          Hafta bitişi
-          <input value={weekEnd} onChange={(event) => setWeekEnd(event.target.value)} inputMode="numeric" />
-        </label>
-        <label>
-          Kaynak
-          <input value={sourceTitle} onChange={(event) => setSourceTitle(event.target.value)} />
-        </label>
-        <button type="submit">Taslak kaydet</button>
-      </form>
-      <ul className="records">
-        {rows.map((row) => (
-          <li key={row.id}>
-            {row.title} · {row.type} · {row.status} · s{row.version}
-            <div className="row-actions">
-              {actions.map(([action, label]) => (
-                <button key={action} type="button" onClick={() => void move(row.id, action)}>{label}</button>
-              ))}
-            </div>
-          </li>
-        ))}
-      </ul>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Başlık</th>
+              <th>Tür</th>
+              <th>Rol</th>
+              <th>Durum</th>
+              <th>İşlem</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visible.length === 0 && message !== 'Yükleniyor…' ? (
+              <tr>
+                <td colSpan={5}>{rows.length === 0 ? 'Kayıt yok.' : 'Bu süzgeçte kayıt yok.'}</td>
+              </tr>
+            ) : null}
+            {visible.map((row) => (
+              <tr key={row.id}>
+                <td>
+                  {row.title}
+                  {row.theme ? <div>{row.theme}</div> : null}
+                </td>
+                <td>{typeLabels[row.type] ?? row.type}</td>
+                <td>{row.purpose ? purposeLabels[row.purpose] ?? row.purpose : '—'}</td>
+                <td>{EDITORIAL_STATUS_LABELS[row.status as EditorialStatus] ?? row.status} · s{row.version}</td>
+                <td>
+                  <div className="row-actions">
+                    {actions.map(([action, label]) => (
+                      <button key={action} type="button" onClick={() => void move(row.id, action)}>{label}</button>
+                    ))}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <details>
+        <summary>Yeni taslak</summary>
+        <form className="stack" onSubmit={onCreate}>
+          <label>
+            Tür
+            <select value={type} onChange={(event) => setType(event.target.value as SpiritType)}>
+              {SPIRIT_TYPES.map((item) => <option key={item} value={item}>{typeLabels[item] ?? item}</option>)}
+            </select>
+          </label>
+          <label>
+            Günlük rol
+            <select value={purpose} onChange={(event) => setPurpose(event.target.value as '' | SpiritPurpose)}>
+              <option value="">Türden türet</option>
+              {SPIRIT_PURPOSES.map((item) => <option key={item} value={item}>{purposeLabels[item] ?? item}</option>)}
+            </select>
+          </label>
+          <label>
+            Kategori
+            <select value={themeId} onChange={(event) => setThemeId(event.target.value)}>
+              <option value="">Seçilmedi</option>
+              {themes.map((theme) => <option key={theme.id} value={theme.id}>{theme.label}</option>)}
+            </select>
+          </label>
+          <label>
+            Başlık
+            <input value={title} onChange={(event) => setTitle(event.target.value)} required />
+          </label>
+          <label>
+            Özet
+            <input value={summary} onChange={(event) => setSummary(event.target.value)} />
+          </label>
+          <label>
+            Metin
+            <textarea value={body} onChange={(event) => setBody(event.target.value)} required />
+          </label>
+          <label>
+            Arapça
+            <textarea value={arabicText} onChange={(event) => setArabicText(event.target.value)} />
+          </label>
+          <label>
+            Meal kaynağı
+            <input value={mealSource} onChange={(event) => setMealSource(event.target.value)} />
+          </label>
+          <label>
+            Sure adı
+            <input value={surahName} onChange={(event) => setSurahName(event.target.value)} />
+          </label>
+          <label>
+            Sure numarası
+            <input value={surahNumber} onChange={(event) => setSurahNumber(event.target.value)} inputMode="numeric" />
+          </label>
+          <label>
+            Ayet numarası
+            <input value={ayahNumber} onChange={(event) => setAyahNumber(event.target.value)} inputMode="numeric" />
+          </label>
+          <label>
+            Öncelik
+            <input value={priority} onChange={(event) => setPriority(event.target.value)} inputMode="numeric" />
+          </label>
+          <label>
+            Hafta başlangıcı
+            <input value={weekStart} onChange={(event) => setWeekStart(event.target.value)} inputMode="numeric" />
+          </label>
+          <label>
+            Hafta bitişi
+            <input value={weekEnd} onChange={(event) => setWeekEnd(event.target.value)} inputMode="numeric" />
+          </label>
+          <label>
+            Kaynak
+            <input value={sourceTitle} onChange={(event) => setSourceTitle(event.target.value)} />
+          </label>
+          <button type="submit">Taslak kaydet</button>
+        </form>
+      </details>
     </section>
   );
 }
 
 async function load(setRows: (rows: SpiritRow[]) => void, setMessage: (message: string) => void) {
+  if (!readAdminToken()) {
+    setRows([]);
+    setMessage('Önce yönetim girişi yapın.');
+    return;
+  }
   try {
-    const payload = await adminRequest<{ items: SpiritRow[] }>('/admin/content/spirit');
-    setRows(payload.items);
-    setMessage(payload.items.length === 0 ? 'Taslak yok.' : `${payload.items.length} kayıt.`);
+    const access = await fetchAccess();
+    if (!access.permissions.includes('content.view')) {
+      throw new Error('İçerik yetkisi yok.');
+    }
+    const payload = await adminRequest<{ items?: SpiritRow[] }>('/admin/content/spirit');
+    const items = payload.items ?? [];
+    setRows(items);
+    setMessage(items.length === 0 ? 'Kayıt yok.' : `${items.length} kayıt.`);
   } catch (caught: unknown) {
     setRows([]);
-    setMessage(caught instanceof Error ? caught.message : 'Liste alınamadı.');
+    setMessage(describeAdminError(caught));
   }
 }

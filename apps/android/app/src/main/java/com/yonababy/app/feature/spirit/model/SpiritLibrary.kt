@@ -164,6 +164,93 @@ fun spiritShareText(item: SpiritItem): String {
 
 fun spiritItemsOf(items: List<SpiritItem>, type: String): List<SpiritItem> = items.filter { it.type == type }
 
+data class SpiritMoment(
+    val item: SpiritItem,
+    val kind: String,
+)
+
+fun spiritWeekPill(week: Int?, day: Int?): String? = when {
+    week != null && day != null -> "$week. Hafta · $day. Gün"
+    week != null -> "$week. Hafta"
+    else -> null
+}
+
+fun previewSpiritText(text: String, limit: Int = 170): String {
+    val clean = text.replace(Regex("\\s+"), " ").trim()
+    if (clean.length <= limit) {
+        return clean
+    }
+    val window = clean.substring(0, limit + 1)
+    val sentence = window.lastIndexOfAny(charArrayOf('.', '!', '?'))
+    if (sentence >= limit / 2) {
+        return clean.substring(0, sentence + 1).trimEnd()
+    }
+    val space = window.lastIndexOf(' ')
+    val cut = if (space >= limit / 2) space else limit
+    return clean.substring(0, cut).trimEnd() + "…"
+}
+
+fun spiritMoments(journey: SpiritJourney?): List<SpiritMoment> {
+    if (journey == null) {
+        return emptyList()
+    }
+    val moments = mutableListOf<SpiritMoment>()
+    journey.intention?.let { moments += SpiritMoment(it, "intention") }
+    journey.prayer?.let { moments += SpiritMoment(it, "prayer") }
+    journey.reading?.let { item ->
+        moments += SpiritMoment(item, if (item.type == "ayet") "verse" else "reading")
+    }
+    journey.reflection?.let { item ->
+        if (moments.none { it.item.id == item.id }) {
+            moments += SpiritMoment(item, "reflection")
+        }
+    }
+    journey.dhikr?.let { item ->
+        if (moments.none { it.item.id == item.id }) {
+            moments += SpiritMoment(item, "dhikr")
+        }
+    }
+    return moments
+}
+
+fun spiritVerseReference(item: SpiritItem): String? {
+    val name = item.surahName
+    val ayah = item.ayahNumber ?: return null
+    if (name.isBlank()) {
+        return null
+    }
+    val number = item.surahNumber?.let { "$it/" }.orEmpty()
+    return "$name, $number$ayah"
+}
+
+fun spiritCalmNotice(error: String?): String {
+    if (error.isNullOrBlank() || error.contains("Exception") || error.contains("failed", ignoreCase = true)) {
+        return "Daha sonra tekrar bak."
+    }
+    return error
+}
+
+fun spiritOfferRoute(id: String, published: List<SpiritItem>): String {
+    val first = published.firstOrNull()
+    return when {
+        id == "dhikr" -> "dhikr"
+        published.size == 1 && first != null -> "item:${first.id}"
+        else -> "place:$id"
+    }
+}
+
+fun spiritOfferItems(items: List<SpiritItem>, week: Int?, type: String): List<SpiritItem> {
+    val inBoard = spiritItemsOf(spiritWeekBoard(items, week).items, type)
+    if (inBoard.isNotEmpty()) {
+        return inBoard
+    }
+    val general = spiritItemsOf(items.filter { it.weekStart == null && it.weekEnd == null }, type)
+    if (general.isNotEmpty()) {
+        return general
+    }
+    return spiritItemsOf(items, type)
+}
+
 fun spiritLoadMessage(status: Int?, message: String?): String =
     if (status == null) "Bağlantı kurulamadı. Daha önce görüntülediğin içerikler kullanılabilir." else message?.ifBlank { null } ?: "Manevi içerik alınamadı."
 

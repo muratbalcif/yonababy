@@ -40,9 +40,8 @@ import com.yonababy.app.feature.spirit.model.SpiritLibrary
 import com.yonababy.app.feature.spirit.model.SpiritPlace
 import com.yonababy.app.feature.spirit.model.publishedSpiritText
 import com.yonababy.app.feature.spirit.model.SpiritTheme
-import com.yonababy.app.feature.spirit.model.spiritItemsOf
+import com.yonababy.app.feature.spirit.model.spiritOfferItems
 import com.yonababy.app.feature.spirit.model.spiritShareText
-import com.yonababy.app.feature.spirit.model.spiritWeekBoard
 import com.yonababy.app.feature.spirit.model.unpublishedSpirit
 
 @Composable
@@ -59,6 +58,8 @@ internal fun SpiritPages(
     loading: Boolean = false,
     themes: List<SpiritTheme> = emptyList(),
     week: Int?,
+    day: Int?,
+    journalOpen: Boolean,
     reading: SpiritReading,
     palette: SpiritPalette,
     dhikrCount: Int,
@@ -72,6 +73,7 @@ internal fun SpiritPages(
     onArabic: (Boolean) -> Unit,
     onAwake: (Boolean) -> Unit,
     onSaveNote: (String) -> Unit,
+    onJournal: () -> Unit,
     themeSlug: String?,
     themeSaving: Boolean,
     noteSaving: Boolean,
@@ -89,15 +91,21 @@ internal fun SpiritPages(
         }
         page == "history" -> SpiritHistory(history, palette, scale, onPage) { onPage("hub") }
         page == "reading" -> SpiritReadingPage(reading, palette, onScale, onTheme, onArabic, onAwake) { onPage("hub") }
+        page == "themes" -> SpiritColumn(palette) {
+            SpiritLink("Geri", palette) { onPage("hub") }
+            Text("Tema", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
+            Text("Seçimin bir sonraki günden itibaren eşlik eder.", color = palette.muted, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp)
+            SpiritThemePicker(themes, themeSlug, themeSaving, onSelectTheme)
+        }
         page == "dhikr" -> SpiritDhikr(
-            spiritItemsOf(spiritWeekBoard(items, week).items, "zikir").firstOrNull(),
+            journey?.dhikr ?: spiritOfferItems(items, week, "zikir").firstOrNull(),
             palette,
             scale,
             dhikrCount,
             onCount,
         ) { onPage("hub") }
         page.startsWith("item:") -> SpiritText(
-            (items + favorites + history + listOfNotNull(daily)).firstOrNull { it.id == page.removePrefix("item:") },
+            (items + favorites + history + listOfNotNull(daily, journey?.intention, journey?.prayer, journey?.reading, journey?.reflection, journey?.dhikr)).firstOrNull { it.id == page.removePrefix("item:") },
             favorites.any { it.id == page.removePrefix("item:") },
             reading,
             palette,
@@ -105,24 +113,22 @@ internal fun SpiritPages(
             { onPage("hub") },
         ) { onPage("reading") }
         page.startsWith("place:") -> SpiritDetail(placeFor(library, page), items, week, reading, palette, onPage) { onPage("reading") }
-        else -> SpiritHub(
-            library,
-            items,
-            daily,
+        else -> SpiritJourneyHome(
             journey,
-            themes,
-            themeSlug,
-            themeSaving,
-            noteSaving,
             week,
-            scale,
-            error,
+            day,
             loading,
-            onPage,
+            error,
+            journalOpen,
+            noteSaving,
             onBack,
-            onFavorite,
-            onSaveNote,
-            onSelectTheme,
+            onFavorites = { onPage("favorites") },
+            onOpen = onPage,
+            onJournal = onJournal,
+            onThemes = { onPage("themes") },
+            onHistory = { onPage("history") },
+            onReading = { onPage("reading") },
+            onSaveNote = onSaveNote,
         )
     }
 }
@@ -207,7 +213,7 @@ private fun SpiritDetail(
     onPage: (String) -> Unit,
     onReading: () -> Unit,
 ) {
-    val published = place?.let { spiritItemsOf(spiritWeekBoard(items, week).items, it.group) }.orEmpty()
+    val published = place?.let { spiritOfferItems(items, week, it.group) }.orEmpty()
     val title = place?.title ?: "İçerik"
     SpiritColumn(palette) {
         SpiritLink("Geri", palette) { onPage("hub") }

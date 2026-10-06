@@ -4,9 +4,9 @@ import com.yonababy.app.ui.Route
 
 enum class TopLevelDestination(val label: String) {
     Home("Ana Sayfa"),
-    Pregnancy("Gebelik"),
-    Content("İçerikler"),
-    Community("Topluluk"),
+    Pregnancy("Bebeğim"),
+    Content("Manevi İçerik"),
+    Community("Soru Cevap"),
     Profile("Profil"),
 }
 

@@ -39,7 +39,10 @@ fun SpiritScreen(
     model: SpiritViewModel,
     enabled: Boolean,
     week: Int?,
+    day: Int?,
+    journalOpen: Boolean,
     onBack: () -> Unit,
+    onJournal: () -> Unit,
 ) {
     val catalog by model.state.collectAsState()
     LaunchedEffect(enabled) { model.open(enabled) }
@@ -77,6 +80,8 @@ fun SpiritScreen(
                 loading = catalog.loading,
                 themes = catalog.themes,
                 week = week,
+                day = day,
+                journalOpen = journalOpen,
                 reading = reading,
                 palette = palette,
                 dhikrCount = dhikrCount,
@@ -90,6 +95,7 @@ fun SpiritScreen(
                 onArabic = { showArabic = it },
                 onAwake = { keepAwake = it },
                 onSaveNote = model::saveBabyNote,
+                onJournal = onJournal,
                 themeSlug = catalog.themeSlug,
                 themeSaving = catalog.themeSaving,
                 noteSaving = catalog.noteSaving,

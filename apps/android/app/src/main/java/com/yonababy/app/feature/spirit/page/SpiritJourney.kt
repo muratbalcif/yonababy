@@ -134,7 +134,7 @@ private fun JourneyCard(label: String, item: SpiritItem, onFavorite: (String) ->
 }
 
 @Composable
-private fun BabyNote(prompt: String, saved: String?, saving: Boolean, onSave: (String) -> Unit) {
+internal fun BabyNote(prompt: String, saved: String?, saving: Boolean, onSave: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf(saved.orEmpty()) }
     var finished by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(saved) {
