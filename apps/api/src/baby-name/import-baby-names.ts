@@ -90,7 +90,7 @@ async function discoverNames(): Promise<SourceRow[]> {
   const html = await fetchText(INDEX_URL);
   const rows: SourceRow[] = [];
   const seen = new Set<string>();
-  const pattern = /<a\\b[^>]*href=["']\\/isim\\/([^"'?#]+)["'][^>]*>([\\s\\S]*?)<\\/a>/gi;
+  const pattern = /<a\b[^>]*href=["']\/isim\/([^"'?#]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
 
   for (const match of html.matchAll(pattern)) {
     const slug = decodeURIComponent(match[1] ?? '').trim();
