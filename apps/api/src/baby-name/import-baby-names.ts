@@ -40,7 +40,7 @@ try {
 
       const existing = await prisma.babyName.findUnique({ where: { normalizedName: normalizeBabyName(row.name) } });
       const saved = existing
-        ? await prisma.babyName.update({ where: { id: existing.id }, data: { name: row.name, gender: row.gender, origin: detail.origin, meaning: detail.meaning, description: detail.description, isActive: true } })
+        ? await prisma.babyName.update({ where: { id: existing.id }, data: { name: row.name, gender: detail.gender, origin: detail.origin, meaning: detail.meaning, description: detail.description, isActive: true } })
         : await prisma.babyName.create({ data: { name: row.name, normalizedName: normalizeBabyName(row.name), gender: row.gender, origin: detail.origin, meaning: detail.meaning, description: detail.description, isActive: true } });
 
       if (existing) report.updated += 1; else report.imported += 1;
@@ -48,7 +48,7 @@ try {
       const sourceUrl = `${BASE_URL}/isim/${row.slug}`;
       const source = await prisma.babyNameSource.findFirst({ where: { babyNameId: saved.id, sourceName: SOURCE_NAME, sourceNameId: row.slug } });
       if (source) {
-        await prisma.babyNameSource.update({ where: { id: source.id }, data: { sourceUrl, sourceMeaning: detail.meaning, sourceOrigin: detail.origin, sourceGender: row.gender } });
+        await prisma.babyNameSource.update({ where: { id: source.id }, data: { sourceUrl, sourceMeaning: detail.meaning, sourceOrigin: detail.origin, sourceGender: detail.gender } });
       } else {
         await prisma.babyNameSource.create({ data: { babyNameId: saved.id, sourceName: SOURCE_NAME, sourceUrl, sourceNameId: row.slug, sourceMeaning: detail.meaning, sourceOrigin: detail.origin, sourceGender: row.gender } });
       }
@@ -96,12 +96,10 @@ async function discoverNames(): Promise<SourceRow[]> {
     const slug = decodeURIComponent(match[1] ?? '').trim();
     if (!slug || seen.has(slug)) continue;
     const label = stripHtml(match[2] ?? '');
-    const name = label.replace(/[♀♂⚥]/gu, '').replace(/(?:·|•)\\s*\\d+\\b/gu, '').trim();
+    name = slug.replace(/[-_]+/g, ' ').replace(/\b\w/g, (x) => x.toLocaleUpperCase('tr'));
     if (!name || !/^[\\p{L}][\\p{L}'’.- ]{1,39}$/u.test(name)) { report.invalid += 1; continue; }
-    const gender = label.includes('♀') ? 'female' : label.includes('♂') ? 'male' : label.includes('⚥') ? 'unisex' : null;
-    if (!gender) { report.invalid += 1; continue; }
     seen.add(slug);
-    rows.push({ name, slug, gender, origin: /\\b(Türkçe|Arapça|Farsça|İbranice|Yunanca|Latince)\\b/iu.exec(label)?.[1] ?? null });
+    rows.push({ name, slug, gender: 'unknown', origin: null });
   }
   return rows;
 }
@@ -112,7 +110,8 @@ async function fetchDetail(row: SourceRow) {
   const meaning = extractFaq(text, 'ne anlama gelir') ?? extractMetaDescription(html);
   const origin = extractFaq(text, 'nereden geliyor') ?? row.origin;
   const personality = extractFaq(text, 'nasıl insanlardır');
-  return { meaning, origin, description: personality ?? meaning, traits: inferTraits([meaning, personality].filter(Boolean).join(' ')) };
+  const gender = /\\bkız\\b|\\bkadın\\b|\\bfemale\\b/iu.test(text) && !/\\berkek\\b|\\bmale\\b/iu.test(text) ? 'female' : /\\berkek\\b|\\bmale\\b/iu.test(text) && !/\\bkız\\b|\\bkadın\\b|\\bfemale\\b/iu.test(text) ? 'male' : 'unknown';
+  return { gender, meaning, origin, description: personality ?? meaning, traits: inferTraits([meaning, personality].filter(Boolean).join(' ')) };
 }
 
 function inferTraits(value: string): string[] {
