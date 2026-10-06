@@ -16,9 +16,8 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
-    "access:bootstrap": "nest build && node dist/access/bootstrap-super-admin.js",
-    "baby-names:seed": "node dist/baby-name/seed-baby-names.js",
-    "baby-names:import:isimanalizi": "node dist/baby-name/import-baby-names.js"
+    "access:bootstrap": "nest build && node dist/access/bootstrap-super-admin.js", 
+    "baby-names:seed": "node dist/baby-name/seed-baby-names.js" 
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
