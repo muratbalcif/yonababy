@@ -36,7 +36,6 @@ import com.yonababy.app.feature.home.viewmodel.HomeViewModel
 import com.yonababy.app.feature.journal.page.JournalScreen
 import com.yonababy.app.feature.journal.viewmodel.JournalViewModel
 import com.yonababy.app.feature.pregnancy.page.PregnancyDatesScreen
-import com.yonababy.app.feature.pregnancy.page.PregnancyHubScreen
 import com.yonababy.app.feature.pregnancy.page.SetupScreen
 import com.yonababy.app.feature.pregnancy.navigation.PregnancyDestination
 import com.yonababy.app.feature.profile.page.ProfileEditScreen
@@ -176,7 +175,7 @@ private fun ShellRoutes(
     babyNameModel: BabyNameViewModel,
 ) {
     when (state.route) {
-        Route.Home -> HomeScreen(
+        Route.Home, Route.Pregnancy -> HomeScreen(
             state,
             homeModel,
             onOpenWeek = model::openWeek,
@@ -197,8 +196,12 @@ private fun ShellRoutes(
             onNotifications = model::openNotifications,
             onBabyName = model::openBabyName,
         )
-        Route.Pregnancy -> PregnancyHubScreen(state, model::openWeek, model::openDate, model::openBabyName)
-        Route.BabyName -> BabyNameScreen(babyNameModel, model::backWithinShell, model::applyBabyName)
+        Route.BabyName -> BabyNameScreen(
+            babyNameModel,
+            state.pregnancy?.babyName,
+            model::backWithinShell,
+            model::applyBabyName,
+        )
         Route.Content, Route.Spirit -> SpiritScreen(
             spiritModel,
             state.preferences.spirit,

@@ -5,6 +5,7 @@ import com.yonababy.app.feature.babyname.model.BabyTrait
 
 data class BabyNameUi(
     val step: String = "intro",
+    val currentName: String? = null,
     val typed: String = "",
     val gender: String = "unknown",
     val traits: List<BabyTrait> = emptyList(),

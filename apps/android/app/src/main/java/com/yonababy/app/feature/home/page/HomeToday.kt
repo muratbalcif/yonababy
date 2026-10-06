@@ -212,7 +212,7 @@ fun TodayJournalCard(preview: String?, onWrite: () -> Unit, onOpen: (() -> Unit)
 @Composable
 fun TodayNameCard(babyName: String?, weekLine: String?, onOpen: () -> Unit) {
     val named = babyName?.trim().orEmpty()
-    TodayCard(onOpen, if (named.isEmpty()) "İsim keşfet" else "Bebeğim $named") {
+    TodayCard(onOpen, if (named.isEmpty()) "İsim keşfet" else "İsmi değiştir") {
         Text("Bebeğim", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         if (named.isEmpty()) {
             Text("Bebeğine bir isim vermek ister misin?", color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
@@ -220,6 +220,7 @@ fun TodayNameCard(babyName: String?, weekLine: String?, onOpen: () -> Unit) {
         } else {
             Text("Bebeğim $named 💗", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             weekLine?.let { Text(it, color = Muted, fontSize = 15.sp) }
+            Text("İsmi değiştir", color = Clay, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

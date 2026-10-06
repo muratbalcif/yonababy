@@ -111,7 +111,7 @@ class AppViewModel @Inject constructor(
 
     fun openPregnancy() {
         val week = stateFlow.value.pregnancy?.week
-        if (week == null) move(Route.Pregnancy) else showWeek(week)
+        if (week == null) openBabyName() else showWeek(week)
     }
 
     fun openContent() = move(Route.Content)
@@ -140,7 +140,7 @@ class AppViewModel @Inject constructor(
         val target = shellBackTarget(stateFlow.value.route) ?: return
         when (target) {
             Route.Home -> openHome()
-            Route.Pregnancy -> move(Route.Pregnancy)
+            Route.Pregnancy -> openHome()
             Route.Content -> openContent()
             Route.Profile -> openProfile()
             else -> move(target)
@@ -177,7 +177,8 @@ class AppViewModel @Inject constructor(
 
     fun applyBabyName(saved: PregnancySnapshot) {
         session.saveOnboarding(saved, stateFlow.value.preferences)
-        stateFlow.update { it.copy(pregnancy = saved, route = Route.Pregnancy, error = null) }
+        stateFlow.update { it.copy(pregnancy = saved, error = null) }
+        openHome()
     }
 
     fun openReminders() = stateFlow.update { it.copy(route = Route.Reminders, error = null) }

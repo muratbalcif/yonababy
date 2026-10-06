@@ -40,7 +40,7 @@ fun routeMemoryKey(route: Route): String = when (route) {
 
 fun shellBackTarget(route: Route): Route? = when (route) {
     Route.Pregnancy, Route.Content, Route.Spirit, Route.Profile, Route.Readings -> Route.Home
-    is Route.Week, Route.BabyName -> Route.Pregnancy
+    is Route.Week, Route.BabyName -> Route.Home
     Route.Daily, Route.Journal -> Route.Content
     Route.Settings, Route.ProfileEdit, Route.PregnancyDates -> Route.Profile
     Route.Account, Route.Notifications, Route.AppPreferences, Route.Privacy,

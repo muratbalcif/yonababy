@@ -46,9 +46,14 @@ private val cardShape = RoundedCornerShape(20.dp)
 private val genders = listOf("female" to "Kız", "male" to "Erkek", "unisex" to "Unisex", "unknown" to "Henüz bilmiyorum")
 
 @Composable
-fun BabyNameScreen(model: BabyNameViewModel, onLeave: () -> Unit, onSaved: (PregnancySnapshot) -> Unit) {
+fun BabyNameScreen(
+    model: BabyNameViewModel,
+    currentName: String?,
+    onLeave: () -> Unit,
+    onSaved: (PregnancySnapshot) -> Unit,
+) {
     val state by model.state.collectAsState()
-    LaunchedEffect(Unit) { model.open() }
+    LaunchedEffect(Unit) { model.open(currentName) }
     BackHandler {
         if (!model.backStep()) onLeave()
     }
@@ -58,6 +63,11 @@ fun BabyNameScreen(model: BabyNameViewModel, onLeave: () -> Unit, onSaved: (Preg
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (state.step != "chosen") {
+                state.currentName?.let { name ->
+                    Text("Bebeğin adı: $name", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
             when (state.step) {
                 "traits" -> TraitStep(state, model)
                 "results" -> ResultStep(state, model)
@@ -72,9 +82,18 @@ fun BabyNameScreen(model: BabyNameViewModel, onLeave: () -> Unit, onSaved: (Preg
 
 @Composable
 private fun IntroStep(state: BabyNameUi, model: BabyNameViewModel) {
-    Text("Bebeğine bir isim ver 💗", color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
     Text(
-        "Henüz bir isim belirlemediysen sana uygun isimleri birlikte keşfedelim.",
+        if (state.currentName.isNullOrBlank()) "Bebeğine bir isim ver 💗" else "İsmi değiştir",
+        color = TextPrimary,
+        fontSize = 26.sp,
+        fontWeight = FontWeight.SemiBold,
+    )
+    Text(
+        if (state.currentName.isNullOrBlank()) {
+            "Henüz bir isim belirlemediysen sana uygun isimleri birlikte keşfedelim."
+        } else {
+            "Yeni bir isim yazabilir veya aşağıdan keşfedebilirsin."
+        },
         color = TextSecondary,
         fontSize = 16.sp,
         lineHeight = 24.sp,
@@ -86,7 +105,11 @@ private fun IntroStep(state: BabyNameUi, model: BabyNameViewModel) {
         label = { Text("İsim") },
         singleLine = true,
     )
-    PrimaryButton("Bu ismi kaydet", enabled = state.typed.trim().length >= 2 && !state.loading, onClick = model::saveTyped)
+    PrimaryButton(
+        if (state.currentName.isNullOrBlank()) "Bu ismi kaydet" else "İsmi değiştir",
+        enabled = state.typed.trim().length >= 2 && !state.loading,
+        onClick = model::saveTyped,
+    )
     SecondaryButton("İsim keşfet", enabled = !state.loading, onClick = model::traitsStep)
 }
 
@@ -136,7 +159,7 @@ private fun ResultStep(state: BabyNameUi, model: BabyNameViewModel) {
         CircularProgressIndicator(color = Fuchsia)
         Text("Yeni isimler geliyor...", color = TextSecondary, fontSize = 15.sp)
     }
-    state.names.forEach { card -> NameCard(card, model) }
+    state.names.forEach { card -> NameCard(card, state.currentName, model) }
     when {
         state.loadingMore -> Text("Yeni isimler geliyor...", color = TextSecondary, fontSize = 15.sp)
         state.hasMore -> SecondaryButton("Daha fazla isim", onClick = model::more)
@@ -146,7 +169,7 @@ private fun ResultStep(state: BabyNameUi, model: BabyNameViewModel) {
 }
 
 @Composable
-private fun NameCard(card: BabyNameCard, model: BabyNameViewModel) {
+private fun NameCard(card: BabyNameCard, currentName: String?, model: BabyNameViewModel) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -166,7 +189,10 @@ private fun NameCard(card: BabyNameCard, model: BabyNameViewModel) {
             fontSize = 22.sp,
             modifier = Modifier.clickable { model.favorite(card.id, !card.favorited) },
         )
-        SecondaryButton("Bu ismi seç", onClick = { model.choose(card.name) })
+        SecondaryButton(
+            if (currentName.isNullOrBlank()) "Bu ismi seç" else "Bu isimle değiştir",
+            onClick = { model.choose(card.name) },
+        )
     }
 }
 

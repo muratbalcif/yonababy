@@ -23,7 +23,11 @@ class BabyNameViewModel @Inject constructor(
     val state: StateFlow<BabyNameUi> = stateFlow
     private var saved: PregnancySnapshot? = null
 
-    fun open() {
+    fun open(currentName: String?) {
+        val name = currentName?.trim()?.takeIf { it.isNotEmpty() }
+        stateFlow.update {
+            it.copy(step = "intro", currentName = name, chosen = null, error = null, notice = null, loading = it.traits.isEmpty())
+        }
         if (stateFlow.value.traits.isNotEmpty()) return
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = true, error = null) }
@@ -130,7 +134,9 @@ class BabyNameViewModel @Inject constructor(
         try {
             val profile = session.saveBabyName(raw)
             saved = profile
-            stateFlow.update { it.copy(loading = false, step = "chosen", chosen = profile.babyName) }
+            stateFlow.update {
+                it.copy(loading = false, step = "chosen", chosen = profile.babyName, currentName = profile.babyName)
+            }
         } catch (error: ApiException) {
             stateFlow.update { it.copy(loading = false, error = error.message) }
         }
