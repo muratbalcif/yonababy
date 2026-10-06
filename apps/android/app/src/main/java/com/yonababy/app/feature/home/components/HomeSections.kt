@@ -51,7 +51,6 @@ import com.yonababy.app.feature.pregnancy.model.WeekContent
 import com.yonababy.app.feature.pregnancy.model.formatIsoDateTr
 import com.yonababy.app.feature.reminder.model.ReminderPlan
 import com.yonababy.app.feature.reminder.model.reminderTypeLabel
-import com.yonababy.app.ui.Accent
 import com.yonababy.app.ui.DeepFuchsia
 import com.yonababy.app.ui.PrimaryButton
 import com.yonababy.app.ui.Fuchsia
@@ -64,7 +63,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 private val CardShape = RoundedCornerShape(24.dp)
-private val HeroEnd = Accent
 
 @Composable
 fun HomeHeader(name: String, greeting: String, onNotifications: () -> Unit) {
@@ -103,7 +101,7 @@ fun HomeHero(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
-            .background(Brush.verticalGradient(listOf(DeepFuchsia, HeroEnd)))
+            .background(Brush.verticalGradient(listOf(DeepFuchsia, Fuchsia)))
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -382,12 +380,12 @@ fun HomeFeeling(
                 val selected = dash.mood == mood
                 Text(
                     journalMoodLabel(mood) ?: mood,
-                    color = if (selected) SurfaceWhite else DeepFuchsia,
+                    color = if (selected) DeepFuchsia else MutedInk,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))
-                        .background(if (selected) DeepFuchsia else FuchsiaWash)
+                        .background(if (selected) FuchsiaWash else SurfaceWhite)
                         .clickable { onMood(mood) }
                         .padding(horizontal = 10.dp, vertical = 8.dp)
                         .semantics { role = Role.Button },

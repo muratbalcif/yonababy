@@ -18,7 +18,7 @@ yonababy; sade, erişilebilir, modern, güven veren, sıcak ve yargılamayan bir
 ## Erişilebilirlik
 Kontrast, ekran okuyucu, dinamik yazı boyutu, anlaşılır hata mesajları ve dokunma hedefleri tasarımın parçasıdır.
 
-Güncel mobil deneme paleti beyaz zemin ve fuşya vurgudur. Token kaynağı `apps/mobile/src/theme/tokens.ts` ve Android `YonababyColors`. NUR-DS-001’deki kil kontrast çalışması bu denemenin öncesine aittir. Karşılama ekranı Samsung A53 ve Pixel 8 Pro emülatöründe görüldü. Kart ve sekme bileşenleri henüz bir ekranda görünmedi.
+Güncel mobil deneme paleti beyaz zemin ve `#8C306D` marka rengidir. Token kaynağı `apps/mobile/src/theme/tokens.ts` ve Android `YonababyColors`. NUR-DS-001’deki kil kontrast çalışması bu denemenin öncesine aittir. Karşılama ekranı Samsung A53 ve Pixel 8 Pro emülatöründe görüldü. Kart ve sekme bileşenleri henüz bir ekranda görünmedi.
 
 ## Tokenlar
 
@@ -26,20 +26,20 @@ Güncel mobil deneme paleti beyaz zemin ve fuşya vurgudur. Token kaynağı `app
 |---|---|---|
 | `colors.background` | `#FFFFFF` | Ana zemin |
 | `colors.surface` | `#FFFFFF` | Yüzey |
-| `colors.text` / `colors.textPrimary` | `#30252D` | Gövde metni |
-| `colors.muted` / `colors.textSecondary` | `#756A72` | İkincil metin |
-| `colors.accent` / `colors.primary` | `#D946A8` | Birincil düğme ve vurgu |
-| `colors.accentInk` | `#B8328D` | Seçili metin ve ikon |
-| `colors.accentPressed` / `colors.primaryPressed` | `#E96BC0` | Açık fuşya |
-| `colors.accentWash` / `colors.primarySoft` | `#FCE7F5` | Seçili zemin ve ikincil düğme |
-| `colors.border` | `#F0DDE8` | Kart ve alan kenarı |
+| `colors.text` / `colors.textPrimary` | `#30262E` | Gövde metni |
+| `colors.muted` / `colors.textSecondary` | `#746A71` | İkincil metin |
+| `colors.accent` / `colors.primary` | `#8C306D` | Birincil düğme ve vurgu |
+| `colors.accentInk` | `#702457` | Seçili metin ve ikon |
+| `colors.accentPressed` / `colors.primaryPressed` | `#A84A89` | Açık marka tonu |
+| `colors.accentWash` / `colors.primarySoft` | `#F5E8F1` | Seçili zemin ve ikincil düğme |
+| `colors.border` | `#E9DDE5` | Kart ve alan kenarı |
 | `colors.leaf` | `#A9B59A` | Karşılama ve ana sayfa illüstrasyonu. Küçük metin için kullanılmaz |
-| `colors.leafSoft` | `#F0F2ED` | Yaprak yıkaması. Kart zemini. Metin rengi değil |
-| `colors.error` | `#C75A6A` | Hata metni. Anlam metinle birlikte verilir |
+| `colors.leafSoft` | `#EEF2EB` | Yaprak yıkaması. Kart zemini. Metin rengi değil |
+| `colors.error` | `#B95768` | Hata metni. Anlam metinle birlikte verilir |
 | `colors.warning` | `#C58A45` | Uyarı metni |
 | `colors.success` | `#78966B` | Başarı metni |
-| `colors.pregnancy` | `#B8328D` | Gebelik işareti |
-| `colors.spiritual` | `#7C4D8A` | Manevi içerik işareti |
+| `colors.pregnancy` | `#702457` | Gebelik işareti |
+| `colors.spiritual` | `#704A6B` | Manevi içerik işareti |
 | `typography.title` / `subtitle` / `body` / `helper` | 28 / 22 / 16 / 14 | Başlık, alt başlık, gövde, yardımcı metin |
 | `spacing.xs` … `xxl` | 4 / 8 / 16 / 24 / 32 / 48 | Aralık |
 | `radius.sm` / `md` / `lg` | 8 / 12 / 20 | Köşe |

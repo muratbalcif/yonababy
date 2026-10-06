@@ -1,23 +1,30 @@
 package com.yonababy.app.feature.home.page
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -34,8 +41,8 @@ import com.yonababy.app.feature.home.model.homeSpiritArabic
 import com.yonababy.app.feature.home.model.homeSpiritKind
 import com.yonababy.app.feature.home.model.homeSpiritPreview
 import com.yonababy.app.feature.pregnancy.model.WeekContent
+import com.yonababy.app.feature.pregnancy.weekBabyDrawable
 import com.yonababy.app.feature.spirit.model.SpiritItem
-import com.yonababy.app.ui.Accent
 import com.yonababy.app.ui.Border
 import com.yonababy.app.ui.DeepFuchsia
 import com.yonababy.app.ui.Fuchsia
@@ -54,18 +61,39 @@ private val shape = RoundedCornerShape(20.dp)
 
 @Composable
 fun TodayHero(week: Int, weekLine: String, dueNote: String, onEditDate: () -> Unit) {
+    val art = weekBabyDrawable(week)
     Column(
         Modifier
             .fillMaxWidth()
             .shadow(2.dp, shape)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(Fuchsia, Accent)))
+            .background(Brush.verticalGradient(listOf(DeepFuchsia, Fuchsia)))
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text("$week", color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Bold)
-        Text("HAFTA", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-        Text(weekLine, color = Color.White, fontSize = 16.sp, lineHeight = 22.sp)
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("$week", color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Bold)
+                Text("HAFTA", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(weekLine, color = Color.White, fontSize = 16.sp, lineHeight = 22.sp)
+            }
+            if (art != null) {
+                Image(
+                    painterResource(art),
+                    contentDescription = "$week. hafta gelişim çizimi",
+                    modifier = Modifier
+                        .size(104.dp)
+                        .border(2.dp, Color.White, CircleShape)
+                        .padding(2.dp)
+                        .clip(CircleShape),
+                    contentScale = ContentScale.Crop,
+                )
+            }
+        }
         if (dueNote.isNotBlank()) {
             Text(dueNote, color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp, lineHeight = 20.sp)
         }

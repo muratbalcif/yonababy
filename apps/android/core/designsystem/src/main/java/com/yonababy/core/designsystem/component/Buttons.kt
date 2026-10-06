@@ -43,7 +43,7 @@ fun PrimaryButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
             containerColor = if (pressed) DeepFuchsia else Fuchsia,
             contentColor = White,
             disabledContainerColor = DisabledBackground,
-            disabledContentColor = TextSecondary,
+            disabledContentColor = White,
         ),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
     ) {

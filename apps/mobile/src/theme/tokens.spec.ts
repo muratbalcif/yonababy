@@ -33,18 +33,18 @@ describe('fuchsia and white palette', () => {
   it('uses the specified fuchsia and white values', () => {
     expect(colors.background).toBe('#FFFFFF');
     expect(colors.surface).toBe('#FFFFFF');
-    expect(colors.text).toBe('#30252D');
-    expect(colors.muted).toBe('#756A72');
-    expect(colors.accent).toBe('#D946A8');
-    expect(colors.accentInk).toBe('#B8328D');
-    expect(colors.accentPressed).toBe('#E96BC0');
-    expect(colors.accentWash).toBe('#FCE7F5');
-    expect(colors.border).toBe('#F0DDE8');
+    expect(colors.text).toBe('#30262E');
+    expect(colors.muted).toBe('#746A71');
+    expect(colors.accent).toBe('#8C306D');
+    expect(colors.accentInk).toBe('#702457');
+    expect(colors.accentPressed).toBe('#A84A89');
+    expect(colors.accentWash).toBe('#F5E8F1');
+    expect(colors.border).toBe('#E9DDE5');
     expect(colors.onAccent).toBe('#FFFFFF');
-    expect(colors.error).toBe('#C75A6A');
+    expect(colors.error).toBe('#B95768');
     expect(colors.warning).toBe('#C58A45');
     expect(colors.success).toBe('#78966B');
-    expect(colors.spiritual).toBe('#7C4D8A');
+    expect(colors.spiritual).toBe('#704A6B');
   });
 
   it('keeps the semantic aliases on the same values', () => {

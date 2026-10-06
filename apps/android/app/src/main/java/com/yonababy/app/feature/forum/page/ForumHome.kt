@@ -57,8 +57,10 @@ import com.yonababy.app.feature.forum.model.forumLatestHint
 import com.yonababy.app.feature.forum.model.forumPopularEmpty
 import com.yonababy.app.feature.forum.model.forumPreview
 import com.yonababy.app.ui.Border
+import com.yonababy.app.ui.DeepFuchsia
 import com.yonababy.app.ui.ErrorRed
 import com.yonababy.app.ui.Fuchsia
+import com.yonababy.app.ui.FuchsiaWash
 import com.yonababy.app.ui.Page
 import com.yonababy.app.ui.PrimaryButton
 import com.yonababy.app.ui.QuietLink
@@ -540,8 +542,8 @@ private fun ForumTabs(selected: ForumTab, onSelect: (ForumTab) -> Unit) {
             Surface(
                 onClick = { onSelect(tab) },
                 shape = RoundedCornerShape(18.dp),
-                color = if (on) Clay else Card,
-                border = if (on) null else BorderStroke(1.dp, Border),
+                color = if (on) FuchsiaWash else Card,
+                border = BorderStroke(1.dp, if (on) Fuchsia else Border),
                 modifier = Modifier.weight(1f).heightIn(min = 40.dp).semantics {
                     role = Role.Tab
                     this.selected = on
@@ -549,7 +551,7 @@ private fun ForumTabs(selected: ForumTab, onSelect: (ForumTab) -> Unit) {
                 },
             ) {
                 Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                    Text(label, color = if (on) Card else Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(label, color = if (on) DeepFuchsia else TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             }
         }

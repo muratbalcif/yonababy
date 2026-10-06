@@ -42,7 +42,7 @@ import com.yonababy.app.feature.pregnancy.state.PregnancySizeUi
 import com.yonababy.app.feature.pregnancy.model.PregnancyUiAction
 import com.yonababy.app.feature.pregnancy.model.PregnancyUiEffect
 import com.yonababy.app.feature.pregnancy.state.PregnancyUiState
-import com.yonababy.app.ui.Accent
+import com.yonababy.app.ui.Border
 import com.yonababy.app.ui.DeepFuchsia
 import com.yonababy.app.ui.Fuchsia
 import com.yonababy.app.ui.FuchsiaWash
@@ -54,7 +54,6 @@ import com.yonababy.app.ui.TextPrimary
 import com.yonababy.app.ui.WarmSand
 
 private val Card = RoundedCornerShape(28.dp)
-private val Plum = Accent
 
 @Composable
 fun WeekDetail(
@@ -132,15 +131,15 @@ private fun WeekChips(state: PregnancyUiState, onAction: (PregnancyUiAction) -> 
                 Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(if (selected) DeepFuchsia else SurfaceWhite)
-                    .border(1.dp, if (selected) DeepFuchsia else FuchsiaWash, CircleShape)
+                    .background(if (selected) FuchsiaWash else SurfaceWhite)
+                    .border(1.dp, if (selected) Fuchsia else Border, CircleShape)
                     .clickable(enabled = week != state.week) { onAction(PregnancyUiAction.OpenCurrent(week)) }
                     .semantics { role = Role.Button },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     "$week",
-                    color = if (selected) Color.White else Ink,
+                    color = if (selected) DeepFuchsia else Ink,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                     fontSize = 15.sp,
                 )
@@ -217,7 +216,7 @@ private fun Stat(label: String, value: String, wash: Color, modifier: Modifier) 
 @Composable
 private fun BabyCard(article: PregnancyArticleUi, onEffect: (PregnancyUiEffect) -> Unit) {
     Column(
-        Modifier.fillMaxWidth().clip(Card).background(Brush.verticalGradient(listOf(DeepFuchsia, Plum))).padding(20.dp),
+        Modifier.fillMaxWidth().clip(Card).background(Brush.verticalGradient(listOf(DeepFuchsia, Fuchsia))).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Bebekte bu hafta", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
@@ -310,7 +309,7 @@ private fun WeekRuler(week: Int) {
                         .weight(1f)
                         .height((18 + ((mark - start) * 36 / span)).dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(if (selected) DeepFuchsia else FuchsiaWash),
+                        .background(if (selected) Fuchsia else FuchsiaWash),
                 )
             }
         }

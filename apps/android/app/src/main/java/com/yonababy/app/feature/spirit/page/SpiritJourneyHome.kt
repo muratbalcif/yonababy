@@ -194,7 +194,7 @@ private fun MomentCard(moment: SpiritMoment, journalOpen: Boolean, onClick: () -
     val item = moment.item
     val quote = moment.kind == "intention"
     val wash = when (moment.kind) {
-        "prayer" -> FuchsiaWash
+        "prayer" -> Lavender
         "reflection" -> Lavender
         else -> SageWash
     }

@@ -29,7 +29,9 @@ import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.pregnancy.model.dateInsideBounds
 import com.yonababy.app.feature.pregnancy.model.formatIsoDateTr
 import com.yonababy.app.feature.pregnancy.model.pregnancyDateBounds
+import com.yonababy.app.ui.Border
 import com.yonababy.app.ui.DeepFuchsia
+import com.yonababy.app.ui.Fuchsia
 import com.yonababy.app.ui.FuchsiaWash
 import com.yonababy.app.ui.Ink
 import com.yonababy.app.ui.MutedInk
@@ -105,8 +107,8 @@ private fun KindButton(
         modifier
             .heightIn(min = 52.dp)
             .clip(shape)
-            .background(if (chosen) DeepFuchsia else SurfaceWhite)
-            .border(1.dp, if (chosen) DeepFuchsia else FuchsiaWash, shape)
+            .background(if (chosen) FuchsiaWash else SurfaceWhite)
+            .border(1.dp, if (chosen) Fuchsia else Border, shape)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 12.dp)
             .semantics {
@@ -117,7 +119,7 @@ private fun KindButton(
     ) {
         Text(
             label,
-            color = if (chosen) SurfaceWhite else Ink,
+            color = if (chosen) DeepFuchsia else Ink,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,

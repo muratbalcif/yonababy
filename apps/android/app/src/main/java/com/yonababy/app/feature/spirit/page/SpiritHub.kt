@@ -47,6 +47,7 @@ import com.yonababy.app.ui.White
 import com.yonababy.core.designsystem.color.SpiritInk
 import com.yonababy.core.designsystem.color.SpiritMuted
 import com.yonababy.core.designsystem.color.SpiritRose
+import com.yonababy.core.designsystem.color.SpiritRoseWash
 
 private val Sheet = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 private val Night = Color(0xFF2A1B33)
@@ -69,13 +70,13 @@ internal fun SpiritThemePicker(
             Surface(
                 onClick = { if (!saving) onSelect(if (on) null else theme.slug) },
                 shape = RoundedCornerShape(20.dp),
-                color = if (on) SpiritRose else White,
-                border = if (on) null else BorderStroke(1.dp, com.yonababy.app.ui.Border),
+                color = if (on) SpiritRoseWash else White,
+                border = BorderStroke(1.dp, if (on) SpiritRose else com.yonababy.app.ui.Border),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
                     theme.label,
-                    color = if (on) White else SpiritInk,
+                    color = if (on) SpiritRose else SpiritInk,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -170,8 +171,8 @@ internal fun SpiritPills(selected: String, onPage: (String) -> Unit) {
             Surface(
                 onClick = { onPage(id) },
                 shape = RoundedCornerShape(20.dp),
-                color = if (on) SpiritRose else White,
-                border = if (on) null else BorderStroke(1.dp, com.yonababy.app.ui.Border),
+                color = if (on) SpiritRoseWash else White,
+                border = BorderStroke(1.dp, if (on) SpiritRose else com.yonababy.app.ui.Border),
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 44.dp)
@@ -184,7 +185,7 @@ internal fun SpiritPills(selected: String, onPage: (String) -> Unit) {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
                     Text(
                         label,
-                        color = if (on) White else SpiritInk,
+                        color = if (on) SpiritRose else SpiritInk,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,

@@ -1,16 +1,16 @@
 const cream = '#FFFFFF';
 const white = '#FFFFFF';
-const ink = '#30252D';
-const mutedInk = '#756A72';
-const clay = '#D946A8';
-const clayInk = '#B8328D';
-const clayPressed = '#E96BC0';
-const clayWash = '#FCE7F5';
+const ink = '#30262E';
+const mutedInk = '#746A71';
+const clay = '#8C306D';
+const clayInk = '#702457';
+const clayPressed = '#A84A89';
+const clayWash = '#F5E8F1';
 const leafGreen = '#A9B59A';
-const errorRed = '#C75A6A';
+const errorRed = '#B95768';
 const warningBrown = '#C58A45';
 const successGreen = '#78966B';
-const spiritualPlum = '#7C4D8A';
+const spiritualPlum = '#704A6B';
 
 export const colors = {
   background: cream,
@@ -27,9 +27,9 @@ export const colors = {
   primaryPressed: clayPressed,
   accentWash: clayWash,
   primarySoft: clayWash,
-  border: '#F0DDE8',
+  border: '#E9DDE5',
   leaf: leafGreen,
-  leafSoft: '#F0F2ED',
+  leafSoft: '#EEF2EB',
   error: errorRed,
   warning: warningBrown,
   success: successGreen,
