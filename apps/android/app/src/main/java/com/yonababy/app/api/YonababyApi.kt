@@ -35,8 +35,10 @@ import java.util.concurrent.TimeUnit
 
 class YonababyApi(
     baseUrl: String,
+    logTraffic: Boolean = false,
     client: OkHttpClient = OkHttpClient.Builder()
         .callTimeout(20, TimeUnit.SECONDS)
+        .apply { if (logTraffic) addInterceptor(ApiTrafficLog()) }
         .build(),
 ) {
     private val service = Retrofit.Builder()

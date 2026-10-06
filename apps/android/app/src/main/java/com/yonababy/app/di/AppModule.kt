@@ -19,7 +19,10 @@ import javax.inject.Singleton
 object AppModule {
     @Provides
     @Singleton
-    fun api(): YonababyApi = YonababyApi(apiBaseUrl(BuildConfig.API_BASE_URL, runningOnEmulator()))
+    fun api(): YonababyApi = YonababyApi(
+        apiBaseUrl(BuildConfig.API_BASE_URL, runningOnEmulator()),
+        logTraffic = BuildConfig.DEBUG,
+    )
 
     @Provides
     @Singleton

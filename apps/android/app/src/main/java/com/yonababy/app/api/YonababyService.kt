@@ -16,169 +16,169 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface YonababyService {
-    @POST("api/v1/auth/guest")
+    @POST("/api/v1/auth/guest")
     fun guest(@Body body: EmptyBody): Call<AuthWire>
 
-    @POST("api/v1/auth/login")
+    @POST("/api/v1/auth/login")
     fun login(@Body body: CredentialsBody): Call<AuthWire>
 
-    @POST("api/v1/auth/register")
+    @POST("/api/v1/auth/register")
     fun register(@Body body: RegisterBody): Call<AuthWire>
 
-    @POST("api/v1/auth/upgrade-guest")
+    @POST("/api/v1/auth/upgrade-guest")
     fun upgradeGuest(@Header("authorization") authorization: String, @Body body: UpgradeBody): Call<AuthWire>
 
-    @POST("api/v1/auth/password")
+    @POST("/api/v1/auth/password")
     fun changePassword(@Header("authorization") authorization: String, @Body body: PasswordChangeBody): Call<AuthWire>
 
-    @POST("api/v1/auth/password-reset/request")
+    @POST("/api/v1/auth/password-reset/request")
     fun passwordReset(@Body body: EmailBody): Call<MessageWire>
 
-    @POST("api/v1/auth/refresh")
+    @POST("/api/v1/auth/refresh")
     fun refresh(@Body body: RefreshBody): Call<AuthWire>
 
-    @POST("api/v1/auth/logout")
+    @POST("/api/v1/auth/logout")
     fun logout(@Body body: RefreshBody): Call<EmptyBody>
 
-    @GET("api/v1/me")
+    @GET("/api/v1/me")
     fun me(@Header("authorization") authorization: String): Call<UserWire>
 
-    @DELETE("api/v1/me")
+    @DELETE("/api/v1/me")
     fun deleteMe(@Header("authorization") authorization: String): Call<DeletionWire>
 
-    @PATCH("api/v1/users/me")
+    @PATCH("/api/v1/users/me")
     fun updateProfile(@Header("authorization") authorization: String, @Body body: ProfileBody): Call<UserWire>
 
-    @POST("api/v1/account-deletion-requests/me/cancel")
+    @POST("/api/v1/account-deletion-requests/me/cancel")
     fun cancelDeletion(@Header("authorization") authorization: String, @Body body: EmptyBody): Call<DeletionWire>
 
-    @GET("api/v1/pregnancy")
+    @GET("/api/v1/pregnancy")
     fun pregnancy(@Header("authorization") authorization: String): Call<PregnancyWire>
 
-    @POST("api/v1/pregnancy")
+    @POST("/api/v1/pregnancy")
     fun savePregnancy(@Header("authorization") authorization: String, @Body body: PregnancyBody): Call<PregnancyWire>
 
-    @POST("api/v1/pregnancy/close")
+    @POST("/api/v1/pregnancy/close")
     fun closePregnancy(@Header("authorization") authorization: String, @Body body: EmptyBody): Call<EmptyBody>
 
-    @GET("api/v1/pregnancy/weeks/{week}")
+    @GET("/api/v1/pregnancy/weeks/{week}")
     fun week(@Header("authorization") authorization: String, @Path("week") week: Int): Call<WeekWire>
 
-    @GET("api/v1/preferences")
+    @GET("/api/v1/preferences")
     fun preferences(@Header("authorization") authorization: String): Call<PreferencesWire>
 
-    @PATCH("api/v1/preferences")
+    @PATCH("/api/v1/preferences")
     fun savePreferences(@Header("authorization") authorization: String, @Body body: PreferencesWire): Call<PreferencesWire>
 
-    @GET("api/v1/daily")
+    @GET("/api/v1/daily")
     fun daily(@Header("authorization") authorization: String): Call<DailyPageWire>
 
-    @GET("api/v1/daily/notification")
+    @GET("/api/v1/daily/notification")
     fun dailyNotice(@Header("authorization") authorization: String): Call<DailyPageWire>
 
-    @GET("api/v1/daily/{id}")
+    @GET("/api/v1/daily/{id}")
     fun dailyById(@Header("authorization") authorization: String, @Path("id") id: String): Call<DailyItemWire>
 
-    @GET("api/v1/daily/categories")
+    @GET("/api/v1/daily/categories")
     fun dailyCategories(@Header("authorization") authorization: String): Call<CategoriesWire>
 
-    @PATCH("api/v1/daily/categories")
+    @PATCH("/api/v1/daily/categories")
     fun saveDailyCategories(@Header("authorization") authorization: String, @Body body: CategoriesBody): Call<CategoriesWire>
 
-    @GET("api/v1/notifications/preferences")
+    @GET("/api/v1/notifications/preferences")
     fun notificationPreferences(@Header("authorization") authorization: String): Call<NotificationWire>
 
-    @PATCH("api/v1/notifications/preferences")
+    @PATCH("/api/v1/notifications/preferences")
     fun saveNotificationPreferences(@Header("authorization") authorization: String, @Body body: NotificationBody): Call<NotificationWire>
 
-    @GET("api/v1/journal")
+    @GET("/api/v1/journal")
     fun journal(
         @Header("authorization") authorization: String,
         @Query("page") page: Int,
         @Query("limit") limit: Int,
     ): Call<JournalPageWire>
 
-    @POST("api/v1/journal")
+    @POST("/api/v1/journal")
     fun createJournal(@Header("authorization") authorization: String, @Body body: JournalWrite): Call<JournalEntryWire>
 
-    @PATCH("api/v1/journal/{id}")
+    @PATCH("/api/v1/journal/{id}")
     fun updateJournal(
         @Header("authorization") authorization: String,
         @Path("id") id: String,
         @Body body: JournalWrite,
     ): Call<JournalEntryWire>
 
-    @DELETE("api/v1/journal/{id}")
+    @DELETE("/api/v1/journal/{id}")
     fun deleteJournal(@Header("authorization") authorization: String, @Path("id") id: String): Call<EmptyBody>
 
-    @GET("api/v1/reminders")
+    @GET("/api/v1/reminders")
     fun reminders(@Header("authorization") authorization: String): Call<ReminderListWire>
 
-    @POST("api/v1/reminders")
+    @POST("/api/v1/reminders")
     fun createReminder(@Header("authorization") authorization: String, @Body body: ReminderWrite): Call<ReminderWire>
 
-    @PATCH("api/v1/reminders/{id}")
+    @PATCH("/api/v1/reminders/{id}")
     fun updateReminder(
         @Header("authorization") authorization: String,
         @Path("id") id: String,
         @Body body: ReminderWrite,
     ): Call<ReminderWire>
 
-    @DELETE("api/v1/reminders/{id}")
+    @DELETE("/api/v1/reminders/{id}")
     fun deleteReminder(@Header("authorization") authorization: String, @Path("id") id: String): Call<EmptyBody>
 
-    @GET("api/v1/couple-sharing")
+    @GET("/api/v1/couple-sharing")
     fun coupleStatus(@Header("authorization") authorization: String): Call<CoupleStatusWire>
 
-    @POST("api/v1/couple-sharing/invitations")
+    @POST("/api/v1/couple-sharing/invitations")
     fun coupleInvite(@Header("authorization") authorization: String, @Body body: CoupleInviteBody): Call<CoupleInviteWire>
 
-    @POST("api/v1/couple-sharing/invitations/preview")
+    @POST("/api/v1/couple-sharing/invitations/preview")
     fun couplePreview(@Header("authorization") authorization: String, @Body body: CoupleTokenBody): Call<CouplePreviewWire>
 
-    @POST("api/v1/couple-sharing/invitations/{id}/accept")
+    @POST("/api/v1/couple-sharing/invitations/{id}/accept")
     fun coupleAccept(
         @Header("authorization") authorization: String,
         @Path("id") id: String,
         @Body body: CoupleAcceptBody,
     ): Call<EmptyBody>
 
-    @POST("api/v1/couple-sharing/invitations/{id}/decline")
+    @POST("/api/v1/couple-sharing/invitations/{id}/decline")
     fun coupleDecline(
         @Header("authorization") authorization: String,
         @Path("id") id: String,
         @Body body: CoupleTokenBody,
     ): Call<EmptyBody>
 
-    @POST("api/v1/couple-sharing/invitations/{id}/revoke")
+    @POST("/api/v1/couple-sharing/invitations/{id}/revoke")
     fun coupleRevoke(
         @Header("authorization") authorization: String,
         @Path("id") id: String,
         @Body body: EmptyBody,
     ): Call<EmptyBody>
 
-    @POST("api/v1/couple-sharing/end")
+    @POST("/api/v1/couple-sharing/end")
     fun coupleEnd(@Header("authorization") authorization: String, @Body body: EmptyBody): Call<EmptyBody>
 
-    @POST("api/v1/couple-sharing/leave")
+    @POST("/api/v1/couple-sharing/leave")
     fun coupleLeave(@Header("authorization") authorization: String, @Body body: EmptyBody): Call<EmptyBody>
 
-    @GET("api/v1/couple-sharing/space")
+    @GET("/api/v1/couple-sharing/space")
     fun coupleSpace(@Header("authorization") authorization: String): Call<CoupleSpaceWire>
 
-    @POST("api/v1/couple-sharing/memories")
+    @POST("/api/v1/couple-sharing/memories")
     fun coupleMemory(@Header("authorization") authorization: String, @Body body: CoupleMemoryBody): Call<EmptyBody>
 
-    @DELETE("api/v1/couple-sharing/memories/{id}")
+    @DELETE("/api/v1/couple-sharing/memories/{id}")
     fun coupleDeleteMemory(@Header("authorization") authorization: String, @Path("id") id: String): Call<EmptyBody>
 
-    @POST("api/v1/couple-sharing/reminders")
+    @POST("/api/v1/couple-sharing/reminders")
     fun coupleReminder(@Header("authorization") authorization: String, @Body body: CoupleReminderWrite): Call<EmptyBody>
 
-    @GET("api/v1/forum/categories")
+    @GET("/api/v1/forum/categories")
     fun forumCategories(@Header("authorization") authorization: String): Call<ForumCatalogWire>
 
-    @GET("api/v1/forum/topics")
+    @GET("/api/v1/forum/topics")
     fun forumTopics(
         @Header("authorization") authorization: String,
         @Query("page") page: Int,
@@ -188,23 +188,23 @@ interface YonababyService {
         @Query("sort") sort: String?,
     ): Call<ForumTopicPageWire>
 
-    @GET("api/v1/forum/topics/{id}")
+    @GET("/api/v1/forum/topics/{id}")
     fun forumTopic(@Header("authorization") authorization: String, @Path("id") id: String): Call<ForumTopicDetailWire>
 
-    @POST("api/v1/forum/topics")
+    @POST("/api/v1/forum/topics")
     fun createForumTopic(@Header("authorization") authorization: String, @Body body: ForumTopicBody): Call<ForumTopicWire>
 
-    @PATCH("api/v1/forum/topics/{id}")
+    @PATCH("/api/v1/forum/topics/{id}")
     fun updateForumTopic(
         @Header("authorization") authorization: String,
         @Path("id") id: String,
         @Body body: ForumTopicEditBody,
     ): Call<ForumTopicWire>
 
-    @DELETE("api/v1/forum/topics/{id}")
+    @DELETE("/api/v1/forum/topics/{id}")
     fun deleteForumTopic(@Header("authorization") authorization: String, @Path("id") id: String): Call<EmptyBody>
 
-    @GET("api/v1/forum/topics/{id}/replies")
+    @GET("/api/v1/forum/topics/{id}/replies")
     fun forumReplies(
         @Header("authorization") authorization: String,
         @Path("id") id: String,
@@ -212,43 +212,43 @@ interface YonababyService {
         @Query("limit") limit: Int,
     ): Call<ForumReplyPageWire>
 
-    @POST("api/v1/forum/topics/{id}/replies")
+    @POST("/api/v1/forum/topics/{id}/replies")
     fun createForumReply(
         @Header("authorization") authorization: String,
         @Path("id") id: String,
         @Body body: ForumReplyBody,
     ): Call<ForumReplyWire>
 
-    @PATCH("api/v1/forum/replies/{id}")
+    @PATCH("/api/v1/forum/replies/{id}")
     fun updateForumReply(
         @Header("authorization") authorization: String,
         @Path("id") id: String,
         @Body body: ForumReplyBody,
     ): Call<ForumReplyWire>
 
-    @DELETE("api/v1/forum/replies/{id}")
+    @DELETE("/api/v1/forum/replies/{id}")
     fun deleteForumReply(@Header("authorization") authorization: String, @Path("id") id: String): Call<EmptyBody>
 
-    @POST("api/v1/forum/likes")
+    @POST("/api/v1/forum/likes")
     fun likeForum(@Header("authorization") authorization: String, @Body body: ForumTargetBody): Call<ForumLikeWire>
 
-    @HTTP(method = "DELETE", path = "api/v1/forum/likes", hasBody = true)
+    @HTTP(method = "DELETE", path = "/api/v1/forum/likes", hasBody = true)
     fun unlikeForum(@Header("authorization") authorization: String, @Body body: ForumTargetBody): Call<ForumLikeWire>
 
-    @POST("api/v1/forum/reports")
+    @POST("/api/v1/forum/reports")
     fun reportForum(@Header("authorization") authorization: String, @Body body: ForumReportBody): Call<EmptyBody>
 
-    @POST("api/v1/forum/topics/{id}/follow")
+    @POST("/api/v1/forum/topics/{id}/follow")
     fun followForumTopic(
         @Header("authorization") authorization: String,
         @Path("id") id: String,
         @Body body: EmptyBody,
     ): Call<ForumFollowWire>
 
-    @DELETE("api/v1/forum/topics/{id}/follow")
+    @DELETE("/api/v1/forum/topics/{id}/follow")
     fun unfollowForumTopic(@Header("authorization") authorization: String, @Path("id") id: String): Call<ForumFollowWire>
 
-    @GET("api/v1/forum/following")
+    @GET("/api/v1/forum/following")
     fun forumFollowing(
         @Header("authorization") authorization: String,
         @Query("page") page: Int,
@@ -256,38 +256,38 @@ interface YonababyService {
         @Query("q") query: String?,
     ): Call<ForumTopicPageWire>
 
-    @GET("api/v1/forum/me")
+    @GET("/api/v1/forum/me")
     fun forumMe(
         @Header("authorization") authorization: String,
         @Query("page") page: Int,
         @Query("limit") limit: Int,
     ): Call<ForumSelfWire>
 
-    @PUT("api/v1/forum/me/profile")
+    @PUT("/api/v1/forum/me/profile")
     fun saveForumNickname(@Header("authorization") authorization: String, @Body body: ForumNicknameBody): Call<ForumSelfWire>
 
-    @GET("api/v1/content")
+    @GET("/api/v1/content")
     fun spiritCatalog(@Header("authorization") authorization: String): Call<SpiritCatalogWire>
 
-    @GET("api/v1/content/journey")
+    @GET("/api/v1/content/journey")
     fun spiritJourney(@Header("authorization") authorization: String): Call<SpiritJourneyWire>
 
-    @GET("api/v1/content/themes")
+    @GET("/api/v1/content/themes")
     fun spiritThemes(@Header("authorization") authorization: String): Call<SpiritThemesWire>
 
-    @GET("api/v1/content/favorites")
+    @GET("/api/v1/content/favorites")
     fun spiritFavorites(@Header("authorization") authorization: String): Call<SpiritListWire>
 
-    @GET("api/v1/content/history")
+    @GET("/api/v1/content/history")
     fun spiritHistory(@Header("authorization") authorization: String): Call<SpiritListWire>
 
-    @POST("api/v1/content/{id}/favorite")
+    @POST("/api/v1/content/{id}/favorite")
     fun addSpiritFavorite(
         @Header("authorization") authorization: String,
         @Path("id") id: String,
         @Body body: EmptyBody,
     ): Call<EmptyBody>
 
-    @DELETE("api/v1/content/{id}/favorite")
+    @DELETE("/api/v1/content/{id}/favorite")
     fun removeSpiritFavorite(@Header("authorization") authorization: String, @Path("id") id: String): Call<EmptyBody>
 }
