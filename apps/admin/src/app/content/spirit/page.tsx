@@ -5,6 +5,13 @@ import { EDITORIAL_STATUSES, EDITORIAL_STATUS_LABELS, SPIRIT_PURPOSES, SPIRIT_TY
 import { adminRequest, describeAdminError, fetchAccess, readAdminToken } from '@/features/content/content-api';
 import { QuranVerseField, type QuranVerseChoice } from './quran-verse-field';
 
+type SpiritVerse = {
+  verseKey: string;
+  chapterName: string | null;
+  arabicText: string;
+  translationText: string;
+};
+
 type SpiritRow = {
   id: string;
   type: string;
@@ -13,6 +20,13 @@ type SpiritRow = {
   version: number;
   purpose?: string;
   theme?: string;
+  body?: string;
+  summary?: string | null;
+  arabicText?: string;
+  surahName?: string;
+  surahNumber?: number | null;
+  ayahNumber?: number | null;
+  quranVerse?: SpiritVerse | null;
 };
 
 type ThemeRow = { id: string; label: string; slug: string };
@@ -147,7 +161,7 @@ export default function SpiritAdminPage() {
           {EDITORIAL_STATUSES.map((item) => <option key={item} value={item}>{EDITORIAL_STATUS_LABELS[item]}</option>)}
         </select>
       </div>
-      <p className="status">{message}</p>
+      <p className="status">{message}{rows.length > 0 ? ` · ${countOf(rows, 'dua')} dua · ${countOf(rows, 'ayet')} ayet` : ''}</p>
       <div className="table-wrap">
         <table>
           <thead>
@@ -169,7 +183,9 @@ export default function SpiritAdminPage() {
               <tr key={row.id}>
                 <td>
                   {row.title}
-                  {row.theme ? <div>{row.theme}</div> : null}
+                  {row.theme ? <div className="cell-note">{row.theme}</div> : null}
+                  {listPreview(row) ? <div className="cell-note">{listPreview(row)}</div> : null}
+                  {row.type === 'ayet' && verseArabic(row) ? <div className="cell-arabic" dir="rtl" lang="ar">{verseArabic(row)}</div> : null}
                 </td>
                 <td>{typeLabels[row.type] ?? row.type}</td>
                 <td>{row.purpose ? purposeLabels[row.purpose] ?? row.purpose : '—'}</td>
@@ -273,6 +289,36 @@ export default function SpiritAdminPage() {
       </details>
     </section>
   );
+}
+
+function countOf(rows: SpiritRow[], type: string): number {
+  return rows.filter((row) => row.type === type).length;
+}
+
+function verseArabic(row: SpiritRow): string {
+  return (row.quranVerse?.arabicText || row.arabicText || '').trim();
+}
+
+function listPreview(row: SpiritRow): string {
+  const body = (row.body || row.summary || '').replace(/\s+/g, ' ').trim();
+  if (row.type !== 'ayet') {
+    return clip(body, 180);
+  }
+  const verse = row.quranVerse;
+  const ref = verse?.verseKey
+    ? `${verse.chapterName ? `${verse.chapterName} ` : ''}${verse.verseKey}`
+    : [row.surahName, row.surahNumber && row.ayahNumber ? `${row.surahNumber}/${row.ayahNumber}` : ''].filter(Boolean).join(' ');
+  const text = (verse?.translationText || body).replace(/\s+/g, ' ').trim();
+  return [ref, clip(text, 160)].filter(Boolean).join(' · ');
+}
+
+function clip(value: string, limit: number): string {
+  if (value.length <= limit) {
+    return value;
+  }
+  const window = value.slice(0, limit + 1);
+  const space = window.lastIndexOf(' ');
+  return `${(space > limit / 2 ? window.slice(0, space) : value.slice(0, limit)).trimEnd()}…`;
 }
 
 async function syncQuran(setMessage: (message: string) => void) {

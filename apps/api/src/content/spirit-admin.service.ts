@@ -280,6 +280,14 @@ export class SpiritAdminService {
       themeId: row.spiritMeta?.themeId ?? null,
       theme: row.spiritMeta?.theme?.label ?? '',
       quranVerseId: row.spiritMeta?.quranVerseId ?? null,
+      quranVerse: row.spiritMeta?.quranVerse
+        ? {
+            verseKey: row.spiritMeta.quranVerse.verseKey,
+            chapterName: row.spiritMeta.quranVerse.chapterName,
+            arabicText: row.spiritMeta.quranVerse.arabicText,
+            translationText: row.spiritMeta.quranVerse.translationText,
+          }
+        : null,
       createdAt: row.spiritMeta?.createdAt.toISOString() ?? null,
     };
   }
