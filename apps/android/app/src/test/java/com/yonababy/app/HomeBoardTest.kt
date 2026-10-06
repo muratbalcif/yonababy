@@ -33,7 +33,7 @@ class HomeBoardTest {
 
     @Test
     fun homeKeepsTheFiveCardsAndDropsTheRest() {
-        listOf("pregnancy", "development", "spirit", "journal", "birth").forEach {
+        listOf("pregnancy", "development", "spirit", "journal", "birth", "name").forEach {
             assertEquals(true, homeShowsCard(it))
         }
         listOf("ritual", "appointment", "task", "community", "personalized").forEach {
@@ -109,16 +109,21 @@ class HomeBoardTest {
     }
 
     @Test
-    fun spiritCardUsesTheStoredVerse() {
+    fun spiritCardUsesThePrayerMeaning() {
         val verse = QuranVerse("94:5", 94, 5, "İnşirah", "فَإِنَّ مَعَ الْعُسْرِ", "Zorlukla beraber kolaylık vardır.", "Meal", "quran")
-        val item = spirit("ayet", "İnşirah", verse)
-        val journey = SpiritJourney("2026-10-06", 7, null, spirit("dua", "Bir dua", null), item, null, null, "", null)
+        val prayer = spirit("dua", "Kısa özet", null).copy(
+            body = "Allah'ım, bu günü hayırla aç.",
+            arabicText = "اللَّهُمَّ",
+        )
+        val journey = SpiritJourney("2026-10-06", 7, null, prayer, spirit("ayet", "İnşirah", verse), null, null, "", null)
         val picked = homeSpiritPick(journey)
-        assertEquals("ayet", picked?.type)
-        assertEquals("Bir Ayet", homeSpiritKind(picked!!))
-        assertEquals("فَإِنَّ مَعَ الْعُسْرِ", homeSpiritArabic(picked))
-        assertEquals("Zorlukla beraber kolaylık vardır.", homeSpiritPreview(picked))
-        assertEquals("Bir Dua", homeSpiritKind(spirit("dua", "Kısa dua", null)))
+        assertEquals("dua", picked?.type)
+        assertEquals("Bir Dua", homeSpiritKind(picked!!))
+        assertEquals("اللَّهُمَّ", homeSpiritArabic(picked))
+        assertEquals("Allah'ım, bu günü hayırla aç.", homeSpiritPreview(picked))
+        val verseOnly = homeSpiritPick(SpiritJourney("2026-10-06", 7, null, null, spirit("ayet", "İnşirah", verse), null, null, "", null))
+        assertEquals("ayet", verseOnly?.type)
+        assertEquals("Zorlukla beraber kolaylık vardır.", homeSpiritPreview(verseOnly!!))
         assertEquals("Bir Zikir", homeSpiritKind(spirit("zikir", "Kısa zikir", null)))
         assertEquals(null, homeSpiritPick(SpiritJourney("2026-10-06", 7, null, null, null, null, null, "", null)))
     }

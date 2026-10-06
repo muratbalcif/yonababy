@@ -12,6 +12,7 @@ sealed interface Route {
     data object Date : Route
     data object Home : Route
     data object Pregnancy : Route
+    data object BabyName : Route
     data object Content : Route
     data object Profile : Route
     data object ProfileEdit : Route

@@ -29,6 +29,8 @@ import com.yonababy.app.feature.daily.page.DailyScreen
 import com.yonababy.app.feature.daily.page.ReadingsScreen
 import com.yonababy.app.feature.forum.page.ForumScreen
 import com.yonababy.app.feature.forum.viewmodel.ForumViewModel
+import com.yonababy.app.feature.babyname.page.BabyNameScreen
+import com.yonababy.app.feature.babyname.viewmodel.BabyNameViewModel
 import com.yonababy.app.feature.home.page.HomeScreen
 import com.yonababy.app.feature.home.viewmodel.HomeViewModel
 import com.yonababy.app.feature.journal.page.JournalScreen
@@ -75,6 +77,7 @@ fun AppNavHost(
     forumModel: ForumViewModel,
     spiritModel: SpiritViewModel,
     homeModel: HomeViewModel,
+    babyNameModel: BabyNameViewModel,
 ) {
     YonababyTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = Cream) {
@@ -108,7 +111,7 @@ fun AppNavHost(
                     Box(Modifier.fillMaxSize().padding(innerPadding)) {
                         val pages = rememberSaveableStateHolder()
                         pages.SaveableStateProvider(routeMemoryKey(state.route)) {
-                            ShellRoutes(state, model, journalModel, reminderModel, coupleModel, forumModel, spiritModel, homeModel)
+                            ShellRoutes(state, model, journalModel, reminderModel, coupleModel, forumModel, spiritModel, homeModel, babyNameModel)
                         }
                     }
                 }
@@ -170,6 +173,7 @@ private fun ShellRoutes(
     forumModel: ForumViewModel,
     spiritModel: SpiritViewModel,
     homeModel: HomeViewModel,
+    babyNameModel: BabyNameViewModel,
 ) {
     when (state.route) {
         Route.Home -> HomeScreen(
@@ -191,8 +195,10 @@ private fun ShellRoutes(
             onSpiritItem = { id -> spiritModel.openAt("item:$id"); model.openSpirit() },
             onRetryDevelopment = model::reloadHomeDevelopment,
             onNotifications = model::openNotifications,
+            onBabyName = model::openBabyName,
         )
-        Route.Pregnancy -> PregnancyHubScreen(state, model::openWeek, model::openDate)
+        Route.Pregnancy -> PregnancyHubScreen(state, model::openWeek, model::openDate, model::openBabyName)
+        Route.BabyName -> BabyNameScreen(babyNameModel, model::backWithinShell, model::applyBabyName)
         Route.Content, Route.Spirit -> SpiritScreen(
             spiritModel,
             state.preferences.spirit,
@@ -204,7 +210,7 @@ private fun ShellRoutes(
         )
         Route.Daily -> DailyScreen(state.dailyFocus ?: state.dailyItem, state.dailyNotice)
         Route.Readings -> ReadingsScreen(state.dailyReadings, state.dailyNotice, model::openListedReading)
-        Route.Journal -> JournalScreen(journalModel, state.role == "guest", model::openContent)
+        Route.Journal -> JournalScreen(journalModel, state.role == "guest", state.pregnancy?.babyName, model::openContent)
         Route.Reminders -> ReminderScreen(
             reminderModel,
             state.role == "guest",

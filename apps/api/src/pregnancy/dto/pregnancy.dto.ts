@@ -9,6 +9,12 @@ export class SavePregnancyDto {
   date!: string;
 }
 
+export class SaveBabyNameDto {
+  @IsOptional()
+  @IsString()
+  babyName?: string | null;
+}
+
 export class SavePreferencesDto {
   @IsBoolean()
   growth!: boolean;

@@ -53,12 +53,13 @@ import com.yonababy.app.feature.journal.model.journalFeelingChoices
 import com.yonababy.app.feature.journal.model.journalListBadge
 import com.yonababy.app.feature.journal.model.journalMoodLabel
 import com.yonababy.app.feature.journal.model.journalSuggestions
+import com.yonababy.app.feature.journal.model.journalLetterHeading
 import com.yonababy.app.feature.journal.model.journalTypeLabel
 import com.yonababy.app.feature.journal.model.journalWeekLabel
 import java.time.LocalDate
 
 @Composable
-fun JournalScreen(model: JournalViewModel, guest: Boolean, onBack: () -> Unit) {
+fun JournalScreen(model: JournalViewModel, guest: Boolean, babyName: String?, onBack: () -> Unit) {
     val state by model.state.collectAsState()
     LaunchedEffect(Unit) { model.load() }
     BackHandler(enabled = !state.editing) {
@@ -73,9 +74,9 @@ fun JournalScreen(model: JournalViewModel, guest: Boolean, onBack: () -> Unit) {
     pages.SaveableStateProvider(pageKey) {
         when {
             state.editing -> key(state.selected?.id ?: "new") {
-                JournalEditor(state.selected, state.loading, state.error, model::save, model::closeEditor)
+                JournalEditor(state.selected, state.loading, state.error, babyName, model::save, model::closeEditor)
             }
-            state.selected != null -> JournalDetail(state, guest, model, onBack)
+            state.selected != null -> JournalDetail(state, guest, babyName, model, onBack)
             else -> JournalList(state, guest, model, onBack)
         }
     }
@@ -126,7 +127,7 @@ private fun JournalList(state: JournalUi, guest: Boolean, model: JournalViewMode
 }
 
 @Composable
-private fun JournalDetail(state: JournalUi, guest: Boolean, model: JournalViewModel, onBack: () -> Unit) {
+private fun JournalDetail(state: JournalUi, guest: Boolean, babyName: String?, model: JournalViewModel, onBack: () -> Unit) {
     val entry = state.selected ?: return
     if (state.confirmDelete) {
         AlertDialog(
@@ -138,10 +139,10 @@ private fun JournalDetail(state: JournalUi, guest: Boolean, model: JournalViewMo
         )
     }
     Column(Modifier.fillMaxSize().background(JournalPaper)) {
-        ScreenToolbar(if (entry.entryType == "letter") "Bebeğime Mektup" else entry.displayTitle, model::backToList, inset = false)
+        ScreenToolbar(if (entry.entryType == "letter") journalLetterHeading(babyName) else entry.displayTitle, model::backToList, inset = false)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (entry.entryType == "letter") {
-            Text("Bebeğime Mektup", color = JournalPlum, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+            Text(journalLetterHeading(babyName), color = JournalPlum, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
         }
         Text(journalDateLabel(entry.entryDate, true), color = JournalMuted, fontSize = 14.sp)
         journalWeekLabel(entry.pregnancyWeek, entry.pregnancyDay, true)?.let { Text(it, color = JournalMuted, fontSize = 14.sp) }
@@ -173,6 +174,7 @@ private fun JournalEditor(
     existing: JournalEntry?,
     loading: Boolean,
     error: String?,
+    babyName: String?,
     onSave: (String, String, String, String?, String) -> Unit,
     onClose: () -> Unit,
 ) {
@@ -185,7 +187,7 @@ private fun JournalEditor(
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
     val dirty = title != existing?.title.orEmpty() || body != existing?.body.orEmpty() || entryDate != (existing?.entryDate ?: istanbulTodayIso()) || mood != existing?.mood || entryType != (existing?.entryType ?: "note")
     val canSave = if (entryType == "feeling") !mood.isNullOrBlank() else body.isNotBlank()
-    val hint = if (entryType == "letter") "Sevgili bebeğim..." else "Aklından geçenleri buraya yaz..."
+    val hint = if (entryType == "letter") journalLetterHeading(babyName) else "Aklından geçenleri buraya yaz..."
     fun leave() {
         if (dirty) confirmLeave = true else onClose()
     }

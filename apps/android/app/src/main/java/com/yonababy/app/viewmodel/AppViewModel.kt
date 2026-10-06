@@ -173,6 +173,13 @@ class AppViewModel @Inject constructor(
 
     fun openJournal() = stateFlow.update { it.copy(route = Route.Journal, error = null) }
 
+    fun openBabyName() = move(Route.BabyName)
+
+    fun applyBabyName(saved: PregnancySnapshot) {
+        session.saveOnboarding(saved, stateFlow.value.preferences)
+        stateFlow.update { it.copy(pregnancy = saved, route = Route.Pregnancy, error = null) }
+    }
+
     fun openReminders() = stateFlow.update { it.copy(route = Route.Reminders, error = null) }
 
     fun openCouple() = stateFlow.update { it.copy(route = Route.Couple, error = null) }

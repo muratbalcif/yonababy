@@ -38,6 +38,11 @@ fun journalDisplayTitle(title: String?, body: String, entryDate: String): String
     return entryDate
 }
 
+fun journalLetterHeading(babyName: String?): String {
+    val name = babyName?.trim().orEmpty()
+    return if (name.isEmpty()) "Bebeğime mektup" else "$name için bir mektup yaz"
+}
+
 fun journalTypeLabel(type: String): String = when (type) {
     "note" -> "Günlüğüm"
     "moment" -> "Özel an"

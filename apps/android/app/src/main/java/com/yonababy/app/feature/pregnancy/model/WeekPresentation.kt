@@ -11,6 +11,7 @@ data class PregnancySnapshot(
     val totalDays: Int? = null,
     val daysRemaining: Int? = null,
     val trimester: Int? = null,
+    val babyName: String? = null,
 )
 
 data class ContentPreferences(

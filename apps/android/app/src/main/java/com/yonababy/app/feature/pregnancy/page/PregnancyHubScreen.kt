@@ -21,13 +21,22 @@ import com.yonababy.app.feature.pregnancy.model.formatIsoDateTr
 import com.yonababy.app.feature.pregnancy.model.homeCopy
 
 @Composable
-fun PregnancyHubScreen(state: UiState, onWeek: () -> Unit, onEditDate: () -> Unit) {
+fun PregnancyHubScreen(state: UiState, onWeek: () -> Unit, onEditDate: () -> Unit, onBabyName: () -> Unit) {
     val pregnancy = state.pregnancy
     val copy = homeCopy(pregnancy)
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        val named = pregnancy?.babyName?.trim().orEmpty()
+        if (named.isEmpty()) {
+            Text("Bebeğine bir isim ver 💗", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            Text("Henüz bir isim belirlemediysen sana uygun isimleri birlikte keşfedelim.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+            PrimaryButton("İsim keşfet", onClick = onBabyName)
+        } else {
+            Text("Bebeğim $named 💗", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+            QuietLink("İsmi değiştir", onClick = onBabyName)
+        }
         val week = pregnancy?.week
         val day = pregnancy?.day
         if (pregnancy != null && week != null && day != null) {

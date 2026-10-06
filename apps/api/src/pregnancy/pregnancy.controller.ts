@@ -1,9 +1,9 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { AccessTokenGuard } from '../identity/access-token.guard.js';
 import { CurrentAuth } from '../identity/current-auth.decorator.js';
 import type { AccessPrincipal } from '../identity/token.service.js';
-import { SavePregnancyDto } from './dto/pregnancy.dto.js';
+import { SaveBabyNameDto, SavePregnancyDto } from './dto/pregnancy.dto.js';
 import { PregnancyService } from './pregnancy.service.js';
 
 @Controller('pregnancy')
@@ -25,6 +25,11 @@ export class PregnancyController {
   @HttpCode(201)
   save(@CurrentAuth() principal: AccessPrincipal, @Body() dto: SavePregnancyDto) {
     return this.pregnancy.save(principal.userId, dto);
+  }
+
+  @Patch('baby-name')
+  setBabyName(@CurrentAuth() principal: AccessPrincipal, @Body() dto: SaveBabyNameDto) {
+    return this.pregnancy.setBabyName(principal.userId, dto.babyName ?? null);
   }
 
   @Post('close')

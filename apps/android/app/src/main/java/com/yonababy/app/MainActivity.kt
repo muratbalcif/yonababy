@@ -14,6 +14,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.yonababy.app.navigation.AppNavHost
 import com.yonababy.app.feature.couple.viewmodel.CoupleViewModel
 import com.yonababy.app.feature.forum.viewmodel.ForumViewModel
+import com.yonababy.app.feature.babyname.viewmodel.BabyNameViewModel
 import com.yonababy.app.feature.home.viewmodel.HomeViewModel
 import com.yonababy.app.feature.journal.viewmodel.JournalViewModel
 import com.yonababy.app.feature.reminder.viewmodel.ReminderViewModel
@@ -36,6 +37,7 @@ class MainActivity : ComponentActivity() {
             val forumModel: ForumViewModel = hiltViewModel()
             val spiritModel: SpiritViewModel = hiltViewModel()
             val homeModel: HomeViewModel = hiltViewModel()
+            val babyNameModel: BabyNameViewModel = hiltViewModel()
             val state by model.state.collectAsState()
             var forumTopicHandled by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) {
@@ -57,7 +59,7 @@ class MainActivity : ComponentActivity() {
                 forumModel.requestTopic(forumTopicId)
                 if (state.route != Route.Forum) model.openForum()
             }
-            AppNavHost(state, model, journalModel, reminderModel, coupleModel, forumModel, spiritModel, homeModel)
+            AppNavHost(state, model, journalModel, reminderModel, coupleModel, forumModel, spiritModel, homeModel, babyNameModel)
         }
     }
 }

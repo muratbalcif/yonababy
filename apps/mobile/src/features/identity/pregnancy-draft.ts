@@ -28,8 +28,12 @@ export function parseOnboardingCache(raw: string | null): OnboardingCache | null
         dueDate: value.profile.dueDate,
         week: numberOrNull(value.profile.week),
         day: numberOrNull(value.profile.day),
+        totalDays: numberOrNull(value.profile.totalDays),
+        daysRemaining: numberOrNull(value.profile.daysRemaining),
+        trimester: value.profile.trimester === 1 || value.profile.trimester === 2 || value.profile.trimester === 3 ? value.profile.trimester : null,
         status: 'active',
         message: typeof value.profile.message === 'string' ? value.profile.message : null,
+        babyName: typeof value.profile.babyName === 'string' ? value.profile.babyName : null,
       },
       preferences: value.preferences,
     };

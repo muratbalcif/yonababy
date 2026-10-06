@@ -58,6 +58,29 @@ interface YonababyService {
     @POST("/api/v1/pregnancy")
     fun savePregnancy(@Header("authorization") authorization: String, @Body body: PregnancyBody): Call<PregnancyWire>
 
+    @PATCH("/api/v1/pregnancy/baby-name")
+    fun saveBabyName(@Header("authorization") authorization: String, @Body body: BabyNameBody): Call<PregnancyWire>
+
+    @GET("/api/v1/baby-names/traits")
+    fun babyNameTraits(@Header("authorization") authorization: String): Call<BabyTraitListWire>
+
+    @GET("/api/v1/baby-names")
+    fun babyNames(
+        @Header("authorization") authorization: String,
+        @Query("limit") limit: Int,
+        @Query("seed") seed: String,
+        @Query("gender") gender: String?,
+        @Query("traits") traits: String?,
+        @Query("cursor") cursor: String?,
+    ): Call<BabyNamePageWire>
+
+    @PUT("/api/v1/baby-names/{id}/favorite")
+    fun favoriteBabyName(
+        @Header("authorization") authorization: String,
+        @Path("id") id: String,
+        @Body body: FavoriteBody,
+    ): Call<BabyNameItemWire>
+
     @POST("/api/v1/pregnancy/close")
     fun closePregnancy(@Header("authorization") authorization: String, @Body body: EmptyBody): Call<EmptyBody>
 

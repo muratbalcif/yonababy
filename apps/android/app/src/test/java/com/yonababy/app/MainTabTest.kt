@@ -85,6 +85,8 @@ class MainTabTest {
         assertEquals(Route.Home, shellBackTarget(Route.Content))
         assertEquals(Route.Home, shellBackTarget(Route.Profile))
         assertEquals(Route.Pregnancy, shellBackTarget(Route.Week(8)))
+        assertEquals(Route.Pregnancy, shellBackTarget(Route.BabyName))
+        assertEquals(MainTab.Pregnancy, Route.BabyName.mainTab())
         assertEquals(Route.Home, shellBackTarget(Route.Spirit))
         assertEquals(Route.Content, shellBackTarget(Route.Daily))
         assertEquals(Route.Home, shellBackTarget(Route.Readings))

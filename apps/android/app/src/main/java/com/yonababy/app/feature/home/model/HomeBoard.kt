@@ -27,7 +27,7 @@ data class HomeBoard(
     val tasks: List<HomeVisit>,
 )
 
-private val homeCards = setOf("pregnancy", "development", "spirit", "journal", "birth")
+private val homeCards = setOf("pregnancy", "development", "spirit", "journal", "birth", "name")
 
 fun homeShowsCard(id: String): Boolean = id in homeCards
 
@@ -73,8 +73,8 @@ fun homeJournalLine(entry: JournalEntry?): String? {
 }
 
 fun homeSpiritPick(journey: SpiritJourney?): SpiritItem? {
-    return birthVerse(journey)
-        ?: journey?.prayer
+    return journey?.prayer
+        ?: birthVerse(journey)
         ?: journey?.dhikr
         ?: journey?.intention
         ?: journey?.reflection
@@ -96,6 +96,12 @@ fun homeSpiritArabic(item: SpiritItem): String {
 }
 
 fun homeSpiritPreview(item: SpiritItem): String {
+    if (item.type == "dua") {
+        val meaning = item.body.trim()
+        if (meaning.isNotEmpty()) {
+            return meaning
+        }
+    }
     val meal = item.quranVerse?.translationText?.trim().orEmpty()
     if (meal.isNotEmpty()) {
         return meal

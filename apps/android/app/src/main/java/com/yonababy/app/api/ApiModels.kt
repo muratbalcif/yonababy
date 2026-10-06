@@ -1,5 +1,8 @@
 package com.yonababy.app.api
 
+import com.yonababy.app.feature.babyname.model.BabyNameCard
+import com.yonababy.app.feature.babyname.model.BabyNamePage
+import com.yonababy.app.feature.babyname.model.BabyTrait
 import com.yonababy.app.feature.couple.model.CoupleInviteResult
 import com.yonababy.app.feature.couple.model.CoupleNote
 import com.yonababy.app.feature.couple.model.CouplePreview
@@ -71,6 +74,22 @@ data class PregnancyWire(
     val totalDays: Int? = null,
     val daysRemaining: Int? = null,
     val trimester: Int? = null,
+    val babyName: String? = null,
+)
+
+data class BabyTraitWire(val key: String? = null, val name: String? = null)
+data class BabyTraitListWire(val items: List<BabyTraitWire>? = null)
+data class BabyNameItemWire(
+    val id: String? = null,
+    val name: String? = null,
+    val traitNames: List<String>? = null,
+    val callout: String? = null,
+    val favorited: Boolean? = null,
+)
+data class BabyNamePageWire(
+    val items: List<BabyNameItemWire>? = null,
+    val nextCursor: String? = null,
+    val hasMore: Boolean? = null,
 )
 
 data class SourceWire(val title: String? = null, val url: String? = null, val organization: String? = null)
@@ -360,6 +379,7 @@ fun PregnancyWire.toSnapshot(): PregnancySnapshot {
         totalDays = totalDays,
         daysRemaining = daysRemaining,
         trimester = trimester,
+        babyName = babyName.blankToNull(),
     )
 }
 
@@ -642,3 +662,20 @@ fun ForumSelfWire.toSelf() = ForumSelf(
 )
 
 private fun SourceWire.toWeekSource() = WeekSource(title.orEmpty(), url.blankToNull(), organization.blankToNull())
+
+fun BabyTraitListWire.toTraits(): List<BabyTrait> =
+    items.orEmpty().mapNotNull { row ->
+        val key = row.key.blankToNull() ?: return@mapNotNull null
+        val name = row.name.blankToNull() ?: return@mapNotNull null
+        BabyTrait(key, name)
+    }
+
+fun BabyNamePageWire.toPage(): BabyNamePage = BabyNamePage(
+    items.orEmpty().mapNotNull { row ->
+        val id = row.id.blankToNull() ?: return@mapNotNull null
+        val name = row.name.blankToNull() ?: return@mapNotNull null
+        BabyNameCard(id, name, row.traitNames.orEmpty(), row.callout.blankToNull(), row.favorited == true)
+    },
+    nextCursor.blankToNull(),
+    hasMore == true,
+)

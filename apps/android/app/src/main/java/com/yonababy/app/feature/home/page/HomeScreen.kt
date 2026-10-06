@@ -65,6 +65,7 @@ fun HomeScreen(
     onSpiritItem: (String) -> Unit,
     onRetryDevelopment: () -> Unit,
     onNotifications: () -> Unit,
+    onBabyName: () -> Unit,
 ) {
     val dash by homeModel.state.collectAsState()
     val spiritOn = state.preferences.spirit
@@ -108,6 +109,9 @@ fun HomeScreen(
                 "Tahmini doğum ${formatIsoDateTr(pregnancy?.dueDate.orEmpty())}",
                 onEditDate,
             )
+        }
+        if (pregnancy != null) {
+            TodayNameCard(pregnancy.babyName, weekLine, onBabyName)
         }
         if (state.preferences.growth && pregnancy?.week != null) {
             val article = state.homeArticle

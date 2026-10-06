@@ -4,6 +4,7 @@ import {
   isContentPreferences,
   parseIsoDate,
   pregnancyDateMessages,
+  parseBabyNameInput,
   pregnancyProfileFromDates,
   pregnancyTimeline,
   istanbulToday,
@@ -43,7 +44,7 @@ export class PregnancyService {
     if (!startDate || !dueDate) {
       return null;
     }
-    return pregnancyProfileFromDates(startDate, dueDate, istanbulToday(now));
+    return { ...pregnancyProfileFromDates(startDate, dueDate, istanbulToday(now)), babyName: row.babyName };
   }
 
   async save(
@@ -66,7 +67,7 @@ export class PregnancyService {
     };
     const existing = await this.store.findActive(userId);
     if (existing && samePregnancyDates(existing, dates)) {
-      return pregnancyProfileFromDates(result.timeline.startDate, result.timeline.dueDate, today);
+      return { ...pregnancyProfileFromDates(result.timeline.startDate, result.timeline.dueDate, today), babyName: existing.babyName };
     }
     if (existing) {
       try {
@@ -92,7 +93,28 @@ export class PregnancyService {
         throw error;
       }
     }
-    return pregnancyProfileFromDates(result.timeline.startDate, result.timeline.dueDate, today);
+    return { ...pregnancyProfileFromDates(result.timeline.startDate, result.timeline.dueDate, today), babyName: existing?.babyName ?? null };
+  }
+
+  async setBabyName(userId: string, raw: string | null, now = new Date()): Promise<PregnancyProfile> {
+    const existing = await this.store.findActive(userId);
+    if (!existing) {
+      throw new ApiError(404, 'not_found', 'Aktif gebelik yok.');
+    }
+    const babyName = raw == null || raw.trim() === '' ? null : parseBabyNameInput(raw);
+    if (raw != null && raw.trim() !== '' && !babyName) {
+      throw new ApiError(400, 'validation_error', 'İsim 2-40 harf olabilir.');
+    }
+    const saved = await this.store.updateBabyName(existing.id, userId, babyName);
+    if (!saved) {
+      throw new ApiError(404, 'not_found', 'Aktif gebelik yok.');
+    }
+    const startDate = parseIsoDate(existing.startDate);
+    const dueDate = parseIsoDate(existing.dueDate);
+    if (!startDate || !dueDate) {
+      throw new ApiError(404, 'not_found', 'Aktif gebelik yok.');
+    }
+    return { ...pregnancyProfileFromDates(startDate, dueDate, istanbulToday(now)), babyName };
   }
 
   async close(userId: string): Promise<{ status: 'closed' }> {

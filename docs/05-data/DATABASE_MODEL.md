@@ -9,7 +9,12 @@
 | RefreshSession | id, userId, tokenHash, expiresAt, revokedAt, replacedById | Yenileme oturumu. Düz metin refresh token saklanmaz |
 | PasswordResetToken | id, userId, tokenHash, expiresAt, usedAt, createdAt | Parola sıfırlama. Düz metin token saklanmaz. Canlı e-posta sağlayıcısı yoktur |
 | AccountDeletionRequest | id, userId, status, requestedAt, completedAt, processedAt, processedBy, internalNote | Silme talebi. Durumlar pending, in_progress, completed, rejected, cancelled. internalNote kullanıcıya dönmez |
-| Pregnancy | id, userId, dueDate, startDate, status, closedAt | Aktif veya kapatılmış gebelik. `closedAt` yalnız kapatılınca doludur. Kapanış nedeni yoktur. Kullanıcı başına tek aktif satır kısmi benzersiz indekstir |
+| Pregnancy | id, userId, dueDate, startDate, status, closedAt, babyName | Aktif veya kapatılmış gebelik. `closedAt` yalnız kapatılınca doludur. Kapanış nedeni yoktur. Kullanıcı başına tek aktif satır kısmi benzersiz indekstir. `babyName` seçilen isim metnidir; ayrı bebek varlığı yoktur |
+| BabyName | id, name, normalizedName, gender, origin, meaning, description, isActive, createdAt, updatedAt | İsim kataloğu. `normalizedName` tektir. Türkçe harfler İngilizceye katlanmaz. Anlam veya köken doğrulanmadıysa boş kalır. İçe aktarılan satır `isActive` false başlar |
+| BabyNameTrait | id, key, name, description, createdAt, updatedAt | Karakter. `key` tektir |
+| BabyNameTraitLink | babyNameId, traitId | İsim ve karakter. Bir isimde birden fazla karakter olabilir |
+| BabyNameSource | id, babyNameId, sourceName, sourceUrl, sourceNameId, sourceMeaning, sourceOrigin, sourceGender, importedAt | Kaynak izi. Kullanıcıya kaynak sitesinin metni gösterilmez |
+| BabyNameFavorite | userId, babyNameId | İsim favorisi. Misafir de sunucu kullanıcısıdır |
 | UserPreference | userId, key, enabled, value | İçerik tercihi. `spiritTheme` anahtarının `value` alanı kategori kısa adıdır. Bildirim kaydı değildir |
 | Content | id, title, body, type, status, version, week, summary, babyDevelopment, motherChanges, comparisonName, lengthValue, lengthUnit, lengthMeasurementType, weightValue, weightUnit, imageKey, reviewedAt, authorId, approvedById, publishedAt, updatedAt | Haftalık not `type = week_development`. Boyut `type = week_size`. Yeni ölçü sütunları null olabilir. Mevcut not satırları null kalır. Türüne göre zorunlu alan veritabanında değil, okuma sırasında doğrulanır |
 | ContentSource | id, contentId, sourceType, reference, title, url, organization, publishedOn, accessedOn | Kaynak |

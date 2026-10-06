@@ -30,6 +30,7 @@ export type PregnancyProfile = {
   trimester: GestationalTrimester | null;
   status: 'active';
   message: string | null;
+  babyName: string | null;
 };
 
 export type ContentPreferences = {
@@ -235,6 +236,7 @@ export function pregnancyProfileFromDates(
       daysRemaining: null,
       trimester: null,
       message: pregnancyDateMessages.outOfRange,
+      babyName: null,
     };
   }
   const week = Math.floor(totalDays / 7);
@@ -246,6 +248,7 @@ export function pregnancyProfileFromDates(
     daysRemaining: calendarDaysBetween(today, dueDate),
     trimester: gestationalTrimester(week),
     message: null,
+    babyName: null,
   };
 }
 

@@ -16,6 +16,10 @@ data class ProfileBody(val displayName: String)
 
 data class PregnancyBody(val kind: String, val date: String)
 
+data class BabyNameBody(val babyName: String?)
+
+data class FavoriteBody(val favorite: Boolean)
+
 data class NotificationBody(val enabled: Boolean, val time: String?)
 
 data class CategoriesBody(val categories: Map<String, Boolean>)

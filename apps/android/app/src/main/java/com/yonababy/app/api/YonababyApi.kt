@@ -1,6 +1,9 @@
 package com.yonababy.app.api
 
 import com.google.gson.JsonSyntaxException
+import com.yonababy.app.feature.babyname.model.BabyNamePage
+import com.yonababy.app.feature.babyname.model.BabyTrait
+import com.yonababy.app.feature.babyname.model.babyNamePageSize
 import com.yonababy.app.feature.couple.model.CoupleInviteResult
 import com.yonababy.app.feature.couple.model.CouplePreview
 import com.yonababy.app.feature.couple.model.CoupleReminderWrite
@@ -115,6 +118,24 @@ class YonababyApi(
 
     fun savePregnancy(accessToken: String, kind: String, date: String): PregnancySnapshot =
         ok(service.savePregnancy(bearer(accessToken), PregnancyBody(kind, date))).toSnapshot()
+
+    fun saveBabyName(accessToken: String, babyName: String): PregnancySnapshot {
+        val clean = babyName.trim().ifBlank { null }
+        return ok(service.saveBabyName(bearer(accessToken), BabyNameBody(clean))).toSnapshot()
+    }
+
+    fun babyNameTraits(accessToken: String): List<BabyTrait> =
+        ok(service.babyNameTraits(bearer(accessToken))).toTraits()
+
+    fun babyNames(accessToken: String, seed: String, gender: String, traits: List<String>, cursor: String?): BabyNamePage {
+        val genderQuery = gender.takeIf { it == "female" || it == "male" || it == "unisex" }
+        val traitQuery = traits.take(3).joinToString(",").ifBlank { null }
+        return ok(service.babyNames(bearer(accessToken), babyNamePageSize, seed, genderQuery, traitQuery, cursor)).toPage()
+    }
+
+    fun favoriteBabyName(accessToken: String, id: String, favorite: Boolean) {
+        ok(service.favoriteBabyName(bearer(accessToken), id, FavoriteBody(favorite)))
+    }
 
     fun daily(accessToken: String) = ok(service.daily(bearer(accessToken))).toPage()
 

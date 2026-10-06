@@ -15,6 +15,7 @@ export type StoredPregnancy = {
   dueDate: string;
   status: 'active' | 'closed';
   closedAt: string | null;
+  babyName: string | null;
 };
 
 export type PregnancyAuditWrite = {
@@ -34,6 +35,7 @@ export interface PregnancyStore {
     audit: PregnancyAuditWrite,
   ): Promise<void>;
   closeActive(id: string, userId: string, audit: PregnancyAuditWrite): Promise<boolean>;
+  updateBabyName(id: string, userId: string, babyName: string | null): Promise<boolean>;
   readPreferences(userId: string): Promise<ContentPreferences | null>;
   savePreferences(userId: string, preferences: ContentPreferences): Promise<void>;
   hasActiveSpiritTheme(slug: string): Promise<boolean>;

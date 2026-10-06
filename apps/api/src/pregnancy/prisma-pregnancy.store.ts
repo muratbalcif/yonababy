@@ -72,6 +72,14 @@ export class PrismaPregnancyStore implements PregnancyStore {
     });
   }
 
+  async updateBabyName(id: string, userId: string, babyName: string | null): Promise<boolean> {
+    const updated = await this.prisma.pregnancy.updateMany({
+      where: { id, userId, status: 'active' },
+      data: { babyName },
+    });
+    return updated.count === 1;
+  }
+
   async closeActive(id: string, userId: string, audit: PregnancyAuditWrite): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.pregnancy.updateMany({
@@ -201,6 +209,7 @@ function toStored(row: {
   dueDate: Date;
   status: string;
   closedAt: Date | null;
+  babyName: string | null;
 }): StoredPregnancy {
   return {
     id: row.id,
@@ -209,6 +218,7 @@ function toStored(row: {
     dueDate: isoDate(row.dueDate),
     status: row.status === PREGNANCY_STATUS.closed ? PREGNANCY_STATUS.closed : PREGNANCY_STATUS.active,
     closedAt: row.closedAt ? row.closedAt.toISOString() : null,
+    babyName: row.babyName?.trim() || null,
   };
 }
 

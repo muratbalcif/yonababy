@@ -100,6 +100,7 @@ internal fun parseOnboarding(raw: String): Pair<PregnancySnapshot, ContentPrefer
             totalDays = profile.totalDays,
             daysRemaining = profile.daysRemaining,
             trimester = profile.trimester,
+            babyName = profile.babyName?.ifBlank { null },
         ) to (stored.preferences ?: PreferencesWire()).toPreferences()
     } catch (_: Exception) {
         null
@@ -125,6 +126,7 @@ private data class StoredPregnancy(
     val totalDays: Int? = null,
     val daysRemaining: Int? = null,
     val trimester: Int? = null,
+    val babyName: String? = null,
 )
 
 private data class StoredOnboarding(
@@ -144,6 +146,7 @@ private fun onboardingJson(pregnancy: PregnancySnapshot, preferences: ContentPre
             totalDays = pregnancy.totalDays,
             daysRemaining = pregnancy.daysRemaining,
             trimester = pregnancy.trimester,
+            babyName = pregnancy.babyName,
         ),
         preferences = PreferencesWire(preferences.growth, preferences.spirit, preferences.care, preferences.journal, preferences.spiritTheme),
     )

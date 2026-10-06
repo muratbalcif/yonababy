@@ -45,6 +45,7 @@ model User {
   dailyAssignments        DailyAssignment[]
   spiritDailyAssignments  SpiritDailyAssignment[]
   contentViews            ContentView[]
+  babyNameFavorites       BabyNameFavorite[]
   forumProfile            ForumProfile?
   forumTopics             ForumTopic[] @relation("ForumTopicAuthor")
   forumReplies            ForumReply[] @relation("ForumReplyAuthor")
@@ -113,6 +114,7 @@ model Pregnancy {
   startDate DateTime  @db.Date
   status    String
   closedAt  DateTime?
+  babyName  String?
   user      User           @relation(fields: [userId], references: [id], onDelete: Restrict)
   sharings  CoupleSharing[]
 
@@ -590,6 +592,70 @@ model PurchaseTransaction {
   subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
 
   @@unique([store, transactionId])
+}
+
+model BabyName {
+  id             String   @id @default(uuid()) @db.Uuid
+  name           String
+  normalizedName String   @unique
+  gender         String
+  origin         String?
+  meaning        String?
+  description    String?
+  isActive       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt @default(now())
+
+  traits    BabyNameTraitLink[]
+  sources   BabyNameSource[]
+  favorites BabyNameFavorite[]
+
+  @@index([isActive, gender])
+}
+
+model BabyNameTrait {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt @default(now())
+
+  names BabyNameTraitLink[]
+}
+
+model BabyNameTraitLink {
+  babyNameId String @db.Uuid
+  traitId    String @db.Uuid
+  babyName   BabyName      @relation(fields: [babyNameId], references: [id], onDelete: Restrict)
+  trait      BabyNameTrait @relation(fields: [traitId], references: [id], onDelete: Restrict)
+
+  @@id([babyNameId, traitId])
+}
+
+model BabyNameSource {
+  id            String   @id @default(uuid()) @db.Uuid
+  babyNameId    String   @db.Uuid
+  sourceName    String
+  sourceUrl     String?
+  sourceNameId  String?
+  sourceMeaning String?
+  sourceOrigin  String?
+  sourceGender  String?
+  importedAt    DateTime @default(now())
+  babyName      BabyName @relation(fields: [babyNameId], references: [id], onDelete: Restrict)
+
+  @@index([babyNameId, sourceName])
+}
+
+model BabyNameFavorite {
+  userId     String   @db.Uuid
+  babyNameId String   @db.Uuid
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  babyName   BabyName @relation(fields: [babyNameId], references: [id], onDelete: Restrict)
+
+  @@id([userId, babyNameId])
 }
 
 model AuditLog {

@@ -1,0 +1,138 @@
+package com.yonababy.app.feature.babyname.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.yonababy.app.api.ApiException
+import com.yonababy.app.feature.babyname.model.toggleBabyTrait
+import com.yonababy.app.feature.babyname.state.BabyNameUi
+import com.yonababy.app.feature.pregnancy.model.PregnancySnapshot
+import com.yonababy.app.session.SessionRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.util.UUID
+import javax.inject.Inject
+
+@HiltViewModel
+class BabyNameViewModel @Inject constructor(
+    private val session: SessionRepository,
+) : ViewModel() {
+    private val stateFlow = MutableStateFlow(BabyNameUi())
+    val state: StateFlow<BabyNameUi> = stateFlow
+    private var saved: PregnancySnapshot? = null
+
+    fun open() {
+        if (stateFlow.value.traits.isNotEmpty()) return
+        viewModelScope.launch {
+            stateFlow.update { it.copy(loading = true, error = null) }
+            try {
+                val traits = session.babyNameTraits()
+                stateFlow.update { it.copy(loading = false, traits = traits) }
+            } catch (error: ApiException) {
+                stateFlow.update { it.copy(loading = false, error = error.message) }
+            }
+        }
+    }
+
+    fun type(value: String) = stateFlow.update { it.copy(typed = value, error = null) }
+
+    fun gender(value: String) = stateFlow.update { it.copy(gender = value) }
+
+    fun toggle(key: String) {
+        val next = toggleBabyTrait(stateFlow.value.selected, key) ?: return
+        stateFlow.update { it.copy(selected = next, notice = if (next.size >= 3) null else it.notice) }
+    }
+
+    fun discover() {
+        if (stateFlow.value.selected.isEmpty()) {
+            stateFlow.update { it.copy(notice = "En az bir özellik seç.") }
+            return
+        }
+        val seed = UUID.randomUUID().toString().replace("-", "").take(16)
+        stateFlow.update { it.copy(step = "results", seed = seed, names = emptyList(), cursor = null, hasMore = false, error = null) }
+        load(reset = true)
+    }
+
+    fun more() {
+        if (!stateFlow.value.hasMore || stateFlow.value.loadingMore) return
+        load(reset = false)
+    }
+
+    fun traitsStep() = stateFlow.update { it.copy(step = "traits", error = null, notice = null) }
+
+    fun backStep(): Boolean {
+        val step = stateFlow.value.step
+        val previous = when (step) {
+            "chosen" -> "results"
+            "results" -> "traits"
+            "traits" -> "intro"
+            else -> return false
+        }
+        stateFlow.update { it.copy(step = previous, error = null, notice = null) }
+        return true
+    }
+
+    fun favorite(id: String, favorite: Boolean) {
+        viewModelScope.launch {
+            try {
+                session.favoriteBabyName(id, favorite)
+                stateFlow.update { state ->
+                    state.copy(names = state.names.map { if (it.id == id) it.copy(favorited = favorite) else it })
+                }
+            } catch (error: ApiException) {
+                stateFlow.update { it.copy(error = error.message) }
+            }
+        }
+    }
+
+    fun choose(name: String) {
+        viewModelScope.launch { save(name) }
+    }
+
+    fun saveTyped() {
+        viewModelScope.launch { save(stateFlow.value.typed) }
+    }
+
+    fun finish(onDone: (PregnancySnapshot) -> Unit) {
+        saved?.let(onDone)
+    }
+
+    private fun load(reset: Boolean) {
+        val current = stateFlow.value
+        viewModelScope.launch {
+            stateFlow.update { if (reset) it.copy(loading = true, error = null) else it.copy(loadingMore = true, error = null) }
+            try {
+                val page = session.babyNames(
+                    seed = current.seed,
+                    gender = current.gender,
+                    traits = current.selected,
+                    cursor = if (reset) null else current.cursor,
+                )
+                stateFlow.update {
+                    it.copy(
+                        loading = false,
+                        loadingMore = false,
+                        names = if (reset) page.items else it.names + page.items,
+                        cursor = page.nextCursor,
+                        hasMore = page.hasMore,
+                    )
+                }
+            } catch (error: ApiException) {
+                stateFlow.update { it.copy(loading = false, loadingMore = false, error = error.message) }
+            }
+        }
+    }
+
+    private suspend fun save(raw: String) {
+        stateFlow.update { it.copy(loading = true, error = null) }
+        try {
+            val profile = session.saveBabyName(raw)
+            saved = profile
+            stateFlow.update { it.copy(loading = false, step = "chosen", chosen = profile.babyName) }
+        } catch (error: ApiException) {
+            stateFlow.update { it.copy(loading = false, error = error.message) }
+        }
+    }
+}

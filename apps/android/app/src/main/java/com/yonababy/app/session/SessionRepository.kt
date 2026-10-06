@@ -69,6 +69,15 @@ class SessionRepository @Inject constructor(
     suspend fun savePregnancy(kind: String, date: String): PregnancySnapshot =
         authorized { api.savePregnancy(it, kind, date) }
 
+    suspend fun saveBabyName(name: String): PregnancySnapshot = authorized { api.saveBabyName(it, name) }
+
+    suspend fun babyNameTraits() = authorized { api.babyNameTraits(it) }
+
+    suspend fun babyNames(seed: String, gender: String, traits: List<String>, cursor: String?) =
+        authorized { api.babyNames(it, seed, gender, traits, cursor) }
+
+    suspend fun favoriteBabyName(id: String, favorite: Boolean) = authorized { api.favoriteBabyName(it, id, favorite) }
+
     suspend fun preferences(): ContentPreferences = authorized { api.preferences(it) }
 
     suspend fun savePreferences(preferences: ContentPreferences): ContentPreferences =

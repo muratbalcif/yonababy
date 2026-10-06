@@ -51,6 +51,7 @@ export class InMemoryPregnancyStore implements PregnancyStore {
         dueDate: row.dueDate,
         status: PREGNANCY_STATUS.active,
         closedAt: null,
+        babyName: null,
       };
       this.rows.push(created);
       return created;
@@ -69,6 +70,15 @@ export class InMemoryPregnancyStore implements PregnancyStore {
       row.dueDate = dates.dueDate;
       this.audits.push(this.auditRow(audit));
     });
+  }
+
+  async updateBabyName(id: string, userId: string, babyName: string | null): Promise<boolean> {
+    const row = this.rows.find((item) => item.id === id && item.userId === userId && item.status === PREGNANCY_STATUS.active);
+    if (!row) {
+      return false;
+    }
+    row.babyName = babyName;
+    return true;
   }
 
   async closeActive(id: string, userId: string, audit: PregnancyAuditWrite): Promise<boolean> {

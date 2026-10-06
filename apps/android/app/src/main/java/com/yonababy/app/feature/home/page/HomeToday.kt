@@ -149,13 +149,13 @@ fun TodayQuiet(text: String) {
 
 @Composable
 fun TodaySpiritCard(item: SpiritItem, onOpen: () -> Unit) {
-    val verse = homeSpiritKind(item) == "Bir Ayet"
+    val kind = homeSpiritKind(item)
     val arabic = homeSpiritArabic(item)
     val preview = homeSpiritPreview(item)
     TodayCard(onOpen, "Bugünün manevi yolculuğu, devamını oku", Lavender) {
         Text("Bugünün manevi yolculuğu", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-        Text(homeSpiritKind(item), color = Plum, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        if (verse && arabic.isNotBlank()) {
+        Text(kind, color = Plum, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        if ((kind == "Bir Ayet" || kind == "Bir Dua") && arabic.isNotBlank()) {
             Text(
                 arabic,
                 color = Ink,
@@ -206,6 +206,21 @@ fun TodayJournalCard(preview: String?, onWrite: () -> Unit, onOpen: (() -> Unit)
                 .semantics { role = Role.Button; contentDescription = "Bugününü yaz" }
                 .padding(top = 8.dp),
         )
+    }
+}
+
+@Composable
+fun TodayNameCard(babyName: String?, weekLine: String?, onOpen: () -> Unit) {
+    val named = babyName?.trim().orEmpty()
+    TodayCard(onOpen, if (named.isEmpty()) "İsim keşfet" else "Bebeğim $named") {
+        Text("Bebeğim", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        if (named.isEmpty()) {
+            Text("Bebeğine bir isim vermek ister misin?", color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
+            Text("İsim keşfet", color = Clay, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        } else {
+            Text("Bebeğim $named 💗", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            weekLine?.let { Text(it, color = Muted, fontSize = 15.sp) }
+        }
     }
 }
 

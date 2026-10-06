@@ -192,6 +192,22 @@ export {
   snapshotPregnancyWeek,
 } from './journal.js';
 export type { DiaryImageType } from './journal-media.js';
+export type { BabyNameCandidate, BabyNameGender, BabyNameTraitKey, RankedBabyName } from './baby-name.js';
+export {
+  BABY_NAME_PAGE_SIZE,
+  babyNameCallout,
+  babyNameMatchScore,
+  babyNameTie,
+  babyNameTraitName,
+  babyNameTraits,
+  decodeBabyNameCursor,
+  encodeBabyNameCursor,
+  mapBabyNameTrait,
+  normalizeBabyName,
+  pageBabyNames,
+  parseBabyNameInput,
+  rankBabyNames,
+} from './baby-name.js';
 export { DIARY_IMAGE_TYPES, diaryStorageKey, isDiaryImageType, isDiaryStorageKey } from './journal-media.js';
 
 export {
