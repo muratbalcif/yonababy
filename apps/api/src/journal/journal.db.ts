@@ -7,6 +7,7 @@ export type JournalRow = {
   body: string;
   entryDate: string;
   pregnancyWeek: number | null;
+  pregnancyDay: number | null;
   mood: JournalMood | null;
   entryType: JournalEntryType;
   createdAt: string;
@@ -29,6 +30,7 @@ export type JournalInsert = {
   body: string;
   entryDate: string;
   pregnancyWeek: number | null;
+  pregnancyDay: number | null;
   mood: JournalMood | null;
   entryType: JournalEntryType;
   createdAt: string;
@@ -39,6 +41,7 @@ export type JournalPatch = {
   body: string;
   entryDate: string;
   pregnancyWeek: number | null;
+  pregnancyDay: number | null;
   mood: JournalMood | null;
   entryType: JournalEntryType;
   updatedAt: string;

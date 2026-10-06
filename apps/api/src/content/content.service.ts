@@ -4,7 +4,9 @@ import {
   formatIsoDate,
   istanbulToday,
   publicSpiritItem,
+  BIRTH_PREPARATION_THEME,
   reuseSpiritJourney,
+  selectBirthPreparation,
   selectSpiritJourney,
   SPIRIT_TYPES,
   type SpiritItemView,
@@ -114,6 +116,99 @@ export class ContentService {
       dhikr: roles.dhikr ? byId.get(roles.dhikr) ?? null : null,
       babyPrompt: roles.babyPrompt ? byId.get(roles.babyPrompt) ?? null : null,
       babyNote: note?.body ?? null,
+    };
+  }
+
+  async birthPreparation(userId: string): Promise<{
+    date: string;
+    week: number | null;
+    intention: SpiritItemView | null;
+    prayer: SpiritItemView | null;
+    reading: SpiritItemView | null;
+    reflection: SpiritItemView | null;
+    dhikr: SpiritItemView | null;
+    babyPrompt: SpiritItemView | null;
+    babyNote: string | null;
+  }> {
+    const date = formatIsoDate(istanbulToday(new Date()));
+    const empty = {
+      date,
+      week: null,
+      intention: null,
+      prayer: null,
+      reading: null,
+      reflection: null,
+      dhikr: null,
+      babyPrompt: null,
+      babyNote: null,
+    };
+    if (!(await this.spiritOpen(userId))) {
+      return empty;
+    }
+    const profile = await this.pregnancy.read(userId);
+    const day = utcDate(date);
+    const [rows, seen] = await Promise.all([
+      this.prisma.content.findMany({
+        where: {
+          status: 'published',
+          type: { in: [...SPIRIT_TYPES] },
+          spiritMeta: { theme: { slug: BIRTH_PREPARATION_THEME, active: true } },
+        },
+        include: spiritInclude,
+      }),
+      this.prisma.contentView.findMany({
+        where: { userId, seenAt: { lt: day } },
+        orderBy: { seenAt: 'desc' },
+        take: 40,
+        select: { contentId: true },
+      }),
+    ]);
+    const candidates = rows.flatMap((row) => {
+      const item = publicSpiritItem(toSpiritCatalogRow(row));
+      if (!item) {
+        return [];
+      }
+      const candidate: SpiritJourneyCandidate = {
+        id: item.id,
+        type: item.type,
+        status: 'published',
+        purpose: row.spiritMeta?.purpose ?? null,
+        themeSlug: row.spiritMeta?.theme?.slug ?? null,
+        weekStart: item.weekStart,
+        weekEnd: item.weekEnd,
+        priority: row.spiritMeta?.priority ?? 0,
+        sourceCount: item.sources.length,
+      };
+      return [candidate];
+    });
+    const selected = selectBirthPreparation({
+      items: candidates,
+      userId,
+      date,
+      week: profile?.week ?? null,
+      themeSlug: BIRTH_PREPARATION_THEME,
+      recentIds: seen.map((entry) => entry.contentId),
+    });
+    const ids = [selected.intention, selected.prayer, selected.reading, selected.dhikr].filter((id): id is string => id !== null);
+    const chosen = ids.length === 0
+      ? []
+      : await this.prisma.content.findMany({ where: { id: { in: ids } }, include: spiritInclude });
+    const byId = new Map(
+      chosen.flatMap((row) => {
+        const item = publicSpiritItem(toSpiritCatalogRow(row));
+        return item ? [[item.id, item] as const] : [];
+      }),
+    );
+    return {
+      date,
+      week: profile?.week ?? null,
+      intention: selected.intention ? byId.get(selected.intention) ?? null : null,
+      prayer: selected.prayer ? byId.get(selected.prayer) ?? null : null,
+      reading: selected.reading ? byId.get(selected.reading) ?? null : null,
+      reflection: null,
+      dhikr: selected.dhikr ? byId.get(selected.dhikr) ?? null : null,
+      babyPrompt: null,
+      babyNote: null,
     };
   }
 

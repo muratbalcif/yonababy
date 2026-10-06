@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.feature.journal.model.JournalEntry
+import com.yonababy.app.feature.journal.model.journalErrorCopy
 import com.yonababy.app.session.SessionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,7 +39,7 @@ class JournalViewModel @Inject constructor(
                     )
                 }
             } catch (error: ApiException) {
-                stateFlow.update { it.copy(loading = false, error = error.message) }
+                stateFlow.update { it.copy(loading = false, error = journalErrorCopy(error.status, error.message)) }
             }
         }
     }
@@ -63,7 +64,7 @@ class JournalViewModel @Inject constructor(
                 stateFlow.update { it.copy(loading = false, selected = saved, editing = false) }
                 load()
             } catch (error: ApiException) {
-                stateFlow.update { it.copy(loading = false, error = error.message) }
+                stateFlow.update { it.copy(loading = false, error = journalErrorCopy(error.status, error.message)) }
             }
         }
     }
@@ -81,7 +82,7 @@ class JournalViewModel @Inject constructor(
                 stateFlow.update { it.copy(loading = false, selected = null, editing = false) }
                 load()
             } catch (error: ApiException) {
-                stateFlow.update { it.copy(loading = false, error = error.message) }
+                stateFlow.update { it.copy(loading = false, error = journalErrorCopy(error.status, error.message)) }
             }
         }
     }

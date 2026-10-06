@@ -1,6 +1,10 @@
 package com.yonababy.app.feature.spirit.page
 
 import com.yonababy.app.feature.spirit.viewmodel.SpiritViewModel
+import com.yonababy.app.navigation.PageTrail
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 
 import com.yonababy.app.feature.spirit.model.SpiritPalette
 import com.yonababy.app.feature.spirit.model.SpiritReading
@@ -48,12 +52,23 @@ fun SpiritScreen(
     LaunchedEffect(enabled) { model.open(enabled) }
     val library = spiritLibrary(enabled)
     var page by rememberSaveable { mutableStateOf("hub") }
+    var behind by rememberSaveable { mutableStateOf("") }
+    fun show(next: PageTrail) {
+        page = next.page
+        behind = next.behind
+    }
     LaunchedEffect(catalog.start) {
         if (catalog.start.isNotBlank()) {
-            page = catalog.start
+            show(PageTrail(page, behind).replace(catalog.start))
             model.consumeStart()
         }
     }
+    fun stepBack() {
+        val popped = PageTrail(page, behind).pop()
+        if (popped != null) show(popped) else onBack()
+    }
+    BackHandler { stepBack() }
+    val pages = rememberSaveableStateHolder()
     var scale by rememberSaveable { mutableFloatStateOf(1f) }
     var theme by rememberSaveable { mutableStateOf("light") }
     var showArabic by rememberSaveable { mutableStateOf(true) }
@@ -65,9 +80,19 @@ fun SpiritScreen(
     KeepAwake(keepAwake)
     Box(Modifier.fillMaxSize()) {
         if (library.closed) {
-            SpiritClosed(palette, reading.scale, onBack)
+            SpiritClosed(palette, reading.scale, ::stepBack)
         } else {
-            SpiritPages(
+            pages.SaveableStateProvider(page) {
+            if (page == "birth") {
+                BirthPreparationPage(
+                    journey = catalog.birth,
+                    loading = catalog.birthLoading,
+                    error = catalog.birthError,
+                    onLoad = model::loadBirth,
+                    onOpen = { show(PageTrail(page, behind).open(it)) },
+                    onBack = ::stepBack,
+                )
+            } else SpiritPages(
                 page = page,
                 library = library,
                 items = catalog.items,
@@ -86,8 +111,8 @@ fun SpiritScreen(
                 palette = palette,
                 dhikrCount = dhikrCount,
                 favoriteFilter = favoriteFilter,
-                onPage = { page = it },
-                onBack = onBack,
+                onPage = { show(PageTrail(page, behind).open(it)) },
+                onBack = ::stepBack,
                 onCount = { dhikrCount = it },
                 onFilter = { favoriteFilter = it },
                 onScale = { scale = it },
@@ -101,6 +126,7 @@ fun SpiritScreen(
                 noteSaving = catalog.noteSaving,
                 onSelectTheme = model::selectTheme,
             )
+            }
         }
     }
 }

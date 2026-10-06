@@ -30,6 +30,11 @@ export class ContentController {
     return this.content.journey(principal.userId);
   }
 
+  @Get('birth-preparation')
+  birthPreparation(@CurrentAuth() principal: AccessPrincipal) {
+    return this.content.birthPreparation(principal.userId);
+  }
+
   @Get()
   list(@CurrentAuth() principal: AccessPrincipal, @Query() query: ListContentQuery) {
     return this.content.list(principal.userId, query.type, query.theme, query.offset ?? 0);

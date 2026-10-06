@@ -70,7 +70,7 @@ internal fun SpiritThemePicker(
                 onClick = { if (!saving) onSelect(if (on) null else theme.slug) },
                 shape = RoundedCornerShape(20.dp),
                 color = if (on) SpiritRose else White,
-                border = if (on) null else BorderStroke(1.dp, Color(0xFFE7DFE3)),
+                border = if (on) null else BorderStroke(1.dp, com.yonababy.app.ui.Border),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
@@ -171,7 +171,7 @@ internal fun SpiritPills(selected: String, onPage: (String) -> Unit) {
                 onClick = { onPage(id) },
                 shape = RoundedCornerShape(20.dp),
                 color = if (on) SpiritRose else White,
-                border = if (on) null else BorderStroke(1.dp, Color(0xFFE7DFE3)),
+                border = if (on) null else BorderStroke(1.dp, com.yonababy.app.ui.Border),
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 44.dp)

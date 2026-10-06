@@ -193,6 +193,10 @@ export function pregnancyTimeline(
   };
 }
 
+export function approachingBirth(trimester: GestationalTrimester | null): boolean {
+  return trimester === 3;
+}
+
 export function gestationalTrimester(week: number): GestationalTrimester | null {
   if (!isGestationalWeek(week)) {
     return null;

@@ -136,7 +136,7 @@ export {
   spiritActorBlock,
   spiritContentGaps,
 } from './spirit.js';
-export { SPIRIT_PURPOSES, reuseSpiritJourney, selectSpiritJourney, spiritJourneyRole } from './spirit-journey.js';
+export { BIRTH_PREPARATION_THEME, SPIRIT_PURPOSES, reuseSpiritJourney, selectBirthPreparation, selectSpiritJourney, spiritJourneyRole } from './spirit-journey.js';
 
 export type { ReminderPlan, ReminderRecurrence, ReminderType } from './reminder.js';
 
@@ -175,6 +175,7 @@ export type { JournalEntryType, JournalMood } from './journal.js';
 export {
   JOURNAL_BODY_MAX,
   JOURNAL_ENTRY_TYPES,
+  JOURNAL_FEELINGS,
   JOURNAL_MOMENT_SUGGESTIONS,
   JOURNAL_MOODS,
   JOURNAL_MOOD_LABELS,
@@ -187,6 +188,7 @@ export {
   journalPreview,
   journalToday,
   prepareJournalWrite,
+  snapshotPregnancyAge,
   snapshotPregnancyWeek,
 } from './journal.js';
 export type { DiaryImageType } from './journal-media.js';
@@ -210,6 +212,7 @@ export {
   parseIsoDate,
   pregnancyDateMessages,
   pregnancyProfileFromDates,
+  approachingBirth,
   gestationalTrimester,
   pregnancyTimeline,
   selectableBounds,

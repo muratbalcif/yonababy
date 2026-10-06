@@ -1,11 +1,13 @@
 package com.yonababy.app.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -23,7 +25,9 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun AppBottomBar(selected: MainTab, onSelect: (MainTab) -> Unit) {
-    NavigationBar(
+    Column {
+        HorizontalDivider(color = Border, thickness = 1.dp)
+        NavigationBar(
         containerColor = Color.White,
         contentColor = MutedInk,
         tonalElevation = 0.dp,
@@ -53,14 +57,15 @@ fun AppBottomBar(selected: MainTab, onSelect: (MainTab) -> Unit) {
                     .heightIn(min = 48.dp)
                     .semantics { contentDescription = "${tab.label} sekmesi" },
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Clay,
-                    selectedTextColor = Clay,
-                    unselectedIconColor = MutedInk.copy(alpha = 0.72f),
-                    unselectedTextColor = MutedInk.copy(alpha = 0.72f),
-                    indicatorColor = ClayWash,
+                    selectedIconColor = Fuchsia,
+                    selectedTextColor = DeepFuchsia,
+                    unselectedIconColor = TextSecondary,
+                    unselectedTextColor = TextSecondary,
+                    indicatorColor = FuchsiaWash,
                 ),
             )
         }
+    }
     }
 }
 

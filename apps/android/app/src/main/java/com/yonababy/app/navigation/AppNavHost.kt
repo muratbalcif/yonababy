@@ -1,6 +1,7 @@
 package com.yonababy.app.navigation
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -105,7 +106,10 @@ fun AppNavHost(
                         model.backWithinShell()
                     }
                     Box(Modifier.fillMaxSize().padding(innerPadding)) {
-                        ShellRoutes(state, model, journalModel, reminderModel, coupleModel, forumModel, spiritModel, homeModel)
+                        val pages = rememberSaveableStateHolder()
+                        pages.SaveableStateProvider(routeMemoryKey(state.route)) {
+                            ShellRoutes(state, model, journalModel, reminderModel, coupleModel, forumModel, spiritModel, homeModel)
+                        }
                     }
                 }
             }
@@ -115,26 +119,43 @@ fun AppNavHost(
 
 @Composable
 private fun AuthRoutes(state: UiState, model: AppViewModel) {
+    val pages = rememberSaveableStateHolder()
     Box(Modifier.fillMaxSize()) {
-        when (state.route) {
-            Route.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Clay)
-            Route.Welcome, Route.Held -> WelcomeScreen(
-                state,
-                onIntro = model::openIntro,
-                onStartGuest = model::openGuest,
-                onLogin = model::openLogin,
-                onRetry = model::retrySession,
-                onAskRelease = model::askRelease,
-                onRelease = model::releaseSession,
-                onCancelRelease = model::cancelRelease,
-            )
-            Route.Intro -> IntroScreen(onGuest = model::openGuest, onRegister = model::openRegister)
-            Route.Guest -> GuestScreen(state, onBack = model::backToWelcome, onContinue = model::continueAsGuest)
-            Route.Login -> CredentialsScreen(true, state, model::backToWelcome, { _, _, email, password, _ -> model.submitCredentials(true, "", "", email, password, "") }, model::openForgot, model::openRegister, model::openGuest)
-            Route.Register -> CredentialsScreen(false, state, model::backToWelcome, { given, family, email, password, again -> model.submitCredentials(false, given, family, email, password, again) }, model::openForgot, model::openLogin, model::openGuest)
-            Route.Forgot -> ForgotScreen(state, model::requestPasswordReset, model::openLogin)
-            Route.Date -> SetupScreen(state, model::saveOnboarding)
-            else -> Unit
+        pages.SaveableStateProvider(routeMemoryKey(state.route)) {
+            when (state.route) {
+                Route.Loading -> Box(Modifier.fillMaxSize()) {
+                    CircularProgressIndicator(Modifier.align(Alignment.Center), color = Clay)
+                }
+                Route.Welcome, Route.Held -> WelcomeScreen(
+                    state,
+                    onIntro = model::openIntro,
+                    onStartGuest = model::openGuest,
+                    onLogin = model::openLogin,
+                    onRetry = model::retrySession,
+                    onAskRelease = model::askRelease,
+                    onRelease = model::releaseSession,
+                    onCancelRelease = model::cancelRelease,
+                )
+                Route.Intro -> IntroScreen(onGuest = model::openGuest, onRegister = model::openRegister)
+                Route.Guest -> {
+                    BackHandler(onBack = model::backToWelcome)
+                    GuestScreen(state, onBack = model::backToWelcome, onContinue = model::continueAsGuest)
+                }
+                Route.Login -> {
+                    BackHandler(onBack = model::backToWelcome)
+                    CredentialsScreen(true, state, model::backToWelcome, { _, _, email, password, _ -> model.submitCredentials(true, "", "", email, password, "") }, model::openForgot, model::openRegister, model::openGuest)
+                }
+                Route.Register -> {
+                    BackHandler(onBack = model::backToWelcome)
+                    CredentialsScreen(false, state, model::backToWelcome, { given, family, email, password, again -> model.submitCredentials(false, given, family, email, password, again) }, model::openForgot, model::openLogin, model::openGuest)
+                }
+                Route.Forgot -> {
+                    BackHandler(onBack = model::openLogin)
+                    ForgotScreen(state, model::requestPasswordReset, model::openLogin)
+                }
+                Route.Date -> SetupScreen(state, model::saveOnboarding)
+                else -> Unit
+            }
         }
     }
 }
@@ -162,13 +183,13 @@ private fun ShellRoutes(
             onCancelClose = model::cancelClose,
             onRelease = model::releaseSession,
             onSpirit = { spiritModel.openAt("hub"); model.openSpirit() },
+            onBirth = { spiritModel.openAt("birth"); model.openSpirit() },
             onSpiritDaily = { spiritModel.openAt("daily"); model.openSpirit() },
             onSpiritPrayers = { spiritModel.openAt("place:dua"); model.openSpirit() },
-            onOpenDaily = model::openReadings,
-            onOpenReading = model::requestDaily,
-            onJournal = model::openJournal,
-            onForum = model::openForum,
-            onReminders = model::openReminders,
+            onJournal = { journalModel.startCreate(); model.openJournal() },
+            onOpenLatest = { entry -> journalModel.open(entry); model.openJournal() },
+            onSpiritItem = { id -> spiritModel.openAt("item:$id"); model.openSpirit() },
+            onRetryDevelopment = model::reloadHomeDevelopment,
             onNotifications = model::openNotifications,
         )
         Route.Pregnancy -> PregnancyHubScreen(state, model::openWeek, model::openDate)
@@ -190,7 +211,7 @@ private fun ShellRoutes(
             state.dailyNotify,
             state.dailyTime,
             model::openProfile,
-            model::openProfile,
+            model::backWithinShell,
         )
         Route.Couple -> CoupleScreen(
             coupleModel,

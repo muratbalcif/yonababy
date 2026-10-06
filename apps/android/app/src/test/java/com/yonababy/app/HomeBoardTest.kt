@@ -2,8 +2,23 @@ package com.yonababy.app
 
 import com.yonababy.app.feature.home.model.daysUntil
 import com.yonababy.app.feature.home.model.homeBoard
+import com.yonababy.app.feature.home.model.homeDevelopmentFailed
 import com.yonababy.app.feature.home.model.homeGreeting
+import com.yonababy.app.feature.home.model.homeShowsCard
+import com.yonababy.app.feature.home.model.homeHello
+import com.yonababy.app.feature.home.model.homeJournalLine
 import com.yonababy.app.feature.home.model.homeMonth
+import com.yonababy.app.feature.home.model.homeSpiritArabic
+import com.yonababy.app.feature.home.model.homeSpiritKind
+import com.yonababy.app.feature.home.model.homeSpiritPick
+import com.yonababy.app.feature.home.model.homeSpiritPreview
+import com.yonababy.app.feature.home.model.homeWeekLine
+import com.yonababy.app.feature.home.model.showBirthOnHome
+import com.yonababy.app.feature.journal.model.JournalEntry
+import com.yonababy.app.feature.pregnancy.model.PregnancySnapshot
+import com.yonababy.app.feature.spirit.model.QuranVerse
+import com.yonababy.app.feature.spirit.model.SpiritItem
+import com.yonababy.app.feature.spirit.model.SpiritJourney
 import com.yonababy.app.feature.reminder.model.ReminderPlan
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -15,6 +30,16 @@ import java.time.ZonedDateTime
 class HomeBoardTest {
     private val zone = ZoneId.of("Europe/Istanbul")
     private val now = ZonedDateTime.of(2026, 10, 4, 9, 0, 0, 0, zone)
+
+    @Test
+    fun homeKeepsTheFiveCardsAndDropsTheRest() {
+        listOf("pregnancy", "development", "spirit", "journal", "birth").forEach {
+            assertEquals(true, homeShowsCard(it))
+        }
+        listOf("ritual", "appointment", "task", "community", "personalized").forEach {
+            assertEquals(false, homeShowsCard(it))
+        }
+    }
 
     @Test
     fun greetingFollowsTheHour() {
@@ -49,6 +74,88 @@ class HomeBoardTest {
         assertEquals(listOf("Hastane çantası"), board.tasks.map { it.plan.title })
         assertEquals(5, daysUntil(LocalDate.of(2026, 10, 4), "2026-10-09"))
     }
+
+    @Test
+    fun greetingUsesANameWhenOneExists() {
+        assertEquals("Günaydın, Ayşe", homeHello("Günaydın", "Ayşe"))
+        assertEquals("Günaydın", homeHello("Günaydın", null))
+        assertEquals("Günaydın", homeHello("Günaydın", "Misafir"))
+        assertEquals("Günaydın", homeHello("Günaydın", "  "))
+    }
+
+    @Test
+    fun weekLineUsesTheRecordedWeekAndKeepsTheDueDate() {
+        val profile = PregnancySnapshot("2026-08-18", "2027-05-20", 7, 5, null, trimester = 1)
+        assertEquals("7 hafta + 5 gün", homeWeekLine(profile.week, profile.day))
+        assertEquals("12. hafta", homeWeekLine(12, 0))
+        assertEquals("2027-05-20", profile.dueDate)
+        assertEquals(null, homeWeekLine(null, 3))
+    }
+
+    @Test
+    fun developmentFailureIsSeparateFromAMissingNote() {
+        assertEquals(true, homeDevelopmentFailed("Bağlantı yok. Bu haftanın notu için bağlantı gerekir."))
+        assertEquals(true, homeDevelopmentFailed("Gelişim notu alınamadı."))
+        assertEquals(false, homeDevelopmentFailed("Bu hafta için yayımlanmış bir gelişim notu yok. Kaynağı olmayan metin gösterilmez."))
+    }
+
+    @Test
+    fun journalPreviewUsesTheShortLine() {
+        val entry = journal("Son satır", "Çok uzun bir gövde burada durmaz.")
+        assertEquals("Son satır", homeJournalLine(entry))
+        assertEquals("Kısa not", homeJournalLine(journal("", "Kısa not")))
+        assertEquals(null, homeJournalLine(journal("", "  ")))
+        assertEquals(null, homeJournalLine(null))
+    }
+
+    @Test
+    fun spiritCardUsesTheStoredVerse() {
+        val verse = QuranVerse("94:5", 94, 5, "İnşirah", "فَإِنَّ مَعَ الْعُسْرِ", "Zorlukla beraber kolaylık vardır.", "Meal", "quran")
+        val item = spirit("ayet", "İnşirah", verse)
+        val journey = SpiritJourney("2026-10-06", 7, null, spirit("dua", "Bir dua", null), item, null, null, "", null)
+        val picked = homeSpiritPick(journey)
+        assertEquals("ayet", picked?.type)
+        assertEquals("Bir Ayet", homeSpiritKind(picked!!))
+        assertEquals("فَإِنَّ مَعَ الْعُسْرِ", homeSpiritArabic(picked))
+        assertEquals("Zorlukla beraber kolaylık vardır.", homeSpiritPreview(picked))
+        assertEquals("Bir Dua", homeSpiritKind(spirit("dua", "Kısa dua", null)))
+        assertEquals("Bir Zikir", homeSpiritKind(spirit("zikir", "Kısa zikir", null)))
+        assertEquals(null, homeSpiritPick(SpiritJourney("2026-10-06", 7, null, null, null, null, null, "", null)))
+    }
+
+    @Test
+    fun birthCardFollowsTheThirdTrimesterAndPublishedStops() {
+        assertEquals(false, showBirthOnHome(true, 1, true))
+        assertEquals(false, showBirthOnHome(true, 2, true))
+        assertEquals(false, showBirthOnHome(true, 3, false))
+        assertEquals(false, showBirthOnHome(false, 3, true))
+        assertEquals(true, showBirthOnHome(true, 3, true))
+    }
+
+    private fun journal(preview: String, body: String) = JournalEntry(
+        "id",
+        null,
+        "başlık",
+        body,
+        preview,
+        "2026-10-06",
+        7,
+        5,
+        null,
+        "note",
+        "",
+        "",
+    )
+
+    private fun spirit(type: String, summary: String, verse: QuranVerse?) = SpiritItem(
+        id = type,
+        type = type,
+        title = summary,
+        summary = summary,
+        body = summary,
+        sources = emptyList(),
+        quranVerse = verse,
+    )
 
     private fun plan(
         type: String,

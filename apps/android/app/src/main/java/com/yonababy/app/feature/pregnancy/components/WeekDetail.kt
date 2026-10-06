@@ -42,6 +42,7 @@ import com.yonababy.app.feature.pregnancy.state.PregnancySizeUi
 import com.yonababy.app.feature.pregnancy.model.PregnancyUiAction
 import com.yonababy.app.feature.pregnancy.model.PregnancyUiEffect
 import com.yonababy.app.feature.pregnancy.state.PregnancyUiState
+import com.yonababy.app.ui.Accent
 import com.yonababy.app.ui.DeepFuchsia
 import com.yonababy.app.ui.Fuchsia
 import com.yonababy.app.ui.FuchsiaWash
@@ -53,7 +54,7 @@ import com.yonababy.app.ui.TextPrimary
 import com.yonababy.app.ui.WarmSand
 
 private val Card = RoundedCornerShape(28.dp)
-private val Plum = Color(0xFF4E1A3A)
+private val Plum = Accent
 
 @Composable
 fun WeekDetail(

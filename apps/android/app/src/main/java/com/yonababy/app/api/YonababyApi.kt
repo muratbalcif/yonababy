@@ -256,6 +256,8 @@ class YonababyApi(
 
     fun spiritJourney(accessToken: String) = ok(service.spiritJourney(bearer(accessToken))).toJourney()
 
+    fun birthPreparation(accessToken: String) = ok(service.birthPreparation(bearer(accessToken))).toJourney()
+
     fun spiritThemes(accessToken: String) = ok(service.spiritThemes(bearer(accessToken))).toThemes()
 
     fun spiritFavorites(accessToken: String) = ok(service.spiritFavorites(bearer(accessToken))).toItems()

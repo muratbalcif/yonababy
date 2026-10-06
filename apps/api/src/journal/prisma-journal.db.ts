@@ -59,6 +59,7 @@ export class PrismaJournalDb implements JournalDb {
         body: input.body,
         entryDate: utcDate(input.entryDate),
         pregnancyWeek: input.pregnancyWeek,
+        pregnancyDay: input.pregnancyDay,
         mood: input.mood,
         entryType: input.entryType,
         createdAt: new Date(input.createdAt),
@@ -80,6 +81,7 @@ export class PrismaJournalDb implements JournalDb {
         body: patch.body,
         entryDate: utcDate(patch.entryDate),
         pregnancyWeek: patch.pregnancyWeek,
+        pregnancyDay: patch.pregnancyDay,
         mood: patch.mood,
         entryType: patch.entryType,
         updatedAt: new Date(patch.updatedAt),
@@ -105,6 +107,7 @@ type StoredEntry = {
   body: string;
   entryDate: Date;
   pregnancyWeek: number | null;
+  pregnancyDay: number | null;
   mood: string | null;
   entryType: string;
   createdAt: Date;
@@ -119,6 +122,7 @@ function toRow(row: StoredEntry): JournalRow {
     body: row.body,
     entryDate: isoDay(row.entryDate),
     pregnancyWeek: row.pregnancyWeek,
+    pregnancyDay: row.pregnancyDay,
     mood: row.mood as JournalMood | null,
     entryType: row.entryType as JournalEntryType,
     createdAt: row.createdAt.toISOString(),

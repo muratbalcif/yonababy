@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.pregnancy.model
 
+fun approachingBirth(trimester: Int?): Boolean = trimester == 3
+
 data class PregnancySnapshot(
     val startDate: String,
     val dueDate: String,

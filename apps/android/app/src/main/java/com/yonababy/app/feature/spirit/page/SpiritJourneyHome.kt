@@ -57,14 +57,22 @@ import com.yonababy.app.feature.spirit.model.spiritVerseUnavailable
 import com.yonababy.app.feature.spirit.model.spiritMoments
 import com.yonababy.app.feature.spirit.model.spiritVerseReference
 import com.yonababy.app.feature.spirit.model.spiritWeekPill
+import com.yonababy.app.ui.DeepFuchsia
+import com.yonababy.app.ui.FuchsiaWash
+import com.yonababy.app.ui.Lavender
+import com.yonababy.app.ui.Page
+import com.yonababy.app.ui.SageWash
+import com.yonababy.app.ui.Spiritual
+import com.yonababy.app.ui.TextPrimary
+import com.yonababy.app.ui.TextSecondary
 import com.yonababy.app.ui.White
 
-private val Cream = Color(0xFFFAF5F1)
-private val Ink = Color(0xFF302B2A)
-private val Muted = Color(0xFF71635F)
-private val Clay = Color(0xFFC78370)
-private val Sage = Color(0xFFA9B59A)
-private val Plum = Color(0xFF6E4C6A)
+private val Cream = Page
+private val Ink = TextPrimary
+private val Muted = TextSecondary
+private val Clay = DeepFuchsia
+private val Sage = com.yonababy.app.ui.Sage
+private val Plum = Spiritual
 private val CardShape = RoundedCornerShape(20.dp)
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -186,9 +194,9 @@ private fun MomentCard(moment: SpiritMoment, journalOpen: Boolean, onClick: () -
     val item = moment.item
     val quote = moment.kind == "intention"
     val wash = when (moment.kind) {
-        "prayer" -> Color(0xFFF3E6E1)
-        "reflection" -> Color(0xFFF3EEF2)
-        else -> Color(0xFFF0F2ED)
+        "prayer" -> FuchsiaWash
+        "reflection" -> Lavender
+        else -> SageWash
     }
     val tint = when (moment.kind) {
         "prayer" -> Clay

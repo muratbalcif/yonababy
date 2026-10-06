@@ -11,6 +11,7 @@ data class ForumTopic(
     val id: String,
     val title: String,
     val body: String?,
+    val preview: String? = null,
     val status: String,
     val categoryId: String,
     val categoryName: String,

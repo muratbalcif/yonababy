@@ -55,7 +55,7 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | POST/PATCH/DELETE | `/api/v1/couple-sharing/memories` | Ortak anı. Yalnız yazan değiştirir |
 | POST/PATCH/DELETE | `/api/v1/couple-sharing/reminders` | Ortak hatırlatma. Yalnız yazan değiştirir |
 | GET | `/api/v1/forum/categories` | Açık forum kategorileri, görünür konu sayısı ve sabit bilgi metni. Belirteç gerekmez. Gizli ve silinmiş konular sayılmaz |
-| GET | `/api/v1/forum/topics` | Görünür konular. Belirteç gerekmez. `categoryId`, `q`, `sort`, `page`, `limit` en fazla 20. `q` başlık ve metinde, en az 2 karakter, Türkçe harf katlaması `forum_search_fold` ile yapılır (`Işık` ve `ışık`, `İstanbul` ve `istanbul`). `sort=latest` son hareket; `sort=popular` yanıt sayısı, sonra beğeni, sonra son hareket. Sabit konular üstte. Gizli ve silinmiş konular dönmez |
+| GET | `/api/v1/forum/topics` | Görünür konular. Belirteç gerekmez. `categoryId`, `q`, `sort`, `page`, `limit` en fazla 20. `q` başlık ve metinde, en az 2 karakter, Türkçe harf katlaması `forum_search_fold` ile yapılır (`Işık` ve `ışık`, `İstanbul` ve `istanbul`). `sort=latest` son hareket; `sort=popular` yanıt sayısı, sonra beğeni, sonra son hareket. Sabit konular üstte. Liste `preview` döner, tam gövde dönmez. Gizli ve silinmiş konular dönmez |
 | GET | `/api/v1/forum/topics/{id}` | Konu ve yanıtlar. Belirteç gerekmez. Gizli veya silinmiş konu başkasına 404. Sahip gizli konuyu görür. Yanıt `notice` alanındadır |
 | POST | `/api/v1/forum/topics` | Hesap ve rumuz. `{ categoryId, title, body }`. `authorUserId` reddedilir. Pasif kategori 409 |
 | PATCH/DELETE | `/api/v1/forum/topics/{id}` | Yalnız yazar. Başkası 404. Silme durumu `deleted` yapar, satırı düşürmez |
@@ -90,6 +90,7 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | POST | `/api/v1/admin/content/daily/{id}/archive` | Pasife alma |
 | GET | `/api/v1/home` | Ana sayfa |
 | GET | `/api/v1/content/journey` | İstanbul gününe sabit günlük manevi durak. Aynı kullanıcı ve günde seçim değişmez. Yayımlanmamış veya kaynaksız içerik seçilmez. Manevi tercih kapalıysa duraklar boştur. Bebeğe not, aynı günün `letter` anı kaydıdır |
+| GET | `/api/v1/content/birth-preparation` | `dogum-hazirlik` kategorisindeki yayımlanmış dua, ayet, zikir ve niyet. Seçim mevcut yolculuk sırasını kullanır. Günlük durağın kaydını değiştirmez. Misafir okuyabilir. Manevi tercih kapalıysa duraklar boştur |
 | GET | `/api/v1/content` | Yayımlanmış manevi liste. İsteğe bağlı `type`, `theme` ve `offset`. Sayfa 20 kayıttır. Taslak, arşiv, haftalık not, kaynaksız satır ve meal kaynağı eksik ayet dönmez. Manevi tercih kapalıysa liste ve `daily` boştur. `daily`, bugünün ana ataması yayımlanmış manevi kayıtsa doludur. Kayıtta `weekStart` ve `weekEnd` gebelik haftası aralığıdır; ikisi de boşsa içerik haftaya özel değildir |
 | GET | `/api/v1/content/themes` | Açık tematik kategoriler |
 | GET | `/api/v1/content/favorites` | Kullanıcının yayımlanmış favorileri |
@@ -104,7 +105,7 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | POST | `/api/v1/admin/quran/sync` | Quran Foundation metnini `QuranVerse` tablosuna yazar. `content.edit`. İkinci çağrı aynı `verseKey` satırını günceller |
 | GET | `/api/v1/admin/quran/verses?q=` | Kendi veritabanındaki ayet araması. `content.view`. Mobil bu ucu kullanmaz |
 | GET | `/api/v1/journal` | Sahibin anıları. `entryDate` azalan, sonra `createdAt` ve `id`. `page`, `limit` (en fazla 20), `from`, `to`, `type`, `week`. Başka kullanıcının kaydı dönmez |
-| POST | `/api/v1/journal` | Anı oluşturur. Not zorunlu. Tarih boşsa İstanbul bugünü. Hafta sunucuda hesaplanır. İstemciden gelen kullanıcı kimliği kabul edilmez |
+| POST | `/api/v1/journal` | Anı oluşturur. Günlük ve mektupta not zorunlu. Duygu kaydında duygu seçilir, açıklama boş kalabilir. Tarih boşsa İstanbul bugünü. Hafta ve gün sunucuda hesaplanır. İstemciden gelen kullanıcı kimliği kabul edilmez |
 | GET | `/api/v1/journal/{id}` | Sahibin anı ayrıntısı. Başkasının kaydı 404 |
 | PATCH | `/api/v1/journal/{id}` | Sahibin anısını günceller. Tarih değişmezse kayıtlı hafta korunur |
 | DELETE | `/api/v1/journal/{id}` | Sahibin anısını siler. 204. Bağlı medya önce yumuşak silinir, nesne deposundan kalkınca satır da kalkar |

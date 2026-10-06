@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun ForumComposePage(state: ForumUi, model: ForumViewModel) {
+fun ForumComposePage(state: ForumUi, model: ForumViewModel, onBack: () -> Unit) {
     val editing = state.editingTopic
     val current = state.topic
     var categoryId by rememberSaveable(current?.id, editing) { mutableStateOf(if (editing) current?.categoryId else state.categoryId) }
@@ -40,7 +40,7 @@ fun ForumComposePage(state: ForumUi, model: ForumViewModel) {
         Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        QuietLink("Vazgeç", onClick = { model.back() })
+        QuietLink("Vazgeç", onClick = onBack)
         Text(if (editing) "Konuyu düzenle" else "Yeni konu", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
         if (!editing) {
             Text("Kategori", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
@@ -80,13 +80,13 @@ fun ForumComposePage(state: ForumUi, model: ForumViewModel) {
 }
 
 @Composable
-fun ForumNicknamePage(state: ForumUi, model: ForumViewModel) {
+fun ForumNicknamePage(state: ForumUi, model: ForumViewModel, onBack: () -> Unit) {
     var nickname by rememberSaveable { mutableStateOf(state.nickname.orEmpty()) }
     Column(
         Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        QuietLink("Vazgeç", onClick = { model.back() })
+        QuietLink("Vazgeç", onClick = onBack)
         Text("Forum rumuzu", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
         Text("Rumuz 3 ile 24 karakterdir. Harf ile başlar; ardından harf ve rakam gelebilir. Görünen adın rumuz olarak kullanılmaz.", color = MutedInk, fontSize = 15.sp, lineHeight = 22.sp)
         state.nickname?.let { Text("Şu anki rumuzun: $it", color = Ink, fontSize = 15.sp) }

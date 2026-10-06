@@ -51,6 +51,7 @@ import com.yonababy.app.feature.pregnancy.model.WeekContent
 import com.yonababy.app.feature.pregnancy.model.formatIsoDateTr
 import com.yonababy.app.feature.reminder.model.ReminderPlan
 import com.yonababy.app.feature.reminder.model.reminderTypeLabel
+import com.yonababy.app.ui.Accent
 import com.yonababy.app.ui.DeepFuchsia
 import com.yonababy.app.ui.PrimaryButton
 import com.yonababy.app.ui.Fuchsia
@@ -63,7 +64,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 private val CardShape = RoundedCornerShape(24.dp)
-private val HeroEnd = Color(0xFF4E1A3A)
+private val HeroEnd = Accent
 
 @Composable
 fun HomeHeader(name: String, greeting: String, onNotifications: () -> Unit) {

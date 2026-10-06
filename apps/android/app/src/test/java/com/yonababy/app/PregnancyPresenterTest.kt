@@ -1,5 +1,6 @@
 package com.yonababy.app
 
+import com.yonababy.app.feature.pregnancy.model.approachingBirth
 import com.yonababy.app.feature.pregnancy.viewmodel.PregnancyViewModel
 import com.yonababy.app.feature.pregnancy.state.PregnancyInput
 import org.junit.Assert.assertEquals
@@ -9,6 +10,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PregnancyPresenterTest {
+    @Test
+    fun birthPreparationAppearsInTheThirdTrimester() {
+        assertFalse(approachingBirth(null))
+        assertFalse(approachingBirth(1))
+        assertFalse(approachingBirth(2))
+        assertTrue(approachingBirth(3))
+    }
+
     @Test
     fun weekEndsStayInsideTheSelector() {
         val first = PregnancyViewModel.present(input(week = 0, currentWeek = 8))

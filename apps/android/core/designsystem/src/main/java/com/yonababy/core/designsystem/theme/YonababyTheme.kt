@@ -32,7 +32,7 @@ fun YonababyTheme(content: @Composable () -> Unit) {
             tertiary = SoftRose,
             onTertiary = TextPrimary,
             background = Background,
-            onBackground = White,
+            onBackground = TextPrimary,
             surface = SurfaceWhite,
             onSurface = TextPrimary,
             surfaceVariant = FuchsiaWash,

@@ -213,6 +213,17 @@ fun spiritQuranReference(chapterName: String, verseNumber: Int): String {
 }
 
 const val spiritVerseMissing = "Bu içerik şu anda görüntülenemiyor."
+const val birthPreparationEmpty = "Şu anda yayımlanmış bir içerik bulunmuyor."
+const val birthPreparationError = "İçerik yüklenirken bir sorun oluştu."
+
+fun birthVerse(journey: SpiritJourney?): SpiritItem? {
+    val reading = journey?.reading ?: return null
+    return if (reading.type == "ayet" || reading.quranVerse != null) reading else null
+}
+
+fun birthHasContent(journey: SpiritJourney?): Boolean {
+    return journey?.prayer != null || birthVerse(journey) != null || journey?.dhikr != null || journey?.intention != null
+}
 
 fun previewSpiritText(text: String, limit: Int = 170): String {
     val clean = text.replace(Regex("\\s+"), " ").trim()

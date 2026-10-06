@@ -29,16 +29,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.forum.model.ForumTopic
-import com.yonababy.app.feature.forum.model.forumPreview
-import com.yonababy.app.feature.forum.model.forumWhen
+import com.yonababy.app.feature.forum.model.forumCategoryEmpty
 import com.yonababy.core.designsystem.color.Fuchsia
 import com.yonababy.core.designsystem.color.FuchsiaWash
 
 
 @Composable
-fun ForumCategoryPage(state: ForumUi, guest: Boolean, model: ForumViewModel) {
+fun ForumCategoryPage(state: ForumUi, guest: Boolean, model: ForumViewModel, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        ScreenToolbar(state.categoryName.ifBlank { "Kategori" }, model::back, inset = false)
+        ScreenToolbar(state.categoryName.ifBlank { "Kategori" }, onBack, inset = false)
         Column(
             Modifier
                 .weight(1f)
@@ -59,7 +58,7 @@ fun ForumCategoryPage(state: ForumUi, guest: Boolean, model: ForumViewModel) {
                 state.loading,
                 state.topicHasMore,
                 state.error,
-                emptyText = "Bu kategoride henüz konu yok.",
+                emptyText = forumCategoryEmpty,
                 onOpen = model::openTopic,
                 onMore = { model.loadTopics(reset = false) },
             )

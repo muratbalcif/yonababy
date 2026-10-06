@@ -156,7 +156,7 @@ fun SpiritualJourneyCard(
                     Icon(
                         imageVector = ImageVector.vectorResource(R.drawable.ic_filiz),
                         contentDescription = null,
-                        tint = Color(0xFF7C8C68),
+                        tint = com.yonababy.app.ui.Sage,
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -170,7 +170,7 @@ fun SpiritualJourneyCard(
                     Icon(
                         imageVector = ImageVector.vectorResource(R.drawable.ic_heart),
                         contentDescription = null,
-                        tint = Color(0xFF94759C),
+                        tint = com.yonababy.app.ui.Spiritual,
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -227,7 +227,7 @@ private fun SpiritualShortcut(
 
         Text(
             text = title,
-            color = Color(0xFF72566F),
+            color = SpiritInk,
             fontSize = 11.sp,
             lineHeight = 15.sp,
             fontWeight = FontWeight.Medium,

@@ -8,7 +8,7 @@ import {
   journalToday,
   parseIsoDate,
   prepareJournalWrite,
-  snapshotPregnancyWeek,
+  snapshotPregnancyAge,
   type JournalEntryType,
   type JournalMood,
 } from '@yonababy/shared';
@@ -23,6 +23,7 @@ export type JournalEntryView = {
   preview: string;
   entryDate: string;
   pregnancyWeek: number | null;
+  pregnancyDay: number | null;
   mood: JournalMood | null;
   entryType: JournalEntryType;
   createdAt: string;
@@ -84,13 +85,15 @@ export class JournalService {
       }
     }
     const start = await this.db.activeStartDate(userId);
+    const age = snapshotPregnancyAge(start, prepared.entryDate);
     const row = await this.db.insert({
       id: randomUUID(),
       userId,
       title: prepared.title,
       body: prepared.body,
       entryDate: prepared.entryDate,
-      pregnancyWeek: snapshotPregnancyWeek(start, prepared.entryDate),
+      pregnancyWeek: age?.week ?? null,
+      pregnancyDay: age?.day ?? null,
       mood: prepared.mood,
       entryType: prepared.entryType,
       createdAt: now.toISOString(),
@@ -110,15 +113,14 @@ export class JournalService {
       },
       now,
     );
-    const pregnancyWeek =
-      prepared.entryDate === existing.entryDate
-        ? existing.pregnancyWeek
-        : snapshotPregnancyWeek(await this.db.activeStartDate(userId), prepared.entryDate);
+    const sameDate = prepared.entryDate === existing.entryDate;
+    const age = sameDate ? null : snapshotPregnancyAge(await this.db.activeStartDate(userId), prepared.entryDate);
     const row = await this.db.update(userId, id, {
       title: prepared.title,
       body: prepared.body,
       entryDate: prepared.entryDate,
-      pregnancyWeek,
+      pregnancyWeek: sameDate ? existing.pregnancyWeek : (age?.week ?? null),
+      pregnancyDay: sameDate ? existing.pregnancyDay : (age?.day ?? null),
       mood: prepared.mood,
       entryType: prepared.entryType,
       updatedAt: now.toISOString(),
@@ -163,6 +165,7 @@ function toView(row: JournalRow): JournalEntryView {
     preview: journalPreview(row.body),
     entryDate: row.entryDate,
     pregnancyWeek: row.pregnancyWeek,
+    pregnancyDay: row.pregnancyDay,
     mood: row.mood,
     entryType: isJournalEntryType(row.entryType) ? row.entryType : 'note',
     createdAt: row.createdAt,

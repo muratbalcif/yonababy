@@ -46,7 +46,7 @@ import com.yonababy.app.feature.forum.model.forumWhen
 import com.yonababy.app.feature.forum.model.ownsForumPost
 
 @Composable
-fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumViewModel) {
+fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumViewModel, onBack: () -> Unit) {
     val topic = state.topic
     var reply by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(state.replyStamp) {
@@ -59,7 +59,7 @@ fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumViewModel) {
         Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ScreenToolbar(topic?.title ?: "Konu", model::back, inset = false)
+        ScreenToolbar(topic?.title ?: "Konu", onBack, inset = false)
         if (state.loading && topic == null && !state.topicMissing) {
             CircularProgressIndicator(color = Clay)
         }

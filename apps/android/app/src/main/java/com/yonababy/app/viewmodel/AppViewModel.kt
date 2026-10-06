@@ -26,6 +26,7 @@ import com.yonababy.app.feature.pregnancy.WeekSession
 import com.yonababy.app.feature.pregnancy.offlineWeekPayload
 import com.yonababy.app.ui.MainTab
 import com.yonababy.app.ui.Route
+import com.yonababy.app.ui.loadsDailyCatalog
 import com.yonababy.app.ui.shellBackTarget
 import com.yonababy.app.ui.tabRoot
 import com.yonababy.app.state.UiState
@@ -88,7 +89,24 @@ class AppViewModel @Inject constructor(
     fun openHome() {
         returnRoute = null
         move(Route.Home)
-        viewModelScope.launch { refreshDaily() }
+    }
+
+    fun reloadHomeDevelopment() {
+        val pregnancy = stateFlow.value.pregnancy
+        val preferences = stateFlow.value.preferences
+        viewModelScope.launch {
+            val note = homeNote(pregnancy, preferences)
+            stateFlow.update {
+                it.copy(
+                    homeNote = note.text,
+                    homeArticle = note.article,
+                    homeSizeLine = note.sizeLine,
+                    homeLength = note.lengthLine,
+                    homeWeight = note.weightLine,
+                    homeComparison = note.comparisonName,
+                )
+            }
+        }
     }
 
     fun openPregnancy() {
@@ -132,11 +150,13 @@ class AppViewModel @Inject constructor(
     fun openDaily() {
         dailyBack = null
         stateFlow.update { it.copy(route = Route.Daily, dailyFocus = null, error = null) }
+        viewModelScope.launch { refreshDaily() }
     }
 
     fun openReadings() {
         dailyBack = null
         move(Route.Readings)
+        viewModelScope.launch { refreshDaily() }
     }
 
     fun openListedReading(id: String) {
@@ -532,7 +552,7 @@ class AppViewModel @Inject constructor(
                 error = null,
             )
         }
-        if (route == Route.Home || route == Route.Daily) {
+        if (loadsDailyCatalog(route)) {
             refreshDaily()
         }
         val focusId = pendingDailyId

@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 
 @Composable
 fun ForumScreen(
@@ -27,8 +28,17 @@ fun ForumScreen(
 ) {
     val state by model.state.collectAsState()
     LaunchedEffect(guest, userId) { model.sync(guest, userId) }
-    BackHandler {
+    val leave = {
         if (!model.back()) onBack()
+    }
+    BackHandler(onBack = leave)
+    val pages = rememberSaveableStateHolder()
+    val pageKey = when (state.place) {
+        ForumPlace.Home -> "home"
+        ForumPlace.Category -> "category:${state.categoryId}"
+        ForumPlace.Topic -> "topic:${state.topic?.id}"
+        ForumPlace.Compose -> "compose:${state.editingTopic}:${state.topic?.id}"
+        ForumPlace.Nickname -> "nickname"
     }
     if (state.accountPrompt) {
         AlertDialog(
@@ -57,11 +67,13 @@ fun ForumScreen(
             dismissButton = { TextButton(onClick = model::cancelDelete) { Text("Vazgeç") } },
         )
     }
-    when (state.place) {
-        ForumPlace.Home -> ForumHomePage(state, guest, model, onBack, onNotifications, onLogin, onRegister)
-        ForumPlace.Category -> ForumCategoryPage(state, guest, model)
-        ForumPlace.Topic -> ForumTopicPage(state, guest, model)
-        ForumPlace.Compose -> ForumComposePage(state, model)
-        ForumPlace.Nickname -> ForumNicknamePage(state, model)
+    pages.SaveableStateProvider(pageKey) {
+        when (state.place) {
+            ForumPlace.Home -> ForumHomePage(state, guest, model, leave, onNotifications, onLogin, onRegister)
+            ForumPlace.Category -> ForumCategoryPage(state, guest, model, leave)
+            ForumPlace.Topic -> ForumTopicPage(state, guest, model, leave)
+            ForumPlace.Compose -> ForumComposePage(state, model, leave)
+            ForumPlace.Nickname -> ForumNicknamePage(state, model, leave)
+        }
     }
 }

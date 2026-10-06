@@ -29,12 +29,14 @@ import com.yonababy.app.feature.spirit.model.SpiritItem
 import com.yonababy.app.feature.spirit.model.SpiritJourney
 import com.yonababy.app.feature.spirit.model.spiritShareText
 import com.yonababy.app.feature.spirit.model.unpublishedSpirit
+import com.yonababy.app.ui.Border
+import com.yonababy.app.ui.Page
 import com.yonababy.core.designsystem.color.SpiritInk
 import com.yonababy.core.designsystem.color.SpiritMuted
 import com.yonababy.core.designsystem.color.SpiritRose
 
 private val JourneyCard = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
-private val Cream = Color(0xFFFFF8F4)
+private val Cream = Page
 
 @Composable
 internal fun SpiritJourneySection(
@@ -91,7 +93,7 @@ private fun JourneyCard(label: String, item: SpiritItem, onFavorite: (String) ->
         modifier = Modifier.fillMaxWidth(),
         shape = JourneyCard,
         color = Cream,
-        border = BorderStroke(1.dp, Color(0xFFF0E4EA)),
+        border = BorderStroke(1.dp, Border),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(label, color = SpiritRose, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -146,7 +148,7 @@ internal fun BabyNote(prompt: String, saved: String?, saving: Boolean, onSave: (
         modifier = Modifier.fillMaxWidth(),
         shape = JourneyCard,
         color = Cream,
-        border = BorderStroke(1.dp, Color(0xFFF0E4EA)),
+        border = BorderStroke(1.dp, Border),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Bebeğime Not", color = SpiritRose, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)

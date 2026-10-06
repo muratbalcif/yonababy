@@ -39,7 +39,7 @@ fun ScreenToolbar(title: String, onBack: (() -> Unit)? = null, inset: Boolean = 
         navigationIcon = {
             if (onBack != null) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri", tint = DeepFuchsia)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri", tint = MutedInk)
                 }
             }
         },
@@ -47,7 +47,7 @@ fun ScreenToolbar(title: String, onBack: (() -> Unit)? = null, inset: Boolean = 
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = Cream,
             titleContentColor = Ink,
-            navigationIconContentColor = DeepFuchsia,
+            navigationIconContentColor = MutedInk,
         ),
     )
 }

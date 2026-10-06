@@ -1,4 +1,5 @@
 export const SPIRIT_PURPOSES = ['intention', 'prayer', 'verse', 'reflection', 'dhikr', 'baby_note_prompt'] as const;
+export const BIRTH_PREPARATION_THEME = 'dogum-hazirlik';
 
 export type SpiritPurpose = (typeof SPIRIT_PURPOSES)[number];
 
@@ -56,6 +57,14 @@ export function reuseSpiritJourney(existing: SpiritJourneyRoles | null, next: Sp
     return next;
   }
   return existing;
+}
+
+export function selectBirthPreparation(input: SpiritJourneyInput): SpiritJourneyRoles {
+  return selectSpiritJourney({
+    ...input,
+    themeSlug: BIRTH_PREPARATION_THEME,
+    items: input.items.filter((item) => item.themeSlug === BIRTH_PREPARATION_THEME),
+  });
 }
 
 export function selectSpiritJourney(input: SpiritJourneyInput): SpiritJourneyRoles {

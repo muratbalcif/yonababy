@@ -33,6 +33,11 @@ fun tabRoot(current: Route, tab: TopLevelDestination): Route? {
     }
 }
 
+fun routeMemoryKey(route: Route): String = when (route) {
+    is Route.Week -> "week:${route.week}"
+    else -> route::class.simpleName ?: route.toString()
+}
+
 fun shellBackTarget(route: Route): Route? = when (route) {
     Route.Pregnancy, Route.Content, Route.Spirit, Route.Profile, Route.Readings -> Route.Home
     is Route.Week -> Route.Pregnancy

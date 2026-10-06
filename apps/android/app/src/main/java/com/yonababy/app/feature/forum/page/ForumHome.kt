@@ -2,6 +2,7 @@ package com.yonababy.app.feature.forum.page
 
 import com.yonababy.app.feature.forum.viewmodel.ForumViewModel
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,11 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Notifications
@@ -32,7 +30,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -52,19 +49,35 @@ import com.yonababy.app.feature.forum.model.ForumCategory
 import com.yonababy.app.feature.forum.state.ForumTab
 import com.yonababy.app.feature.forum.model.ForumTopic
 import com.yonababy.app.feature.forum.state.ForumUi
+import com.yonababy.app.feature.forum.model.forumAgo
 import com.yonababy.app.feature.forum.model.forumFollowEmpty
 import com.yonababy.app.feature.forum.model.forumFollowHint
-import com.yonababy.app.feature.forum.model.forumWhen
-import com.yonababy.app.ui.Clay
+import com.yonababy.app.feature.forum.model.forumLatestEmpty
+import com.yonababy.app.feature.forum.model.forumLatestHint
+import com.yonababy.app.feature.forum.model.forumPopularEmpty
+import com.yonababy.app.feature.forum.model.forumPreview
+import com.yonababy.app.ui.Border
 import com.yonababy.app.ui.ErrorRed
 import com.yonababy.app.ui.Fuchsia
-import com.yonababy.app.ui.Ink
-import com.yonababy.app.ui.MutedInk
+import com.yonababy.app.ui.Page
 import com.yonababy.app.ui.PrimaryButton
 import com.yonababy.app.ui.QuietLink
+import com.yonababy.app.ui.Sage
 import com.yonababy.app.ui.SecondaryButton
+import com.yonababy.app.ui.Spiritual
+import com.yonababy.app.ui.TextPrimary
+import com.yonababy.app.ui.TextSecondary
 import com.yonababy.app.ui.White
 import kotlinx.coroutines.delay
+import java.time.Instant
+
+private val Cream = Page
+private val Ink = TextPrimary
+private val Muted = TextSecondary
+private val Clay = Fuchsia
+private val Plum = Spiritual
+private val Leaf = Sage
+private val Card = White
 
 @Composable
 fun ForumHomePage(
@@ -92,8 +105,10 @@ fun ForumHomePage(
         }
     }
 
+    val listState = rememberLazyListState()
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        state = listState,
+        modifier = Modifier.fillMaxSize().background(Cream),
         contentPadding = PaddingValues(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
@@ -132,7 +147,7 @@ fun ForumHomePage(
 
                 Text(
                     "Başlık ve metinde aranır. Gizli ve silinmiş konular listelenmez.",
-                    color = MutedInk,
+                    color = Muted,
                     fontSize = 12.sp,
                     lineHeight = 16.sp
                 )
@@ -142,7 +157,7 @@ fun ForumHomePage(
         item {
             Text(
                 "Bu yolculukta yalnız değilsin. Deneyimlerini paylaş, birbirine destek ol.",
-                color = MutedInk,
+                color = Muted,
                 fontSize = 15.sp,
                 lineHeight = 22.sp,
                 modifier = Modifier.padding(
@@ -231,7 +246,8 @@ fun ForumHomePage(
                         loading = state.loading,
                         hasMore = state.topicHasMore,
                         error = state.error,
-                        emptyText = "Henüz konu yok.",
+                        emptyText = forumLatestEmpty,
+                        emptyHint = forumLatestHint,
                         caption = "Son hareket zamanına göre. Sabitlenen konular üstte.",
                         onOpen = model::openTopic,
                         onMore = model::loadMore
@@ -258,7 +274,7 @@ fun ForumHomePage(
                         loading = state.loading,
                         hasMore = state.topicHasMore,
                         error = state.error,
-                        emptyText = "Karşılaştırılacak konu yok.",
+                        emptyText = forumPopularEmpty,
                         caption = "Sıra yanıt sayısı, sonra beğeni, sonra son harekettir. Sabitlenen konular üstte.",
                         onOpen = model::openTopic,
                         onMore = model::loadMore
@@ -284,7 +300,7 @@ fun ForumHomePage(
 
                             Text(
                                 "Konu takibi kayıtlı hesapla açılır. Okuma misafir oturumuyla sürer.",
-                                color = MutedInk,
+                                color = Muted,
                                 fontSize = 15.sp,
                                 lineHeight = 22.sp
                             )
@@ -321,7 +337,7 @@ fun ForumHomePage(
 
                             Text(
                                 forumFollowHint,
-                                color = MutedInk,
+                                color = Muted,
                                 fontSize = 15.sp,
                                 lineHeight = 22.sp
                             )
@@ -391,6 +407,7 @@ private fun TopicList(
     caption: String,
     onOpen: (String) -> Unit,
     onMore: (() -> Unit)?,
+    emptyHint: String? = null,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -399,19 +416,15 @@ private fun TopicList(
 
         Text(
             caption,
-            color = MutedInk,
+            color = Muted,
             fontSize = 12.sp,
             lineHeight = 16.sp,
             modifier = Modifier.padding(bottom = 4.dp)
         )
 
         if (!loading && error == null && topics.isEmpty()) {
-            Text(
-                emptyText,
-                color = MutedInk,
-                fontSize = 16.sp,
-                lineHeight = 24.sp
-            )
+            Text(emptyText, color = Muted, fontSize = 16.sp, lineHeight = 24.sp)
+            emptyHint?.let { Text(it, color = Ink, fontSize = 16.sp, lineHeight = 24.sp) }
             return
         }
 
@@ -439,7 +452,7 @@ private fun CategoryList(
     if (categories.isEmpty()) {
         Text(
             "Açık kategori yok.",
-            color = MutedInk,
+            color = Muted,
             fontSize = 16.sp,
             lineHeight = 24.sp
         )
@@ -461,7 +474,7 @@ private fun CategoryList(
                 color = White,
                 border = BorderStroke(
                     1.dp,
-                    Color(0xFFF0E8EC)
+                    Border
                 )
             ) {
                 Column(
@@ -477,7 +490,7 @@ private fun CategoryList(
 
                     Text(
                         "${category.topicCount} konu",
-                        color = MutedInk,
+                        color = Muted,
                         fontSize = 13.sp
                     )
 
@@ -486,7 +499,7 @@ private fun CategoryList(
                         ?.let {
                             Text(
                                 it,
-                                color = MutedInk,
+                                color = Muted,
                                 fontSize = 14.sp,
                                 lineHeight = 20.sp,
                                 maxLines = 3,
@@ -504,11 +517,11 @@ private fun AskCard(enabled: Boolean, onCompose: () -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
         shape = RoundedCornerShape(20.dp),
         color = White,
-        border = BorderStroke(1.dp, Color(0xFFE7DFE3)),
+        border = BorderStroke(1.dp, Border),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Aklında bir soru mu var?", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text("Diğer anne adaylarına sor, deneyimlerini paylaş.", color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
+            Text("Diğer anne adaylarına sor, deneyimlerini paylaş.", color = Muted, fontSize = 14.sp, lineHeight = 20.sp)
             PrimaryButton("Konu oluştur", enabled = enabled, onClick = onCompose)
         }
     }
@@ -527,8 +540,8 @@ private fun ForumTabs(selected: ForumTab, onSelect: (ForumTab) -> Unit) {
             Surface(
                 onClick = { onSelect(tab) },
                 shape = RoundedCornerShape(18.dp),
-                color = if (on) Fuchsia else White,
-                border = if (on) null else BorderStroke(1.dp, Color(0xFFE7DFE3)),
+                color = if (on) Clay else Card,
+                border = if (on) null else BorderStroke(1.dp, Border),
                 modifier = Modifier.weight(1f).heightIn(min = 40.dp).semantics {
                     role = Role.Tab
                     this.selected = on
@@ -536,92 +549,42 @@ private fun ForumTabs(selected: ForumTab, onSelect: (ForumTab) -> Unit) {
                 },
             ) {
                 Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                    Text(label, color = if (on) White else Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(label, color = if (on) Card else Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun TopicLazy(
-    topics: List<ForumTopic>,
-    loading: Boolean,
-    hasMore: Boolean,
-    error: String?,
-    emptyText: String,
-    caption: String,
-    onOpen: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    onMore: (() -> Unit)?,
-) {
-    var index by rememberSaveable { mutableIntStateOf(0) }
-    var offset by rememberSaveable { mutableIntStateOf(0) }
-    val listState = rememberLazyListState(index, offset)
-    LaunchedEffect(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset) {
-        index = listState.firstVisibleItemIndex
-        offset = listState.firstVisibleItemScrollOffset
-    }
-    Column(modifier) {
-    Text(caption, color = MutedInk, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(bottom = 8.dp))
-    if (!loading && error == null && topics.isEmpty()) {
-        Text(emptyText, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
-        return@Column
-    }
-    LazyColumn(state = listState, modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
-        items(topics, key = { it.id }) { topic ->
-            ForumTopicCard(topic, onOpen)
-        }
-        if (hasMore && onMore != null) {
-            item(key = "more") {
-                SecondaryButton("Daha fazla", enabled = !loading, onClick = onMore)
-            }
-        }
-    }
     }
 }
 
 @Composable
 internal fun ForumTopicCard(topic: ForumTopic, onOpen: (String) -> Unit) {
-    Surface(onClick = { onOpen(topic.id) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = White, border = BorderStroke(1.dp, Color(0xFFF0E8EC))) {
+    val preview = forumPreview(topic.preview ?: topic.body)
+    val whenLabel = forumAgo(topic.lastActivityAt.ifBlank { topic.createdAt }, Instant.now())
+    Surface(
+        onClick = { onOpen(topic.id) },
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = topic.title },
+        shape = RoundedCornerShape(18.dp),
+        color = Card,
+    ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(topic.categoryName, color = Fuchsia, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            Text(topic.title, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp)
+            Text(topic.nickname, color = Plum, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                listOf(topic.categoryName, whenLabel).filter { it.isNotBlank() }.joinToString(" · "),
+                color = Muted,
+                fontSize = 13.sp,
+            )
+            Text(topic.title, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val marks = listOfNotNull(if (topic.pinned) "Sabit" else null, if (topic.resolved) "Çözüldü" else null)
             if (marks.isNotEmpty()) {
-                Text(marks.joinToString(" · "), color = Fuchsia, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(marks.joinToString(" · "), color = Clay, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
             if (topic.status == "hidden") {
-                Text("Bu konu yayından alındı.", color = MutedInk, fontSize = 13.sp)
+                Text("Bu konu yayından alındı.", color = Muted, fontSize = 13.sp)
             }
-            Text(
-                "${topic.nickname} · ${forumWhen(topic.lastActivityAt.ifBlank { topic.createdAt })} · ${topic.replyCount} yanıt",
-                color = MutedInk,
-                fontSize = 13.sp,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
-private fun CategoryLazy(categories: List<ForumCategory>, onOpen: (ForumCategory) -> Unit, modifier: Modifier = Modifier) {
-    if (categories.isEmpty()) {
-        Text("Açık kategori yok.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp, modifier = modifier)
-        return
-    }
-    LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
-        items(categories, key = { it.id }) { category ->
-            Surface(onClick = { onOpen(category) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = White, border = BorderStroke(1.dp, Color(0xFFF0E8EC))) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(category.name, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                    Text("${category.topicCount} konu", color = MutedInk, fontSize = 13.sp)
-                    category.description?.takeIf { it.isNotBlank() }?.let {
-                        Text(it, color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    }
-                }
+            preview?.let {
+                Text(it, color = Muted, fontSize = 15.sp, lineHeight = 22.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
             }
+            Text("${topic.replyCount} cevap    ${topic.likeCount} beğeni", color = Leaf, fontSize = 13.sp)
         }
     }
 }

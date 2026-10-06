@@ -11,6 +11,7 @@ data class JournalEntry(
     val preview: String,
     val entryDate: String,
     val pregnancyWeek: Int?,
+    val pregnancyDay: Int?,
     val mood: String?,
     val entryType: String,
     val createdAt: String,
@@ -38,15 +39,24 @@ fun journalDisplayTitle(title: String?, body: String, entryDate: String): String
 }
 
 fun journalTypeLabel(type: String): String = when (type) {
-    "note" -> "Günlük not"
+    "note" -> "Günlüğüm"
     "moment" -> "Özel an"
-    "letter" -> "Bebeğe mektup"
+    "letter" -> "Bebeğime mektup"
     "future" -> "Geleceğe not"
     "thought" -> "Kişisel düşünce"
+    "feeling" -> "Duygu"
     else -> "Anı"
 }
 
 fun journalMoodLabel(mood: String?): String? = when (mood) {
+    "happy" -> "Mutlu"
+    "peaceful" -> "Huzurlu"
+    "emotional" -> "Duygusal"
+    "anxious" -> "Endişeli"
+    "tired" -> "Yorgun"
+    "excited" -> "Heyecanlı"
+    "grateful" -> "Şükür dolu"
+    "overwhelmed" -> "Bunalmış"
     "huzur" -> "Huzur"
     "sevinç" -> "Sevinç"
     "merak" -> "Merak"
@@ -57,8 +67,85 @@ fun journalMoodLabel(mood: String?): String? = when (mood) {
     else -> null
 }
 
-val journalTypes = listOf("note", "moment", "letter", "future", "thought")
-val journalMoods = listOf("huzur", "sevinç", "merak", "özlem", "minnet", "sakin")
+fun journalFeelingMark(mood: String?): String = when (mood) {
+    "happy" -> "😊"
+    "peaceful" -> "😌"
+    "emotional" -> "🥹"
+    "anxious" -> "😟"
+    "tired" -> "😴"
+    "excited" -> "✨"
+    "grateful" -> "🙏"
+    "overwhelmed" -> "😮‍💨"
+    else -> ""
+}
+
+fun journalListBadge(type: String, mood: String?): String {
+    if (type == "letter") {
+        return "💌 Bebeğime mektup"
+    }
+    val label = journalMoodLabel(mood)
+    if (label != null) {
+        val mark = journalFeelingMark(mood)
+        return if (mark.isEmpty()) label else "$mark $label"
+    }
+    return journalTypeLabel(type)
+}
+
+fun journalDateLabel(iso: String, withYear: Boolean): String {
+    val parts = iso.split("-")
+    if (parts.size != 3) {
+        return iso
+    }
+    val month = parts[1].toIntOrNull() ?: return iso
+    val day = parts[2].toIntOrNull() ?: return iso
+    if (month !in 1..12 || day !in 1..31) {
+        return iso
+    }
+    val text = "%02d %s".format(day, journalMonths[month - 1])
+    return if (withYear) "$text ${parts[0]}" else text
+}
+
+fun journalWeekLabel(week: Int?, day: Int?, includeDay: Boolean): String? {
+    if (week == null) {
+        return null
+    }
+    if (!includeDay || day == null) {
+        return "$week. Hafta"
+    }
+    return "$week. Hafta, $day. gün"
+}
+
+fun journalComposerTypes(current: String?): List<String> {
+    val base = listOf("note", "letter", "feeling")
+    if (current.isNullOrBlank() || current in base) {
+        return base
+    }
+    return base + current
+}
+
+fun journalFeelingChoices(current: String?): List<String> {
+    if (current.isNullOrBlank() || current in journalFeelings) {
+        return journalFeelings
+    }
+    return listOf(current) + journalFeelings
+}
+
+fun journalErrorCopy(status: Int?, message: String?): String {
+    val text = message?.trim().orEmpty()
+    if (status == 400 && text.isNotEmpty() && text.length <= 180 && '\n' !in text) {
+        return text
+    }
+    return "Bir sorun oluştu. Lütfen tekrar deneyin."
+}
+
+private val journalMonths = listOf(
+    "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+    "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
+)
+
+val journalTypes = listOf("note", "letter", "feeling")
+val journalFeelings = listOf("happy", "peaceful", "emotional", "anxious", "tired", "excited", "grateful", "overwhelmed")
+val journalMoods = journalFeelings
 val journalSuggestions = listOf("İlk ultrason", "İlk kalp atışı", "İlk hareket", "Özel gün", "Doktor ziyareti")
 
 data class JournalWrite(

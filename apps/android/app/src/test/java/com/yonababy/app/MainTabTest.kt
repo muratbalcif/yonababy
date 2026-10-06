@@ -2,13 +2,16 @@ package com.yonababy.app
 
 import com.yonababy.app.ui.MainTab
 import com.yonababy.app.ui.Route
+import com.yonababy.app.ui.loadsDailyCatalog
 import com.yonababy.app.ui.mainTab
 import com.yonababy.app.ui.routeTitle
 import com.yonababy.app.ui.shellBackTarget
 import com.yonababy.app.ui.showsShellToolbar
 import com.yonababy.app.ui.tabRoot
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MainTabTest {
@@ -96,5 +99,16 @@ class MainTabTest {
         assertEquals(Route.Account, shellBackTarget(Route.Deletion))
         assertEquals(Route.Account, shellBackTarget(Route.Link))
         assertEquals(Route.Profile, shellBackTarget(Route.Couple))
+    }
+
+    @Test
+    fun removedHomeSurfacesKeepTheirRoutes() {
+        assertFalse(loadsDailyCatalog(Route.Home))
+        assertTrue(loadsDailyCatalog(Route.Readings))
+        assertTrue(loadsDailyCatalog(Route.Daily))
+        assertEquals(MainTab.Community, Route.Forum.mainTab())
+        assertEquals("Sana özel yazılar", routeTitle(Route.Readings))
+        assertEquals(Route.Notifications, shellBackTarget(Route.Reminders))
+        assertEquals(Route.Settings, shellBackTarget(Route.Notifications))
     }
 }

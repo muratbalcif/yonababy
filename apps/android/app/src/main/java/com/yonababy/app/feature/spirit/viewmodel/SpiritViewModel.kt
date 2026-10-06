@@ -11,6 +11,7 @@ import com.yonababy.app.session.SessionRepository
 import com.yonababy.app.feature.journal.model.journalWrite
 import com.yonababy.app.feature.spirit.model.SpiritItem
 import com.yonababy.app.feature.spirit.model.spiritFavoriteMessage
+import com.yonababy.app.feature.spirit.model.birthPreparationError
 import com.yonababy.app.feature.spirit.model.spiritLoadMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -107,6 +108,21 @@ class SpiritViewModel @Inject constructor(
                 stateFlow.update { it.copy(journey = it.journey?.copy(babyNote = text), noteSaving = false, error = null) }
             } catch (error: ApiException) {
                 stateFlow.update { it.copy(noteSaving = false, error = spiritLoadMessage(error.status, error.message)) }
+            }
+        }
+    }
+
+    fun loadBirth() {
+        if (stateFlow.value.birthLoading) {
+            return
+        }
+        viewModelScope.launch {
+            stateFlow.update { it.copy(birthLoading = true, birthError = null) }
+            try {
+                val birth = session.birthPreparation()
+                stateFlow.update { it.copy(birth = birth, birthLoading = false, birthError = null) }
+            } catch (_: ApiException) {
+                stateFlow.update { it.copy(birthLoading = false, birthError = birthPreparationError) }
             }
         }
     }

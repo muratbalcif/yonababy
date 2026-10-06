@@ -1,4 +1,4 @@
-import { reuseSpiritJourney, selectSpiritJourney, spiritContentGaps, spiritJourneyRole, type SpiritJourneyCandidate, type SpiritJourneyRoles } from '@yonababy/shared';
+import { approachingBirth, reuseSpiritJourney, selectBirthPreparation, selectSpiritJourney, spiritContentGaps, spiritJourneyRole, type SpiritJourneyCandidate, type SpiritJourneyRoles } from '@yonababy/shared';
 
 const user = 'user-a';
 const date = '2026-10-05';
@@ -165,6 +165,57 @@ describe('spirit journey selection', () => {
       recentIds: [],
     });
     expect(weekOnly.prayer).toBe('week-plain');
+  });
+
+  it('keeps birth preparation on the existing birth theme', () => {
+    const input = {
+      items: [
+        item({ id: 'birth-prayer', type: 'dua', themeSlug: 'dogum-hazirlik' }),
+        item({ id: 'other-prayer', type: 'dua', themeSlug: 'huzur' }),
+        item({ id: 'draft', type: 'dua', themeSlug: 'dogum-hazirlik', status: 'draft' }),
+        item({ id: 'bare', type: 'dua', themeSlug: 'dogum-hazirlik', sourceCount: 0 }),
+        item({ id: 'birth-verse', type: 'ayet', themeSlug: 'dogum-hazirlik', purpose: 'verse' }),
+        item({ id: 'birth-dhikr', type: 'zikir', themeSlug: 'dogum-hazirlik' }),
+        item({ id: 'birth-intention', type: 'editorial', themeSlug: 'dogum-hazirlik', purpose: 'intention' }),
+      ],
+      userId: user,
+      date,
+      week: 36,
+      themeSlug: null,
+      recentIds: [],
+    };
+    const first = selectBirthPreparation(input);
+    const second = selectBirthPreparation(input);
+    expect(first).toEqual(second);
+    expect(first.prayer).toBe('birth-prayer');
+    expect(first.reading).toBe('birth-verse');
+    expect(first.dhikr).toBe('birth-dhikr');
+    expect(first.intention).toBe('birth-intention');
+    expect(Object.values(first)).not.toContain('other-prayer');
+    expect(Object.values(first)).not.toContain('draft');
+    expect(Object.values(first)).not.toContain('bare');
+  });
+
+  it('skips a recently shown birth item when another published one exists', () => {
+    const picked = selectBirthPreparation({
+      items: [
+        item({ id: 'shown', type: 'dua', themeSlug: 'dogum-hazirlik', priority: 2 }),
+        item({ id: 'fresh', type: 'dua', themeSlug: 'dogum-hazirlik', priority: 2 }),
+      ],
+      userId: user,
+      date,
+      week: 36,
+      themeSlug: null,
+      recentIds: ['shown'],
+    });
+    expect(picked.prayer).toBe('fresh');
+  });
+
+  it('shows the home card in the third trimester', () => {
+    expect(approachingBirth(1)).toBe(false);
+    expect(approachingBirth(2)).toBe(false);
+    expect(approachingBirth(3)).toBe(true);
+    expect(approachingBirth(null)).toBe(false);
   });
 
   it('still requires a meal source and ayah identity for a verse', () => {

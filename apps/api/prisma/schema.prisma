@@ -265,6 +265,7 @@ model JournalEntry {
   body           String
   entryDate      DateTime @db.Date
   pregnancyWeek  Int?
+  pregnancyDay   Int?
   mood           String?
   entryType      String   @default("note")
   createdAt      DateTime @default(now())

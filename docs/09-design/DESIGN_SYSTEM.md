@@ -18,28 +18,28 @@ yonababy; sade, erişilebilir, modern, güven veren, sıcak ve yargılamayan bir
 ## Erişilebilirlik
 Kontrast, ekran okuyucu, dinamik yazı boyutu, anlaşılır hata mesajları ve dokunma hedefleri tasarımın parçasıdır.
 
-Görsel yön NUR-DS-001 ile yumuşak kil olarak seçildi. Token kaynağı `apps/mobile/src/theme/tokens.ts`. Başlangıçtaki beş renk aynen durur. Kontrast hesabı, kilin küçük metin ve krem üstünde kenar olarak kullanılmaması gerektiğini gösterdi. Bu kullanım kuralı kararın kendisini değiştirmez. Karşılama ekranı Samsung A53 ve Pixel 8 Pro emülatöründe görüldü. Kart ve sekme bileşenleri henüz bir ekranda görünmedi.
+Güncel mobil deneme paleti beyaz zemin ve fuşya vurgudur. Token kaynağı `apps/mobile/src/theme/tokens.ts` ve Android `YonababyColors`. NUR-DS-001’deki kil kontrast çalışması bu denemenin öncesine aittir. Karşılama ekranı Samsung A53 ve Pixel 8 Pro emülatöründe görüldü. Kart ve sekme bileşenleri henüz bir ekranda görünmedi.
 
 ## Tokenlar
 
 | Token | Değer | Kullanım |
 |---|---|---|
-| `colors.background` | `#FAF5F1` | Krem zemin |
+| `colors.background` | `#FFFFFF` | Ana zemin |
 | `colors.surface` | `#FFFFFF` | Yüzey |
-| `colors.text` / `colors.textPrimary` | `#302B2A` | Gövde ve birincil düğme yazısı |
-| `colors.muted` / `colors.textSecondary` | `#71635F` | İkincil metin ve devre dışı yazı |
-| `colors.accent` / `colors.primary` | `#C78370` | Yalnız dolgu. Küçük metin ve krem üstü kenar değil |
-| `colors.accentInk` | `#A36B5C` | İkon, odak ve ikincil kenar |
-| `colors.accentPressed` / `colors.primaryPressed` | `#CE9281` | Birincil düğmenin basılı dolgusu |
-| `colors.accentWash` / `colors.primarySoft` | `#F3E6E1` | Basılı ikincil zemin ve bilgi kartı |
-| `colors.border` | `#71635F` | Alan ve devre dışı kenar. `colors.muted` ile aynıdır |
+| `colors.text` / `colors.textPrimary` | `#30252D` | Gövde metni |
+| `colors.muted` / `colors.textSecondary` | `#756A72` | İkincil metin |
+| `colors.accent` / `colors.primary` | `#D946A8` | Birincil düğme ve vurgu |
+| `colors.accentInk` | `#B8328D` | Seçili metin ve ikon |
+| `colors.accentPressed` / `colors.primaryPressed` | `#E96BC0` | Açık fuşya |
+| `colors.accentWash` / `colors.primarySoft` | `#FCE7F5` | Seçili zemin ve ikincil düğme |
+| `colors.border` | `#F0DDE8` | Kart ve alan kenarı |
 | `colors.leaf` | `#A9B59A` | Karşılama ve ana sayfa illüstrasyonu. Küçük metin için kullanılmaz |
 | `colors.leafSoft` | `#F0F2ED` | Yaprak yıkaması. Kart zemini. Metin rengi değil |
-| `colors.error` | `#8C2F2F` | Hata metni. Anlam metinle birlikte verilir |
-| `colors.warning` | `#7A4B12` | Uyarı metni |
-| `colors.success` | `#215C45` | Başarı metni |
-| `colors.pregnancy` | `#A36B5C` | Gebelik işareti |
-| `colors.spiritual` | `#6E4C6A` | Manevi içerik işareti |
+| `colors.error` | `#C75A6A` | Hata metni. Anlam metinle birlikte verilir |
+| `colors.warning` | `#C58A45` | Uyarı metni |
+| `colors.success` | `#78966B` | Başarı metni |
+| `colors.pregnancy` | `#B8328D` | Gebelik işareti |
+| `colors.spiritual` | `#7C4D8A` | Manevi içerik işareti |
 | `typography.title` / `subtitle` / `body` / `helper` | 28 / 22 / 16 / 14 | Başlık, alt başlık, gövde, yardımcı metin |
 | `spacing.xs` … `xxl` | 4 / 8 / 16 / 24 / 32 / 48 | Aralık |
 | `radius.sm` / `md` / `lg` | 8 / 12 / 20 | Köşe |
@@ -47,7 +47,7 @@ Görsel yön NUR-DS-001 ile yumuşak kil olarak seçildi. Token kaynağı `apps/
 | `icon.md` | 24 | İkon yuvası |
 | `layout.compactHeight` | 780 | Bunun altında karşılama illüstrasyonu küçülür |
 
-`accentInk` ve durum renkleri, seçilen paletin kontrast kontrolünden türetildi. `primary`, `primaryPressed` ve `primarySoft` yeni renk değildir; sırasıyla `accent`, `accentPressed` ve `accentWash` ile aynı değerdedir. `textPrimary` gövde rengidir. `textSecondary` ve `border` ikincil metin rengidir. Gebelik işareti kil mürekkebidir. Manevi işaret erik tonudur. İkisi içerik ekranlarında henüz kullanılmıyor. Karşılama görseli React Native şekillerindendir. Ayrı bir ikon seti yoktur. `colors.leaf` yalnız bu illüstrasyondadır.
+`primary`, `primaryPressed` ve `primarySoft` sırasıyla `accent`, `accentPressed` ve `accentWash` ile aynı değerdedir. `textPrimary` gövde rengidir. `border` ayrı, açık bir kenar rengidir. Gebelik işareti koyu fuşyadır. Manevi işaret erik tonudur. Karşılama görseli React Native şekillerindendir. Ayrı bir ikon seti yoktur. `colors.leaf` yalnız bu illüstrasyondadır.
 
 `spacing` 4, 8, 16, 24, 32 ve 48 değerlerindedir. `radius` 8, 12 ve 20 değerlerindedir. `typography` başlık 28, alt başlık 22, gövde ve etiket 16, yardımcı metin 14 punto ve karşılık gelen satır yüksekliklerini taşır. `control.minHeight` 48, `icon.md` 24’tür. `elevation.soft` yalnız vurgulu kart içindir; karşılama gölge kullanmaz. `layout.compactHeight` 780’dir. Bunun altındaki yükseklikte karşılama illüstrasyonu küçülür.
 

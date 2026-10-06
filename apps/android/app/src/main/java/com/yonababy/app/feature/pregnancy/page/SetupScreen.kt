@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.pregnancy.page
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import com.yonababy.app.state.UiState
@@ -50,6 +51,7 @@ fun SetupScreen(state: UiState, onSave: (String, String, ContentPreferences) -> 
     var spirit by rememberSaveable { mutableStateOf(true) }
     var care by rememberSaveable { mutableStateOf(true) }
     var journal by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = step > 0) { step -= 1 }
     when (step) {
         0, 1 -> Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),

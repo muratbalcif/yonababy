@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { prepareJournalWrite } from '@yonababy/shared';
+import { ApiError } from '../common/api-error.js';
 import type { JournalDb, JournalInsert, JournalListQuery, JournalPatch, JournalRow } from './journal.db.js';
 import { JournalService } from './journal.service.js';
 
@@ -95,12 +96,14 @@ describe('journal', () => {
     expect(created.title).toBeNull();
     expect(created.displayTitle).toBe('İlk satır');
     expect(created.pregnancyWeek).toBe(39);
+    expect(created.pregnancyDay).toBe(2);
     expect(created.entryType).toBe('note');
     const listed = await service.list('guest', { page: 1, limit: 20 });
     expect(listed.items.map((item) => item.id)).toEqual([created.id]);
     const renamed = await service.update('guest', created.id, { title: 'Bugün' }, new Date('2026-10-03T13:00:00.000Z'));
     expect(renamed.title).toBe('Bugün');
     expect(renamed.pregnancyWeek).toBe(39);
+    expect(renamed.pregnancyDay).toBe(2);
     expect(renamed.updatedAt).not.toBe(created.updatedAt);
     await service.remove('guest', created.id);
     await expect(service.read('guest', created.id)).rejects.toMatchObject({ status: 404 });
@@ -112,17 +115,21 @@ describe('journal', () => {
     const service = new JournalService(db);
     const created = await service.create('guest', { body: 'Not', entryDate: '2026-01-15' }, now);
     expect(created.pregnancyWeek).toBe(2);
+    expect(created.pregnancyDay).toBe(0);
     db.starts.set('guest', '2026-02-01');
     const kept = await service.update('guest', created.id, { body: 'Not güncellendi' }, now);
     expect(kept.pregnancyWeek).toBe(2);
+    expect(kept.pregnancyDay).toBe(0);
     const moved = await service.update('guest', created.id, { entryDate: '2026-02-15' }, now);
     expect(moved.pregnancyWeek).toBe(2);
+    expect(moved.pregnancyDay).toBe(0);
   });
 
   it('allows an entry when the pregnancy week is unknown', async () => {
     const service = new JournalService(new MemoryJournalDb());
     const created = await service.create('guest', { body: 'Tarihsiz not' }, now);
     expect(created.pregnancyWeek).toBeNull();
+    expect(created.pregnancyDay).toBeNull();
   });
 
   it('sorts newest entry dates first and pages the list', async () => {
@@ -171,6 +178,28 @@ describe('journal', () => {
     expect(second.body).toBe('İkinci cümle');
     expect(second.entryType).toBe('letter');
     expect(db.rows).toHaveLength(1);
+  });
+
+  it('stores a feeling without a note and rejects an unknown feeling', async () => {
+    const db = new MemoryJournalDb();
+    db.starts.set('guest', '2026-07-14');
+    const service = new JournalService(db);
+    const created = await service.create('guest', { entryType: 'feeling', mood: 'happy', body: '' }, now);
+    expect(created.entryType).toBe('feeling');
+    expect(created.mood).toBe('happy');
+    expect(created.body).toBe('');
+    expect(created.pregnancyWeek).toBe(11);
+    expect(created.pregnancyDay).toBe(4);
+    const letter = await service.create('guest', { entryType: 'letter', body: 'Sevgili bebeğim' }, now);
+    expect(letter.entryType).toBe('letter');
+    expect(letter.pregnancyWeek).toBe(11);
+    await expect(service.create('guest', { entryType: 'feeling', body: 'Açıklama' }, now)).rejects.toSatisfy((error: unknown) => {
+      return error instanceof ApiError && (error.getResponse() as { code?: string; message?: string }).code === 'journal_mood' && !(error.getResponse() as { message?: string }).message?.includes('Açıklama');
+    });
+    await expect(service.create('guest', { body: 'Not', mood: 'diagnosis' }, now)).rejects.toMatchObject({ status: 400 });
+    const own = await service.read('guest', created.id);
+    expect(own.mood).toBe('happy');
+    await expect(service.read('other', created.id)).rejects.toMatchObject({ status: 404 });
   });
 
   it('rejects a future date and an unknown mood', async () => {

@@ -201,6 +201,30 @@ describe('forum', () => {
     expect((await forum.topics(null, undefined)).items[0]?.title).toBe('Daha yeni');
   });
 
+  it('keeps another reply, restores a hidden topic and closes a report', async () => {
+    const { forum, moderation, db } = harness();
+    await forum.saveNickname('member', 'Defne');
+    await forum.saveNickname('other', 'Ali');
+    const topic = await forum.createTopic('member', 'cat-open', 'Soru', 'a'.repeat(300), now);
+    const reply = await forum.createReply('member', topic.id, 'Yanıt metni', later);
+    expect((await code(forum.deleteReply('other', reply.id, later))).code).toBe('forum_not_found');
+    expect(db.replies.find((row) => row.id === reply.id)?.status).toBe('visible');
+    const listed = await forum.topics(null, undefined);
+    expect(listed.items[0]?.body).toBeUndefined();
+    expect(listed.items[0]?.preview?.endsWith('…')).toBe(true);
+    expect((listed.items[0]?.preview?.length ?? 0) < 200).toBe(true);
+    const detail = await forum.topic(null, topic.id);
+    expect(detail.topic?.body).toBe('a'.repeat(300));
+    await moderation.hideTopic('mod', topic.id);
+    expect((await code(moderation.restoreTopic('member', topic.id))).code).toBe('forbidden');
+    expect(await moderation.restoreTopic('mod', topic.id, 'geri')).toEqual({ status: 'visible' });
+    await forum.report('other', 'topic', topic.id, 'spam', 'not');
+    const reportId = db.reports[0]?.id ?? '';
+    expect((await code(moderation.resolveReport('member', reportId, 'kapat'))).code).toBe('forbidden');
+    expect(await moderation.resolveReport('mod', reportId, 'incelendi')).toEqual({ status: 'resolved' });
+    expect(JSON.stringify(await forum.topic('guest', topic.id))).not.toContain('member@example.com');
+  });
+
   it('rejects an author id sent by the client', async () => {
     const pipe = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true });
     await expect(pipe.transform(

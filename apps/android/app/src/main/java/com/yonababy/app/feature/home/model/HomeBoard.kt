@@ -1,8 +1,13 @@
 package com.yonababy.app.feature.home.model
 
+import com.yonababy.app.feature.journal.model.JournalEntry
+import com.yonababy.app.feature.pregnancy.model.approachingBirth
 import com.yonababy.app.feature.reminder.model.ReminderPlan
 import com.yonababy.app.feature.reminder.model.ReminderSlot
 import com.yonababy.app.feature.reminder.model.nextReminderSlot
+import com.yonababy.app.feature.spirit.model.SpiritItem
+import com.yonababy.app.feature.spirit.model.SpiritJourney
+import com.yonababy.app.feature.spirit.model.birthVerse
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -22,11 +27,88 @@ data class HomeBoard(
     val tasks: List<HomeVisit>,
 )
 
+private val homeCards = setOf("pregnancy", "development", "spirit", "journal", "birth")
+
+fun homeShowsCard(id: String): Boolean = id in homeCards
+
 fun homeGreeting(hour: Int): String = when (hour) {
     in 5..11 -> "Günaydın"
     in 12..17 -> "İyi günler"
     in 18..21 -> "İyi akşamlar"
     else -> "İyi geceler"
+}
+
+fun homeHello(greeting: String, name: String?): String {
+    val clean = name?.trim().orEmpty()
+    if (clean.isEmpty() || clean == "Misafir") {
+        return greeting
+    }
+    return "$greeting, $clean"
+}
+
+fun homeWeekLine(week: Int?, day: Int?): String? {
+    if (week == null || day == null) {
+        return null
+    }
+    if (day == 0) {
+        return "$week. hafta"
+    }
+    return "$week hafta + $day gün"
+}
+
+fun homeDevelopmentFailed(note: String?): Boolean {
+    val text = note.orEmpty()
+    return text.startsWith("Bağlantı") || text.contains("alınamadı")
+}
+
+fun homeJournalLine(entry: JournalEntry?): String? {
+    if (entry == null) {
+        return null
+    }
+    val text = entry.preview.trim().ifBlank { entry.body.trim() }
+    if (text.isEmpty()) {
+        return null
+    }
+    return text
+}
+
+fun homeSpiritPick(journey: SpiritJourney?): SpiritItem? {
+    return birthVerse(journey)
+        ?: journey?.prayer
+        ?: journey?.dhikr
+        ?: journey?.intention
+        ?: journey?.reflection
+}
+
+fun homeSpiritKind(item: SpiritItem): String = when {
+    item.type == "ayet" || item.quranVerse != null -> "Bir Ayet"
+    item.type == "dua" -> "Bir Dua"
+    item.type == "zikir" -> "Bir Zikir"
+    else -> "Bugünün durağın"
+}
+
+fun homeSpiritArabic(item: SpiritItem): String {
+    val stored = item.quranVerse?.arabicText?.trim().orEmpty()
+    if (stored.isNotEmpty()) {
+        return stored
+    }
+    return item.arabicText.trim()
+}
+
+fun homeSpiritPreview(item: SpiritItem): String {
+    val meal = item.quranVerse?.translationText?.trim().orEmpty()
+    if (meal.isNotEmpty()) {
+        return meal
+    }
+    val summary = item.summary.trim()
+    if (summary.isNotEmpty()) {
+        return summary
+    }
+    return item.body.trim()
+}
+
+fun showBirthOnHome(spiritOn: Boolean, trimester: Int?, hasContent: Boolean): Boolean {
+    return spiritOn && approachingBirth(trimester) && hasContent
 }
 
 fun homeMonth(totalDays: Int?): Int? {

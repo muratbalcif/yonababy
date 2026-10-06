@@ -224,6 +224,7 @@ export default function SpiritAdminPage() {
               <option value="">Seçilmedi</option>
               {themes.map((theme) => <option key={theme.id} value={theme.id}>{theme.label}</option>)}
             </select>
+            <span className="cell-note">Doğum öncesi manevi hazırlık kategorisi, Doğuma Hazırlık ekranında görünür.</span>
           </label>
           <label>
             Başlık

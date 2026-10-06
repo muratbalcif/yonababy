@@ -12,6 +12,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +38,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -63,10 +65,21 @@ fun ReminderScreen(
     val context = LocalContext.current
     val allowed = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
     LaunchedEffect(Unit) { model.load() }
-    when {
-        state.editing -> ReminderEditor(state.selected, state.loading, state.error, model::save, model::closeEditor)
-        state.selected != null -> ReminderDetail(state, model, onBack)
-        else -> ReminderList(state, guest, dailyEnabled, dailyTime, allowed, model, onProfile, onBack)
+    BackHandler(enabled = !state.editing) {
+        if (state.selected != null) model.backToList() else onBack()
+    }
+    val pages = rememberSaveableStateHolder()
+    val pageKey = when {
+        state.editing -> "editor:${state.selected?.id ?: "new"}"
+        state.selected != null -> "detail:${state.selected?.id}"
+        else -> "list"
+    }
+    pages.SaveableStateProvider(pageKey) {
+        when {
+            state.editing -> ReminderEditor(state.selected, state.loading, state.error, model::save, model::closeEditor)
+            state.selected != null -> ReminderDetail(state, model, onProfile)
+            else -> ReminderList(state, guest, dailyEnabled, dailyTime, allowed, model, onProfile, onBack)
+        }
     }
 }
 
@@ -136,7 +149,7 @@ private fun ReminderCard(plan: ReminderPlan, now: ZonedDateTime, onClick: () -> 
 }
 
 @Composable
-private fun ReminderDetail(state: ReminderUi, model: ReminderViewModel, onBack: () -> Unit) {
+private fun ReminderDetail(state: ReminderUi, model: ReminderViewModel, onProfile: () -> Unit) {
     val plan = state.selected ?: return
     if (state.confirmDelete) {
         AlertDialog(
@@ -158,7 +171,7 @@ private fun ReminderDetail(state: ReminderUi, model: ReminderViewModel, onBack: 
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         PrimaryButton("Düzenle", enabled = !state.loading, onClick = model::startEdit)
         SecondaryButton("Sil", enabled = !state.loading, onClick = model::askDelete)
-        QuietLink("Profile dön", onClick = onBack)
+        QuietLink("Profile dön", onClick = onProfile)
     }
 }
 
@@ -170,6 +183,7 @@ private fun ReminderEditor(
     onSave: (String, String, String, String, String, List<Int>, String, String, Boolean) -> Unit,
     onClose: () -> Unit,
 ) {
+    BackHandler(onBack = onClose)
     val context = LocalContext.current
     var title by rememberSaveable { mutableStateOf(existing?.title.orEmpty()) }
     var description by rememberSaveable { mutableStateOf(existing?.description.orEmpty()) }

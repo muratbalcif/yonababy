@@ -3,19 +3,13 @@ package com.yonababy.app.feature.home.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yonababy.app.api.ApiException
-import com.yonababy.app.feature.home.model.homeBoard
 import com.yonababy.app.feature.home.state.HomeDash
-import com.yonababy.app.feature.journal.model.istanbulTodayIso
-import com.yonababy.app.feature.journal.model.journalMoodLabel
-import com.yonababy.app.feature.journal.model.journalWrite
 import com.yonababy.app.session.SessionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.ZoneId
-import java.time.ZonedDateTime
 import javax.inject.Inject
 
 @HiltViewModel
@@ -25,62 +19,54 @@ class HomeViewModel @Inject constructor(
     private val stateFlow = MutableStateFlow(HomeDash())
     val state: StateFlow<HomeDash> = stateFlow
 
-    fun load() {
+    fun loadJournal() {
         viewModelScope.launch {
-            stateFlow.update { it.copy(loading = true, error = null) }
+            stateFlow.update { it.copy(journalLoading = true, journalError = false) }
             try {
-                val plans = session.reminders()
-                val page = session.journal(1)
-                val today = istanbulTodayIso()
-                val entry = page.items.firstOrNull { it.entryDate == today && it.entryType == "note" }
-                val now = ZonedDateTime.now(ZoneId.of("Europe/Istanbul"))
+                val latest = session.journal(1).items.firstOrNull()
                 stateFlow.update {
                     it.copy(
-                        loading = false,
-                        board = homeBoard(plans, now),
-                        mood = entry?.mood,
-                        note = entry?.body.orEmpty(),
-                        journalId = entry?.id,
+                        journalLoading = false,
+                        journalError = false,
+                        latestJournal = latest,
                     )
                 }
-            } catch (error: ApiException) {
-                stateFlow.update {
-                    it.copy(loading = false, error = if (error.status == null) "Bağlantı yok." else error.message)
-                }
+            } catch (_: ApiException) {
+                stateFlow.update { it.copy(journalLoading = false, journalError = true) }
             }
         }
     }
 
-    fun selectMood(value: String) {
-        stateFlow.update { it.copy(mood = if (it.mood == value) null else value, saved = null) }
-    }
-
-    fun editNote(value: String) {
-        stateFlow.update { it.copy(note = value, saved = null) }
-    }
-
-    fun saveFeeling() {
-        val current = stateFlow.value
-        val body = current.note.trim().ifBlank { journalMoodLabel(current.mood) }
-        if (body.isNullOrBlank()) {
-            stateFlow.update { it.copy(error = "Bir duygu seç veya kısa bir not yaz.") }
+    fun loadSpirit(enabled: Boolean) {
+        if (!enabled) {
+            stateFlow.update { it.copy(spirit = null, spiritLoading = false, spiritError = false) }
             return
         }
         viewModelScope.launch {
-            stateFlow.update { it.copy(saving = true, error = null, saved = null) }
+            stateFlow.update { it.copy(spiritLoading = true, spiritError = false) }
             try {
-                val write = journalWrite("", body, istanbulTodayIso(), current.mood, "note")
-                val saved = if (current.journalId == null) {
-                    session.createJournal(write)
-                } else {
-                    session.updateJournal(current.journalId, write)
-                }
-                stateFlow.update {
-                    it.copy(saving = false, journalId = saved.id, mood = saved.mood, note = saved.body, saved = "Kaydedildi.")
-                }
-            } catch (error: ApiException) {
-                stateFlow.update { it.copy(saving = false, error = error.message ?: "Kaydedilemedi.") }
+                val journey = session.spiritJourney()
+                stateFlow.update { it.copy(spiritLoading = false, spiritError = false, spirit = journey) }
+            } catch (_: ApiException) {
+                stateFlow.update { it.copy(spiritLoading = false, spiritError = true) }
             }
         }
     }
+
+    fun loadBirth(enabled: Boolean) {
+        if (!enabled) {
+            stateFlow.update { it.copy(birth = null, birthLoading = false, birthError = false) }
+            return
+        }
+        viewModelScope.launch {
+            stateFlow.update { it.copy(birthLoading = true, birthError = false) }
+            try {
+                val journey = session.birthPreparation()
+                stateFlow.update { it.copy(birthLoading = false, birthError = false, birth = journey) }
+            } catch (_: ApiException) {
+                stateFlow.update { it.copy(birthLoading = false, birthError = true) }
+            }
+        }
+    }
+
 }

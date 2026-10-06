@@ -36,3 +36,5 @@ sealed interface Route {
     data object Forum : Route
     data class Week(val week: Int) : Route
 }
+
+fun loadsDailyCatalog(route: Route): Boolean = route == Route.Daily || route == Route.Readings

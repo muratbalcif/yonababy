@@ -84,18 +84,18 @@ internal fun SpiritPages(
 ) {
     val scale = reading.scale
     when {
-        page == "categories" -> SpiritTabShell("categories", scale, { onPage("hub") }, onPage) {
+        page == "categories" -> SpiritTabShell("categories", scale, onBack, onPage) {
             SpiritCategories(themes, items, palette, scale, onPage)
         }
-        page == "daily" -> SpiritDaily(daily, palette, scale, { onPage("hub") }, onPage)
-        page.startsWith("theme:") -> SpiritThemeItems(themes, items, page.removePrefix("theme:"), palette, scale, onPage)
-        page == "favorites" -> SpiritTabShell("favorites", scale, { onPage("hub") }, onPage) {
+        page == "daily" -> SpiritDaily(daily, palette, scale, onBack, onPage)
+        page.startsWith("theme:") -> SpiritThemeItems(themes, items, page.removePrefix("theme:"), palette, scale, onBack, onPage)
+        page == "favorites" -> SpiritTabShell("favorites", scale, onBack, onPage) {
             SpiritFavorites(favorites, palette, scale, favoriteFilter, onFilter, onPage)
         }
-        page == "history" -> SpiritHistory(history, palette, scale, onPage) { onPage("hub") }
-        page == "reading" -> SpiritReadingPage(reading, palette, onScale, onTheme, onArabic, onAwake) { onPage("hub") }
+        page == "history" -> SpiritHistory(history, palette, scale, onPage, onBack)
+        page == "reading" -> SpiritReadingPage(reading, palette, onScale, onTheme, onArabic, onAwake, onBack)
         page == "themes" -> SpiritColumn(palette) {
-            SpiritLink("Geri", palette) { onPage("hub") }
+            SpiritLink("Geri", palette, onBack)
             Text("Tema", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
             Text("Seçimin bir sonraki günden itibaren eşlik eder.", color = palette.muted, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp)
             SpiritThemePicker(themes, themeSlug, themeSaving, onSelectTheme)
@@ -106,16 +106,17 @@ internal fun SpiritPages(
             scale,
             dhikrCount,
             onCount,
-        ) { onPage("hub") }
+            onBack,
+        )
         page.startsWith("item:") -> SpiritText(
             (items + favorites + history + listOfNotNull(daily, journey?.intention, journey?.prayer, journey?.reading, journey?.reflection, journey?.dhikr)).firstOrNull { it.id == page.removePrefix("item:") },
             favorites.any { it.id == page.removePrefix("item:") },
             reading,
             palette,
             onFavorite,
-            { onPage("hub") },
+            onBack,
         ) { onPage("reading") }
-        page.startsWith("place:") -> SpiritDetail(placeFor(library, page), items, week, reading, palette, onPage) { onPage("reading") }
+        page.startsWith("place:") -> SpiritDetail(placeFor(library, page), items, week, reading, palette, onPage, { onPage("reading") }, onBack)
         else -> SpiritJourneyHome(
             journey,
             week,
@@ -177,12 +178,13 @@ private fun SpiritThemeItems(
     slug: String,
     palette: SpiritPalette,
     scale: Float,
+    onBack: () -> Unit,
     onPage: (String) -> Unit,
 ) {
     val theme = themes.firstOrNull { it.slug == slug }
     val published = items.filter { theme != null && it.theme == theme.label }
     SpiritColumn(palette) {
-        SpiritLink("Geri", palette) { onPage("categories") }
+        SpiritLink("Geri", palette, onBack)
         Text(theme?.label ?: "Kategori", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
         if (published.isEmpty()) {
             Text(unpublishedSpirit, color = palette.ink, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp)
@@ -215,11 +217,12 @@ private fun SpiritDetail(
     palette: SpiritPalette,
     onPage: (String) -> Unit,
     onReading: () -> Unit,
+    onBack: () -> Unit,
 ) {
     val published = place?.let { spiritOfferItems(items, week, it.group) }.orEmpty()
     val title = place?.title ?: "İçerik"
     SpiritColumn(palette) {
-        SpiritLink("Geri", palette) { onPage("hub") }
+        SpiritLink("Geri", palette, onBack)
         SpiritLink("Okuma ayarları", palette, onReading)
         Text(title, color = palette.ink, fontSize = (28 * reading.scale).sp, fontWeight = FontWeight.SemiBold)
         if (published.isEmpty()) {

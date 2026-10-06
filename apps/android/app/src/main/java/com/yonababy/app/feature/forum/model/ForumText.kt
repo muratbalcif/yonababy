@@ -37,8 +37,48 @@ fun forumNoteError(value: String): String? {
 
 const val forumFollowEmpty = "Henüz takip ettiğin bir konu yok."
 const val forumFollowHint = "İlgini çeken konuları takip ederek son gelişmeleri burada görebilirsin."
+const val forumLatestEmpty = "Henüz bir konu yok."
+const val forumLatestHint = "İlk sohbeti sen başlat."
+const val forumPopularEmpty = "Şu anda popüler bir konu bulunmuyor."
+const val forumCategoryEmpty = "Bu kategoride henüz konu yok."
+const val forumLoadError = "Bir sorun oluştu."
 
-fun forumFollowLabel(followed: Boolean) = if (followed) "Takipten çık" else "Takip et"
+fun forumFollowLabel(followed: Boolean) = if (followed) "Takibi bırak" else "Takip et"
+
+fun forumPublicError(status: Int?, message: String?): String {
+    if (status == null) {
+        return "Bağlantı kurulamadı."
+    }
+    val text = message?.trim().orEmpty()
+    if (text.isEmpty()) {
+        return forumLoadError
+    }
+    if (forumErrorField(text) != "form") {
+        return text
+    }
+    if (text.contains("rumuz", ignoreCase = true) || text.contains("hesap", ignoreCase = true) || text.contains("artık yok")) {
+        return text
+    }
+    return forumLoadError
+}
+
+fun forumAgo(iso: String, now: java.time.Instant): String {
+    if (iso.isBlank()) {
+        return ""
+    }
+    return try {
+        val minutes = java.time.Duration.between(OffsetDateTime.parse(iso).toInstant(), now).toMinutes()
+        when {
+            minutes < 1 -> "Az önce"
+            minutes < 60 -> "$minutes dakika önce"
+            minutes < 60 * 24 -> "${minutes / 60} saat önce"
+            minutes < 60 * 24 * 7 -> "${minutes / (60 * 24)} gün önce"
+            else -> forumWhen(iso)
+        }
+    } catch (_: Exception) {
+        ""
+    }
+}
 
 fun forumShouldLoad(tab: ForumTab, loadedForQuery: Boolean, guest: Boolean): Boolean {
     if (tab == ForumTab.Categories) return false

@@ -1,5 +1,6 @@
 package com.yonababy.app.ui
 
+import com.yonababy.core.designsystem.color.Accent as DesignAccent
 import com.yonababy.core.designsystem.color.Background as DesignBackground
 import com.yonababy.core.designsystem.color.Border as DesignBorder
 import com.yonababy.core.designsystem.color.BrandRose as DesignBrandRose
@@ -43,6 +44,7 @@ import com.yonababy.core.designsystem.color.Track as DesignTrack
 import com.yonababy.core.designsystem.color.WarmSand as DesignWarmSand
 import com.yonababy.core.designsystem.color.White as DesignWhite
 
+val Accent = DesignAccent
 val Fuchsia = DesignFuchsia
 val DeepFuchsia = DesignDeepFuchsia
 val FuchsiaWash = DesignFuchsiaWash

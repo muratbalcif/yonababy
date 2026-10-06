@@ -7,6 +7,7 @@ export async function presentTopics(db: ForumDb, rows: ForumTopicRow[], userId: 
   return Promise.all(rows.map(async (row) => ({
     id: row.id,
     title: row.title,
+    preview: forumListPreview(row.body),
     body: includeBody ? row.body : undefined,
     status: row.authorUserId === userId ? row.status : 'visible',
     category: categoryOf(categories, row.categoryId),
@@ -40,6 +41,14 @@ export async function presentReply(db: ForumDb, row: ForumReplyRow, userId: stri
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
+}
+
+export function forumListPreview(body: string) {
+  const text = body.trim().replace(/\s+/g, ' ');
+  if (text.length <= 180) {
+    return text;
+  }
+  return `${text.slice(0, 179).trimEnd()}…`;
 }
 
 function categoryOf(rows: Array<{ id: string; name: string; slug: string }>, id: string) {

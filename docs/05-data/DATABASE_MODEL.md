@@ -18,7 +18,7 @@
 | RolePermission | roleId, permission | Rolün izinleri |
 | UserRole | userId, roleId, assignedBy, reason | Kullanıcıya atanmış rol |
 | DailyContent | id, contentId, publishDate | Günlük içerik |
-| JournalEntry | id, userId, title, body, entryDate, pregnancyWeek, mood, entryType, createdAt, updatedAt | Özel kayıt. Başlık boş olabilir. Hafta kayıt anının anlık görüntüsüdür. Fotoğraf gövdesi bu satırda durmaz |
+| JournalEntry | id, userId, title, body, entryDate, pregnancyWeek, pregnancyDay, mood, entryType, createdAt, updatedAt | Özel kayıt. Başlık boş olabilir. Hafta ve gün kayıt anının anlık görüntüsüdür. `entryType` günlük, mektup veya duygudur; eski türler durur. Fotoğraf gövdesi bu satırda durmaz |
 | JournalMedia | id, entryId, storageKey, mimeType, sizeBytes, width, height, createdAt, updatedAt, deletedAt | Anıya bağlı özel medya. Dosya gövdesi tutulmaz. `storageKey` tektir. `deletedAt` doluysa listelenmez |
 | Favorite | id, userId, contentId | Favori ilişkisi. Misafir de sunucu kullanıcısıdır |
 | SpiritTheme | id, slug, label, kind, active | Tematik kategori. Sonuç vaadi değildir |

@@ -16,6 +16,7 @@ import com.yonababy.app.feature.forum.model.ForumReply
 import com.yonababy.app.feature.forum.model.ForumTopic
 import com.yonababy.app.feature.forum.model.forumBodyError
 import com.yonababy.app.feature.forum.model.forumErrorField
+import com.yonababy.app.feature.forum.model.forumPublicError
 import com.yonababy.app.feature.forum.model.forumNicknameError
 import com.yonababy.app.feature.forum.model.forumNoteError
 import com.yonababy.app.feature.forum.model.forumShouldLoad
@@ -670,7 +671,7 @@ class ForumViewModel @Inject constructor(
     }
 
     private fun fail(error: ApiException, missingTopic: Boolean = false) {
-        val message = if (error.status == null) "Bağlantı kurulamadı." else error.message ?: "İşlem tamamlanamadı."
+        val message = forumPublicError(error.status, error.message)
         if (error.status == 403 && message.contains("hesap", ignoreCase = true)) {
             stateFlow.update { it.copy(loading = false, busy = false, accountPrompt = true) }
             return

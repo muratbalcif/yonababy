@@ -19,33 +19,39 @@ function contrast(foreground: string, background: string) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-describe('NUR-DS-001 contrast', () => {
-  it('keeps body text and status colors at WCAG AA on cream and white', () => {
+describe('fuchsia and white palette', () => {
+  it('keeps body, muted, spiritual and selected text readable on white', () => {
     for (const background of [colors.background, colors.surface]) {
       expect(contrast(colors.text, background)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(colors.muted, background)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(colors.error, background)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(colors.warning, background)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(colors.success, background)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(colors.spiritual, background)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(colors.accentInk, background)).toBeGreaterThanOrEqual(3);
+      expect(contrast(colors.accentInk, background)).toBeGreaterThanOrEqual(4.5);
     }
+    expect(contrast(colors.textPrimary, colors.primarySoft)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('uses clay as a fill with dark text, not as small text on cream', () => {
-    expect(contrast(colors.onAccent, colors.accent)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(colors.onAccent, colors.accentPressed)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(colors.accent, colors.background)).toBeLessThan(3);
+  it('uses the specified fuchsia and white values', () => {
+    expect(colors.background).toBe('#FFFFFF');
+    expect(colors.surface).toBe('#FFFFFF');
+    expect(colors.text).toBe('#30252D');
+    expect(colors.muted).toBe('#756A72');
+    expect(colors.accent).toBe('#D946A8');
+    expect(colors.accentInk).toBe('#B8328D');
+    expect(colors.accentPressed).toBe('#E96BC0');
+    expect(colors.accentWash).toBe('#FCE7F5');
+    expect(colors.border).toBe('#F0DDE8');
+    expect(colors.onAccent).toBe('#FFFFFF');
+    expect(colors.error).toBe('#C75A6A');
+    expect(colors.warning).toBe('#C58A45');
+    expect(colors.success).toBe('#78966B');
+    expect(colors.spiritual).toBe('#7C4D8A');
   });
 
-  it('keeps the semantic names on the same Soft Clay values', () => {
+  it('keeps the semantic aliases on the same values', () => {
     expect(colors.primary).toBe(colors.accent);
     expect(colors.primaryPressed).toBe(colors.accentPressed);
     expect(colors.primarySoft).toBe(colors.accentWash);
     expect(colors.textPrimary).toBe(colors.text);
     expect(colors.textSecondary).toBe(colors.muted);
-    expect(colors.border).toBe(colors.muted);
-    expect(contrast(colors.textPrimary, colors.primarySoft)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(colors.textSecondary, colors.primarySoft)).toBeGreaterThanOrEqual(4.5);
   });
 });

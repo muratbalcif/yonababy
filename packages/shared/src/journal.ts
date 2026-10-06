@@ -1,23 +1,34 @@
 import { isGestationalWeek, istanbulToday, parseIsoDate, pregnancyTimeline, formatIsoDate } from './pregnancy.js';
 
-export const JOURNAL_ENTRY_TYPES = ['note', 'moment', 'letter', 'future', 'thought'] as const;
-export const JOURNAL_MOODS = ['huzur', 'sevinç', 'merak', 'özlem', 'minnet', 'sakin'] as const;
+export const JOURNAL_ENTRY_TYPES = ['note', 'moment', 'letter', 'future', 'thought', 'feeling'] as const;
+export const JOURNAL_FEELINGS = ['happy', 'peaceful', 'emotional', 'anxious', 'tired', 'excited', 'grateful', 'overwhelmed'] as const;
+export const JOURNAL_MOODS = [...JOURNAL_FEELINGS, 'huzur', 'sevinç', 'merak', 'özlem', 'minnet', 'sakin'] as const;
 export const JOURNAL_BODY_MAX = 4000;
 export const JOURNAL_TITLE_MAX = 120;
 export const JOURNAL_PAGE_MAX = 20;
 
 export type JournalEntryType = (typeof JOURNAL_ENTRY_TYPES)[number];
 export type JournalMood = (typeof JOURNAL_MOODS)[number];
+export type JournalFeeling = (typeof JOURNAL_FEELINGS)[number];
 
 export const JOURNAL_TYPE_LABELS: Record<JournalEntryType, string> = {
-  note: 'Günlük not',
+  note: 'Günlüğüm',
   moment: 'Özel an',
-  letter: 'Bebeğe mektup',
+  letter: 'Bebeğime mektup',
   future: 'Geleceğe not',
   thought: 'Kişisel düşünce',
+  feeling: 'Duygu',
 };
 
 export const JOURNAL_MOOD_LABELS: Record<JournalMood, string> = {
+  happy: 'Mutlu',
+  peaceful: 'Huzurlu',
+  emotional: 'Duygusal',
+  anxious: 'Endişeli',
+  tired: 'Yorgun',
+  excited: 'Heyecanlı',
+  grateful: 'Şükür dolu',
+  overwhelmed: 'Bunalmış',
   huzur: 'Huzur',
   sevinç: 'Sevinç',
   merak: 'Merak',
@@ -75,7 +86,9 @@ export function journalPreview(body: string): string {
   return `${line.slice(0, 139)}…`;
 }
 
-export function snapshotPregnancyWeek(startDate: string | null, entryDate: string): number | null {
+export type PregnancySnapshot = { week: number; day: number };
+
+export function snapshotPregnancyAge(startDate: string | null, entryDate: string): PregnancySnapshot | null {
   if (!startDate) {
     return null;
   }
@@ -88,17 +101,19 @@ export function snapshotPregnancyWeek(startDate: string | null, entryDate: strin
   if (!timeline.ok || !isGestationalWeek(timeline.timeline.week)) {
     return null;
   }
-  return timeline.timeline.week;
+  const day = timeline.timeline.day;
+  if (!Number.isInteger(day) || day < 0 || day > 6) {
+    return null;
+  }
+  return { week: timeline.timeline.week, day };
+}
+
+export function snapshotPregnancyWeek(startDate: string | null, entryDate: string): number | null {
+  return snapshotPregnancyAge(startDate, entryDate)?.week ?? null;
 }
 
 export function prepareJournalWrite(input: JournalWriteInput): JournalWriteResult {
   const body = input.body?.trim() ?? '';
-  if (!body) {
-    return { ok: false, code: 'journal_empty', message: 'Not boş bırakılamaz.' };
-  }
-  if (body.length > JOURNAL_BODY_MAX) {
-    return { ok: false, code: 'journal_too_long', message: 'Not en fazla 4000 karakter olabilir.' };
-  }
   const title = input.title?.trim() ?? '';
   if (title.length > JOURNAL_TITLE_MAX) {
     return { ok: false, code: 'journal_title', message: 'Başlık en fazla 120 karakter olabilir.' };
@@ -121,6 +136,15 @@ export function prepareJournalWrite(input: JournalWriteInput): JournalWriteResul
       return { ok: false, code: 'journal_mood', message: 'Duygu etiketi geçerli değil.' };
     }
     mood = moodText;
+  }
+  if (entryType === 'feeling' && !mood) {
+    return { ok: false, code: 'journal_mood', message: 'Duygu seçilmelidir.' };
+  }
+  if (entryType !== 'feeling' && !body) {
+    return { ok: false, code: 'journal_empty', message: 'Not boş bırakılamaz.' };
+  }
+  if (body.length > JOURNAL_BODY_MAX) {
+    return { ok: false, code: 'journal_too_long', message: 'Not en fazla 4000 karakter olabilir.' };
   }
   return {
     ok: true,

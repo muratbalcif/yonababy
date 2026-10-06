@@ -9,6 +9,8 @@ import com.yonababy.app.ui.*
 import android.app.DatePickerDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,72 +36,91 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.journal.model.JournalEntry
 import com.yonababy.app.feature.journal.model.istanbulTodayIso
-import com.yonababy.app.feature.journal.model.journalDisplayTitle
+import com.yonababy.app.feature.journal.model.journalComposerTypes
+import com.yonababy.app.feature.journal.model.journalDateLabel
+import com.yonababy.app.feature.journal.model.journalFeelingChoices
+import com.yonababy.app.feature.journal.model.journalListBadge
 import com.yonababy.app.feature.journal.model.journalMoodLabel
-import com.yonababy.app.feature.journal.model.journalMoods
 import com.yonababy.app.feature.journal.model.journalSuggestions
 import com.yonababy.app.feature.journal.model.journalTypeLabel
-import com.yonababy.app.feature.journal.model.journalTypes
-import com.yonababy.app.feature.pregnancy.model.formatIsoDateTr
+import com.yonababy.app.feature.journal.model.journalWeekLabel
 import java.time.LocalDate
 
 @Composable
 fun JournalScreen(model: JournalViewModel, guest: Boolean, onBack: () -> Unit) {
     val state by model.state.collectAsState()
     LaunchedEffect(Unit) { model.load() }
-    when {
-        state.editing -> key(state.selected?.id ?: "new") {
-            JournalEditor(state.selected, state.loading, state.error, model::save, model::closeEditor)
+    BackHandler(enabled = !state.editing) {
+        if (state.selected != null) model.backToList() else onBack()
+    }
+    val pages = rememberSaveableStateHolder()
+    val pageKey = when {
+        state.editing -> "editor:${state.selected?.id ?: "new"}"
+        state.selected != null -> "detail:${state.selected?.id}"
+        else -> "list"
+    }
+    pages.SaveableStateProvider(pageKey) {
+        when {
+            state.editing -> key(state.selected?.id ?: "new") {
+                JournalEditor(state.selected, state.loading, state.error, model::save, model::closeEditor)
+            }
+            state.selected != null -> JournalDetail(state, guest, model, onBack)
+            else -> JournalList(state, guest, model, onBack)
         }
-        state.selected != null -> JournalDetail(state, guest, model, onBack)
-        else -> JournalList(state, guest, model, onBack)
     }
 }
 
 @Composable
 private fun JournalList(state: JournalUi, guest: Boolean, model: JournalViewModel, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        ScreenToolbar("Anı defteri", onBack, inset = false)
+    val empty = !state.loading && state.error == null && state.items.isEmpty()
+    Column(Modifier.fillMaxSize().background(JournalPaper)) {
+        ScreenToolbar("Anne Günlüğüm", onBack, inset = false)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (!empty) {
+            PrimaryButton("+ Bugününü yaz", enabled = !state.loading, onClick = model::startCreate)
+        }
         if (guest) {
-            Text("Anılar bu misafir hesabında durur. Hesabını oluşturursan aynı kayıtlar kalır. Başka bir hesapla giriş bu anıları taşımaz.", color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
+            Text("Anılar bu misafir hesabında durur. Hesabını oluşturursan aynı kayıtlar kalır. Başka bir hesapla giriş bu anıları taşımaz.", color = JournalMuted, fontSize = 14.sp, lineHeight = 20.sp)
         }
         if (state.loading && state.items.isEmpty()) {
-            CircularProgressIndicator(color = Clay)
+            CircularProgressIndicator(color = JournalClay)
         }
         state.error?.let {
             Text(it, color = ErrorRed, fontSize = 16.sp)
             SecondaryButton("Tekrar dene", onClick = { model.load() })
         }
-        if (!state.loading && state.error == null && state.items.isEmpty()) {
-            Text("Henüz bir anın yok. İstersen bugünden bir not bırakabilirsin.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+        if (empty) {
+            Text("Henüz bir anın yok.", color = JournalInk, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text("Bugününü yazmaya ne dersin?", color = JournalMuted, fontSize = 16.sp, lineHeight = 24.sp)
+            PrimaryButton("İlk anımı yaz", enabled = !state.loading, onClick = model::startCreate)
         }
         state.items.forEach { entry ->
-            Surface(onClick = { model.open(entry) }, shape = RoundedCornerShape(20.dp), color = androidx.compose.ui.graphics.Color.White, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(formatIsoDateTr(entry.entryDate), color = MutedInk, fontSize = 13.sp)
-                    Text(entry.displayTitle, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                    if (entry.preview.isNotBlank() && entry.preview != entry.displayTitle) {
-                        Text(entry.preview, color = MutedInk, fontSize = 15.sp, lineHeight = 22.sp)
+            Surface(onClick = { model.open(entry) }, shape = RoundedCornerShape(20.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val week = journalWeekLabel(entry.pregnancyWeek, entry.pregnancyDay, false)
+                    Text(listOfNotNull(journalDateLabel(entry.entryDate, false), week).joinToString(" · "), color = JournalMuted, fontSize = 13.sp)
+                    Text(journalListBadge(entry.entryType, entry.mood), color = JournalInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    val preview = entry.body.ifBlank { entry.preview }
+                    if (preview.isNotBlank()) {
+                        Text(preview, color = JournalMuted, fontSize = 15.sp, lineHeight = 22.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     }
-                    val week = entry.pregnancyWeek?.let { "$it. hafta" }
-                    val mood = journalMoodLabel(entry.mood)
-                    Text(listOfNotNull(journalTypeLabel(entry.entryType), week, mood).joinToString(" · "), color = MutedInk, fontSize = 13.sp)
                 }
             }
         }
         if (state.hasMore) {
             SecondaryButton("Daha fazla", enabled = !state.loading, onClick = { model.load(reset = false) })
         }
-        PrimaryButton("Yeni anı", enabled = !state.loading, onClick = model::startCreate)
         }
     }
 }
@@ -110,26 +132,34 @@ private fun JournalDetail(state: JournalUi, guest: Boolean, model: JournalViewMo
         AlertDialog(
             onDismissRequest = model::cancelDelete,
             title = { Text("Bu anı silinsin mi?") },
-            text = { Text("Silinen not geri alınamaz.") },
+            text = { Text("Bu anıyı silmek istediğine emin misin?") },
             confirmButton = { TextButton(onClick = model::confirmDelete) { Text("Sil") } },
             dismissButton = { TextButton(onClick = model::cancelDelete) { Text("Vazgeç") } },
         )
     }
-    Column(Modifier.fillMaxSize()) {
-        ScreenToolbar(entry.displayTitle, model::backToList, inset = false)
+    Column(Modifier.fillMaxSize().background(JournalPaper)) {
+        ScreenToolbar(if (entry.entryType == "letter") "Bebeğime Mektup" else entry.displayTitle, model::backToList, inset = false)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(formatIsoDateTr(entry.entryDate), color = MutedInk, fontSize = 14.sp)
-        entry.pregnancyWeek?.let { Text("$it. hafta", color = MutedInk, fontSize = 14.sp) }
-        Text(journalTypeLabel(entry.entryType), color = MutedInk, fontSize = 14.sp)
-        journalMoodLabel(entry.mood)?.let { Text(it, color = MutedInk, fontSize = 14.sp) }
-        Text(entry.body, color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
-        Text("Bu kayıt tıbbi takip değildir.", color = MutedInk, fontSize = 13.sp)
+        if (entry.entryType == "letter") {
+            Text("Bebeğime Mektup", color = JournalPlum, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Text(journalDateLabel(entry.entryDate, true), color = JournalMuted, fontSize = 14.sp)
+        journalWeekLabel(entry.pregnancyWeek, entry.pregnancyDay, true)?.let { Text(it, color = JournalMuted, fontSize = 14.sp) }
+        if (entry.entryType == "letter") {
+            journalMoodLabel(entry.mood)?.let { Text(it, color = JournalInk, fontSize = 18.sp, fontWeight = FontWeight.SemiBold) }
+        } else {
+            Text(journalListBadge(entry.entryType, entry.mood), color = JournalInk, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        }
+        if (entry.body.isNotBlank()) {
+            Text(entry.body, color = JournalInk, fontSize = 16.sp, lineHeight = 24.sp)
+        }
+        Text("Bu kayıt tıbbi takip değildir.", color = JournalMuted, fontSize = 13.sp)
         if (guest) {
-            Text("Bu anı misafir hesabına bağlıdır.", color = MutedInk, fontSize = 13.sp)
+            Text("Bu anı misafir hesabına bağlıdır.", color = JournalMuted, fontSize = 13.sp)
         }
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         if (state.loading) {
-            CircularProgressIndicator(color = Clay)
+            CircularProgressIndicator(color = JournalClay)
         }
         PrimaryButton("Düzenle", enabled = !state.loading, onClick = model::startEdit)
         SecondaryButton("Sil", enabled = !state.loading, onClick = model::askDelete)
@@ -152,9 +182,10 @@ private fun JournalEditor(
     var entryDate by rememberSaveable { mutableStateOf(existing?.entryDate ?: istanbulTodayIso()) }
     var mood by rememberSaveable { mutableStateOf(existing?.mood) }
     var entryType by rememberSaveable { mutableStateOf(existing?.entryType ?: "note") }
-    var more by rememberSaveable { mutableStateOf(existing != null) }
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
     val dirty = title != existing?.title.orEmpty() || body != existing?.body.orEmpty() || entryDate != (existing?.entryDate ?: istanbulTodayIso()) || mood != existing?.mood || entryType != (existing?.entryType ?: "note")
+    val canSave = if (entryType == "feeling") !mood.isNullOrBlank() else body.isNotBlank()
+    val hint = if (entryType == "letter") "Sevgili bebeğim..." else "Aklından geçenleri buraya yaz..."
     fun leave() {
         if (dirty) confirmLeave = true else onClose()
     }
@@ -168,34 +199,38 @@ private fun JournalEditor(
             dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Kal") } },
         )
     }
-    Column(Modifier.fillMaxSize().imePadding()) {
-        ScreenToolbar(if (existing == null) "Yeni anı" else "Anıyı düzenle", ::leave, inset = false)
+    Column(Modifier.fillMaxSize().background(JournalPaper).imePadding()) {
+        ScreenToolbar(if (existing == null) "Bugününü yaz" else "Anıyı düzenle", ::leave, inset = false)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedTextField(body, { body = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Not") }, minLines = 4)
-        OutlinedTextField(entryDate, { entryDate = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Tarih") })
+        Text(if (existing == null) "Bugününü yaz" else "Anıyı düzenle", color = JournalInk, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+        ChoiceRow(journalComposerTypes(existing?.entryType), entryType, ::journalTypeLabel) { entryType = it }
+        Text("Bugün nasıl hissediyorsun?", color = JournalInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        FeelingRow(journalFeelingChoices(mood), mood) { mood = if (mood == it) null else it }
+        if (entryType == "moment") {
+            ChoiceRow(journalSuggestions, title, { it }) { title = it }
+        }
+        OutlinedTextField(title, { title = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Başlık") }, singleLine = true)
+        OutlinedTextField(
+            body,
+            { body = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(if (entryType == "feeling") "Açıklama" else "Yazı") },
+            placeholder = { Text(hint, color = JournalMuted) },
+            minLines = 4,
+        )
         SecondaryButton("Tarih seç") {
             val date = runCatching { LocalDate.parse(entryDate) }.getOrElse { LocalDate.parse(istanbulTodayIso()) }
             DatePickerDialog(context, { _, year, month, day ->
                 entryDate = "%04d-%02d-%02d".format(year, month + 1, day)
             }, date.year, date.monthValue - 1, date.dayOfMonth).show()
         }
-        Text(journalDisplayTitle(title, body, entryDate), color = MutedInk, fontSize = 14.sp)
-        if (!more) {
-            QuietLink("İsteğe bağlı alanlar") { more = true }
-        } else {
-            OutlinedTextField(title, { title = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Başlık") })
-            ChoiceRow(journalTypes, entryType, ::journalTypeLabel) { entryType = it }
-            if (entryType == "moment") {
-                ChoiceRow(journalSuggestions, title, { it }) { title = it }
-            }
-            ChoiceRow(journalMoods, mood, { journalMoodLabel(it) ?: it }) { mood = if (mood == it) null else it }
-        }
-        Text("Bu kayıt tıbbi takip değildir. Hafta, gebelik tarihin varsa kayıt sırasında hesaplanır.", color = MutedInk, fontSize = 13.sp, lineHeight = 18.sp)
+        Text(journalDateLabel(entryDate, true), color = JournalMuted, fontSize = 14.sp)
+        Text("Bu kayıt tıbbi takip değildir. Hafta, gebelik tarihin varsa kayıt sırasında hesaplanır.", color = JournalMuted, fontSize = 13.sp, lineHeight = 18.sp)
         error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         if (loading) {
-            CircularProgressIndicator(color = Clay)
+            CircularProgressIndicator(color = JournalClay)
         }
-        PrimaryButton("Kaydet", enabled = !loading && body.isNotBlank(), onClick = { onSave(title, body, entryDate, mood, entryType) })
+        PrimaryButton("Kaydet", enabled = !loading && canSave, onClick = { onSave(title, body, entryDate, mood, entryType) })
         }
     }
 }
@@ -209,16 +244,46 @@ private fun ChoiceRow(values: List<String>, selected: String?, label: (String) -
             Surface(
                 onClick = { onSelect(value) },
                 shape = RoundedCornerShape(20.dp),
-                color = if (chosen) FuchsiaWash else White,
-                border = BorderStroke(1.dp, if (chosen) DeepFuchsia else Border),
+                color = if (chosen) JournalWash else Color.White,
+                border = BorderStroke(1.dp, if (chosen) JournalClay else JournalLeaf),
             ) {
                 Text(
                     label(value),
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    color = if (chosen) DeepFuchsia else Ink,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    color = if (chosen) JournalClay else JournalInk,
                     fontSize = 14.sp,
                 )
             }
         }
     }
 }
+
+@Composable
+private fun FeelingRow(values: List<String>, selected: String?, onSelect: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        values.forEach { value ->
+            val chosen = value == selected
+            Surface(
+                onClick = { onSelect(value) },
+                shape = RoundedCornerShape(20.dp),
+                color = if (chosen) JournalWash else Color.White,
+                border = BorderStroke(1.dp, if (chosen) JournalClay else JournalLeaf),
+            ) {
+                Text(
+                    journalMoodLabel(value) ?: value,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    color = if (chosen) JournalClay else JournalInk,
+                    fontSize = 14.sp,
+                )
+            }
+        }
+    }
+}
+
+private val JournalPaper = Page
+private val JournalInk = TextPrimary
+private val JournalMuted = TextSecondary
+private val JournalClay = DeepFuchsia
+private val JournalWash = FuchsiaWash
+private val JournalPlum = Spiritual
+private val JournalLeaf = Sage

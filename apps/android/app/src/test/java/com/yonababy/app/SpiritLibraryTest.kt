@@ -23,6 +23,10 @@ import com.yonababy.app.feature.spirit.model.SpiritJourney
 import com.yonababy.app.feature.spirit.model.spiritOfferRoute
 import com.yonababy.app.feature.spirit.model.spiritWeekBoard
 import com.yonababy.app.feature.spirit.model.spiritLoadMessage
+import com.yonababy.app.feature.spirit.model.birthHasContent
+import com.yonababy.app.feature.spirit.model.birthPreparationEmpty
+import com.yonababy.app.feature.spirit.model.birthPreparationError
+import com.yonababy.app.feature.spirit.model.birthVerse
 import com.yonababy.app.feature.spirit.model.unpublishedSpirit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -152,5 +156,21 @@ class SpiritLibraryTest {
         assertTrue(spiritVerseUnavailable(missing))
         assertEquals("Bu içerik şu anda görüntülenemiyor.", spiritVerseMissing)
         assertTrue(!spiritVerseUnavailable(item))
+    }
+
+    @Test
+    fun birthPreparationShowsOnlyTheFourPublishedStops() {
+        val source = SpiritSource("Kaynak", "https://example.com/kaynak", null)
+        val prayer = SpiritItem("p", "dua", "Bir Dua", "Kısa dua", "Metin", listOf(source))
+        val verse = SpiritItem("v", "ayet", "Bir Ayet", "", "Meal", listOf(source), arabicText = "بِسْمِ", surahName = "İnşirah", ayahNumber = 5)
+        val reflection = SpiritItem("r", "editorial", "Yazı", "", "Metin", listOf(source))
+        val empty = SpiritJourney("", null, null, null, reflection, null, null, "", null)
+        val ready = empty.copy(prayer = prayer, reading = verse, dhikr = prayer.copy(id = "z", type = "zikir"), intention = prayer.copy(id = "n", type = "editorial"))
+        assertEquals(false, birthHasContent(null))
+        assertEquals(false, birthHasContent(empty))
+        assertEquals(verse.id, birthVerse(ready)?.id)
+        assertEquals(true, birthHasContent(ready))
+        assertEquals("Şu anda yayımlanmış bir içerik bulunmuyor.", birthPreparationEmpty)
+        assertEquals("İçerik yüklenirken bir sorun oluştu.", birthPreparationError)
     }
 }
