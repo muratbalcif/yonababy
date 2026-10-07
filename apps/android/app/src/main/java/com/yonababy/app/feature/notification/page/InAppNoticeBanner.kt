@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,6 +33,7 @@ fun InAppNoticeBanner(
     item: QueuedNotice,
     onOpen: () -> Unit,
     onDismiss: () -> Unit,
+    aboveBar: Boolean,
     modifier: Modifier = Modifier,
 ) {
     var closed by remember(item.id) { mutableStateOf(false) }
@@ -44,7 +45,10 @@ fun InAppNoticeBanner(
         }
     }
     Surface(
-        modifier = modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth(),
+        modifier = modifier
+            .navigationBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, bottom = if (aboveBar) 88.dp else 12.dp)
+            .fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = White,
         shadowElevation = 8.dp,

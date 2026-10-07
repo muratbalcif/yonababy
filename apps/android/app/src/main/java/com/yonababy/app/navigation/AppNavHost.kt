@@ -174,7 +174,8 @@ fun AppNavHost(
                     }
                 },
                 onDismiss = { ForegroundNotices.dismiss() },
-                modifier = Modifier.align(Alignment.TopCenter),
+                aboveBar = state.route.mainTab() != null,
+                modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
         }

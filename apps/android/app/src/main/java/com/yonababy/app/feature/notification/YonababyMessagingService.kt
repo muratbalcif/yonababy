@@ -6,6 +6,7 @@ import com.google.firebase.messaging.RemoteMessage
 import com.yonababy.app.YonababyApplication
 import com.yonababy.app.feature.notification.model.ForegroundNotices
 import com.yonababy.app.feature.notification.model.QueuedNotice
+import com.yonababy.app.feature.notification.model.isFcmRegistrationToken
 import com.yonababy.app.feature.notification.model.noticeSurface
 import com.yonababy.app.feature.notification.model.shouldPostSystemNotice
 import com.yonababy.app.session.LocalCache
@@ -42,6 +43,9 @@ class YonababyMessagingService : FirebaseMessagingService() {
     }
 
     override fun onNewToken(token: String) {
+        if (!isFcmRegistrationToken(token)) {
+            return
+        }
         cache.savePushToken(token)
         if (session.noticeChoice() != "allow") {
             return
@@ -51,7 +55,7 @@ class YonababyMessagingService : FirebaseMessagingService() {
         }
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                session.registerStoredPushToken()
+                session.registerStoredPushToken(token)
             } catch (_: Exception) {
             }
         }

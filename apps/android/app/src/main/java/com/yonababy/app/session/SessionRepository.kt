@@ -17,6 +17,7 @@ import com.yonababy.app.feature.forum.model.ForumTopicDetail
 import com.yonababy.app.feature.forum.model.ForumTopicPage
 import com.yonababy.app.feature.journal.model.JournalEntry
 import com.yonababy.app.feature.journal.model.JournalPage
+import com.yonababy.app.feature.notification.model.isFcmRegistrationToken
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.api.AuthSession
 import com.yonababy.app.api.DeletionGlance
@@ -182,11 +183,12 @@ class SessionRepository @Inject constructor(
         cache.saveNoticeChoice(userId, choice)
     }
 
-    suspend fun registerStoredPushToken() {
-        val token = cache.readPushToken() ?: return
+    suspend fun registerStoredPushToken(fresh: String? = null) {
+        val token = (fresh ?: cache.readPushToken())?.trim()?.takeIf { isFcmRegistrationToken(it) } ?: return
         if (!hasSession()) {
             return
         }
+        cache.savePushToken(token)
         val id = authorized { api.registerDevice(it, cache.readInstallationId(), token) }
         if (!id.isNullOrBlank()) {
             cache.savePushDeviceId(id)

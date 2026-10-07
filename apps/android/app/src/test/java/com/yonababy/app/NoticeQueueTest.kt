@@ -32,8 +32,8 @@ class NoticeQueueTest {
         assertNull(noticeLink("https://example.com", null, null))
         assertEquals("banner", noticeSurface(true))
         assertEquals("system", noticeSurface(false))
-        assertTrue(shouldPostSystemNotice(foreground = true, hasDisplayPayload = true))
-        assertTrue(shouldPostSystemNotice(foreground = true, hasDisplayPayload = false))
+        assertFalse(shouldPostSystemNotice(foreground = true, hasDisplayPayload = true))
+        assertFalse(shouldPostSystemNotice(foreground = true, hasDisplayPayload = false))
         assertFalse(shouldPostSystemNotice(foreground = false, hasDisplayPayload = true))
         assertTrue(shouldPostSystemNotice(foreground = false, hasDisplayPayload = false))
     }

@@ -54,7 +54,7 @@ class NoticeQueue {
 fun noticeSurface(foreground: Boolean): String = if (foreground) "banner" else "system"
 
 fun shouldPostSystemNotice(foreground: Boolean, hasDisplayPayload: Boolean): Boolean =
-    foreground || !hasDisplayPayload
+    !foreground && !hasDisplayPayload
 
 object ForegroundNotices {
     private val queue = NoticeQueue()

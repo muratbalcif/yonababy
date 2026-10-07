@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   devicePlatform,
+  fcmRegistrationToken,
   noticeDedupKey,
   nurDeepLink,
   pageWindow,
@@ -28,6 +29,10 @@ describe('notification contract', () => {
     expect(devicePlatform('android')).toBe('ANDROID');
     expect(devicePlatform('IOS')).toBe('IOS');
     expect(devicePlatform('web')).toBeNull();
+    const registration = `${'a'.repeat(20)}:${'b'.repeat(80)}`;
+    expect(fcmRegistrationToken(registration)).toBe(true);
+    expect(fcmRegistrationToken('11111111-1111-1111-1111-111111111111')).toBe(false);
+    expect(fcmRegistrationToken('com.google.android.gms.tasks.zzw@1a2b3c')).toBe(false);
   });
 
   it('maps partial preferences and keeps security on', () => {

@@ -14,6 +14,13 @@ export const preferenceFields = {
 
 const storedTypes = new Set<string>(['push', 'daily', ...Object.values(preferenceFields)]);
 
+const fcmTokenPattern = /^[A-Za-z0-9_:-]{80,4096}$/;
+
+export function fcmRegistrationToken(value: string): boolean {
+  const token = value.trim();
+  return token.includes(':') && fcmTokenPattern.test(token);
+}
+
 export function devicePlatform(value: string): 'ANDROID' | 'IOS' | null {
   const name = value.trim().toUpperCase();
   if (name === 'ANDROID' || name === 'IOS') {

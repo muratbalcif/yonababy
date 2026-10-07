@@ -19,7 +19,7 @@ import { setPasswordNotice } from './notice-bus.js';
 import { deliveryPolicy, pushGate, type NoticeRuntime, type PushGate } from './notification-config.js';
 import { NotificationConfigService } from './notification-config.service.js';
 import { retryDueDeliveries, sendNewDeliveries } from './notification.delivery.js';
-import { noticeDedupKey, nurDeepLink, pageWindow, preferenceResponse, devicePlatform } from './notification.contract.js';
+import { noticeDedupKey, nurDeepLink, pageWindow, preferenceResponse, devicePlatform, fcmRegistrationToken } from './notification.contract.js';
 import { PUSH_PROVIDER, type PushProvider } from './push-provider.js';
 
 const optionalTypes = [
@@ -194,7 +194,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
     const clean = token.trim();
     const install = installationId.trim();
     const storedPlatform = devicePlatform(platform);
-    if (clean.length < 8 || install.length < 8 || install.length > 128 || !storedPlatform) {
+    if (!fcmRegistrationToken(clean) || install.length < 8 || install.length > 128 || !storedPlatform) {
       throw new ApiError(400, 'validation_error', 'Cihaz kaydı geçersiz.');
     }
     const others = await this.prisma.pushDevice.count({ where: { userId, isActive: true, token: { not: clean } } });
