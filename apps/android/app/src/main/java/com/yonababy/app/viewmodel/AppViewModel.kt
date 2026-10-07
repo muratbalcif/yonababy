@@ -3,7 +3,8 @@ package com.yonababy.app.viewmodel
 import android.content.Context
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.ViewModel
-import com.google.firebase.messaging.FirebaseMessaging
+import com.yonababy.app.feature.notification.model.choiceAfterOpeningOsSettings
+import com.yonababy.app.feature.notification.model.registerPushToken
 import com.yonababy.app.feature.notification.model.showNoticeOffer
 import dagger.hilt.android.qualifiers.ApplicationContext
 import androidx.lifecycle.viewModelScope
@@ -559,9 +560,7 @@ class AppViewModel @Inject constructor(
     }
 
     fun markNoticeAsked() {
-        if (session.noticeChoice() != "allow") {
-            session.saveNoticeChoice("asked")
-        }
+        session.saveNoticeChoice(choiceAfterOpeningOsSettings(session.noticeChoice()))
     }
 
     fun skipNotices() {
@@ -580,7 +579,7 @@ class AppViewModel @Inject constructor(
 
     fun allowNotices() {
         session.saveNoticeChoice("allow")
-        syncPushToken()
+        syncPushToken(reportFailure = true)
         viewModelScope.launch {
             try {
                 session.saveNotificationTypes(true, null)
@@ -601,7 +600,7 @@ class AppViewModel @Inject constructor(
             return
         }
         session.saveNoticeChoice("allow")
-        syncPushToken()
+        syncPushToken(reportFailure = false)
     }
 
     private fun nextHomeRoute(): Route =
@@ -610,18 +609,13 @@ class AppViewModel @Inject constructor(
     private fun noticesEnabled(): Boolean =
         NotificationManagerCompat.from(appContext).areNotificationsEnabled()
 
-    private fun syncPushToken() {
+    private fun syncPushToken(reportFailure: Boolean) {
         if (session.noticeChoice() != "allow" || !noticesEnabled()) {
             return
         }
-        FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
-            val token = task.result?.takeIf { task.isSuccessful && !it.isNullOrBlank() } ?: return@addOnCompleteListener
-            viewModelScope.launch {
-                session.storePushToken(token)
-                try {
-                    session.registerStoredPushToken()
-                } catch (_: Exception) {
-                }
+        registerPushToken(viewModelScope, session) { message ->
+            if (reportFailure) {
+                stateFlow.update { it.copy(notice = message) }
             }
         }
     }

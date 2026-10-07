@@ -109,6 +109,7 @@ fun NotificationTypeSwitches(model: NotificationViewModel, onGranted: () -> Unit
                             permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                         }
                         "settings" -> {
+                            model.markNoticeAsked()
                             model.setType("push", true)
                             context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
                                 putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)

@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.feature.notification.model.InboxNote
+import com.yonababy.app.feature.notification.model.choiceAfterOpeningOsSettings
+import com.yonababy.app.feature.notification.model.registerPushToken
 import com.yonababy.app.session.SessionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -82,9 +84,7 @@ class NotificationViewModel @Inject constructor(
     }
 
     fun markNoticeAsked() {
-        if (session.noticeChoice() != "allow") {
-            session.saveNoticeChoice("asked")
-        }
+        session.saveNoticeChoice(choiceAfterOpeningOsSettings(session.noticeChoice()))
     }
 
     fun setType(type: String, enabled: Boolean) {
@@ -95,14 +95,16 @@ class NotificationViewModel @Inject constructor(
                 } else {
                     session.saveNotificationTypes(null, mapOf(type to enabled))
                 }
-                if (type == "push" && enabled && NotificationManagerCompat.from(appContext).areNotificationsEnabled()) {
+                val register = type == "push" && enabled && NotificationManagerCompat.from(appContext).areNotificationsEnabled()
+                if (register) {
                     session.saveNoticeChoice("allow")
-                    try {
-                        session.registerStoredPushToken()
-                    } catch (_: Exception) {
-                    }
                 }
                 stateFlow.update { it.copy(types = it.types + types + (type to enabled), error = null) }
+                if (register) {
+                    registerPushToken(viewModelScope, session) { message ->
+                        stateFlow.update { it.copy(error = message) }
+                    }
+                }
             } catch (error: ApiException) {
                 stateFlow.update { it.copy(error = error.message) }
             }

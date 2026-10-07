@@ -28,6 +28,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.yonababy.app.feature.notification.model.nextNoticeStep
+import com.yonababy.app.feature.notification.model.resumeRegistersDevice
 import com.yonababy.app.ui.Ink
 import com.yonababy.app.ui.MutedInk
 import com.yonababy.app.ui.PrimaryButton
@@ -36,8 +37,25 @@ import com.yonababy.app.ui.SecondaryButton
 @Composable
 fun NoticeOfferScreen(onAllow: () -> Unit, onSkip: () -> Unit, onDenied: () -> Unit, onMarkAsked: () -> Unit) {
     val context = LocalContext.current
+    var sentToSettings by remember { mutableStateOf(false) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) onAllow() else onDenied()
+    }
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner, sentToSettings) {
+        if (!sentToSettings) {
+            return@DisposableEffect onDispose {}
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && resumeRegistersDevice(true, NotificationManagerCompat.from(context).areNotificationsEnabled())) {
+                onAllow()
+            }
+        }
+        owner.lifecycle.addObserver(observer)
+        if (resumeRegistersDevice(true, NotificationManagerCompat.from(context).areNotificationsEnabled())) {
+            onAllow()
+        }
+        onDispose { owner.lifecycle.removeObserver(observer) }
     }
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
@@ -63,6 +81,7 @@ fun NoticeOfferScreen(onAllow: () -> Unit, onSkip: () -> Unit, onDenied: () -> U
                 }
                 "settings" -> {
                     onMarkAsked()
+                    sentToSettings = true
                     context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
                         putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
                     })
