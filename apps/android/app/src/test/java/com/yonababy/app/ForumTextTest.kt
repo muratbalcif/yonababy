@@ -1,6 +1,8 @@
 package com.yonababy.app
 
+import com.yonababy.app.feature.forum.model.ForumCategory
 import com.yonababy.app.feature.forum.model.forumBodyError
+import com.yonababy.app.feature.forum.model.matchingForumCategories
 import com.yonababy.app.feature.forum.model.forumErrorField
 import com.yonababy.app.feature.forum.model.forumNicknameError
 import com.yonababy.app.feature.forum.model.forumNoteError
@@ -34,6 +36,18 @@ class ForumTextTest {
         assertEquals("Metin boş bırakılamaz.", forumBodyError(" "))
         assertEquals("Metin en fazla 4000 karakter olabilir.", forumBodyError("a".repeat(4001)))
         assertNull(forumBodyError("Kısa not"))
+    }
+
+    @Test
+    fun categorySearchUsesNameAndDescription() {
+        val rows = listOf(
+            ForumCategory("1", "Gebelik", "Haftalar", 1),
+            ForumCategory("2", "Beslenme", null, 0),
+        )
+        assertEquals(listOf("1"), matchingForumCategories(rows, "geb").map { it.id })
+        assertEquals(listOf("1"), matchingForumCategories(rows, "hafta").map { it.id })
+        assertTrue(matchingForumCategories(rows, "yok").isEmpty())
+        assertEquals(2, matchingForumCategories(rows, "  ").size)
     }
 
     @Test

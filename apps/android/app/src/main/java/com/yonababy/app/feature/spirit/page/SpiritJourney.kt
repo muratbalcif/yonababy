@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.yonababy.app.ui.aboveKeyboard
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -157,7 +158,7 @@ internal fun BabyNote(prompt: String, saved: String?, saving: Boolean, onSave: (
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().aboveKeyboard(),
                 placeholder = { Text("Bugün sana söylemek istediğim...") },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             )

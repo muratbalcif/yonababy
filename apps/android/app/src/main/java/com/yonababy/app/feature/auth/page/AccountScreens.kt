@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -159,12 +160,9 @@ fun CredentialsScreen(
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var again by rememberSaveable { mutableStateOf("") }
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+    KeyboardForm(
+        contentPadding = PaddingValues(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         QuietLink("Geri", enabled = !state.busy, onClick = onBack)
         Text(
@@ -199,7 +197,7 @@ fun CredentialsScreen(
             OutlinedTextField(
                 given,
                 { given = it },
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().aboveKeyboard(),
                 label = { Text("Ad") },
                 singleLine = true,
                 isError = state.fields.given != null,
@@ -207,7 +205,7 @@ fun CredentialsScreen(
             OutlinedTextField(
                 family,
                 { family = it },
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().aboveKeyboard(),
                 label = { Text("Soyad") },
                 singleLine = true,
                 isError = state.fields.family != null,
@@ -216,7 +214,7 @@ fun CredentialsScreen(
         OutlinedTextField(
             email,
             { email = it },
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().aboveKeyboard(),
             label = { Text("E-posta adresi") },
             singleLine = true,
             isError = state.fields.email != null,
@@ -224,7 +222,7 @@ fun CredentialsScreen(
         OutlinedTextField(
             password,
             { password = it },
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().aboveKeyboard(),
             label = { Text("Parola") },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
@@ -234,7 +232,7 @@ fun CredentialsScreen(
             OutlinedTextField(
                 again,
                 { again = it },
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().aboveKeyboard(),
                 label = { Text("Parola, yeniden") },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
@@ -265,11 +263,9 @@ fun CredentialsScreen(
 @Composable
 fun ForgotScreen(state: UiState, onSubmit: (String) -> Unit, onBack: () -> Unit) {
     var email by rememberSaveable { mutableStateOf("") }
-    Column(
-        Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+    KeyboardForm(
+        contentPadding = PaddingValues(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Parola sıfırlama", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
         Text(
@@ -281,7 +277,7 @@ fun ForgotScreen(state: UiState, onSubmit: (String) -> Unit, onBack: () -> Unit)
         OutlinedTextField(
             email,
             { email = it },
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().aboveKeyboard(),
             label = { Text("E-posta") },
             singleLine = true
         )

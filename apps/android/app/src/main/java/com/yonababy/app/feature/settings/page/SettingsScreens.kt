@@ -126,9 +126,9 @@ fun PasswordChangeScreen(state: UiState, onSave: (String, String, String) -> Uni
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (state.busy) Text("Kaydediliyor.", color = MutedInk, fontSize = 16.sp)
-        OutlinedTextField(current, { current = it }, Modifier.fillMaxWidth(), label = { Text("Mevcut parola") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
-        OutlinedTextField(next, { next = it }, Modifier.fillMaxWidth(), label = { Text("Yeni parola") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
-        OutlinedTextField(again, { again = it }, Modifier.fillMaxWidth(), label = { Text("Yeni parola, yeniden") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+        OutlinedTextField(current, { current = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Mevcut parola") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+        OutlinedTextField(next, { next = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Yeni parola") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+        OutlinedTextField(again, { again = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Yeni parola, yeniden") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
         Text("Diğer cihazlardaki oturumlar kapanır. Bu cihazdaki oturum yenilenir.", color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         PrimaryButton("Kaydet", enabled = !state.busy) { onSave(current, next, again) }
@@ -228,7 +228,7 @@ fun NotificationSettingsScreen(
                 }
             })
         }
-        OutlinedTextField(time, { time = it }, Modifier.fillMaxWidth(), label = { Text("Saat (SS:dd)") }, singleLine = true)
+        OutlinedTextField(time, { time = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Saat (SS:dd)") }, singleLine = true)
         SecondaryButton("Bildirim saatini kaydet", enabled = !state.busy && notify) { onDailyNotification(true, time) }
         dailyUserCategories.forEach { category ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

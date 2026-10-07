@@ -30,6 +30,7 @@ import com.yonababy.app.feature.babyname.model.babyTraitEmoji
 import com.yonababy.app.feature.babyname.state.BabyNameUi
 import com.yonababy.app.feature.babyname.viewmodel.BabyNameViewModel
 import com.yonababy.app.feature.pregnancy.model.PregnancySnapshot
+import com.yonababy.app.ui.aboveKeyboard
 import com.yonababy.app.ui.Border
 import com.yonababy.app.ui.ErrorRed
 import com.yonababy.app.ui.Fuchsia
@@ -101,7 +102,7 @@ private fun IntroStep(state: BabyNameUi, model: BabyNameViewModel) {
     OutlinedTextField(
         value = state.typed,
         onValueChange = model::type,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().aboveKeyboard(),
         label = { Text("İsim") },
         singleLine = true,
     )

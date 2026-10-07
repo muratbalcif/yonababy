@@ -122,6 +122,15 @@ fun <T> appendForumPage(current: List<T>, incoming: List<T>, idOf: (T) -> String
     return current + incoming.filter { idOf(it) !in known }
 }
 
+fun matchingForumCategories(categories: List<ForumCategory>, query: String): List<ForumCategory> {
+    val needle = query.trim()
+    if (needle.isEmpty()) return categories
+    return categories.filter { category ->
+        category.name.contains(needle, ignoreCase = true) ||
+            category.description?.contains(needle, ignoreCase = true) == true
+    }
+}
+
 fun forumErrorField(message: String): String = when {
     message.contains("Başlık") -> "title"
     message.contains("Metin") || message.contains("yanıt") -> "body"

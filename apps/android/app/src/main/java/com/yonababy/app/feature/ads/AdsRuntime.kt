@@ -20,7 +20,9 @@ import com.yonababy.app.feature.ads.model.ageStatusLabel
 import com.yonababy.app.feature.ads.model.canShowAds
 import com.yonababy.app.feature.ads.model.consentStatusLabel
 import com.yonababy.app.feature.ads.model.previewAction
-import com.yonababy.app.feature.ads.model.recordAppEntry
+import com.yonababy.app.feature.ads.model.recordAppSession
+import com.yonababy.app.feature.ads.model.isNewAppSession
+import com.yonababy.app.feature.ads.model.interstitialReadyToShow
 import com.yonababy.app.feature.ads.model.AdGate
 import com.yonababy.app.feature.ads.model.AdsConfig
 import com.yonababy.app.session.LocalCache
@@ -42,10 +44,10 @@ class AdsRuntime @Inject constructor(
     private var privacyOptions = false
     private var initialized = false
     private var consentRequested = false
+    private var consentSettled = false
     private var accountId = ""
-    private var visitOpen = false
-    private var visitCounted = false
-    private var showOnLoad = false
+    private var pendingSession = false
+    private var navigationReady = false
     private var hostRef: WeakReference<Activity>? = null
     private var interstitial: InterstitialAd? = null
     private var rewarded: RewardedAd? = null
@@ -53,6 +55,7 @@ class AdsRuntime @Inject constructor(
 
     fun prepare() {
         age = AgeStatus.Adult
+        pendingSession = true
         publish()
     }
 
@@ -63,23 +66,33 @@ class AdsRuntime @Inject constructor(
     fun noteAccount(userId: String) {
         accountId = userId
         publish()
-        consumeEntry()
+        consumeSession()
+    }
+
+    fun onNavigationReady() {
+        if (navigationReady) {
+            return
+        }
+        navigationReady = true
+        consumeSession()
     }
 
     fun onForeground(activity: Activity) {
         hostRef = WeakReference(activity)
-        if (visitOpen) {
+        if (pendingSession) {
             return
         }
-        visitOpen = true
-        visitCounted = false
-        consumeEntry()
+        val leftAt = cache.readSessionBackgroundAt()
+        if (isNewAppSession(coldStart = false, leftAt, System.currentTimeMillis())) {
+            pendingSession = true
+        } else {
+            adsLog("[SESSION] unchanged")
+        }
+        consumeSession()
     }
 
     fun onBackground() {
-        visitOpen = false
-        visitCounted = false
-        showOnLoad = false
+        cache.writeSessionBackgroundAt(System.currentTimeMillis())
     }
 
     fun showPrivacyOptions(activity: Activity?) {
@@ -201,15 +214,10 @@ class AdsRuntime @Inject constructor(
             override fun onAdLoaded(ad: InterstitialAd) {
                 interstitial = ad
                 adsLog("INTERSTITIAL_LOADED")
-                if (showOnLoad && visitOpen) {
-                    showOnLoad = false
-                    showInterstitial(hostRef?.get())
-                }
             }
 
             override fun onAdFailedToLoad(error: LoadAdError) {
                 interstitial = null
-                showOnLoad = false
                 adsLog("INTERSTITIAL_FAILED")
             }
         })
@@ -247,41 +255,43 @@ class AdsRuntime @Inject constructor(
         consent = status
         permitted = allowed
         privacyOptions = privacy
+        consentSettled = true
         if (canShowAds(false, age, consent, permitted)) {
             openSdk()
         } else {
             interstitial = null
             rewarded = null
-            showOnLoad = false
             publish()
         }
+        consumeSession()
     }
 
-    private fun consumeEntry() {
-        if (!visitOpen || visitCounted || accountId.isBlank() || !allows()) {
+    private fun consumeSession() {
+        if (!pendingSession || !navigationReady || !consentSettled || accountId.isBlank()) {
             return
         }
-        val step = recordAppEntry(cache.readAdCount(accountId, "interstitial"), adsOn = true)
+        val step = recordAppSession(cache.readAdCount(accountId, "interstitial"))
         if (!step.counted) {
             return
         }
-        visitCounted = true
+        pendingSession = false
         cache.writeAdCount(accountId, "interstitial", step.count)
+        val number = if (step.show) AdsConfig.interstitialEvery else step.count
+        adsLog("[SESSION] new session #$number")
         if (!step.show) {
             return
         }
+        adsLog("[INTERSTITIAL] eligible")
         val host = hostRef?.get()
-        if (interstitial != null && host != null && !host.isFinishing) {
+        val ready = interstitial != null && host != null && !host.isFinishing
+        if (interstitialReadyToShow(step.show, allows(), ready)) {
             showInterstitial(host)
-        } else {
-            showOnLoad = true
         }
     }
 
     private fun openSdk() {
         if (initialized || !AdUnits.ready()) {
             publish()
-            consumeEntry()
             return
         }
         initialized = true
@@ -292,7 +302,6 @@ class AdsRuntime @Inject constructor(
                 preloadInterstitial()
                 preloadRewarded()
             }
-            consumeEntry()
         } catch (error: RuntimeException) {
             initialized = false
             interstitial = null

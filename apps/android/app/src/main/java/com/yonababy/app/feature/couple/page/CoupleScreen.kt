@@ -101,11 +101,11 @@ fun CoupleScreen(
             }
             status != null -> {
                 Text("Eşinin e-posta adresi", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(), label = { Text("E-posta") }, singleLine = true)
-                OutlinedTextField(message, { message = it }, Modifier.fillMaxWidth(), label = { Text("Kısa not, isteğe bağlı") })
+                OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("E-posta") }, singleLine = true)
+                OutlinedTextField(message, { message = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Kısa not, isteğe bağlı") })
                 PrimaryButton("Davet oluştur", enabled = !state.loading) { model.invite(email, message) }
                 Text("Sana gelen bir kod varsa", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                OutlinedTextField(token, { token = it }, Modifier.fillMaxWidth(), label = { Text("Davet kodu") })
+                OutlinedTextField(token, { token = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Davet kodu") })
                 SecondaryButton("Daveti gör") { model.preview(token) }
             }
         }
@@ -152,13 +152,13 @@ private fun SharedSpace(
         Text(item.title, color = Ink, fontSize = 16.sp)
         if (item.createdByUserId == userId) QuietLink("Sil") { model.deleteMemory(item.id) }
     }
-    OutlinedTextField(note, onNote, Modifier.fillMaxWidth(), label = { Text("Ortak anı") })
+    OutlinedTextField(note, onNote, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Ortak anı") })
     SecondaryButton("Ortak anı ekle") { model.addMemory(note) }
     Text("Ortak hatırlatmalar", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
     if (space.reminders.isEmpty()) Text("Ortak hatırlatma yok.", color = MutedInk, fontSize = 16.sp)
     space.reminders.forEach { Text("${it.title} ${it.body}".trim(), color = Ink, fontSize = 16.sp) }
-    OutlinedTextField(reminderTitle, onReminderTitle, Modifier.fillMaxWidth(), label = { Text("Başlık") }, singleLine = true)
-    OutlinedTextField(reminderDate, onReminderDate, Modifier.fillMaxWidth(), label = { Text("Tarih YYYY-AA-GG") }, singleLine = true)
-    OutlinedTextField(reminderTime, onReminderTime, Modifier.fillMaxWidth(), label = { Text("Saat") }, singleLine = true)
+    OutlinedTextField(reminderTitle, onReminderTitle, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Başlık") }, singleLine = true)
+    OutlinedTextField(reminderDate, onReminderDate, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Tarih YYYY-AA-GG") }, singleLine = true)
+    OutlinedTextField(reminderTime, onReminderTime, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Saat") }, singleLine = true)
     SecondaryButton("Ortak hatırlatma ekle") { model.addReminder(reminderTitle, reminderDate, reminderTime) }
 }

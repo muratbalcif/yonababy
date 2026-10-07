@@ -71,6 +71,7 @@ internal fun SpiritPages(
     onAwake: (Boolean) -> Unit,
     onSaveNote: (String) -> Unit,
     onJournal: () -> Unit,
+    onCounter: () -> Unit = {},
     themeSlug: String?,
     themeSaving: Boolean,
     noteSaving: Boolean,
@@ -127,6 +128,7 @@ internal fun SpiritPages(
             onHistory = { onPage("history") },
             onReading = { onPage("reading") },
             onSaveNote = onSaveNote,
+            onCounter = onCounter,
         )
     }
 }

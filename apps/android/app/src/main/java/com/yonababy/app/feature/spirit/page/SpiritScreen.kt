@@ -47,6 +47,7 @@ fun SpiritScreen(
     journalOpen: Boolean,
     onBack: () -> Unit,
     onJournal: () -> Unit,
+    onCounter: () -> Unit,
 ) {
     val catalog by model.state.collectAsState()
     LaunchedEffect(enabled) { model.open(enabled) }
@@ -121,6 +122,7 @@ fun SpiritScreen(
                 onAwake = { keepAwake = it },
                 onSaveNote = model::saveBabyNote,
                 onJournal = onJournal,
+                onCounter = onCounter,
                 themeSlug = catalog.themeSlug,
                 themeSaving = catalog.themeSaving,
                 noteSaving = catalog.noteSaving,

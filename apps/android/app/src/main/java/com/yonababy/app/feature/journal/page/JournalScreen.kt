@@ -211,11 +211,11 @@ private fun JournalEditor(
         if (entryType == "moment") {
             ChoiceRow(journalSuggestions, title, { it }) { title = it }
         }
-        OutlinedTextField(title, { title = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Başlık") }, singleLine = true)
+        OutlinedTextField(title, { title = it }, modifier = Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Başlık") }, singleLine = true)
         OutlinedTextField(
             body,
             { body = it },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().aboveKeyboard(),
             label = { Text(if (entryType == "feeling") "Açıklama" else "Yazı") },
             placeholder = { Text(hint, color = JournalMuted) },
             minLines = 4,

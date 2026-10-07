@@ -1,8 +1,12 @@
 package com.yonababy.app.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Home
@@ -31,6 +35,7 @@ fun AppBottomBar(selected: MainTab, onSelect: (MainTab) -> Unit) {
         containerColor = Color.White,
         contentColor = MutedInk,
         tonalElevation = 0.dp,
+        windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal),
     ) {
         MainTab.entries.forEach { tab ->
             val active = tab == selected

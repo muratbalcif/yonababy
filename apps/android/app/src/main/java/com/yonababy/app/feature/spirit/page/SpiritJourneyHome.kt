@@ -95,6 +95,7 @@ internal fun SpiritJourneyHome(
     onHistory: () -> Unit,
     onReading: () -> Unit,
     onSaveNote: (String) -> Unit,
+    onCounter: () -> Unit = {},
 ) {
     val moments = spiritMoments(journey)
     Column(
@@ -122,7 +123,7 @@ internal fun SpiritJourneyHome(
                 MomentCard(moment, journalOpen) {
                     when {
                         moment.kind == "reflection" && journalOpen -> onJournal()
-                        moment.kind == "dhikr" -> onOpen("dhikr")
+                        moment.kind == "dhikr" -> onCounter()
                         else -> onOpen("item:${moment.item.id}")
                     }
                 }
@@ -136,6 +137,7 @@ internal fun SpiritJourneyHome(
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             QuietLink("Temalar", onThemes)
+            QuietLink("Zikirmatik", onCounter)
             QuietLink("Son okunanlar", onHistory)
             QuietLink("Okuma ayarları", onReading)
         }
@@ -212,7 +214,10 @@ private fun MomentCard(moment: SpiritMoment, journalOpen: Boolean, onClick: () -
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .semantics { role = Role.Button; contentDescription = cardTitle(moment.kind, item) },
+            .semantics {
+                role = Role.Button
+                contentDescription = if (moment.kind == "dhikr") "Zikir. Zikirmatiği aç." else cardTitle(moment.kind, item)
+            },
         shape = CardShape,
         color = White,
         shadowElevation = 1.dp,
@@ -248,7 +253,11 @@ private fun MomentCard(moment: SpiritMoment, journalOpen: Boolean, onClick: () -
             }
             if (!quote) {
                 Text(
-                    if (moment.kind == "reflection" && journalOpen) "Anı defterine yaz →" else "Devamını oku →",
+                    when {
+                        moment.kind == "reflection" && journalOpen -> "Anı defterine yaz →"
+                        moment.kind == "dhikr" -> "Zikirmatiği aç →"
+                        else -> "Devamını oku →"
+                    },
                     color = Clay,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,

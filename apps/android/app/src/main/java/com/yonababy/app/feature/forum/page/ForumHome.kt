@@ -1,6 +1,5 @@
 package com.yonababy.app.feature.forum.page
 
-import com.yonababy.app.feature.ads.page.BannerAd
 import com.yonababy.app.feature.forum.viewmodel.ForumViewModel
 
 import androidx.compose.foundation.background
@@ -47,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.forum.model.ForumCategory
+import com.yonababy.app.feature.forum.model.matchingForumCategories
 import com.yonababy.app.feature.forum.state.ForumTab
 import com.yonababy.app.feature.forum.model.ForumTopic
 import com.yonababy.app.feature.forum.state.ForumUi
@@ -57,6 +57,7 @@ import com.yonababy.app.feature.forum.model.forumLatestEmpty
 import com.yonababy.app.feature.forum.model.forumLatestHint
 import com.yonababy.app.feature.forum.model.forumPopularEmpty
 import com.yonababy.app.feature.forum.model.forumPreview
+import com.yonababy.app.ui.aboveKeyboard
 import com.yonababy.app.ui.Border
 import com.yonababy.app.ui.DeepFuchsia
 import com.yonababy.app.ui.ErrorRed
@@ -131,6 +132,7 @@ fun ForumHomePage(
                     onValueChange = { raw = it },
                     modifier = Modifier
                         .fillMaxWidth()
+                        .aboveKeyboard()
                         .padding(bottom = 8.dp),
                     singleLine = true,
                     label = { Text("Konu ara") },
@@ -261,7 +263,7 @@ fun ForumHomePage(
             ForumTab.Categories -> {
                 item {
                     CategoryList(
-                        categories = forumCategories(
+                        categories = matchingForumCategories(
                             state.categories,
                             state.query
                         ),
@@ -372,9 +374,7 @@ fun ForumHomePage(
             }
         }
 
-        item { BannerAd() }
         item {
-            // Alt boşluk
             androidx.compose.foundation.layout.Spacer(
                 modifier = Modifier.height(24.dp)
             )
@@ -593,10 +593,3 @@ internal fun ForumTopicCard(topic: ForumTopic, onOpen: (String) -> Unit) {
     }
 }
 
-private fun forumCategories(categories: List<ForumCategory>, query: String): List<ForumCategory> {
-    val needle = query.trim()
-    if (needle.isEmpty()) return categories
-    return categories.filter { category ->
-        category.name.contains(needle, ignoreCase = true) || category.description?.contains(needle, ignoreCase = true) == true
-    }
-}

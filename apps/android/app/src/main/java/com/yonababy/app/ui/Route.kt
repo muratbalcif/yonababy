@@ -31,6 +31,7 @@ sealed interface Route {
     data object Deletion : Route
     data object Link : Route
     data object Spirit : Route
+    data object Dhikr : Route
     data object Daily : Route
     data object Readings : Route
     data object Journal : Route

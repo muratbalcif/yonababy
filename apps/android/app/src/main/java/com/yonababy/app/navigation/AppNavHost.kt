@@ -3,11 +3,16 @@ package com.yonababy.app.navigation
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import android.util.Log
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.CircularProgressIndicator
@@ -25,9 +30,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import android.app.Activity
 import com.yonababy.app.feature.ads.AdsRuntime
 import com.yonababy.app.feature.ads.model.AdsEligibility
+import com.yonababy.app.feature.ads.page.BannerAd
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.yonababy.app.feature.auth.page.CredentialsScreen
 import com.yonababy.app.feature.auth.page.DeletionScreen
@@ -39,6 +47,8 @@ import com.yonababy.app.feature.auth.page.WelcomeScreen
 import com.yonababy.app.feature.couple.page.CoupleScreen
 import com.yonababy.app.feature.couple.viewmodel.CoupleViewModel
 import com.yonababy.app.feature.daily.page.DailyScreen
+import com.yonababy.app.feature.dhikr.page.DhikrScreen
+import com.yonababy.app.feature.dhikr.viewmodel.DhikrViewModel
 import com.yonababy.app.feature.daily.page.ReadingsScreen
 import com.yonababy.app.feature.forum.page.ForumScreen
 import com.yonababy.app.feature.forum.viewmodel.ForumViewModel
@@ -80,6 +90,7 @@ import com.yonababy.app.ui.AppBottomBar
 import com.yonababy.app.viewmodel.AppViewModel
 import com.yonababy.app.ui.Clay
 import com.yonababy.app.ui.Cream
+import com.yonababy.app.ui.keyboardOverlap
 import com.yonababy.app.ui.Route
 import com.yonababy.app.ui.ScreenToolbar
 import com.yonababy.app.state.UiState
@@ -104,10 +115,20 @@ fun AppNavHost(
     YonababyTheme {
         val notes: NotificationViewModel = hiltViewModel()
         val activity = LocalContext.current as? Activity
+        val imePx = WindowInsets.ime.getBottom(LocalDensity.current)
+        val keyboard = imePx > 0
+        LaunchedEffect(imePx) {
+            if (BuildConfig.DEBUG) {
+                Log.i("KEYBOARD", if (imePx > 0) "show height=$imePx" else "hide")
+            }
+        }
         val runtime = AdsRuntime.current
         val gate by remember(runtime) { runtime?.eligibility ?: MutableStateFlow(AdsEligibility()) }.collectAsState()
         LaunchedEffect(activity) { runtime?.attach(activity) }
         LaunchedEffect(state.userId) { runtime?.noteAccount(state.userId) }
+        LaunchedEffect(state.route == Route.Loading) {
+            if (state.route != Route.Loading) runtime?.onNavigationReady()
+        }
         val owner = LocalLifecycleOwner.current
         LaunchedEffect(owner, state.route.mainTab() != null) {
             if (state.route.mainTab() == null) {
@@ -139,8 +160,11 @@ fun AppNavHost(
         Surface(modifier = Modifier.fillMaxSize(), color = Cream) {
             val tab = state.route.mainTab()
             if (tab == null) {
-                Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    AuthRoutes(state, model)
+                Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    Box(Modifier.weight(1f)) {
+                        AuthRoutes(state, model)
+                    }
+                    if (!keyboard) BannerAd()
                 }
             } else {
                 val toolbar = showsShellToolbar(state.route)
@@ -159,12 +183,30 @@ fun AppNavHost(
                             )
                         }
                     },
-                    bottomBar = { AppBottomBar(tab, model::openTab) },
+                    bottomBar = {
+                        Column(Modifier.navigationBarsPadding()) {
+                            AppBottomBar(tab, model::openTab)
+                            if (!keyboard) BannerAd()
+                        }
+                    },
                 ) { innerPadding ->
                     BackHandler(enabled = shellBackTarget(state.route) != null) {
                         model.backWithinShell()
                     }
-                    Box(Modifier.fillMaxSize().padding(innerPadding)) {
+                    val occupiedPx = with(LocalDensity.current) {
+                        innerPadding.calculateBottomPadding().roundToPx()
+                    }
+                    val lift = with(LocalDensity.current) {
+                        keyboardOverlap(imePx, occupiedPx).toDp()
+                    }
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                            .consumeWindowInsets(innerPadding)
+                            .padding(bottom = lift)
+                            .consumeWindowInsets(WindowInsets.ime),
+                    ) {
                         val pages = rememberSaveableStateHolder()
                         pages.SaveableStateProvider(routeMemoryKey(state.route)) {
                             ShellRoutes(
@@ -202,6 +244,7 @@ fun AppNavHost(
                 },
                 onDismiss = { ForegroundNotices.dismiss() },
                 aboveBar = state.route.mainTab() != null,
+                lift = if (gate.allows(premium = false) && !keyboard) 56.dp else 0.dp,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
@@ -308,7 +351,12 @@ private fun ShellRoutes(
             state.preferences.journal,
             model::openHome,
             model::openJournal,
+            model::openDhikr,
         )
+        Route.Dhikr -> {
+            val counter: DhikrViewModel = hiltViewModel()
+            DhikrScreen(counter, state.userId, model::backWithinShell)
+        }
         Route.Daily -> DailyScreen(state.dailyFocus ?: state.dailyItem, state.dailyNotice)
         Route.Readings -> ReadingsScreen(state.dailyReadings, state.dailyNotice, model::openListedReading)
         Route.Journal -> JournalScreen(journalModel, state.role == "guest", state.pregnancy?.babyName, model::openContent)

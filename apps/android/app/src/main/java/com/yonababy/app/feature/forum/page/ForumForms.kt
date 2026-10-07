@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.forum.page
 
+import com.yonababy.app.feature.forum.model.ForumCategory
+import com.yonababy.app.feature.forum.model.matchingForumCategories
 import com.yonababy.app.feature.forum.viewmodel.ForumViewModel
 
 import com.yonababy.app.feature.forum.state.ForumUi
@@ -8,6 +10,8 @@ import com.yonababy.app.ui.*
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -15,20 +19,36 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+private const val categorySearchFrom = 8
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ForumComposePage(state: ForumUi, model: ForumViewModel, onBack: () -> Unit) {
     val editing = state.editingTopic
@@ -36,46 +56,187 @@ fun ForumComposePage(state: ForumUi, model: ForumViewModel, onBack: () -> Unit) 
     var categoryId by rememberSaveable(current?.id, editing) { mutableStateOf(if (editing) current?.categoryId else state.categoryId) }
     var title by rememberSaveable(current?.id, editing) { mutableStateOf(if (editing) current?.title.orEmpty() else "") }
     var body by rememberSaveable(current?.id, editing) { mutableStateOf(if (editing) current?.body.orEmpty() else "") }
-    Column(
-        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
+    var sheet by rememberSaveable { mutableStateOf(false) }
+    val selected = state.categories.firstOrNull { it.id == categoryId }
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    KeyboardForm(
+        contentPadding = PaddingValues(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         QuietLink("Vazgeç", onClick = onBack)
         Text(if (editing) "Konuyu düzenle" else "Yeni konu", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
         if (!editing) {
-            Text("Kategori", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            state.categories.forEach { category ->
-                Surface(
-                    onClick = { categoryId = category.id },
-                    shape = RoundedCornerShape(16.dp),
-                    color = if (categoryId == category.id) ClayWash else Color.White,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(category.name, color = Ink, fontSize = 16.sp, modifier = Modifier.padding(14.dp))
-                }
+            CategoryField(selected, state.categories.isEmpty() && state.loading) {
+                focus.clearFocus(force = true)
+                keyboard?.hide()
+                sheet = true
             }
             state.fields.category?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }
+            CategoryCatalogNote(state, model::loadHome)
         }
         OutlinedTextField(
             value = title,
             onValueChange = { if (it.length <= 120) title = it },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().aboveKeyboard(),
             label = { Text("Başlık") },
+            placeholder = { Text("Konunun başlığı") },
             supportingText = { Text("${title.length}/120") },
+            singleLine = true,
         )
         state.fields.title?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }
         OutlinedTextField(
             value = body,
             onValueChange = { if (it.length <= 4000) body = it },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("Konu") },
+            modifier = Modifier.fillMaxWidth().aboveKeyboard(),
+            label = { Text("İçerik") },
+            placeholder = { Text("Konunu burada anlat...") },
             supportingText = { Text("${body.length}/4000") },
             minLines = 5,
         )
         state.fields.body?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }
         Notice(state.notice)
-        state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
-        PrimaryButton(if (editing) "Kaydet" else "Yayınla", enabled = !state.busy, onClick = { model.publish(categoryId, title, body) })
+        state.error?.takeIf { state.categories.isNotEmpty() || editing }?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
+        PrimaryButton(
+            when {
+                state.busy && editing -> "Kaydediliyor…"
+                state.busy -> "Oluşturuluyor…"
+                editing -> "Kaydet"
+                else -> "Konuyu Oluştur"
+            },
+            enabled = !state.busy,
+            onClick = { model.publish(categoryId, title, body) },
+        )
+    }
+    if (sheet && !editing) {
+        ModalBottomSheet(
+            onDismissRequest = { sheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
+            CategorySheet(state.categories, categoryId, state.loading, state.error, model::loadHome) {
+                categoryId = it
+                sheet = false
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryField(selected: ForumCategory?, loading: Boolean, onOpen: () -> Unit) {
+    val label = when {
+        selected != null -> "Kategori: ${selected.name}. Kategoriyi değiştirmek için dokunun."
+        loading -> "Kategori yükleniyor"
+        else -> "Kategori seçin"
+    }
+    Surface(
+        onClick = onOpen,
+        shape = RoundedCornerShape(16.dp),
+        color = White,
+        modifier = Modifier.fillMaxWidth().semantics {
+            role = Role.Button
+            contentDescription = label
+        },
+    ) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Kategori", color = MutedInk, fontSize = 13.sp)
+                Text(
+                    selected?.name ?: if (loading) "Yükleniyor..." else "Kategori seçin",
+                    color = Ink,
+                    fontSize = 16.sp,
+                )
+                selected?.description?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
+                }
+            }
+            if (selected == null) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MutedInk)
+            } else {
+                Icon(Icons.Filled.Check, contentDescription = "Seçili", tint = Clay)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryCatalogNote(state: ForumUi, onRetry: () -> Unit) {
+    if (state.categories.isNotEmpty()) return
+    if (state.loading) return
+    if (state.error != null) {
+        Text("Kategoriler yüklenemedi.", color = ErrorRed, fontSize = 14.sp)
+        SecondaryButton("Tekrar Dene", onClick = onRetry)
+    } else {
+        Text("Henüz kategori bulunmuyor.", color = MutedInk, fontSize = 14.sp)
+    }
+}
+
+@Composable
+private fun CategorySheet(
+    categories: List<ForumCategory>,
+    selectedId: String?,
+    loading: Boolean,
+    error: String?,
+    onRetry: () -> Unit,
+    onSelect: (String) -> Unit,
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val shown = matchingForumCategories(categories, query)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text("Kategori seç", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+        if (categories.size >= categorySearchFrom) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth().aboveKeyboard(),
+                label = { Text("Kategori ara") },
+                singleLine = true,
+            )
+        }
+        when {
+            categories.isEmpty() && loading -> Text("Yükleniyor...", color = MutedInk, fontSize = 15.sp)
+            categories.isEmpty() && error != null -> {
+                Text("Kategoriler yüklenemedi.", color = ErrorRed, fontSize = 15.sp)
+                SecondaryButton("Tekrar Dene", onClick = onRetry)
+            }
+            categories.isEmpty() -> Text("Henüz kategori bulunmuyor.", color = MutedInk, fontSize = 15.sp)
+            shown.isEmpty() -> Text("Kategori bulunamadı.", color = MutedInk, fontSize = 15.sp)
+            else -> shown.forEach { category ->
+                val chosen = category.id == selectedId
+                Surface(
+                    onClick = { onSelect(category.id) },
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (chosen) ClayWash else White,
+                    modifier = Modifier.fillMaxWidth().semantics {
+                        role = Role.Button
+                        contentDescription = category.name + if (chosen) ", seçili" else ""
+                    },
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(category.name, color = Ink, fontSize = 16.sp)
+                            category.description?.takeIf { it.isNotBlank() }?.let {
+                                Text(it, color = MutedInk, fontSize = 14.sp)
+                            }
+                        }
+                        if (chosen) Icon(Icons.Filled.Check, contentDescription = "Seçili", tint = Clay)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -93,7 +254,7 @@ fun ForumNicknamePage(state: ForumUi, model: ForumViewModel, onBack: () -> Unit)
         OutlinedTextField(
             value = nickname,
             onValueChange = { if (it.length <= 24) nickname = it },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().aboveKeyboard(),
             label = { Text("Rumuz") },
         )
         state.fields.nickname?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }

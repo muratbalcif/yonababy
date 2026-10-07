@@ -30,10 +30,11 @@ class NoticePermissionTest {
     }
 
     @Test
-    fun offerAppearsOnlyBeforeAChoice() {
-        assertTrue(showNoticeOffer(null))
-        assertFalse(showNoticeOffer("skip"))
-        assertFalse(showNoticeOffer("allow"))
-        assertFalse(showNoticeOffer("asked"))
+    fun offerAppearsOnlyBeforeAChoiceAndWhileNotificationsAreOff() {
+        assertTrue(showNoticeOffer(null, notificationsEnabled = false))
+        assertFalse(showNoticeOffer(null, notificationsEnabled = true))
+        assertFalse(showNoticeOffer("skip", notificationsEnabled = false))
+        assertFalse(showNoticeOffer("allow", notificationsEnabled = false))
+        assertFalse(showNoticeOffer("asked", notificationsEnabled = false))
     }
 }

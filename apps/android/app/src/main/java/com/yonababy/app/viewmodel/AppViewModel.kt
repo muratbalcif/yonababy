@@ -263,6 +263,7 @@ class AppViewModel @Inject constructor(
     fun openDeletion() = move(Route.Deletion)
     fun openLink() = move(Route.Link)
     fun openSpirit() = move(Route.Spirit)
+    fun openDhikr() = move(Route.Dhikr)
     fun backToWelcome() {
         val back = returnRoute
         if (back != null) {
@@ -603,8 +604,15 @@ class AppViewModel @Inject constructor(
         syncPushToken(reportFailure = false)
     }
 
-    private fun nextHomeRoute(): Route =
-        if (showNoticeOffer(session.noticeChoice())) Route.NoticePrompt else Route.Home
+    private fun nextHomeRoute(): Route {
+        val enabled = noticesEnabled()
+        val choice = session.noticeChoice()
+        if (enabled && choice != "skip" && choice != "allow") {
+            session.saveNoticeChoice("allow")
+            syncPushToken(reportFailure = false)
+        }
+        return if (showNoticeOffer(session.noticeChoice(), enabled)) Route.NoticePrompt else Route.Home
+    }
 
     private fun noticesEnabled(): Boolean =
         NotificationManagerCompat.from(appContext).areNotificationsEnabled()

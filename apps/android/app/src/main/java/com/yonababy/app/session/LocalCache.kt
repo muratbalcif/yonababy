@@ -160,10 +160,32 @@ class LocalCache @Inject constructor(@ApplicationContext context: Context) {
         prefs.edit().putInt("ads.$userId.$name", count).apply()
     }
 
+    fun readSessionBackgroundAt(): Long = prefs.getLong(sessionBackgroundKey, 0L)
+
+    fun writeSessionBackgroundAt(time: Long) {
+        prefs.edit().putLong(sessionBackgroundKey, time).apply()
+    }
+
+    fun readDhikr(userId: String): String? {
+        if (userId.isBlank()) {
+            return null
+        }
+        return prefs.getString("dhikr.$userId", null)
+    }
+
+    fun writeDhikr(userId: String, raw: String) {
+        if (userId.isBlank()) {
+            return
+        }
+        prefs.edit().putString("dhikr.$userId", raw).apply()
+    }
+
     private fun onboardingKey(userId: String) = "onboarding.$userId"
 
     private fun weekKey(userId: String, week: Int) = weekCacheKey(userId, week)
 }
+
+internal const val sessionBackgroundKey = "ads.session.backgroundAt"
 
 internal fun userScopedKey(key: String, userId: String): Boolean {
     if (userId.isBlank()) {
@@ -172,7 +194,8 @@ internal fun userScopedKey(key: String, userId: String): Boolean {
     return key == "onboarding.$userId" ||
         key.startsWith("week.$userId.") ||
         key.startsWith("spirit.journey.$userId.") ||
-        key.startsWith("ads.$userId.")
+        key.startsWith("ads.$userId.") ||
+        key.startsWith("dhikr.$userId")
 }
 
 internal fun weekCacheKey(userId: String, week: Int) = "week.$userId.$week"

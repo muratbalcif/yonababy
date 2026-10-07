@@ -34,6 +34,7 @@ fun InAppNoticeBanner(
     onOpen: () -> Unit,
     onDismiss: () -> Unit,
     aboveBar: Boolean,
+    lift: androidx.compose.ui.unit.Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
     var closed by remember(item.id) { mutableStateOf(false) }
@@ -47,7 +48,7 @@ fun InAppNoticeBanner(
     Surface(
         modifier = modifier
             .navigationBarsPadding()
-            .padding(start = 16.dp, end = 16.dp, bottom = if (aboveBar) 88.dp else 12.dp)
+            .padding(start = 16.dp, end = 16.dp, bottom = (if (aboveBar) 88.dp else 12.dp) + lift)
             .fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = White,

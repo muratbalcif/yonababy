@@ -368,8 +368,8 @@ fun ProfileEditScreen(state: UiState, onSave: (String, String) -> Unit) {
             lineHeight = 20.sp,
         )
 
-        OutlinedTextField(given, { given = it }, Modifier.fillMaxWidth(), label = { Text("Ad") }, singleLine = true)
-        OutlinedTextField(family, { family = it }, Modifier.fillMaxWidth(), label = { Text("Soyad") }, singleLine = true)
+        OutlinedTextField(given, { given = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Ad") }, singleLine = true)
+        OutlinedTextField(family, { family = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Soyad") }, singleLine = true)
 
         if (registered) {
             Text(state.email ?: "E-posta kayıtlı değil", color = Ink, fontSize = 16.sp)

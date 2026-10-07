@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -135,7 +136,7 @@ fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumViewModel, onBack
             OutlinedTextField(
                 value = reply,
                 onValueChange = { if (it.length <= 4000) reply = it },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().aboveKeyboard(),
                 label = { Text("Yanıt") },
                 supportingText = { Text("${reply.length}/4000") },
                 minLines = 3,
@@ -149,7 +150,7 @@ fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumViewModel, onBack
 @Composable
 private fun ReplyEditor(initial: String, error: String?, busy: Boolean, onSave: (String) -> Unit, onCancel: () -> Unit) {
     var text by rememberSaveable(initial) { mutableStateOf(initial) }
-    OutlinedTextField(value = text, onValueChange = { if (it.length <= 4000) text = it }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+    OutlinedTextField(value = text, onValueChange = { if (it.length <= 4000) text = it }, modifier = Modifier.fillMaxWidth().aboveKeyboard(), minLines = 3)
     error?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TextButton(onClick = { onSave(text) }, enabled = !busy) { Text("Kaydet") }
@@ -165,7 +166,10 @@ private fun ReportDialog(state: ForumUi, model: ForumViewModel) {
         onDismissRequest = model::dismissReport,
         title = { Text("Şikâyet") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(
+                Modifier.imePadding().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 forumReasons.forEach { code ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = reason == code, onClick = { reason = code })
@@ -175,7 +179,7 @@ private fun ReportDialog(state: ForumUi, model: ForumViewModel) {
                 OutlinedTextField(
                     value = note,
                     onValueChange = { if (it.length <= 280) note = it },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().aboveKeyboard(),
                     label = { Text("Not, isteğe bağlı") },
                     supportingText = { Text("${note.length}/280") },
                 )

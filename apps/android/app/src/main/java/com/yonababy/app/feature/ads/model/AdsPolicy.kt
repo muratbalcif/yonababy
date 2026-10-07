@@ -7,6 +7,7 @@ object AdsConfig {
     const val replyRewardedEvery = 3
     const val homeNativePosition = 3
     const val spiritualNativePosition = 3
+    const val sessionTimeoutMs = 5 * 60 * 1000L
 }
 
 enum class AdGate {
@@ -82,18 +83,36 @@ data class AdsEligibility(
     }
 }
 
-fun recordAppEntry(
+fun recordAppSession(
     count: Int,
-    adsOn: Boolean,
-    alreadyCounted: Boolean = false,
+    alreadyRecorded: Boolean = false,
     every: Int = AdsConfig.interstitialEvery,
 ): InterstitialStep {
-    if (!adsOn || alreadyCounted) {
+    if (alreadyRecorded) {
         return InterstitialStep(count, false, false)
     }
     val next = count + 1
-    val show = next >= every
-    return InterstitialStep(if (show) 0 else next, show, true)
+    val due = next >= every
+    return InterstitialStep(if (due) 0 else next, due, true)
+}
+
+fun isNewAppSession(
+    coldStart: Boolean,
+    backgroundAt: Long,
+    now: Long,
+    timeoutMs: Long = AdsConfig.sessionTimeoutMs,
+): Boolean {
+    if (coldStart) {
+        return true
+    }
+    if (backgroundAt <= 0L) {
+        return false
+    }
+    return now - backgroundAt >= timeoutMs
+}
+
+fun interstitialReadyToShow(due: Boolean, adsOn: Boolean, adReady: Boolean): Boolean {
+    return due && adsOn && adReady
 }
 
 fun previewAction(count: Int, every: Int, adsOn: Boolean): AdGate {

@@ -1,0 +1,100 @@
+package com.yonababy.app.feature.dhikr.page
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.yonababy.app.feature.dhikr.model.CustomDhikr
+import com.yonababy.app.feature.dhikr.model.dhikrTargets
+import com.yonababy.app.ui.aboveKeyboard
+import com.yonababy.app.ui.DeepFuchsia
+import com.yonababy.app.ui.Error
+import com.yonababy.app.ui.Page
+import com.yonababy.app.ui.PrimaryButton
+import com.yonababy.app.ui.TextPrimary
+import com.yonababy.app.ui.TextSecondary
+
+@Composable
+internal fun DhikrCustomForm(
+    editing: CustomDhikr?,
+    onCancel: () -> Unit,
+    onSave: (String, Int) -> String?,
+) {
+    var name by rememberSaveable(editing?.id) { mutableStateOf(editing?.name.orEmpty()) }
+    var target by rememberSaveable(editing?.id) { mutableIntStateOf(editing?.defaultTarget ?: 33) }
+    var error by rememberSaveable(editing?.id) { mutableStateOf("") }
+    fun submit() {
+        error = onSave(name, target).orEmpty()
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .background(Page)
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            if (editing == null) "Kendi zikrini ekle" else "Kendi zikrini düzenle",
+            color = TextPrimary,
+            fontSize = 22.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+        OutlinedTextField(
+            value = name,
+            onValueChange = {
+                name = it
+                error = ""
+            },
+            modifier = Modifier.fillMaxWidth().aboveKeyboard().semantics { contentDescription = "Zikir adı" },
+            label = { Text("Zikir adı") },
+            placeholder = { Text("Örn. Hasbünallah") },
+            singleLine = true,
+            isError = error.isNotBlank(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { submit() }),
+        )
+        if (error.isNotBlank()) {
+            Text(error, color = Error, fontSize = 14.sp)
+        }
+        Text("Hedef", color = TextPrimary, fontSize = 16.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            dhikrTargets.forEach { value ->
+                val chosen = value == target
+                TextButton(onClick = { target = value }) {
+                    Text(if (chosen) "● $value" else "$value", color = if (chosen) DeepFuchsia else TextSecondary)
+                }
+            }
+        }
+        Box(Modifier.semantics(mergeDescendants = true) { contentDescription = "Zikri kaydet" }) {
+            PrimaryButton("Kaydet") { submit() }
+        }
+        TextButton(onClick = onCancel) { Text("Vazgeç") }
+    }
+}

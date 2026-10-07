@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,7 @@ import com.yonababy.app.ui.SecondaryButton
 @Composable
 fun NoticeOfferScreen(onAllow: () -> Unit, onSkip: () -> Unit, onDenied: () -> Unit, onMarkAsked: () -> Unit) {
     val context = LocalContext.current
+    val alreadyOn = NotificationManagerCompat.from(context).areNotificationsEnabled()
     var sentToSettings by remember { mutableStateOf(false) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) onAllow() else onDenied()
@@ -57,6 +59,10 @@ fun NoticeOfferScreen(onAllow: () -> Unit, onSkip: () -> Unit, onDenied: () -> U
         }
         onDispose { owner.lifecycle.removeObserver(observer) }
     }
+    LaunchedEffect(alreadyOn) {
+        if (alreadyOn) onAllow()
+    }
+    if (alreadyOn) return
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),

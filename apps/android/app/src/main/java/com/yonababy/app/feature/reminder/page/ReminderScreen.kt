@@ -209,15 +209,15 @@ private fun ReminderEditor(
                 }) { Text(reminderTypeLabel(kind), color = if (type == kind) Clay else MutedInk) }
             }
         }
-        OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("Başlık") }, singleLine = true)
-        OutlinedTextField(description, { description = it }, Modifier.fillMaxWidth(), label = { Text("Açıklama") })
-        OutlinedTextField(time, { time = it }, Modifier.fillMaxWidth(), label = { Text("Saat") }, singleLine = true)
+        OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Başlık") }, singleLine = true)
+        OutlinedTextField(description, { description = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Açıklama") })
+        OutlinedTextField(time, { time = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Saat") }, singleLine = true)
         Row {
             listOf("once" to "Bir kez", "daily" to "Her gün", "weekly" to "Haftalık", "custom" to "Özel").forEach { (value, label) ->
                 TextButton(onClick = { recurrence = value }) { Text(label, color = if (recurrence == value) Clay else MutedInk, fontSize = 13.sp) }
             }
         }
-        if (recurrence == "once") OutlinedTextField(onceDate, { onceDate = it }, Modifier.fillMaxWidth(), label = { Text("Tarih") }, singleLine = true)
+        if (recurrence == "once") OutlinedTextField(onceDate, { onceDate = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Tarih") }, singleLine = true)
         if (recurrence == "weekly" || recurrence == "custom") {
             val selected = days.split(",").mapNotNull { it.trim().toIntOrNull() }.toSet()
             Row(Modifier.fillMaxWidth()) {
@@ -229,7 +229,7 @@ private fun ReminderEditor(
                 }
             }
         }
-        OutlinedTextField(endDate, { endDate = it }, Modifier.fillMaxWidth(), label = { Text("Bitiş tarihi") }, singleLine = true)
+        OutlinedTextField(endDate, { endDate = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Bitiş tarihi") }, singleLine = true)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Açık", color = Ink, fontSize = 16.sp)
             Switch(checked = enabled, onCheckedChange = { checked ->

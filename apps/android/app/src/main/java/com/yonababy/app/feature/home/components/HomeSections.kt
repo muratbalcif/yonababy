@@ -51,6 +51,7 @@ import com.yonababy.app.feature.pregnancy.model.WeekContent
 import com.yonababy.app.feature.pregnancy.model.formatIsoDateTr
 import com.yonababy.app.feature.reminder.model.ReminderPlan
 import com.yonababy.app.feature.reminder.model.reminderTypeLabel
+import com.yonababy.app.ui.aboveKeyboard
 import com.yonababy.app.ui.DeepFuchsia
 import com.yonababy.app.ui.PrimaryButton
 import com.yonababy.app.ui.Fuchsia
@@ -395,7 +396,7 @@ fun HomeFeeling(
         OutlinedTextField(
             dash.note,
             onNote,
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().aboveKeyboard(),
             label = { Text("Not") },
             minLines = 2,
         )
