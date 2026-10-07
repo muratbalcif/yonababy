@@ -134,6 +134,12 @@ Açık teknik konular: Google OAuth kütüphanesi veya ara sağlayıcı, access 
 - Gerekçe: Operasyon gecikmeyi değiştirebilmeli, bozuk jeton veya bozuk istek yeniden denemeyle çoğalmamalı.
 - Etkilenen alanlar: Bildirim, yönetim, güvenlik.
 
+### yonababy-NT-002 — Yönetici cihaz gönderimi
+
+- Karar: Yönetici, kayıtlı cihazı görür ve bildirimi cihaz, kullanıcı, seçili cihazlar, platform veya tüm aktif cihazlar için gönderir. Gönderim mevcut bildirim, teslim ve FCM hattına girer. Yönetici türü kapalıysa gönderilmez. `SECURITY` ve `ACCOUNT` dışında kullanıcı tercihi de geçerlidir. Bağlantı bilinen `nur://` yoludur. Jeton yönetim isteğinde ve denetim notunda yer almaz.
+- Gerekçe: Hedef seçimi operasyon işidir; teslim kuralı tek yerde kalmalıdır.
+- Etkilenen alanlar: Bildirim, yönetim, güvenlik.
+
 ## Onaylanan günlük içerik kararı
 
 ### yonababy-DL-001 — Günlük içerik seçimi

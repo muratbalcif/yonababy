@@ -1,17 +1,24 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { AdminNav } from '@/components/admin-nav';
+import { AdminHeader } from '@/components/admin-header';
+import { AdminSidebar } from '@/components/admin-nav';
+import { ToastProvider } from '@/components/ui/toast';
 import { readAdminToken } from '@/features/content/content-api';
 
 export function AdminGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [collapsed, setCollapsed] = useState(false);
+  const [navPath, setNavPath] = useState<string | null>(null);
+  const navOpen = navPath === pathname;
 
   useEffect(() => {
     const token = Boolean(readAdminToken());
+    // sessionStorage is outside React; the gate has to read it after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSignedIn(token);
     if (!token && pathname !== '/login') {
       router.replace('/login');
@@ -30,15 +37,19 @@ export function AdminGate({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="shell">
-      <aside className="sidebar">
-        <p className="brand">yonababy</p>
-        <p className="brand-note">Yönetim</p>
-        <nav aria-label="Yönetim">
-          <AdminNav />
-        </nav>
-      </aside>
-      <main className="content">{children}</main>
-    </div>
+    <ToastProvider>
+      <div className={`shell${collapsed ? ' is-collapsed' : ''}${navOpen ? ' is-nav-open' : ''}`}>
+        <Suspense fallback={<aside className="sidebar" />}>
+          <AdminSidebar collapsed={collapsed} onToggle={() => setCollapsed((value) => !value)} onNavigate={() => setNavPath(null)} />
+        </Suspense>
+        <div className="workspace">
+          <Suspense fallback={<header className="topbar" />}>
+            <AdminHeader onMenu={() => setNavPath(pathname)} />
+          </Suspense>
+          <main className="content">{children}</main>
+        </div>
+        {navOpen ? <button type="button" className="nav-scrim" aria-label="Menüyü kapat" onClick={() => setNavPath(null)} /> : null}
+      </div>
+    </ToastProvider>
   );
 }

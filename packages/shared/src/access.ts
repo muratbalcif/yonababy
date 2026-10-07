@@ -9,6 +9,8 @@ export const FORUM_PERMISSIONS = [
 export const NOTIFICATION_PERMISSIONS = [
   'notifications.config.view',
   'notifications.config.manage',
+  'notifications.devices.view',
+  'notifications.send',
 ] as const;
 
 export const ACCESS_PERMISSIONS = [

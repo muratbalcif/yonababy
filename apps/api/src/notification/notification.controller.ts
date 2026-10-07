@@ -87,9 +87,14 @@ export class NotificationController {
   @Post('notifications/admin')
   @UseGuards(AccessTokenGuard)
   broadcast(@CurrentAuth() principal: AccessPrincipal, @Body() dto: BroadcastDto) {
+    const title = dto.title.trim();
+    const body = dto.body.trim();
+    if (!title || !body) {
+      throw new ApiError(400, 'validation_error', 'Bildirim metni eksik.');
+    }
     return this.jobs.broadcast(principal.userId, {
-      title: dto.title,
-      body: dto.body,
+      title,
+      body,
       deepLink: dto.deepLink ?? '',
       week: dto.week,
       userId: dto.userId,

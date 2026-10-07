@@ -2,12 +2,6 @@
 
 import { ErrorState } from '@/components/error-state';
 
-export default function RouteError({
-  error,
-  reset,
-}: {
-  error: Error;
-  reset: () => void;
-}) {
-  return <ErrorState message={error.message} onRetry={reset} />;
+export default function RouteError({ reset }: { error: Error; reset: () => void }) {
+  return <ErrorState title="Bir sorun oluştu" message="Bu sayfa yüklenemedi." onRetry={reset} />;
 }

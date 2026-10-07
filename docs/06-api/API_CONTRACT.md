@@ -52,11 +52,16 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | PATCH | `/api/v1/notifications/read-all` | Tümünü okundu yapar. Yanıt `updatedCount` |
 | POST | `/api/v1/notifications/devices` | FCM jetonu. Gövde `deviceId`, `fcmToken`, `platform` (`ANDROID` veya `IOS`). Aynı kurulum ve jeton tek satırda güncellenir. Push verisi `type`, `notificationId`, `title`, `body`, `deepLink`, `referenceId` taşır; gezinme `deepLink` ile yapılır |
 | DELETE | `/api/v1/notifications/devices/{id}` | Cihazı pasifleştirir. Satır silinmez. Başkasının kaydı 404 |
-| POST | `/api/v1/notifications/admin` | `content.publish` ile sistem bildirimi |
+| POST | `/api/v1/notifications/admin` | `content.publish` ile sistem bildirimi. Gövde `title`, `body`, isteğe bağlı `deepLink`, `userId` veya `week`. Boş metin 400. Yönetim ekranı Bildirimler sayfasındadır |
 | GET/PATCH | `/api/v1/admin/notifications/config` | Bildirim sistemi ayarı. `notifications.config.view` okur, `notifications.config.manage` yazar. `maxAttempts` 1–5, gecikmeler 1–1440 dakika. Geçersiz jeton ve Firebase hata sınıfı bu uçtan değişmez. Değişiklik `notification.config_updated` denetimine yazılır |
 | GET | `/api/v1/admin/notifications/types` | Tür anahtarları. Kayıt yoksa tür açıktır |
 | PATCH | `/api/v1/admin/notifications/types/{type}` | `{ enabled }`. Kapalı tür kimseye gitmez. Denetim `notification.type_updated` |
-| GET | `/api/v1/admin/notifications/summary` | Bugünkü gönderim, yeniden deneme, başarısızlık ve hata sınıfı sayıları. Jeton ve kimlik bilgisi dönmez |
+| GET | `/api/v1/admin/notifications/summary` | Bugünkü gönderim, yeniden deneme, başarısızlık, hata sınıfı ve cihaz sayıları. `notifications.config.view`, `notifications.devices.view` veya `notifications.send` okur. Jeton dönmez |
+| GET | `/api/v1/admin/notifications/devices` | Kayıtlı cihazlar. `page` ve `limit` (varsayılan 20, en fazla 100). Platform, durum, kullanıcı, arama ve son görülme süzülür. `notifications.devices.view`. Jeton dönmez |
+| GET | `/api/v1/admin/notifications/devices/{id}` | Cihaz ayrıntısı. Jeton maskelenir |
+| GET | `/api/v1/admin/notifications/devices/{id}/deliveries` | Cihazın gönderimleri, sayfalı |
+| POST | `/api/v1/admin/notifications/send` | `notifications.send`. Hedef cihaz, kullanıcı, seçili cihazlar, platform veya tüm aktif cihazlar. `Idempotency-Key` zorunlu. Tüm aktif cihazlar `confirmAllActive` ister. Bağlantı bilinen `nur://` yoludur. Gönderim mevcut bildirim hattına girer |
+| GET | `/api/v1/admin/notifications/history` | Bildirim geçmişi. `notifications.devices.view` veya `notifications.send`. Sayfalı |
 | POST | `/api/v1/notifications/jobs/run` | `x-notification-job` sırrı eşleşirse günlük işi çalıştırır |
 | GET/POST | `/api/v1/reminders` | Sahibin kişisel hatırlatmaları. En fazla 30. İstemciden gelen kullanıcı kimliği kabul edilmez |
 | GET/PATCH/DELETE | `/api/v1/reminders/{id}` | Ayrıntı, güncelleme ve silme. Başkasının kaydı 404 |

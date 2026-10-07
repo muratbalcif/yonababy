@@ -40,7 +40,7 @@ export function deliveryRates(sent: number, failed: number): { successRate: numb
 
 export async function notificationSummary(prisma: PrismaService, now: Date) {
   const start = istanbulDayStart(now);
-  const [notificationsToday, sent, retrying, failed, grouped] = await Promise.all([
+  const [notificationsToday, sent, retrying, failed, grouped, activeDevices, inactiveDevices, androidDevices, iosDevices] = await Promise.all([
     prisma.notification.count({ where: { createdAt: { gte: start } } }),
     prisma.notificationDelivery.count({ where: { status: 'SENT', sentAt: { gte: start } } }),
     prisma.notificationDelivery.count({ where: { status: 'RETRYING' } }),
@@ -50,6 +50,10 @@ export async function notificationSummary(prisma: PrismaService, now: Date) {
       where: { status: 'FAILED', updatedAt: { gte: start } },
       _count: { _all: true },
     }),
+    prisma.pushDevice.count({ where: { isActive: true } }),
+    prisma.pushDevice.count({ where: { isActive: false } }),
+    prisma.pushDevice.count({ where: { platform: 'ANDROID' } }),
+    prisma.pushDevice.count({ where: { platform: 'IOS' } }),
   ]);
   const rows = grouped.map((row) => ({ code: row.lastErrorCode, count: row._count._all }));
   const errors = tallyErrorClasses(rows);
@@ -59,6 +63,10 @@ export async function notificationSummary(prisma: PrismaService, now: Date) {
     retrying,
     failed,
     invalidTokens: errors.PERMANENT_TOKEN,
+    activeDevices,
+    inactiveDevices,
+    androidDevices,
+    iosDevices,
     ...deliveryRates(sent, failed),
     errors,
     configErrors: rows

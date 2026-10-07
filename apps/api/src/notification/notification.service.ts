@@ -13,6 +13,7 @@ import {
 } from '@yonababy/shared';
 import { ApiError } from '../common/api-error.js';
 import type { ForumLikeNotice, ForumNotices, ForumReplyNotice } from '../forum/forum-notices.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { setPasswordNotice } from './notice-bus.js';
 import { deliveryPolicy, pushGate, type NoticeRuntime, type PushGate } from './notification-config.js';
@@ -44,6 +45,9 @@ export type NoticeDraft = {
   data?: Record<string, string | number | boolean | null>;
   seen?: boolean;
   count?: number;
+  source?: 'SYSTEM' | 'USER_EVENT' | 'ADMIN';
+  createdById?: string;
+  deviceIds?: string[];
 };
 
 @Injectable()
@@ -62,7 +66,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
     setPasswordNotice(null);
   }
 
-  async publish(draft: NoticeDraft): Promise<{ created: boolean }> {
+  async publish(draft: NoticeDraft): Promise<{ created: boolean; id?: string }> {
     const deepLink = nurDeepLink(draft.deepLink);
     const deduplicationKey = noticeDedupKey(draft.type, draft.referenceId, draft.deduplicationKey);
     if (!deepLink || !deduplicationKey) {
@@ -100,7 +104,9 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
           deepLink,
           referenceId: draft.referenceId,
           deduplicationKey,
-          data: draft.data,
+          data: noticeData(draft),
+          source: draft.source ?? 'USER_EVENT',
+          createdById: draft.createdById,
           deliverAt,
           status: decision.action === 'create' && decision.push ? 'pending' : deliverAt ? 'deferred' : 'skipped',
         },
@@ -109,7 +115,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
       if (decision.action === 'create' && decision.push) {
         await this.push(row.id);
       }
-      return { created: true };
+      return { created: true, id: row.id };
     } catch (error) {
       if (!isUnique(error)) {
         throw error;
@@ -389,7 +395,14 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
       await this.prisma.notification.update({ where: { id }, data: { status: 'skipped', sentAt: new Date(), deliverAt: null } });
       return;
     }
-    const devices = await this.prisma.pushDevice.findMany({ where: { userId: row.userId, isActive: true } });
+    const limited = targetedDeviceIds(row.data);
+    const devices = await this.prisma.pushDevice.findMany({
+      where: {
+        userId: row.userId,
+        isActive: true,
+        ...(limited ? { id: { in: limited } } : {}),
+      },
+    });
     if (devices.length === 0) {
       await this.prisma.notification.update({ where: { id }, data: { status: 'skipped', sentAt: new Date() } });
       return;
@@ -434,6 +447,28 @@ function present(row: {
     isRead: row.isRead,
     createdAt: row.createdAt.toISOString(),
   };
+}
+
+function noticeData(draft: NoticeDraft): Prisma.InputJsonValue | undefined {
+  const data: Record<string, string | number | boolean | null | string[]> = { ...(draft.data ?? {}) };
+  if (draft.deviceIds) {
+    data.deviceIds = draft.deviceIds;
+  }
+  if (Object.keys(data).length === 0) {
+    return undefined;
+  }
+  return data as Prisma.InputJsonValue;
+}
+
+function targetedDeviceIds(data: unknown): string[] | null {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return null;
+  }
+  const value = (data as { deviceIds?: unknown }).deviceIds;
+  if (!Array.isArray(value)) {
+    return null;
+  }
+  return value.filter((item): item is string => typeof item === 'string');
 }
 
 function isUnique(error: unknown): boolean {

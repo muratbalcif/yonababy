@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { isNotificationType, notificationTypes } from '@yonababy/shared';
+import { allows, isNotificationType, notificationTypes } from '@yonababy/shared';
 import { assertStaffPermission } from '../access/assert-staff.js';
+import { loadAccess } from '../access/prisma-access.store.js';
 import { ApiError } from '../common/api-error.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
@@ -111,7 +112,13 @@ export class NotificationConfigService {
   }
 
   async summary(actorId: string, now = new Date()) {
-    await assertStaffPermission(this.prisma, actorId, 'notifications.config.view');
+    const snapshot = await loadAccess(this.prisma, actorId);
+    const allowed = allows(snapshot, 'notifications.config.view')
+      || allows(snapshot, 'notifications.devices.view')
+      || allows(snapshot, 'notifications.send');
+    if (!allowed) {
+      throw new ApiError(403, 'forbidden', 'İçerik yetkisi yok. Sahte inceleyen kimliği açılmaz.');
+    }
     return notificationSummary(this.prisma, now);
   }
 

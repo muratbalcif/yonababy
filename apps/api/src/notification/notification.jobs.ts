@@ -13,7 +13,7 @@ import { DailyService } from '../content/daily.service.js';
 import { PregnancyService } from '../pregnancy/pregnancy.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { assertStaffPermission } from '../access/assert-staff.js';
-import { NotificationService } from './notification.service.js';
+import { NotificationService, type NoticeDraft } from './notification.service.js';
 
 @Injectable()
 export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
@@ -62,18 +62,24 @@ export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
     await this.notices.retryDeliveries(now);
   }
 
+  private queue(draft: NoticeDraft) {
+    return this.notices.publish({ ...draft, source: draft.source ?? 'SYSTEM' });
+  }
+
   async broadcast(actorId: string, input: { title: string; body: string; deepLink: string; week?: number | null; userId?: string }) {
     await assertStaffPermission(this.prisma, actorId, 'content.publish');
     const referenceId = `system:${input.title}:${formatIsoDate(istanbulToday(new Date()))}`;
     let count = 0;
     const send = async (userId: string) => {
-      await this.notices.publish({
+      await this.queue({
         userId,
         type: 'SYSTEM',
         title: input.title,
         body: input.body,
         deepLink: input.deepLink || 'nur://notifications',
         referenceId,
+        source: 'ADMIN',
+        createdById: actorId,
       });
       count += 1;
     };
@@ -107,7 +113,7 @@ export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
       const seen = await this.prisma.contentView.findUnique({
         where: { userId_contentId: { userId, contentId: slot.contentId } },
       });
-      await this.notices.publish({
+      await this.queue({
         userId,
         type: 'DAILY_CONTENT',
         title: 'Bugün',
@@ -126,7 +132,7 @@ export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
       if (week == null) {
         return;
       }
-      await this.notices.publish({
+      await this.queue({
         userId,
         type: 'WEEKLY_PREGNANCY',
         title: `${week}. hafta`,
@@ -143,7 +149,7 @@ export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
       if (!anchor) {
         return;
       }
-      await this.notices.publish({
+      await this.queue({
         userId,
         type: 'SPIRITUAL',
         title: 'Manevi yolculuk',
@@ -159,7 +165,7 @@ export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
     const date = formatIsoDate(istanbulToday(now));
     const note = careNote(date);
     await this.eachEnabled('CARE', async (userId) => {
-      await this.notices.publish({
+      await this.queue({
         userId,
         type: 'CARE',
         title: note.title,
@@ -181,7 +187,7 @@ export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
       });
       for (const row of rows) {
         if (row.status === 'active') {
-          await this.notices.publish({
+          await this.queue({
             userId: row.userId,
             type: 'SUBSCRIPTION',
             title: 'Premium',
@@ -193,7 +199,7 @@ export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
         if (row.expiresAt) {
           const left = calendarDays(today, dateOnly(row.expiresAt));
           if (row.status === 'trial' && left === 2) {
-            await this.notices.publish({
+            await this.queue({
               userId: row.userId,
               type: 'SUBSCRIPTION',
               title: 'Deneme',
@@ -203,7 +209,7 @@ export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
             });
           }
           if (row.status === 'expired') {
-            await this.notices.publish({
+            await this.queue({
               userId: row.userId,
               type: 'SUBSCRIPTION',
               title: 'Premium',

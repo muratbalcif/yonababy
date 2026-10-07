@@ -1,0 +1,90 @@
+export type AdminSession = { superAdmin: boolean; permissions: string[] };
+
+export type NavItem = {
+  href: string;
+  label: string;
+  group: string;
+};
+
+export function navigation(session: AdminSession): NavItem[] {
+  const can = (permission: string) => session.permissions.includes(permission);
+  const notes = can('notifications.config.view')
+    || can('notifications.devices.view')
+    || can('notifications.send')
+    || can('content.publish');
+  const items: Array<NavItem & { show: boolean }> = [
+    { group: 'Genel', href: '/', label: 'Genel bakış', show: true },
+    { group: 'İçerik', href: '/content', label: 'Haftalık gelişim', show: true },
+    { group: 'İçerik', href: '/content/daily', label: 'Günlük içerik', show: true },
+    { group: 'İçerik', href: '/content/spirit', label: 'Manevi yolculuk', show: true },
+    { group: 'İçerik', href: '/content/baby-names', label: 'Bebek isimleri', show: true },
+    { group: 'Topluluk', href: '/forum', label: 'Forum', show: can('forum.view') },
+    { group: 'Bildirimler', href: '/notifications', label: 'Genel bakış', show: notes },
+    { group: 'Bildirimler', href: '/notifications?tab=devices', label: 'Cihazlar', show: can('notifications.devices.view') },
+    { group: 'Bildirimler', href: '/notifications?tab=send', label: 'Gönder', show: can('notifications.send') || can('content.publish') },
+    { group: 'Bildirimler', href: '/notifications?tab=history', label: 'Geçmiş', show: can('notifications.devices.view') || can('notifications.send') },
+    { group: 'Bildirimler', href: '/notifications?tab=settings', label: 'Ayarlar', show: can('notifications.config.view') },
+    { group: 'Sistem', href: '/deletion-requests', label: 'Silme talepleri', show: true },
+    { group: 'Sistem', href: '/access', label: 'Roller ve yetkiler', show: can('permissions.manage') },
+    { group: 'Sistem', href: '/access#super-admin', label: 'Super-admin', show: session.superAdmin },
+  ];
+  return items.filter((item) => item.show).map(({ href, label, group }) => ({ href, label, group }));
+}
+
+export function isCurrent(pathname: string, search: string, href: string): boolean {
+  if (href.includes('#')) {
+    return false;
+  }
+  const url = new URL(href, 'http://admin.local');
+  if (url.pathname === '/content') {
+    return pathname === '/content' || /^\/content\/\d+$/.test(pathname);
+  }
+  if (url.pathname !== pathname) {
+    return false;
+  }
+  if (url.pathname === '/notifications') {
+    const tab = url.searchParams.get('tab') ?? 'overview';
+    const current = new URLSearchParams(search).get('tab') ?? 'overview';
+    return tab === current;
+  }
+  return true;
+}
+
+export function crumbs(pathname: string, search: string): Array<{ href: string; label: string }> {
+  const tab = new URLSearchParams(search).get('tab');
+  if (pathname === '/') {
+    return [{ href: '/', label: 'Genel bakış' }];
+  }
+  if (pathname === '/notifications') {
+    const labels: Record<string, string> = {
+      devices: 'Cihazlar',
+      send: 'Gönder',
+      history: 'Geçmiş',
+      settings: 'Ayarlar',
+    };
+    const trail = [{ href: '/notifications', label: 'Bildirimler' }];
+    if (tab && labels[tab]) {
+      trail.push({ href: `/notifications?tab=${tab}`, label: labels[tab] });
+    }
+    return trail;
+  }
+  const known: Record<string, string> = {
+    '/content': 'Haftalık gelişim',
+    '/content/daily': 'Günlük içerik',
+    '/content/spirit': 'Manevi yolculuk',
+    '/content/baby-names': 'Bebek isimleri',
+    '/forum': 'Forum',
+    '/deletion-requests': 'Silme talepleri',
+    '/access': 'Roller ve yetkiler',
+  };
+  if (known[pathname]) {
+    return [{ href: pathname, label: known[pathname] }];
+  }
+  if (/^\/content\/\d+$/.test(pathname)) {
+    return [
+      { href: '/content', label: 'Haftalık gelişim' },
+      { href: pathname, label: `${pathname.split('/')[2]}. hafta` },
+    ];
+  }
+  return [{ href: pathname, label: 'Yönetim' }];
+}

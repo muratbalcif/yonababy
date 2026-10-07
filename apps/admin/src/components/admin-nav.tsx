@@ -2,59 +2,62 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { adminRequest } from '@/features/content/content-api';
+import { isCurrent, navigation, type AdminSession } from '@/components/admin-routes';
 
-type Session = { superAdmin: boolean; permissions: string[] };
-
-const base = [
-  { href: '/', label: 'Genel bakış' },
-  { href: '/content', label: 'Haftalık gelişim' },
-  { href: '/content/daily', label: 'Günlük içerik' },
-  { href: '/content/spirit', label: 'Manevi yolculuk' },
-  { href: '/content/baby-names', label: 'Bebek isimleri' },
-  { href: '/deletion-requests', label: 'Silme talepleri' },
-];
-
-export function AdminNav() {
+export function AdminSidebar({
+  collapsed,
+  onToggle,
+  onNavigate,
+}: {
+  collapsed: boolean;
+  onToggle: () => void;
+  onNavigate: () => void;
+}) {
   const pathname = usePathname();
-  const [session, setSession] = useState<Session>({ superAdmin: false, permissions: [] });
+  const search = useSearchParams().toString();
+  const [session, setSession] = useState<AdminSession>({ superAdmin: false, permissions: [] });
 
   useEffect(() => {
-    adminRequest<Session>('/admin/access/session')
+    adminRequest<AdminSession>('/admin/access/session')
       .then(setSession)
       .catch(() => setSession({ superAdmin: false, permissions: [] }));
   }, [pathname]);
 
-  const extra = [
-    session.permissions.includes('forum.view') ? { href: '/forum', label: 'Forum' } : null,
-    session.permissions.includes('notifications.config.view') ? { href: '/notifications', label: 'Bildirimler' } : null,
-    session.permissions.includes('permissions.manage') ? { href: '/access', label: 'Roller ve yetkiler' } : null,
-    session.superAdmin ? { href: '/access#super-admin', label: 'Super-admin' } : null,
-  ].filter((item) => item !== null);
+  const items = navigation(session);
+  const groups = [...new Set(items.map((item) => item.group))];
 
   return (
-    <ul>
-      {[...base, ...extra].map((item) => (
-        <li key={item.href}>
-          <Link href={item.href} aria-current={current(pathname, item.href) ? 'page' : undefined}>
-            {item.label}
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <aside className="sidebar" data-collapsed={collapsed ? 'true' : 'false'}>
+      <div className="brand-row">
+        <p className="brand">NUR</p>
+        <button type="button" className="icon-button" aria-pressed={collapsed} aria-label={collapsed ? 'Menüyü genişlet' : 'Menüyü daralt'} onClick={onToggle}>
+          {collapsed ? '›' : '‹'}
+        </button>
+      </div>
+      <nav aria-label="Yönetim">
+        {groups.map((group) => (
+          <div key={group} className="nav-group">
+            <p className="nav-group-title">{group}</p>
+            <ul>
+              {items.filter((item) => item.group === group).map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    aria-current={isCurrent(pathname, search, item.href) ? 'page' : undefined}
+                    title={item.label}
+                    onClick={onNavigate}
+                  >
+                    <span className="nav-mark" aria-hidden="true">{item.label.slice(0, 1)}</span>
+                    <span className="nav-label">{item.label}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+    </aside>
   );
-}
-
-function current(pathname: string, href: string): boolean {
-  if (href.includes('#')) {
-    return false;
-  }
-  if (href === '/') {
-    return pathname === '/';
-  }
-  if (href === '/content') {
-    return pathname === '/content' || /^\/content\/\d+$/.test(pathname);
-  }
-  return pathname === href || pathname.startsWith(`${href}/`);
 }

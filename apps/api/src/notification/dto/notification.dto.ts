@@ -1,5 +1,6 @@
+import { notificationTypes } from '@yonababy/shared';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, Max, Min } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 
 export class NotificationPreferencesDto {
   @IsOptional()
@@ -103,9 +104,13 @@ export class RegisterDeviceDto {
 
 export class BroadcastDto {
   @IsString()
+  @MinLength(1)
+  @MaxLength(120)
   title!: string;
 
   @IsString()
+  @MinLength(1)
+  @MaxLength(500)
   body!: string;
 
   @IsOptional()
@@ -183,4 +188,60 @@ export class JobRunDto {
   @IsOptional()
   @IsString()
   secret?: string;
+}
+
+export class AdminSendTargetDto {
+  @IsIn(['DEVICE', 'USER', 'SELECTED_DEVICES', 'PLATFORM', 'ALL_ACTIVE'])
+  type!: 'DEVICE' | 'USER' | 'SELECTED_DEVICES' | 'PLATFORM' | 'ALL_ACTIVE';
+
+  @IsOptional()
+  @IsUUID()
+  deviceId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  userId?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
+  @IsUUID('all', { each: true })
+  deviceIds?: string[];
+
+  @IsOptional()
+  @IsIn(['ANDROID', 'IOS'])
+  platform?: 'ANDROID' | 'IOS';
+}
+
+export class AdminSendDto {
+  @IsIn(notificationTypes)
+  type!: (typeof notificationTypes)[number];
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  title!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(500)
+  body!: string;
+
+  @IsString()
+  @MaxLength(300)
+  deepLink!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  referenceId?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  confirmAllActive?: boolean;
+
+  @ValidateNested()
+  @Type(() => AdminSendTargetDto)
+  target!: AdminSendTargetDto;
 }

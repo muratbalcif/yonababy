@@ -1,3 +1,5 @@
+import { Skeleton } from '@/components/ui/skeleton';
+
 export function LoadingState() {
-  return <p className="status">Yükleniyor…</p>;
+  return <Skeleton lines={4} />;
 }

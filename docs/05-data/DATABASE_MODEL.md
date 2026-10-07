@@ -32,10 +32,11 @@
 | SpiritDailyAssignment | id, userId, localDate, role, contentId | Kullanıcı, İstanbul günü ve rol benzersizdir. Günlük yazı atamasından ayrıdır |
 | ContentView | userId, contentId, seenAt | Son 30 okuma |
 | NotificationPreference | userId, type, enabled, time | Tür satırı. API bunu tek tercih cevabına katlar. Güvenlik ve hesap kapatılmaz. Kişisel hatırlatmadan ayrıdır |
-| Notification | userId, deduplicationKey, type, referenceId, title, body, deepLink, isRead | Gelen kutusu. Aynı kullanıcı ve `deduplicationKey` bir kez yazılır. `deepLink` `nur://` ile başlar. Zamanlama durumu teslim satırından ayrıdır |
+| Notification | userId, deduplicationKey, type, referenceId, title, body, deepLink, isRead, source, createdById | Gelen kutusu. Aynı kullanıcı ve `deduplicationKey` bir kez yazılır. `deepLink` `nur://` ile başlar. `source` `SYSTEM`, `USER_EVENT` veya `ADMIN` olur. Zamanlama durumu teslim satırından ayrıdır |
 | PushDevice | userId, token, installationId, platform, isActive | FCM cihazı. Jeton tektir. Aynı kurulum tek satırdır. Platform `ANDROID` veya `IOS` |
 | NotificationDelivery | notificationId, deviceId, status, attemptCount, nextRetryAt, provider, providerMessageId, lastErrorCode | Cihaz başına FCM denemesi. `attemptCount` FCM çağrısı başlamadan artar. Varsayılan tavan 3’tür ve yönetimde 1–5 arasında değişir. Tavan dolunca geçici hata da kapanır. On dakikadır `SENDING` kalan kayıt sayacı artmadan `RETRYING` olur. `SENT` ve `FAILED` yeniden açılmaz. Kullanıcı veya yönetici türü kapatırsa yeniden deneme `FAILED` olur; ayrı `CANCELLED` durumu yoktur. Hata kullanıcı yanıtına çıkmaz |
 | NotificationSystemConfig | pushEnabled, retryEnabled, maxAttempts, retry gecikmeleri, sessiz saat | Tek satır. Firebase hata sınıfı burada tutulmaz |
+| AdminNotificationSend | actorId, idempotencyKey, result | Aynı yönetici ve anahtar ikinci bildirimi yazmaz. Jeton tutulmaz |
 | NotificationTypeConfig | type, enabled | Yönetici tür anahtarı. Satır yoksa tür açıktır. Kullanıcı tercihi ayrıdır |
 | NotificationEvent | notificationId, name | created, sent, failed, opened |
 | Reminder | id, userId, title, description, type, time, recurrenceType, recurrenceDays, onceDate, startDate, endDate, isEnabled, createdAt, updatedAt | Kişisel hatırlatma. Alarm kimliği bu tabloda yoktur |
