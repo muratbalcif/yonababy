@@ -1,11 +1,12 @@
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import {
   decideNotice,
+  deferUntilQuietEnd,
   isNotificationType,
   likeNotice,
   mentionKeys,
+  parseClock,
   preferenceType,
-  quietDeliverAt,
   istanbulParts,
   isQuietMinutes,
   type NotificationType,
@@ -14,6 +15,8 @@ import { ApiError } from '../common/api-error.js';
 import type { ForumLikeNotice, ForumNotices, ForumReplyNotice } from '../forum/forum-notices.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { setPasswordNotice } from './notice-bus.js';
+import { deliveryPolicy, pushGate, type NoticeRuntime, type PushGate } from './notification-config.js';
+import { NotificationConfigService } from './notification-config.service.js';
 import { retryDueDeliveries, sendNewDeliveries } from './notification.delivery.js';
 import { noticeDedupKey, nurDeepLink, pageWindow, preferenceResponse, devicePlatform } from './notification.contract.js';
 import { PUSH_PROVIDER, type PushProvider } from './push-provider.js';
@@ -48,6 +51,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
   constructor(
     private readonly prisma: PrismaService,
     @Inject(PUSH_PROVIDER) private readonly outbound: PushProvider,
+    private readonly configs: NotificationConfigService,
   ) {}
 
   onModuleInit(): void {
@@ -81,7 +85,11 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
       });
       return { created: false };
     }
-    const deliverAt = decision.action === 'create' && decision.deferPush ? quietDeliverAt(new Date()) : null;
+    const runtime = await this.configs.current();
+    const window = quietWindow(runtime);
+    const deliverAt = decision.action === 'create' && decision.deferPush && window
+      ? deferUntilQuietEnd(new Date(), window.start, window.end)
+      : null;
     try {
       const row = await this.prisma.notification.create({
         data: {
@@ -243,7 +251,8 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
   }
 
   async retryDeliveries(now = new Date()): Promise<number> {
-    return retryDueDeliveries(this.prisma, this.outbound, now);
+    const runtime = await this.configs.current();
+    return retryDueDeliveries(this.prisma, this.outbound, now, deliveryPolicy(runtime), (row) => this.deliveryGate(row.userId, row.type, runtime));
   }
 
   async dispatchDue(now = new Date()): Promise<number> {
@@ -334,6 +343,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
   }
 
   private async policy(userId: string, type: NotificationType) {
+    const runtime = await this.configs.current();
     const key = preferenceType(type);
     const [typed, push] = await Promise.all([
       key
@@ -341,11 +351,31 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
         : Promise.resolve(null),
       this.prisma.notificationPreference.findUnique({ where: { userId_type: { userId, type: 'push' } } }),
     ]);
+    const window = quietWindow(runtime);
+    const bypass = (type === 'SECURITY' && runtime.securityBypassQuietHours) || (type === 'ACCOUNT' && runtime.accountBypassQuietHours);
     return {
+      systemEnabled: runtime.types[type] !== false,
       typeEnabled: key === null || typed?.enabled === true,
-      pushEnabled: push?.enabled === true,
-      quiet: isQuietMinutes(istanbulParts(new Date()).minutes),
+      pushEnabled: runtime.pushEnabled && push?.enabled === true,
+      quiet: runtime.quietHoursEnabled && !bypass && window !== null && isQuietMinutes(istanbulParts(new Date()).minutes, window.start, window.end),
     };
+  }
+
+  private async deliveryGate(userId: string, type: string, runtime: NoticeRuntime): Promise<PushGate> {
+    const key = isNotificationType(type) ? preferenceType(type) : type;
+    const [typed, push] = await Promise.all([
+      key
+        ? this.prisma.notificationPreference.findUnique({ where: { userId_type: { userId, type: key } } })
+        : Promise.resolve(null),
+      this.prisma.notificationPreference.findUnique({ where: { userId_type: { userId, type: 'push' } } }),
+    ]);
+    return pushGate({
+      type,
+      systemTypeEnabled: isNotificationType(type) && runtime.types[type] !== false,
+      systemPushEnabled: runtime.pushEnabled,
+      userTypeEnabled: key === null || typed?.enabled === true,
+      userPushEnabled: push?.enabled === true,
+    });
   }
 
   private async push(id: string) {
@@ -353,12 +383,18 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
     if (!row) {
       return;
     }
+    const runtime = await this.configs.current();
+    const gate = await this.deliveryGate(row.userId, row.type, runtime);
+    if (gate !== 'send') {
+      await this.prisma.notification.update({ where: { id }, data: { status: 'skipped', sentAt: new Date(), deliverAt: null } });
+      return;
+    }
     const devices = await this.prisma.pushDevice.findMany({ where: { userId: row.userId, isActive: true } });
     if (devices.length === 0) {
       await this.prisma.notification.update({ where: { id }, data: { status: 'skipped', sentAt: new Date() } });
       return;
     }
-    const status = await sendNewDeliveries(this.prisma, this.outbound, row, devices);
+    const status = await sendNewDeliveries(this.prisma, this.outbound, row, devices, new Date(), deliveryPolicy(runtime));
     await this.event(id, row.userId, status === 'sent' ? 'sent' : 'failed');
     await this.prisma.notification.update({
       where: { id },
@@ -369,6 +405,15 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
   private async event(notificationId: string, userId: string, name: string) {
     await this.prisma.notificationEvent.create({ data: { notificationId, userId, name } });
   }
+}
+
+function quietWindow(runtime: NoticeRuntime): { start: number; end: number } | null {
+  const start = parseClock(runtime.quietHoursStart);
+  const end = parseClock(runtime.quietHoursEnd);
+  if (start === null || end === null || start === end) {
+    return null;
+  }
+  return { start, end };
 }
 
 function present(row: {

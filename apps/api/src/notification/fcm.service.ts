@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { fcmPriority } from '@yonababy/shared';
 import { cert, getApps, initializeApp, type App } from 'firebase-admin/app';
 import { getMessaging, type Messaging } from 'firebase-admin/messaging';
-import { deliveryKind } from './delivery-attempt.js';
+import { mapFcmError } from './fcm-error-mapper.js';
 import type { PushDelivery, PushMessage } from './push-provider.js';
 
 export const fcmMulticastLimit = 500;
@@ -13,8 +13,8 @@ export function fcmChannel(type: string): string {
   return fcmPriority(type) === 'high' ? 'NUR_HIGH_PRIORITY' : 'NUR_DEFAULT';
 }
 
-export function isPermanentFcmError(code: string): boolean {
-  return deliveryKind(false, code) === 'invalid';
+export function isPermanentFcmError(code: string, message: string | null = null): boolean {
+  return mapFcmError(code, message).deactivateDevice;
 }
 
 export function tokenBatches(tokens: string[], size = fcmMulticastLimit): string[][] {
@@ -73,7 +73,7 @@ export class FcmService {
           results.push({
             token,
             ok: false,
-            invalid: isPermanentFcmError(code),
+            invalid: isPermanentFcmError(code, item.error?.message ?? null),
             id: null,
             errorCode: code || 'fcm_failed',
             error: item.error?.message ?? (code || 'fcm_failed'),

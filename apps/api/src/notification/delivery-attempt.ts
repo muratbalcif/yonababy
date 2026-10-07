@@ -1,54 +1,67 @@
-export const maxDeliveryAttempts = 3;
+import { mapFcmError, type FcmErrorClass } from './fcm-error-mapper.js';
+
+export const defaultMaxAttempts = 3;
+export const defaultRetryDelayFirstMinutes = 5;
+export const defaultRetryDelaySecondMinutes = 30;
 export const staleSendingMs = 10 * 60 * 1000;
-const retryDelaysMs = [5 * 60 * 1000, 30 * 60 * 1000];
 
-const invalidTokenCodes = new Set([
-  'messaging/registration-token-not-registered',
-  'messaging/invalid-registration-token',
-  'messaging/installation-id-not-registered',
-]);
+export type DeliveryPolicy = {
+  maxAttempts: number;
+  retryEnabled: boolean;
+  delayFirstMs: number;
+  delaySecondMs: number;
+};
 
-const temporaryCodes = new Set([
-  'messaging/server-unavailable',
-  'messaging/internal-error',
-  'messaging/unknown-error',
-  'messaging/message-rate-exceeded',
-  'messaging/device-message-rate-exceeded',
-  'messaging/topics-message-rate-exceeded',
-  'messaging/topics-subscription-rate-exceeded',
-  'fcm_failed',
-  'fcm_unconfigured',
-]);
+export const defaultDeliveryPolicy: DeliveryPolicy = {
+  maxAttempts: defaultMaxAttempts,
+  retryEnabled: true,
+  delayFirstMs: defaultRetryDelayFirstMinutes * 60 * 1000,
+  delaySecondMs: defaultRetryDelaySecondMinutes * 60 * 1000,
+};
+
+export const maxDeliveryAttempts = defaultDeliveryPolicy.maxAttempts;
 
 export type DeliveryKind = 'sent' | 'retry' | 'invalid' | 'permanent';
 
-export function deliveryKind(ok: boolean, code: string | null): DeliveryKind {
+export function deliveryKind(ok: boolean, code: string | null, message: string | null = null): DeliveryKind {
   if (ok) {
     return 'sent';
   }
-  const name = (code ?? '').trim();
-  if (invalidTokenCodes.has(name)) {
+  const mapped = mapFcmError(code, message);
+  if (mapped.class === 'PERMANENT_TOKEN') {
     return 'invalid';
   }
-  if (temporaryCodes.has(name)) {
+  if (mapped.retry) {
     return 'retry';
   }
   return 'permanent';
 }
 
-export function retryDelayMs(attemptCount: number): number | null {
-  return retryDelaysMs[attemptCount - 1] ?? null;
+export function retryDelayMs(attemptCount: number, policy: DeliveryPolicy = defaultDeliveryPolicy): number | null {
+  if (!policy.retryEnabled || attemptCount < 1 || attemptCount >= policy.maxAttempts) {
+    return null;
+  }
+  return attemptCount === 1 ? policy.delayFirstMs : policy.delaySecondMs;
 }
 
-export function claimAttempt(status: string, attemptCount: number): { owned: boolean; attemptCount: number; send: boolean } {
-  if ((status !== 'PENDING' && status !== 'RETRYING') || attemptCount >= maxDeliveryAttempts) {
-    return { owned: status === 'PENDING' || status === 'RETRYING', attemptCount, send: false };
+export function claimAttempt(
+  status: string,
+  attemptCount: number,
+  maxAttempts = defaultDeliveryPolicy.maxAttempts,
+): { owned: boolean; attemptCount: number; send: boolean } {
+  const open = status === 'PENDING' || status === 'RETRYING';
+  if (!open || attemptCount >= maxAttempts) {
+    return { owned: open, attemptCount, send: false };
   }
   return { owned: true, attemptCount: attemptCount + 1, send: true };
 }
 
-export function recoverStaleSending(attemptCount: number, now: Date): { status: 'RETRYING' | 'FAILED'; nextRetryAt: Date | null; attemptCount: number } {
-  if (attemptCount >= maxDeliveryAttempts) {
+export function recoverStaleSending(
+  attemptCount: number,
+  now: Date,
+  maxAttempts = defaultDeliveryPolicy.maxAttempts,
+): { status: 'RETRYING' | 'FAILED'; nextRetryAt: Date | null; attemptCount: number } {
+  if (attemptCount >= maxAttempts) {
     return { status: 'FAILED', nextRetryAt: null, attemptCount };
   }
   return { status: 'RETRYING', nextRetryAt: now, attemptCount };
@@ -63,6 +76,7 @@ export type DeliveryPatch = {
   lastErrorMessage: string | null;
   sentAt: Date | null;
   deactivateDevice: boolean;
+  errorClass: FcmErrorClass | null;
 };
 
 export function dueRetry(status: string, nextRetryAt: Date | null, now: Date): boolean {
@@ -81,12 +95,13 @@ export function deliveryPatch(input: {
   attemptCount: number;
   now: Date;
   token: string;
+  policy?: DeliveryPolicy;
 }): DeliveryPatch | null {
-  if (input.attemptCount < 1 || input.attemptCount > maxDeliveryAttempts) {
+  const policy = input.policy ?? defaultDeliveryPolicy;
+  if (input.attemptCount < 1 || input.attemptCount > policy.maxAttempts) {
     return null;
   }
-  const kind = deliveryKind(input.ok, input.code);
-  if (kind === 'sent') {
+  if (input.ok) {
     return {
       status: 'SENT',
       attemptCount: input.attemptCount,
@@ -96,9 +111,11 @@ export function deliveryPatch(input: {
       lastErrorMessage: null,
       sentAt: input.now,
       deactivateDevice: false,
+      errorClass: null,
     };
   }
-  const delay = kind === 'retry' ? retryDelayMs(input.attemptCount) : null;
+  const mapped = mapFcmError(input.code, input.message);
+  const delay = mapped.retry ? retryDelayMs(input.attemptCount, policy) : null;
   const retry = delay !== null;
   return {
     status: retry ? 'RETRYING' : 'FAILED',
@@ -108,7 +125,8 @@ export function deliveryPatch(input: {
     lastErrorCode: input.code,
     lastErrorMessage: maskSecret(input.message ?? input.code ?? 'fcm_failed', input.token),
     sentAt: null,
-    deactivateDevice: kind === 'invalid',
+    deactivateDevice: mapped.deactivateDevice,
+    errorClass: mapped.class,
   };
 }
 
@@ -124,15 +142,20 @@ export function deliveryLog(input: {
   attemptCount: number;
   status: string;
   fcmErrorCode: string | null;
+  fcmErrorClass: FcmErrorClass | null;
   deactivateDevice: boolean;
 }): string {
   const event = input.deactivateDevice
     ? 'notification_invalid_token'
-    : input.status === 'SENT'
-      ? 'notification_sent'
-      : input.status === 'RETRYING'
-        ? 'notification_retry'
-        : 'notification_failed';
+    : input.fcmErrorClass === 'CONFIG_ERROR'
+      ? 'notification_config_error'
+      : input.fcmErrorClass === 'UNKNOWN'
+        ? 'notification_unknown'
+        : input.status === 'SENT'
+          ? 'notification_sent'
+          : input.status === 'RETRYING'
+            ? 'notification_retry'
+            : 'notification_failed';
   return JSON.stringify({
     event,
     notificationId: input.notificationId,
@@ -141,5 +164,6 @@ export function deliveryLog(input: {
     attemptCount: input.attemptCount,
     status: input.status,
     fcmErrorCode: input.fcmErrorCode,
+    fcmErrorClass: input.fcmErrorClass,
   });
 }

@@ -28,6 +28,7 @@ export function AdminNav() {
 
   const extra = [
     session.permissions.includes('forum.view') ? { href: '/forum', label: 'Forum' } : null,
+    session.permissions.includes('notifications.config.view') ? { href: '/notifications', label: 'Bildirimler' } : null,
     session.permissions.includes('permissions.manage') ? { href: '/access', label: 'Roller ve yetkiler' } : null,
     session.superAdmin ? { href: '/access#super-admin', label: 'Super-admin' } : null,
   ].filter((item) => item !== null);

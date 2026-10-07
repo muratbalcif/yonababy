@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   careNote,
   decideNotice,
+  deferUntilQuietEnd,
   fcmPriority,
   expoRouteForNotice,
   guestCanOpen,
@@ -61,10 +62,15 @@ describe('notification decisions', () => {
   });
 
   it('sends security even when the type and push switches are off', () => {
-    expect(decideNotice(false, 'SECURITY', false, { pushEnabled: false, typeEnabled: false, quiet: true })).toEqual({
+    expect(decideNotice(false, 'SECURITY', false, { pushEnabled: false, typeEnabled: false, quiet: false })).toEqual({
       action: 'create',
       push: true,
       deferPush: false,
+    });
+    expect(decideNotice(false, 'SECURITY', false, { pushEnabled: false, typeEnabled: false, quiet: true })).toEqual({
+      action: 'create',
+      push: false,
+      deferPush: true,
     });
     expect(decideNotice(true, 'ACCOUNT', false, open)).toEqual({ action: 'skip' });
   });
@@ -79,6 +85,24 @@ describe('notification decisions', () => {
     const morning = new Date('2026-10-07T04:30:00.000Z');
     expect(quietDeliverAt(morning)?.toISOString()).toBe('2026-10-07T05:00:00.000Z');
     expect(quietDeliverAt(new Date('2026-10-07T07:00:00.000Z'))).toBeNull();
+    expect(deferUntilQuietEnd(night, 23 * 60, 8 * 60)?.toISOString()).toBe('2026-10-08T05:00:00.000Z');
+  });
+
+  it('lets the admin type switch override a user who wants the notice', () => {
+    const bothOn = { pushEnabled: true, typeEnabled: true, quiet: false, systemEnabled: true };
+    const adminOff = { ...bothOn, systemEnabled: false };
+    const userOff = { ...bothOn, typeEnabled: false };
+    const pushOffUser = { ...bothOn, pushEnabled: false };
+    expect(decideNotice(false, 'DAILY_CONTENT', false, adminOff)).toEqual({ action: 'skip' });
+    expect(decideNotice(false, 'SECURITY', false, adminOff)).toEqual({ action: 'skip' });
+    expect(decideNotice(false, 'DAILY_CONTENT', false, userOff)).toEqual({ action: 'skip' });
+    expect(decideNotice(false, 'DAILY_CONTENT', false, bothOn)).toEqual({ action: 'create', push: true, deferPush: false });
+    expect(decideNotice(false, 'DAILY_CONTENT', false, pushOffUser)).toEqual({ action: 'create', push: false, deferPush: false });
+    expect(decideNotice(false, 'SECURITY', false, { ...pushOffUser, typeEnabled: false })).toEqual({
+      action: 'create',
+      push: true,
+      deferPush: false,
+    });
   });
 
   it('parses deep links and mention keys', () => {

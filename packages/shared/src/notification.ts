@@ -31,6 +31,7 @@ export type NoticePolicy = {
   pushEnabled: boolean;
   typeEnabled: boolean;
   quiet: boolean;
+  systemEnabled?: boolean;
 };
 
 export type NoticeDecision =
@@ -80,6 +81,24 @@ export function istanbulParts(now: Date): { date: string; minutes: number } {
   };
 }
 
+export function parseClock(value: string): number | null {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value.trim());
+  if (!match) {
+    return null;
+  }
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+export function deferUntilQuietEnd(now: Date, startMin: number, endMin: number): Date | null {
+  const clock = istanbulParts(now);
+  if (!isQuietMinutes(clock.minutes, startMin, endMin)) {
+    return null;
+  }
+  const [year, month, day] = clock.date.split('-').map(Number);
+  const endDay = startMin > endMin && clock.minutes >= startMin ? day + 1 : day;
+  return new Date(Date.UTC(year, month - 1, endDay, 0, endMin - 180, 0));
+}
+
 export function quietDeliverAt(now: Date): Date | null {
   const clock = istanbulParts(now);
   if (!isQuietMinutes(clock.minutes)) {
@@ -93,6 +112,9 @@ export function quietDeliverAt(now: Date): Date | null {
 }
 
 export function decideNotice(existing: boolean, type: NotificationType, seen: boolean, policy: NoticePolicy): NoticeDecision {
+  if (policy.systemEnabled === false) {
+    return { action: 'skip' };
+  }
   const forced = mandatory.has(type);
   if (!forced && !policy.typeEnabled) {
     return { action: 'skip' };
@@ -107,7 +129,7 @@ export function decideNotice(existing: boolean, type: NotificationType, seen: bo
     return { action: 'skip' };
   }
   const allowed = forced || policy.pushEnabled;
-  const deferPush = allowed && policy.quiet && !forced;
+  const deferPush = allowed && policy.quiet;
   return { action: 'create', push: allowed && !deferPush, deferPush };
 }
 

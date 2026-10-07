@@ -6,9 +6,15 @@ export const FORUM_PERMISSIONS = [
   'forum.category.manage',
 ] as const;
 
+export const NOTIFICATION_PERMISSIONS = [
+  'notifications.config.view',
+  'notifications.config.manage',
+] as const;
+
 export const ACCESS_PERMISSIONS = [
   ...FORUM_PERMISSIONS,
   'permissions.manage',
+  ...NOTIFICATION_PERMISSIONS,
   ...STAFF_PERMISSIONS,
 ] as const;
 
@@ -19,6 +25,7 @@ export const RETIRED_DISPLAY_NAME = 'Eski üye';
 
 export const PERMISSION_IMPLICATIONS: Record<string, readonly string[]> = {
   'forum.moderate': ['forum.view'],
+  'notifications.config.manage': ['notifications.config.view'],
 };
 
 export type AccessSnapshot = {

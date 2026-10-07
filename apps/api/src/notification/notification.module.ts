@@ -4,6 +4,8 @@ import { IdentityModule } from '../identity/identity.module.js';
 import { PregnancyModule } from '../pregnancy/pregnancy.module.js';
 import { FcmProvider } from './fcm.provider.js';
 import { FcmService } from './fcm.service.js';
+import { NotificationAdminController } from './notification-admin.controller.js';
+import { NotificationConfigService } from './notification-config.service.js';
 import { NotificationController } from './notification.controller.js';
 import { NotificationJobs } from './notification.jobs.js';
 import { NotificationService } from './notification.service.js';
@@ -11,9 +13,10 @@ import { PUSH_PROVIDER } from './push-provider.js';
 
 @Module({
   imports: [IdentityModule, ContentModule, PregnancyModule],
-  controllers: [NotificationController],
+  controllers: [NotificationController, NotificationAdminController],
   providers: [
     NotificationService,
+    NotificationConfigService,
     NotificationJobs,
     FcmService,
     FcmProvider,

@@ -749,3 +749,26 @@ model NotificationEvent {
   @@index([notificationId])
   @@index([name, createdAt])
 }
+
+model NotificationSystemConfig {
+  id                         String   @id @default("default")
+  pushEnabled                Boolean  @default(true)
+  retryEnabled               Boolean  @default(true)
+  maxAttempts                Int      @default(3)
+  retryDelayFirstMinutes     Int      @default(5)
+  retryDelaySecondMinutes    Int      @default(30)
+  quietHoursEnabled          Boolean  @default(true)
+  quietHoursStart            String   @default("22:00")
+  quietHoursEnd              String   @default("08:00")
+  securityBypassQuietHours   Boolean  @default(true)
+  accountBypassQuietHours    Boolean  @default(true)
+  createdAt                  DateTime @default(now())
+  updatedAt                  DateTime @updatedAt @default(now())
+}
+
+model NotificationTypeConfig {
+  type      String   @id
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt @default(now())
+}

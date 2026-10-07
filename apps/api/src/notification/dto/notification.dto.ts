@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Max, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, Max, Min } from 'class-validator';
 
 export class NotificationPreferencesDto {
   @IsOptional()
@@ -122,6 +122,61 @@ export class BroadcastDto {
   @Min(0)
   @Max(41)
   week?: number;
+}
+
+const clock = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+export class PatchNotificationConfigDto {
+  @IsOptional()
+  @IsBoolean()
+  pushEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  retryEnabled?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  maxAttempts?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(1440)
+  retryDelayFirstMinutes?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(1440)
+  retryDelaySecondMinutes?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  quietHoursEnabled?: boolean;
+
+  @IsOptional()
+  @Matches(clock)
+  quietHoursStart?: string;
+
+  @IsOptional()
+  @Matches(clock)
+  quietHoursEnd?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  securityBypassQuietHours?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  accountBypassQuietHours?: boolean;
+}
+
+export class PatchNotificationTypeDto {
+  @IsBoolean()
+  enabled!: boolean;
 }
 
 export class JobRunDto {

@@ -159,4 +159,129 @@ describe('FCM delivery attempts', () => {
       token: 'device-token',
     })).toBeNull();
   });
+
+  it('applies one batch of 100 responses to the matching delivery', () => {
+    const items = Array.from({ length: 100 }, (_, index) => ({ id: `d-${index}` }));
+    const results = items.map((_, index) => {
+      if (index < 96) {
+        return { ok: true, code: null, messageId: `m-${index}` };
+      }
+      if (index < 99) {
+        return { ok: false, code: 'messaging/server-unavailable', messageId: null };
+      }
+      return { ok: false, code: 'messaging/registration-token-not-registered', messageId: null };
+    });
+    const patches = pairByIndex(items, results).map(({ item, result }, index) => deliveryPatch({
+      ok: result?.ok === true,
+      code: result?.code ?? 'fcm_failed',
+      message: 'gone',
+      messageId: result?.messageId ?? null,
+      attemptCount: 1,
+      now,
+      token: `token-${String(index).padStart(4, '0')}`,
+    }));
+    expect(patches.filter((patch) => patch?.status === 'SENT')).toHaveLength(96);
+    expect(patches.filter((patch) => patch?.status === 'RETRYING')).toHaveLength(3);
+    expect(patches.filter((patch) => patch?.status === 'FAILED' && patch.deactivateDevice)).toHaveLength(1);
+    expect(patches[0]?.providerMessageId).toBe('m-0');
+    expect(patches[98]?.status).toBe('RETRYING');
+    expect(patches[99]?.status).toBe('FAILED');
+    expect(dueRetry('SENT', now, now)).toBe(false);
+    expect(dueRetry('FAILED', null, now)).toBe(false);
+    expect(dueRetry('PENDING', now, now)).toBe(false);
+  });
+
+  it('uses the admin attempt cap and delays', () => {
+    const policy = { maxAttempts: 4, retryEnabled: true, delayFirstMs: 60_000, delaySecondMs: 90_000 };
+    const third = deliveryPatch({
+      ok: false,
+      code: 'messaging/server-unavailable',
+      message: 'unavailable',
+      messageId: null,
+      attemptCount: 3,
+      now,
+      token: 'device-token',
+      policy,
+    });
+    expect(third?.status).toBe('RETRYING');
+    expect(third?.nextRetryAt?.toISOString()).toBe('2026-10-07T07:01:30.000Z');
+    expect(claimAttempt('RETRYING', 3, policy.maxAttempts)).toEqual({ owned: true, attemptCount: 4, send: true });
+    const fourth = deliveryPatch({
+      ok: false,
+      code: 'messaging/internal-error',
+      message: 'internal',
+      messageId: null,
+      attemptCount: 4,
+      now,
+      token: 'device-token',
+      policy,
+    });
+    expect(fourth).toMatchObject({ status: 'FAILED', nextRetryAt: null, attemptCount: 4, deactivateDevice: false });
+    expect(deliveryPatch({
+      ok: false,
+      code: 'messaging/server-unavailable',
+      message: 'unavailable',
+      messageId: null,
+      attemptCount: 5,
+      now,
+      token: 'device-token',
+      policy,
+    })).toBeNull();
+    expect(claimAttempt('SENT', 1, 5).owned).toBe(false);
+    expect(claimAttempt('FAILED', 1, 5).owned).toBe(false);
+  });
+
+  it('does not retry a payload, configuration, or exhausted unknown error', () => {
+    const payload = deliveryPatch({
+      ok: false,
+      code: 'messaging/invalid-argument',
+      message: 'Request contains an invalid argument.',
+      messageId: null,
+      attemptCount: 1,
+      now,
+      token: 'device-token',
+    });
+    expect(payload).toMatchObject({ status: 'FAILED', deactivateDevice: false, errorClass: 'PERMANENT_REQUEST' });
+    const token = deliveryPatch({
+      ok: false,
+      code: 'messaging/invalid-argument',
+      message: 'The registration token is not a valid FCM registration token',
+      messageId: null,
+      attemptCount: 1,
+      now,
+      token: 'device-token',
+    });
+    expect(token).toMatchObject({ status: 'FAILED', deactivateDevice: true, errorClass: 'PERMANENT_TOKEN' });
+    const config = deliveryPatch({
+      ok: false,
+      code: 'messaging/mismatched-credential',
+      message: 'sender',
+      messageId: null,
+      attemptCount: 1,
+      now,
+      token: 'device-token',
+    });
+    expect(config).toMatchObject({ status: 'FAILED', deactivateDevice: false, errorClass: 'CONFIG_ERROR' });
+    const unknown = deliveryPatch({
+      ok: false,
+      code: 'messaging/not-a-documented-code',
+      message: 'later',
+      messageId: null,
+      attemptCount: 1,
+      now,
+      token: 'device-token',
+    });
+    expect(unknown?.status).toBe('RETRYING');
+    expect(unknown?.errorClass).toBe('UNKNOWN');
+    const closed = deliveryPatch({
+      ok: false,
+      code: 'messaging/unknown-error',
+      message: 'later',
+      messageId: null,
+      attemptCount: 3,
+      now,
+      token: 'device-token',
+    });
+    expect(closed).toMatchObject({ status: 'FAILED', nextRetryAt: null, errorClass: 'UNKNOWN' });
+  });
 });

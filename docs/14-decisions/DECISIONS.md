@@ -126,6 +126,14 @@ Açık teknik konular: Google OAuth kütüphanesi veya ara sağlayıcı, access 
 - Güvenlik ve veri gizliliği etkileri: Kimlik, gebelik ve günlük kuralları istemci değişince gevşemez. Oturum belirteci cihazda güvenli depoda durur. Satın alma doğrulaması sunucuda kalır.
 - Bağlı kararlar: yonababy-ID-001, yonababy-ID-002, yonababy-PG-001, NUR-DS-001. Faz 0 bu değişiklikle yeniden açılmaz.
 
+## Onaylanan bildirim yönetimi
+
+### yonababy-NT-001 — FCM sınıfı ve operasyon ayarı
+
+- Karar: Firebase hata sınıfı kodda kalır. Geçersiz jeton cihazı pasifleştirir ve bu kural yönetimden kapatılamaz. `INVALID_ARGUMENT` yük hatası yeniden denenmez ve cihazı kapatmaz; jetonun geçersiz olduğu mesajla kesinleşirse cihaz pasifleşir. Deneme tavanı 1–5, gecikmeler 1–1440 dakika, tür anahtarı ve sessiz saat yönetim panelinden değişir. Yönetici türü kapatırsa o tür kimseye gitmez. Kullanıcı tercihi ancak tür açıkken uygulanır.
+- Gerekçe: Operasyon gecikmeyi değiştirebilmeli, bozuk jeton veya bozuk istek yeniden denemeyle çoğalmamalı.
+- Etkilenen alanlar: Bildirim, yönetim, güvenlik.
+
 ## Onaylanan günlük içerik kararı
 
 ### yonababy-DL-001 — Günlük içerik seçimi
