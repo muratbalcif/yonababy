@@ -1,0 +1,249 @@
+export const notificationTypes = [
+  'DAILY_CONTENT',
+  'WEEKLY_PREGNANCY',
+  'SPIRITUAL',
+  'CARE',
+  'FORUM_REPLY',
+  'FORUM_MENTION',
+  'FORUM_FOLLOWING',
+  'FORUM_LIKE',
+  'SUBSCRIPTION',
+  'SYSTEM',
+  'SECURITY',
+  'ACCOUNT',
+] as const;
+
+export type NotificationType = (typeof notificationTypes)[number];
+
+export const QUIET_START = '22:00';
+export const QUIET_END = '08:00';
+export const DEFAULT_NOTIFY_TIME = '09:00';
+
+const mandatory = new Set<NotificationType>(['SECURITY', 'ACCOUNT']);
+
+const careNotes = [
+  { title: 'Su', body: '💧 Biraz su içmeyi unutma.' },
+  { title: 'Kendine zaman', body: '🌿 Bugün kendine birkaç dakika ayırmaya ne dersin?' },
+  { title: 'Özen', body: '🤍 Kendine de bebeğin kadar özen göstermeyi unutma.' },
+] as const;
+
+export type NoticePolicy = {
+  pushEnabled: boolean;
+  typeEnabled: boolean;
+  quiet: boolean;
+};
+
+export type NoticeDecision =
+  | { action: 'skip' }
+  | { action: 'create'; push: boolean; deferPush: boolean }
+  | { action: 'aggregate' };
+
+export function isNotificationType(value: string): value is NotificationType {
+  return (notificationTypes as readonly string[]).includes(value);
+}
+
+export function fcmPriority(type: string): 'high' | 'normal' {
+  if (type === 'SECURITY' || type === 'ACCOUNT' || type === 'WEEKLY_PREGNANCY' || type === 'SUBSCRIPTION') {
+    return 'high';
+  }
+  return 'normal';
+}
+
+export function preferenceType(type: NotificationType): string | null {
+  if (mandatory.has(type)) {
+    return null;
+  }
+  return type === 'DAILY_CONTENT' ? 'daily' : type;
+}
+
+export function isQuietMinutes(minutes: number, start = 22 * 60, end = 8 * 60): boolean {
+  if (start < end) {
+    return minutes >= start && minutes < end;
+  }
+  return minutes >= start || minutes < end;
+}
+
+export function istanbulParts(now: Date): { date: string; minutes: number } {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Europe/Istanbul',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now);
+  const read = (name: string) => parts.find((part) => part.type === name)?.value ?? '';
+  return {
+    date: `${read('year')}-${read('month')}-${read('day')}`,
+    minutes: Number(read('hour')) * 60 + Number(read('minute')),
+  };
+}
+
+export function quietDeliverAt(now: Date): Date | null {
+  const clock = istanbulParts(now);
+  if (!isQuietMinutes(clock.minutes)) {
+    return null;
+  }
+  const [year, month, day] = clock.date.split('-').map(Number);
+  const next = clock.minutes >= 22 * 60
+    ? new Date(Date.UTC(year, month - 1, day + 1, 5, 0, 0))
+    : new Date(Date.UTC(year, month - 1, day, 5, 0, 0));
+  return next;
+}
+
+export function decideNotice(existing: boolean, type: NotificationType, seen: boolean, policy: NoticePolicy): NoticeDecision {
+  const forced = mandatory.has(type);
+  if (!forced && !policy.typeEnabled) {
+    return { action: 'skip' };
+  }
+  if (type === 'DAILY_CONTENT' && seen) {
+    return { action: 'skip' };
+  }
+  if (existing && type === 'FORUM_LIKE') {
+    return { action: 'aggregate' };
+  }
+  if (existing) {
+    return { action: 'skip' };
+  }
+  const allowed = forced || policy.pushEnabled;
+  const deferPush = allowed && policy.quiet && !forced;
+  return { action: 'create', push: allowed && !deferPush, deferPush };
+}
+
+export function careNote(date: string): { title: string; body: string } {
+  const seed = date.split('-').reduce((sum, part) => sum + Number(part), 0);
+  return careNotes[Math.abs(seed) % careNotes.length];
+}
+
+export function likeNotice(count: number): { title: string; body: string } {
+  if (count <= 1) {
+    return { title: 'Beğeni', body: 'İçeriğin beğenildi.' };
+  }
+  return { title: 'Beğeniler', body: `İçeriğin ${count} kişi tarafından beğenildi.` };
+}
+
+export function mentionKeys(body: string): string[] {
+  const found = body.matchAll(/@([0-9A-Za-zÇĞİÖŞÜçğıöşü_]{2,32})/g);
+  return [...new Set([...found].map((match) => match[1].toLocaleLowerCase('tr-TR')))];
+}
+
+export type NotificationTarget =
+  | { kind: 'home' }
+  | { kind: 'daily'; id: string }
+  | { kind: 'week'; week: number }
+  | { kind: 'spirit'; id: string }
+  | { kind: 'care'; id: string }
+  | { kind: 'forum'; id: string; replyId?: string }
+  | { kind: 'inbox' }
+  | { kind: 'subscription' }
+  | { kind: 'profile' }
+  | { kind: 'security' };
+
+export function dailyLink(id: string): string {
+  return `nur://daily-content/${id}`;
+}
+
+export function weekLink(week: number): string {
+  return `nur://pregnancy/week/${week}`;
+}
+
+export function spiritLink(id: string): string {
+  return `nur://spiritual/${id}`;
+}
+
+export function forumLink(id: string): string {
+  return `nur://forum/topic/${id}`;
+}
+
+export const inboxLink = 'nur://notifications';
+
+const exact: Record<string, NotificationTarget> = {
+  'nur://home': { kind: 'home' },
+  'nur://notifications': { kind: 'inbox' },
+  'nur://subscription': { kind: 'subscription' },
+  'nur://profile': { kind: 'profile' },
+  'nur://profile/security': { kind: 'security' },
+};
+
+export function parseNotificationLink(value: string): NotificationTarget | null {
+  const known = exact[value];
+  if (known) {
+    return known;
+  }
+  const daily = /^nur:\/\/daily-content\/([^/]+)$/.exec(value);
+  if (daily?.[1]) {
+    return { kind: 'daily', id: daily[1] };
+  }
+  const week = /^nur:\/\/pregnancy\/week\/(\d+)$/.exec(value);
+  if (week) {
+    const number = Number(week[1]);
+    return number >= 0 && number <= 41 ? { kind: 'week', week: number } : null;
+  }
+  const spirit = /^nur:\/\/spiritual\/([^/]+)$/.exec(value);
+  if (spirit?.[1]) {
+    return { kind: 'spirit', id: spirit[1] };
+  }
+  const care = /^nur:\/\/care\/([^/]+)$/.exec(value);
+  if (care?.[1]) {
+    return { kind: 'care', id: care[1] };
+  }
+  const reply = /^nur:\/\/forum\/topic\/([^/]+)\/reply\/([^/]+)$/.exec(value);
+  if (reply?.[1] && reply[2]) {
+    return { kind: 'forum', id: reply[1], replyId: reply[2] };
+  }
+  const forum = /^nur:\/\/forum\/topic\/([^/]+)$/.exec(value);
+  if (forum?.[1]) {
+    return { kind: 'forum', id: forum[1] };
+  }
+  return null;
+}
+
+export function routeForNotice(value: string): string {
+  const target = parseNotificationLink(value);
+  if (!target) {
+    return '/';
+  }
+  switch (target.kind) {
+    case 'home':
+      return '/';
+    case 'daily':
+      return `/daily-content/${target.id}`;
+    case 'week':
+      return `/pregnancy/week/${target.week}`;
+    case 'spirit':
+      return `/spiritual/${target.id}`;
+    case 'care':
+      return `/care/${target.id}`;
+    case 'forum':
+      return target.replyId ? `/forum/topic/${target.id}/reply/${target.replyId}` : `/forum/topic/${target.id}`;
+    case 'inbox':
+      return '/notifications';
+    case 'subscription':
+      return '/subscription';
+    case 'profile':
+      return '/profile';
+    case 'security':
+      return '/profile/security';
+    default:
+      return '/';
+  }
+}
+
+export function expoRouteForNotice(value: string): string {
+  const target = parseNotificationLink(value);
+  if (!target) {
+    return '/';
+  }
+  if (target.kind === 'week') {
+    return `/week/${target.week}`;
+  }
+  if (target.kind === 'profile' || target.kind === 'security' || target.kind === 'subscription') {
+    return '/profile';
+  }
+  return '/';
+}
+
+export function guestCanOpen(target: NotificationTarget): boolean {
+  return target.kind !== 'security';
+}

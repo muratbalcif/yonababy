@@ -280,6 +280,10 @@ class ForumViewModel @Inject constructor(
     }
 
     fun openTopic(id: String) {
+        if (stateFlow.value.place == ForumPlace.Topic && stateFlow.value.topic?.id == id) {
+            loadTopic(id)
+            return
+        }
         trail.addLast(stateFlow.value.place)
         stateFlow.update {
             it.copy(place = ForumPlace.Topic, topic = null, replies = emptyList(), topicMissing = false, error = null, editingTopic = false, editingReplyId = null)

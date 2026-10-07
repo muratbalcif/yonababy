@@ -119,6 +119,17 @@ export class ContentService {
     };
   }
 
+  async spiritNotificationAnchor(userId: string): Promise<{ date: string; contentId: string } | null> {
+    if (!(await this.spiritOpen(userId))) {
+      return null;
+    }
+    const date = formatIsoDate(istanbulToday(new Date()));
+    const profile = await this.pregnancy.read(userId);
+    const roles = await this.lockJourney(userId, date, profile?.week ?? null);
+    const contentId = roles.intention ?? roles.prayer ?? roles.reading ?? roles.reflection ?? roles.dhikr;
+    return contentId ? { date, contentId } : null;
+  }
+
   async birthPreparation(userId: string): Promise<{
     date: string;
     week: number | null;

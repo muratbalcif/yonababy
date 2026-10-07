@@ -1,5 +1,6 @@
 package com.yonababy.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -17,6 +18,8 @@ import com.yonababy.app.feature.forum.viewmodel.ForumViewModel
 import com.yonababy.app.feature.babyname.viewmodel.BabyNameViewModel
 import com.yonababy.app.feature.home.viewmodel.HomeViewModel
 import com.yonababy.app.feature.journal.viewmodel.JournalViewModel
+import com.yonababy.app.feature.notification.model.TrayNotices
+import com.yonababy.app.feature.notification.model.noticeLink
 import com.yonababy.app.feature.reminder.viewmodel.ReminderViewModel
 import com.yonababy.app.feature.spirit.viewmodel.SpiritViewModel
 import com.yonababy.app.viewmodel.AppViewModel
@@ -29,6 +32,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        captureNotice(intent)
         setContent {
             val model: AppViewModel = hiltViewModel()
             val journalModel: JournalViewModel = hiltViewModel()
@@ -61,5 +65,20 @@ class MainActivity : ComponentActivity() {
             }
             AppNavHost(state, model, journalModel, reminderModel, coupleModel, forumModel, spiritModel, homeModel, babyNameModel)
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        captureNotice(intent)
+    }
+
+    private fun captureNotice(intent: Intent) {
+        val link = noticeLink(
+            intent.data?.toString(),
+            intent.getStringExtra("deepLink"),
+            intent.getStringExtra("notificationLink"),
+        ) ?: return
+        TrayNotices.hold(link, intent.getStringExtra("notificationId"))
     }
 }

@@ -22,6 +22,7 @@ import com.yonababy.app.feature.journal.model.JournalPage
 import com.yonababy.app.feature.journal.model.JournalWrite
 import com.yonababy.app.feature.reminder.model.ReminderPlan
 import com.yonababy.app.feature.reminder.model.ReminderWrite
+import com.yonababy.app.feature.notification.model.InboxNote
 import com.yonababy.app.feature.pregnancy.model.ContentPreferences
 import com.yonababy.app.feature.pregnancy.model.PregnancySnapshot
 import com.yonababy.app.feature.pregnancy.model.WeekPayload
@@ -152,6 +153,46 @@ class YonababyApi(
 
     fun saveDailyNotification(accessToken: String, enabled: Boolean, time: String?) =
         ok(service.saveNotificationPreferences(bearer(accessToken), NotificationBody(enabled, time))).toPref()
+
+    fun notificationTypes(accessToken: String): Map<String, Boolean> {
+        val wire = ok(service.notificationPreferences(bearer(accessToken)))
+        val types = wire.types?.toMutableMap() ?: mutableMapOf()
+        types["DAILY_CONTENT"] = wire.enabled == true
+        types["push"] = wire.pushEnabled == true
+        return types
+    }
+
+    fun saveNotificationTypes(accessToken: String, pushEnabled: Boolean?, types: Map<String, Boolean>?): Map<String, Boolean> {
+        val wire = ok(service.saveNotificationTypes(bearer(accessToken), NotificationTypesBody(pushEnabled, types)))
+        val saved = wire.types?.toMutableMap() ?: mutableMapOf()
+        saved["DAILY_CONTENT"] = wire.enabled == true
+        saved["push"] = wire.pushEnabled == true
+        return saved
+    }
+
+    fun notifications(accessToken: String, unread: Boolean): List<InboxNote> =
+        ok(service.notifications(bearer(accessToken), if (unread) "true" else null)).items.orEmpty().mapNotNull { item ->
+            val id = item.id ?: return@mapNotNull null
+            InboxNote(id, item.title.orEmpty(), item.body.orEmpty(), item.deepLink.orEmpty(), item.isRead == true, item.createdAt.orEmpty())
+        }
+
+    fun readNotification(accessToken: String, id: String) {
+        done(service.readNotification(bearer(accessToken), id))
+    }
+
+    fun unreadNotificationCount(accessToken: String): Int =
+        ok(service.notificationUnread(bearer(accessToken))).count ?: 0
+
+    fun readAllNotifications(accessToken: String) {
+        done(service.readAllNotifications(bearer(accessToken)))
+    }
+
+    fun registerDevice(accessToken: String, installationId: String, token: String): String? =
+        ok(service.registerDevice(bearer(accessToken), DeviceBody(installationId, token, "ANDROID"))).id
+
+    fun removeDevice(accessToken: String, id: String) {
+        done(service.removeDevice(bearer(accessToken), id))
+    }
 
     fun journal(accessToken: String, page: Int): JournalPage = ok(service.journal(bearer(accessToken), page, 20)).toPage()
 

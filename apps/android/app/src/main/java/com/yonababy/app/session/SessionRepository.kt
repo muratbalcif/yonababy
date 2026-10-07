@@ -158,6 +158,48 @@ class SessionRepository @Inject constructor(
     suspend fun saveDailyNotification(enabled: Boolean, time: String?): DailyNotificationPref =
         authorized { api.saveDailyNotification(it, enabled, time) }
 
+    suspend fun notificationTypes(): Map<String, Boolean> = authorized { api.notificationTypes(it) }
+
+    suspend fun saveNotificationTypes(pushEnabled: Boolean?, types: Map<String, Boolean>?): Map<String, Boolean> =
+        authorized { api.saveNotificationTypes(it, pushEnabled, types) }
+
+    suspend fun notifications(unread: Boolean): List<com.yonababy.app.feature.notification.model.InboxNote> =
+        authorized { api.notifications(it, unread) }
+
+    suspend fun unreadNotificationCount(): Int = authorized { api.unreadNotificationCount(it) }
+
+    suspend fun readNotification(id: String) = authorized { api.readNotification(it, id) }
+
+    suspend fun readAllNotifications() = authorized { api.readAllNotifications(it) }
+
+    fun storePushToken(token: String) {
+        cache.savePushToken(token)
+    }
+
+    fun noticeChoice(): String? = cache.readNoticeChoice(userId)
+
+    fun saveNoticeChoice(choice: String) {
+        cache.saveNoticeChoice(userId, choice)
+    }
+
+    suspend fun registerStoredPushToken() {
+        val token = cache.readPushToken() ?: return
+        if (!hasSession()) {
+            return
+        }
+        val id = authorized { api.registerDevice(it, cache.readInstallationId(), token) }
+        if (!id.isNullOrBlank()) {
+            cache.savePushDeviceId(id)
+        }
+    }
+
+    suspend fun removeStoredPushDevice() {
+        val id = cache.readPushDeviceId() ?: return
+        val access = tokens.read()?.accessToken ?: return
+        withContext(Dispatchers.IO) { api.removeDevice(access, id) }
+        cache.clearPushDeviceId()
+    }
+
     suspend fun journal(page: Int): JournalPage = authorized { api.journal(it, page) }
 
     suspend fun createJournal(body: com.yonababy.app.feature.journal.model.JournalWrite): JournalEntry = authorized { api.createJournal(it, body) }
@@ -289,6 +331,10 @@ class SessionRepository @Inject constructor(
     suspend fun logout() {
         val refresh = tokens.read()?.refreshToken
         val id = userId
+        try {
+            removeStoredPushDevice()
+        } catch (_: Exception) {
+        }
         try {
             if (refresh != null) {
                 withContext(Dispatchers.IO) { api.logout(refresh) }

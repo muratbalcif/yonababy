@@ -21,6 +21,7 @@ import {
   type VerifiedGoogleIdentity,
 } from './google-id-token-verifier.js';
 import { PasswordService } from './password.service.js';
+import { notifyPasswordChanged } from '../notification/notice-bus.js';
 import { hashToken, TokenService } from './token.service.js';
 
 @Injectable()
@@ -241,6 +242,9 @@ export class AuthService {
       await tx.revokeAllSessions(user.id);
       await tx.writeAudit(user.id, 'account_password_changed');
       return (await this.tokens.issue(tx, user)).response;
+    }).then((response) => {
+      notifyPasswordChanged(userId);
+      return response;
     });
   }
 

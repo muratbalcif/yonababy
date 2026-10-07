@@ -10,6 +10,7 @@ sealed interface Route {
     data object Register : Route
     data object Forgot : Route
     data object Date : Route
+    data object NoticePrompt : Route
     data object Home : Route
     data object Pregnancy : Route
     data object BabyName : Route
@@ -22,6 +23,7 @@ sealed interface Route {
     data object Password : Route
     data object PasswordReset : Route
     data object Notifications : Route
+    data object Inbox : Route
     data object AppPreferences : Route
     data object Privacy : Route
     data object Support : Route

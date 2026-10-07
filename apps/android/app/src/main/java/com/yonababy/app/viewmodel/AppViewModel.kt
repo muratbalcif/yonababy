@@ -1,6 +1,11 @@
 package com.yonababy.app.viewmodel
 
+import android.content.Context
+import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.ViewModel
+import com.google.firebase.messaging.FirebaseMessaging
+import com.yonababy.app.feature.notification.model.showNoticeOffer
+import dagger.hilt.android.qualifiers.ApplicationContext
 import androidx.lifecycle.viewModelScope
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.api.UserGlance
@@ -27,6 +32,7 @@ import com.yonababy.app.feature.pregnancy.offlineWeekPayload
 import com.yonababy.app.ui.MainTab
 import com.yonababy.app.ui.Route
 import com.yonababy.app.ui.loadsDailyCatalog
+import com.yonababy.app.ui.mainTab
 import com.yonababy.app.ui.shellBackTarget
 import com.yonababy.app.ui.tabRoot
 import com.yonababy.app.state.UiState
@@ -41,6 +47,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class AppViewModel @Inject constructor(
+    @ApplicationContext private val appContext: Context,
     private val session: SessionRepository,
     private val dailyReminder: DailyReminder,
 ) : ViewModel() {
@@ -53,15 +60,20 @@ class AppViewModel @Inject constructor(
     private var returnRoute: Route? = null
 
     fun requestDaily(id: String? = null) {
+        val current = stateFlow.value
+        if (current.route == Route.Daily && !id.isNullOrBlank() && current.dailyFocus?.id == id) {
+            viewModelScope.launch { openPendingDaily(id) }
+            return
+        }
         pendingDaily = true
         pendingDailyId = id
-        if (stateFlow.value.route == Route.Home) {
+        if (current.route.mainTab() != null) {
             viewModelScope.launch { openPendingDaily() }
         }
     }
 
-    private suspend fun openPendingDaily() {
-        val id = pendingDailyId
+    private suspend fun openPendingDaily(sameId: String? = null) {
+        val id = sameId ?: pendingDailyId
         pendingDaily = false
         pendingDailyId = null
         val focus = if (id.isNullOrBlank()) {
@@ -237,6 +249,12 @@ class AppViewModel @Inject constructor(
     fun openPassword() = move(Route.Password)
     fun openPasswordReset() = move(Route.PasswordReset)
     fun openNotifications() = move(Route.Notifications)
+
+    fun openInbox() = move(Route.Inbox)
+
+    fun openLinkedWeek(week: Int) {
+        showWeek(week, true)
+    }
     fun openAppPreferences() = move(Route.AppPreferences)
     fun openPrivacy() = move(Route.Privacy)
     fun openSupport() = move(Route.Support)
@@ -353,7 +371,7 @@ class AppViewModel @Inject constructor(
                 it.copy(
                     pregnancy = saved,
                     preferences = stored,
-                    route = returnRoute.also { returnRoute = null } ?: Route.Home,
+                    route = returnRoute.also { returnRoute = null } ?: nextHomeRoute(),
                     homeNote = note.text,
                     homeArticle = note.article,
                     homeSizeLine = note.sizeLine,
@@ -535,6 +553,79 @@ class AppViewModel @Inject constructor(
         }
     }
 
+    fun noticeAsked(): Boolean {
+        val choice = session.noticeChoice()
+        return choice == "asked" || choice == "allow"
+    }
+
+    fun markNoticeAsked() {
+        if (session.noticeChoice() != "allow") {
+            session.saveNoticeChoice("asked")
+        }
+    }
+
+    fun skipNotices() {
+        session.saveNoticeChoice("skip")
+        if (stateFlow.value.route == Route.NoticePrompt) {
+            openHome()
+        }
+    }
+
+    fun denyNotices() {
+        session.saveNoticeChoice("asked")
+        if (stateFlow.value.route == Route.NoticePrompt) {
+            openHome()
+        }
+    }
+
+    fun allowNotices() {
+        session.saveNoticeChoice("allow")
+        syncPushToken()
+        viewModelScope.launch {
+            try {
+                session.saveNotificationTypes(true, null)
+            } catch (_: Exception) {
+            }
+        }
+        if (stateFlow.value.route == Route.NoticePrompt) {
+            openHome()
+        }
+    }
+
+    fun syncNoticeAccess() {
+        val choice = session.noticeChoice()
+        if (choice != "allow" && choice != "asked") {
+            return
+        }
+        if (!noticesEnabled()) {
+            return
+        }
+        session.saveNoticeChoice("allow")
+        syncPushToken()
+    }
+
+    private fun nextHomeRoute(): Route =
+        if (showNoticeOffer(session.noticeChoice())) Route.NoticePrompt else Route.Home
+
+    private fun noticesEnabled(): Boolean =
+        NotificationManagerCompat.from(appContext).areNotificationsEnabled()
+
+    private fun syncPushToken() {
+        if (session.noticeChoice() != "allow" || !noticesEnabled()) {
+            return
+        }
+        FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+            val token = task.result?.takeIf { task.isSuccessful && !it.isNullOrBlank() } ?: return@addOnCompleteListener
+            viewModelScope.launch {
+                session.storePushToken(token)
+                try {
+                    session.registerStoredPushToken()
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+
     private suspend fun openAfterSession(setupWhenEmpty: Boolean) {
         val loaded = loadHome()
         val resume = returnRoute
@@ -543,7 +634,7 @@ class AppViewModel @Inject constructor(
             needsDate -> Route.Date
             pendingDaily -> Route.Daily.also { pendingDaily = false }
             resume != null -> resume.also { returnRoute = null }
-            else -> Route.Home
+            else -> nextHomeRoute()
         }
         val note = homeNote(loaded.first, loaded.second)
         stateFlow.update {
@@ -563,6 +654,7 @@ class AppViewModel @Inject constructor(
         if (loadsDailyCatalog(route)) {
             refreshDaily()
         }
+        syncNoticeAccess()
         val focusId = pendingDailyId
         pendingDailyId = null
         if (route == Route.Daily && !focusId.isNullOrBlank()) {

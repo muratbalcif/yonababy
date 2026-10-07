@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
   FORUM_NOTICE,
   FORUM_PAGE_MAX,
@@ -11,6 +11,7 @@ import {
 import { ApiError } from '../common/api-error.js';
 import { ForumWriteLimit } from './forum-write-limit.js';
 import { FORUM_DB, type ForumDb, type ForumReplyRow, type ForumTopicRow } from './forum.db.js';
+import { FORUM_NOTICES, type ForumNotices } from './forum-notices.js';
 import { presentReply, presentReplies, presentTopics } from './forum.present.js';
 
 @Injectable()
@@ -18,6 +19,7 @@ export class ForumService {
   constructor(
     @Inject(FORUM_DB) private readonly db: ForumDb,
     private readonly writes: ForumWriteLimit,
+    @Optional() @Inject(FORUM_NOTICES) private readonly notices: ForumNotices | null = null,
   ) {}
 
   async categories() {
@@ -135,6 +137,17 @@ export class ForumService {
       updatedAt: stamp,
     });
     await this.refreshTopic(topic);
+    try {
+      await this.notices?.onReply({
+        replyId: row.id,
+        topicId,
+        authorUserId: userId,
+        topicAuthorUserId: topic.authorUserId,
+        body: text.body,
+      });
+    } catch {
+      // Bildirim kaydı yanıtı geri almaz.
+    }
     return presentReply(this.db, row, userId);
   }
 
@@ -169,6 +182,19 @@ export class ForumService {
     if (added) {
       target.likeCount += 1;
       await this.saveTarget(targetType, target);
+      const topicId = targetType === 'topic' ? target.id : (target as ForumReplyRow).topicId;
+      try {
+        await this.notices?.onLike({
+          actorUserId: userId,
+          ownerUserId: target.authorUserId,
+          targetType,
+          targetId,
+          topicId,
+          likeCount: target.likeCount,
+        });
+      } catch {
+        // Bildirim kaydı beğeniyi geri almaz.
+      }
     }
     return { liked: true, likeCount: target.likeCount };
   }

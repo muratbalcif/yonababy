@@ -137,7 +137,29 @@ data class DailyPageWire(
     val item: DailyItemWire? = null,
     val readings: List<DailyItemWire>? = null,
 )
-data class NotificationWire(val enabled: Boolean? = null, val time: String? = null)
+data class NotificationWire(
+    val enabled: Boolean? = null,
+    val time: String? = null,
+    val pushEnabled: Boolean? = null,
+    val types: Map<String, Boolean>? = null,
+)
+
+data class InboxItemWire(
+    val id: String? = null,
+    val type: String? = null,
+    val title: String? = null,
+    val body: String? = null,
+    val deepLink: String? = null,
+    val isRead: Boolean? = null,
+    val createdAt: String? = null,
+)
+
+data class InboxWire(val items: List<InboxItemWire>? = null)
+
+data class UnreadWire(val count: Int? = null)
+data class DeviceWire(val id: String? = null)
+
+data class ReadAllWire(val count: Int? = null)
 data class CategoriesWire(val categories: Map<String, Any?>? = null)
 
 data class QuranVerseWire(

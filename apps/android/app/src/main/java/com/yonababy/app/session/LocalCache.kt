@@ -114,6 +114,42 @@ class LocalCache @Inject constructor(@ApplicationContext context: Context) {
         editor.apply()
     }
 
+    fun savePushToken(token: String) {
+        prefs.edit().putString("push.token", token).apply()
+    }
+
+    fun readPushToken(): String? = prefs.getString("push.token", null)?.takeIf { it.isNotBlank() }
+
+    fun readInstallationId(): String {
+        val existing = prefs.getString("push.installation", null)
+        if (!existing.isNullOrBlank()) {
+            return existing
+        }
+        val created = java.util.UUID.randomUUID().toString()
+        prefs.edit().putString("push.installation", created).commit()
+        return prefs.getString("push.installation", null) ?: created
+    }
+
+    fun savePushDeviceId(id: String) {
+        prefs.edit().putString("push.device", id).apply()
+    }
+
+    fun readPushDeviceId(): String? = prefs.getString("push.device", null)?.takeIf { it.isNotBlank() }
+
+    fun clearPushDeviceId() {
+        prefs.edit().remove("push.device").apply()
+    }
+
+    fun saveNoticeChoice(userId: String, choice: String) {
+        if (userId.isBlank()) {
+            return
+        }
+        prefs.edit().putString("notice.choice.$userId", choice).apply()
+    }
+
+    fun readNoticeChoice(userId: String): String? =
+        prefs.getString("notice.choice.$userId", null)?.takeIf { userId.isNotBlank() && it.isNotBlank() }
+
     private fun onboardingKey(userId: String) = "onboarding.$userId"
 
     private fun weekKey(userId: String, week: Int) = weekCacheKey(userId, week)

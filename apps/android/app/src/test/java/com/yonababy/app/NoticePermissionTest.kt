@@ -1,0 +1,27 @@
+package com.yonababy.app
+
+import com.yonababy.app.feature.notification.model.nextNoticeStep
+import com.yonababy.app.feature.notification.model.showNoticeOffer
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class NoticePermissionTest {
+    @Test
+    fun asksOnceThenSendsTheUserToSettings() {
+        assertEquals("ready", nextNoticeStep(runtimePermission = false, enabled = true, asked = false))
+        assertEquals("settings", nextNoticeStep(runtimePermission = false, enabled = false, asked = false))
+        assertEquals("ask", nextNoticeStep(runtimePermission = true, enabled = false, asked = false))
+        assertEquals("settings", nextNoticeStep(runtimePermission = true, enabled = false, asked = true))
+        assertEquals("ready", nextNoticeStep(runtimePermission = true, enabled = true, asked = true))
+    }
+
+    @Test
+    fun offerAppearsOnlyBeforeAChoice() {
+        assertTrue(showNoticeOffer(null))
+        assertFalse(showNoticeOffer("skip"))
+        assertFalse(showNoticeOffer("allow"))
+        assertFalse(showNoticeOffer("asked"))
+    }
+}

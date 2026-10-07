@@ -114,6 +114,27 @@ interface YonababyService {
     @PATCH("/api/v1/notifications/preferences")
     fun saveNotificationPreferences(@Header("authorization") authorization: String, @Body body: NotificationBody): Call<NotificationWire>
 
+    @PATCH("/api/v1/notifications/preferences")
+    fun saveNotificationTypes(@Header("authorization") authorization: String, @Body body: NotificationTypesBody): Call<NotificationWire>
+
+    @GET("/api/v1/notifications")
+    fun notifications(@Header("authorization") authorization: String, @Query("unread") unread: String?): Call<InboxWire>
+
+    @GET("/api/v1/notifications/unread-count")
+    fun notificationUnread(@Header("authorization") authorization: String): Call<UnreadWire>
+
+    @PATCH("/api/v1/notifications/{id}/read")
+    fun readNotification(@Header("authorization") authorization: String, @Path("id") id: String): Call<ReadAllWire>
+
+    @PATCH("/api/v1/notifications/read-all")
+    fun readAllNotifications(@Header("authorization") authorization: String): Call<ReadAllWire>
+
+    @POST("/api/v1/notifications/devices")
+    fun registerDevice(@Header("authorization") authorization: String, @Body body: DeviceBody): Call<DeviceWire>
+
+    @DELETE("/api/v1/notifications/devices/{id}")
+    fun removeDevice(@Header("authorization") authorization: String, @Path("id") id: String): Call<EmptyBody>
+
     @GET("/api/v1/journal")
     fun journal(
         @Header("authorization") authorization: String,

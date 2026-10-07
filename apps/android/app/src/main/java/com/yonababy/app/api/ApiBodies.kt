@@ -22,6 +22,10 @@ data class FavoriteBody(val favorite: Boolean)
 
 data class NotificationBody(val enabled: Boolean, val time: String?)
 
+data class NotificationTypesBody(val pushEnabled: Boolean? = null, val types: Map<String, Boolean>? = null)
+
+data class DeviceBody(val deviceId: String, val fcmToken: String, val platform: String)
+
 data class CategoriesBody(val categories: Map<String, Boolean>)
 
 data class CoupleInviteBody(val email: String, val message: String)

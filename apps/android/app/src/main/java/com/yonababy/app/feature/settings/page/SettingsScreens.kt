@@ -5,7 +5,9 @@ import com.yonababy.app.state.UiState
 import com.yonababy.app.ui.*
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -23,6 +25,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,10 +38,17 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.app.NotificationManagerCompat
+import com.yonababy.app.feature.notification.model.nextNoticeStep
+import com.yonababy.app.feature.notification.page.NoticeOsNote
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.yonababy.app.BuildConfig
 import com.yonababy.app.feature.daily.model.dailyCategoryLabel
 import com.yonababy.app.feature.daily.model.dailyUserCategories
@@ -146,17 +156,33 @@ fun NotificationSettingsScreen(
     onDailyNotification: (Boolean, String) -> Unit,
     onDailyCategory: (String, Boolean) -> Unit,
     onReminders: () -> Unit,
+    onInbox: () -> Unit,
+    unreadCount: Int = 0,
+    noticeAsked: () -> Boolean = { false },
+    onMarkAsked: () -> Unit = {},
+    types: @Composable () -> Unit,
 ) {
     var notify by rememberSaveable { mutableStateOf(state.dailyNotify) }
     var time by rememberSaveable { mutableStateOf(state.dailyTime) }
-    var permissionNote by rememberSaveable { mutableStateOf<String?>(null) }
+    var asked by remember { mutableStateOf(noticeAsked()) }
+    val context = LocalContext.current
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                asked = noticeAsked()
+            }
+        }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        asked = true
         if (granted) {
             notify = true
             onDailyNotification(true, time)
         } else {
             notify = false
-            permissionNote = "Bildirim izni verilmedi. İçerik uygulamada görünmeye devam eder."
             onDailyNotification(false, time)
         }
     }
@@ -164,25 +190,35 @@ fun NotificationSettingsScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Uygulama izni ile kayıtlı tercih ayrıdır. Anlık gebelik bildirimi yoktur.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+        Text("Uygulama izni ile kayıtlı tercih ayrıdır. Sessiz saat 22:00–08:00 arasındadır.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+        NoticeOsNote(asked)
+        SecondaryButton(if (unreadCount > 0) "Gelen bildirimler ($unreadCount)" else "Gelen bildirimler", onClick = onInbox)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Günün içeriğini haber ver", color = MutedInk, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            Text("Günlük içerikler", color = MutedInk, fontSize = 16.sp, modifier = Modifier.weight(1f))
             Switch(checked = notify, onCheckedChange = { checked ->
                 if (!checked) {
                     notify = false
-                    permissionNote = null
                     onDailyNotification(false, time)
-                } else if (Build.VERSION.SDK_INT >= 33) {
-                    permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } else {
-                    notify = true
-                    onDailyNotification(true, time)
+                    return@Switch
+                }
+                when (nextNoticeStep(Build.VERSION.SDK_INT >= 33, NotificationManagerCompat.from(context).areNotificationsEnabled(), asked)) {
+                    "ask" -> {
+                        asked = true
+                        onMarkAsked()
+                        permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                    "settings" -> context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    })
+                    else -> {
+                        notify = true
+                        onDailyNotification(true, time)
+                    }
                 }
             })
         }
         OutlinedTextField(time, { time = it }, Modifier.fillMaxWidth(), label = { Text("Saat (SS:dd)") }, singleLine = true)
         SecondaryButton("Bildirim saatini kaydet", enabled = !state.busy && notify) { onDailyNotification(true, time) }
-        permissionNote?.let { Text(it, color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp) }
         dailyUserCategories.forEach { category ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(dailyCategoryLabel(category), color = MutedInk, fontSize = 16.sp, modifier = Modifier.weight(1f))
@@ -194,6 +230,7 @@ fun NotificationSettingsScreen(
             }
         }
         Text("Kategorilerin hepsi kapalı olsa da genel karşılama ana sayfada kalır.", color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
+        types()
         SecondaryButton("Kişisel hatırlatmalar", onClick = onReminders)
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
     }

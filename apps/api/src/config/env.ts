@@ -18,6 +18,12 @@ export type ApiEnv = {
   authIpMaxAttempts: number;
   authIpWindowSeconds: number;
   passwordResetTtlSeconds: number;
+  notificationJobs: boolean;
+  notificationJobSecret: string;
+  notificationRetentionDays: number;
+  fcmProjectId: string;
+  fcmClientEmail: string;
+  fcmPrivateKey: string;
 };
 
 export function readApiEnv(source: Record<string, unknown>): ApiEnv {
@@ -100,6 +106,12 @@ export function readApiEnv(source: Record<string, unknown>): ApiEnv {
     authIpMaxAttempts,
     authIpWindowSeconds,
     passwordResetTtlSeconds,
+    notificationJobs: source.NOTIFICATION_JOBS === 'true',
+    notificationJobSecret: readOptionalString(source.NOTIFICATION_JOB_SECRET),
+    notificationRetentionDays: readRetentionDays(source.NOTIFICATION_RETENTION_DAYS),
+    fcmProjectId: readOptionalString(source.FIREBASE_PROJECT_ID) || readOptionalString(source.FCM_PROJECT_ID),
+    fcmClientEmail: readOptionalString(source.FIREBASE_CLIENT_EMAIL) || readOptionalString(source.FCM_CLIENT_EMAIL),
+    fcmPrivateKey: (readOptionalString(source.FIREBASE_PRIVATE_KEY) || readOptionalString(source.FCM_PRIVATE_KEY)).replace(/\\n/g, '\n'),
   };
 }
 
@@ -125,7 +137,25 @@ export function validateApiEnv(
     AUTH_IP_MAX_ATTEMPTS: String(env.authIpMaxAttempts),
     AUTH_IP_WINDOW_SECONDS: String(env.authIpWindowSeconds),
     PASSWORD_RESET_TTL_SECONDS: String(env.passwordResetTtlSeconds),
+    NOTIFICATION_JOBS: String(env.notificationJobs),
+    NOTIFICATION_JOB_SECRET: env.notificationJobSecret,
+    NOTIFICATION_RETENTION_DAYS: String(env.notificationRetentionDays),
+    FCM_PROJECT_ID: env.fcmProjectId,
+    FCM_CLIENT_EMAIL: env.fcmClientEmail,
+    FCM_PRIVATE_KEY: env.fcmPrivateKey,
   };
+}
+
+function readRetentionDays(value: unknown): number {
+  const days = readPositiveInt(value, 90, 'NOTIFICATION_RETENTION_DAYS');
+  if (days > 3650) {
+    throw new Error('NOTIFICATION_RETENTION_DAYS must be at most 3650');
+  }
+  return days;
+}
+
+function readOptionalString(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
 }
 
 function readNodeEnv(value: unknown): NodeEnv {

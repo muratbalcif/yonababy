@@ -22,6 +22,7 @@ fun routeTitle(route: Route): String = when (route) {
     Route.Password -> "Parola değiştir"
     Route.PasswordReset -> "Parola sıfırlama"
     Route.Notifications -> "Bildirimler"
+    Route.Inbox -> "Gelen bildirimler"
     Route.AppPreferences -> "Uygulama tercihleri"
     Route.Privacy -> "Gizlilik"
     Route.Support -> "Yardım ve destek"

@@ -14,6 +14,13 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.yonababy.app.feature.auth.page.CredentialsScreen
@@ -45,6 +52,16 @@ import com.yonababy.app.feature.reminder.viewmodel.ReminderViewModel
 import com.yonababy.app.feature.settings.page.AboutScreen
 import com.yonababy.app.feature.settings.page.AccountScreen
 import com.yonababy.app.feature.settings.page.AppPreferencesScreen
+import com.yonababy.app.BuildConfig
+import com.yonababy.app.feature.notification.model.ForegroundNotices
+import com.yonababy.app.feature.notification.model.NotificationTarget
+import com.yonababy.app.feature.notification.model.TrayNotices
+import com.yonababy.app.feature.notification.model.parseNotificationLink
+import com.yonababy.app.feature.notification.page.InAppNoticeBanner
+import com.yonababy.app.feature.notification.page.NoticeOfferScreen
+import com.yonababy.app.feature.notification.page.NotificationInboxScreen
+import com.yonababy.app.feature.notification.page.NotificationTypeSwitches
+import com.yonababy.app.feature.notification.viewmodel.NotificationViewModel
 import com.yonababy.app.feature.settings.page.NotificationSettingsScreen
 import com.yonababy.app.feature.settings.page.PasswordChangeScreen
 import com.yonababy.app.feature.settings.page.PasswordResetRequestScreen
@@ -79,6 +96,35 @@ fun AppNavHost(
     babyNameModel: BabyNameViewModel,
 ) {
     YonababyTheme {
+        val notes: NotificationViewModel = hiltViewModel()
+        val owner = LocalLifecycleOwner.current
+        LaunchedEffect(owner, state.route.mainTab() != null) {
+            if (state.route.mainTab() == null) {
+                return@LaunchedEffect
+            }
+            owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                notes.refreshUnread()
+                model.syncNoticeAccess()
+            }
+        }
+        val banner by ForegroundNotices.current.collectAsState()
+        val pending by TrayNotices.current.collectAsState()
+        LaunchedEffect(pending, state.route) {
+            val open = pending ?: return@LaunchedEffect
+            if (state.route.mainTab() == null) {
+                return@LaunchedEffect
+            }
+            TrayNotices.consume()
+            if (!openNotice(open.link, model, forumModel)) {
+                TrayNotices.hold(open.link, open.notificationId)
+            } else {
+                open.notificationId?.let {
+                    ForegroundNotices.drop(it)
+                    notes.acknowledge(it)
+                }
+            }
+        }
+        Box(Modifier.fillMaxSize()) {
         Surface(modifier = Modifier.fillMaxSize(), color = Cream) {
             val tab = state.route.mainTab()
             if (tab == null) {
@@ -115,6 +161,22 @@ fun AppNavHost(
                     }
                 }
             }
+        }
+        banner?.let { item ->
+            InAppNoticeBanner(
+                item,
+                onOpen = {
+                    ForegroundNotices.dismiss()
+                    if (!openNotice(item.link, model, forumModel)) {
+                        TrayNotices.hold(item.link, item.notificationId)
+                    } else if (item.notificationId != null) {
+                        notes.acknowledge(item.notificationId)
+                    }
+                },
+                onDismiss = { ForegroundNotices.dismiss() },
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+        }
         }
     }
 }
@@ -156,6 +218,12 @@ private fun AuthRoutes(state: UiState, model: AppViewModel) {
                     ForgotScreen(state, model::requestPasswordReset, model::openLogin)
                 }
                 Route.Date -> SetupScreen(state, model::saveOnboarding)
+                Route.NoticePrompt -> NoticeOfferScreen(
+                    onAllow = model::allowNotices,
+                    onSkip = model::skipNotices,
+                    onDenied = model::denyNotices,
+                    onMarkAsked = model::markNoticeAsked,
+                )
                 else -> Unit
             }
         }
@@ -269,12 +337,24 @@ private fun ShellRoutes(
         )
         Route.Password -> PasswordChangeScreen(state, model::changePassword)
         Route.PasswordReset -> PasswordResetRequestScreen(state, model::requestOwnPasswordReset)
-        Route.Notifications -> NotificationSettingsScreen(
-            state,
-            model::saveDailyNotification,
-            model::saveDailyCategory,
-            model::openReminders,
-        )
+        Route.Notifications -> {
+            val notes: NotificationViewModel = hiltViewModel()
+            val noteState by notes.state.collectAsState()
+            NotificationSettingsScreen(
+                state,
+                model::saveDailyNotification,
+                model::saveDailyCategory,
+                model::openReminders,
+                model::openInbox,
+                noteState.unreadCount,
+                model::noticeAsked,
+                model::markNoticeAsked,
+            ) { NotificationTypeSwitches(notes, model::allowNotices) }
+        }
+        Route.Inbox -> {
+            val notes: NotificationViewModel = hiltViewModel()
+            NotificationInboxScreen(notes) { link -> openNotice(link, model, forumModel) }
+        }
         Route.AppPreferences -> AppPreferencesScreen(state, model::saveContentPreference)
         Route.Privacy -> PrivacyScreen(state.role == "guest", model::openDeletion)
         Route.Support -> SupportScreen()
@@ -297,4 +377,30 @@ private fun ShellRoutes(
         }
         else -> Unit
     }
+}
+
+internal fun openNotice(link: String, model: AppViewModel, forumModel: ForumViewModel): Boolean {
+    if (model.state.value.route.mainTab() == null) {
+        return false
+    }
+    when (val target = parseNotificationLink(link)) {
+        null -> {
+            if (BuildConfig.DEBUG) {
+                android.util.Log.w("DeepLink", "invalid $link")
+            }
+            model.openHome()
+        }
+        NotificationTarget.Home, is NotificationTarget.Care -> model.openHome()
+        is NotificationTarget.Daily -> model.requestDaily(target.id)
+        is NotificationTarget.Week -> model.openLinkedWeek(target.week)
+        is NotificationTarget.Spirit -> model.openSpirit()
+        is NotificationTarget.Forum -> {
+            forumModel.requestTopic(target.id)
+            model.openForum()
+        }
+        NotificationTarget.Inbox -> model.openInbox()
+        NotificationTarget.Subscription, NotificationTarget.Profile -> model.openProfile()
+        NotificationTarget.Security -> model.openAccount()
+    }
+    return true
 }

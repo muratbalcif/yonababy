@@ -16,8 +16,8 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
-    "access:bootstrap": "nest build && node dist/access/bootstrap-super-admin.js", 
-    "baby-names:seed": "node dist/baby-name/seed-baby-names.js" 
+    "access:bootstrap": "nest build && node dist/access/bootstrap-super-admin.js",
+    "baby-names:seed": "node dist/baby-name/seed-baby-names.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
@@ -25,12 +25,13 @@
     "@nestjs/core": "^12.0.1",
     "@nestjs/platform-express": "^12.0.1",
     "@nestjs/swagger": "^12.0.2",
-    "@yonababy/shared": "workspace:*",
     "@prisma/adapter-pg": "7.10.0",
     "@prisma/client": "7.10.0",
+    "@yonababy/shared": "workspace:*",
     "argon2": "^0.45.1",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.3",
+    "firebase-admin": "^14.5.0",
     "google-auth-library": "^11.1.0",
     "jose": "^6.2.12",
     "reflect-metadata": "^0.2.2",

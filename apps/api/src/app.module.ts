@@ -13,6 +13,7 @@ import { AccessModule } from './access/access.module.js';
 import { BabyNameModule } from './baby-name/baby-name.module.js';
 import { ForumModule } from './forum/forum.module.js';
 import { ReminderModule } from './reminder/reminder.module.js';
+import { NotificationModule } from './notification/notification.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({
@@ -32,6 +33,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     BabyNameModule,
     AccessModule,
     ContentModule,
+    NotificationModule,
     QuranModule,
     EditorialModule,
   ],

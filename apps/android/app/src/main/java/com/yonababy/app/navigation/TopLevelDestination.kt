@@ -16,7 +16,7 @@ fun Route.mainTab(): TopLevelDestination? = when (this) {
     Route.Content, Route.Spirit, Route.Daily, Route.Journal -> TopLevelDestination.Content
     Route.Forum -> TopLevelDestination.Community
     Route.Profile, Route.ProfileEdit, Route.PregnancyDates, Route.Settings, Route.Account,
-    Route.Password, Route.PasswordReset, Route.Notifications, Route.AppPreferences,
+    Route.Password, Route.PasswordReset, Route.Notifications, Route.Inbox, Route.AppPreferences,
     Route.Privacy, Route.Support, Route.About, Route.Deletion, Route.Link,
     Route.Reminders, Route.Couple -> TopLevelDestination.Profile
     else -> null
@@ -43,6 +43,7 @@ fun shellBackTarget(route: Route): Route? = when (route) {
     is Route.Week, Route.BabyName -> Route.Home
     Route.Daily, Route.Journal -> Route.Content
     Route.Settings, Route.ProfileEdit, Route.PregnancyDates -> Route.Profile
+    Route.Inbox -> Route.Notifications
     Route.Account, Route.Notifications, Route.AppPreferences, Route.Privacy,
     Route.Support, Route.About -> Route.Settings
     Route.Password, Route.PasswordReset, Route.Deletion, Route.Link -> Route.Account

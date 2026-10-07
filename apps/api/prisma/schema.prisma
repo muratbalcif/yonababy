@@ -52,6 +52,8 @@ model User {
   forumLikes              ForumLike[]
   forumReports            ForumReport[]
   forumTopicFollows       ForumTopicFollow[]
+  pushDevices             PushDevice[]
+  notifications           Notification[]
 }
 
 model IdentityProviderAccount {
@@ -667,4 +669,83 @@ model AuditLog {
   note       String?
   createdAt  DateTime @default(now())
   actor      User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+}
+
+model PushDevice {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  token          String   @unique
+  platform       String
+  installationId String?
+  isActive       Boolean  @default(true)
+  lastSeenAt     DateTime @default(now())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt @default(now())
+  user           User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  deliveries     NotificationDelivery[]
+
+  @@unique([userId, installationId])
+  @@index([userId, isActive])
+}
+
+model Notification {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  type        String
+  title       String
+  body        String
+  deepLink    String
+  data        Json?
+  referenceId      String
+  deduplicationKey String
+  isRead           Boolean   @default(false)
+  readAt           DateTime?
+  createdAt        DateTime  @default(now())
+  sentAt           DateTime?
+  deliverAt        DateTime?
+  status           String    @default("pending")
+  user             User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  deliveries       NotificationDelivery[]
+  events           NotificationEvent[]
+
+  @@unique([userId, deduplicationKey])
+  @@index([userId, isRead, createdAt])
+  @@index([userId, createdAt])
+  @@index([userId, type])
+  @@index([status, deliverAt])
+}
+
+model NotificationDelivery {
+  id                String    @id @default(uuid()) @db.Uuid
+  notificationId    String    @db.Uuid
+  deviceId          String?   @db.Uuid
+  status            String
+  attemptCount      Int       @default(0)
+  nextRetryAt       DateTime?
+  provider          String    @default("FCM")
+  providerMessageId String?
+  lastErrorCode     String?
+  lastErrorMessage  String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt @default(now())
+  sentAt            DateTime?
+  notification      Notification @relation(fields: [notificationId], references: [id], onDelete: Restrict)
+  device            PushDevice?  @relation(fields: [deviceId], references: [id], onDelete: Restrict)
+
+  @@unique([notificationId, deviceId])
+  @@index([notificationId])
+  @@index([deviceId])
+  @@index([status, nextRetryAt])
+}
+
+model NotificationEvent {
+  id             String   @id @default(uuid()) @db.Uuid
+  notificationId String   @db.Uuid
+  userId         String   @db.Uuid
+  name           String
+  createdAt      DateTime @default(now())
+  notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Restrict)
+
+  @@index([notificationId])
+  @@index([name, createdAt])
 }

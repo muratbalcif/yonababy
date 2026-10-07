@@ -31,7 +31,11 @@
 | QuranVerse | id, verseKey, chapterNumber, verseNumber, chapterName, arabicText, translationText, translationId, translationName, source, sourceVersion, rawPayload | Quran Foundation eşitlemesinin uygulama kaydı. `verseKey` tektir. Mobil bu tabloyu doğrudan okumaz |
 | SpiritDailyAssignment | id, userId, localDate, role, contentId | Kullanıcı, İstanbul günü ve rol benzersizdir. Günlük yazı atamasından ayrıdır |
 | ContentView | userId, contentId, seenAt | Son 30 okuma |
-| NotificationPreference | userId, type, enabled, time | Günlük bildirim tercihi. Kişisel hatırlatmadan ayrıdır |
+| NotificationPreference | userId, type, enabled, time | Tür satırı. API bunu tek tercih cevabına katlar. Güvenlik ve hesap kapatılmaz. Kişisel hatırlatmadan ayrıdır |
+| Notification | userId, deduplicationKey, type, referenceId, title, body, deepLink, isRead | Gelen kutusu. Aynı kullanıcı ve `deduplicationKey` bir kez yazılır. `deepLink` `nur://` ile başlar. Zamanlama durumu teslim satırından ayrıdır |
+| PushDevice | userId, token, installationId, platform, isActive | FCM cihazı. Jeton tektir. Aynı kurulum tek satırdır. Platform `ANDROID` veya `IOS` |
+| NotificationDelivery | notificationId, deviceId, status, attemptCount, nextRetryAt, provider, providerMessageId, lastErrorCode | Cihaz başına FCM denemesi. `attemptCount` FCM çağrısı başlamadan artar: 0 hiç denenmedi, 1 ilk gönderim, 2 ve 3 yeniden denemelerdir. Üçten sonra geçici hata da kapanır. On dakikadır `SENDING` kalan kayıt sayacı artmadan `RETRYING` olur. `SENT` FCM kabulüdür. Hata kullanıcı yanıtına çıkmaz |
+| NotificationEvent | notificationId, name | created, sent, failed, opened |
 | Reminder | id, userId, title, description, type, time, recurrenceType, recurrenceDays, onceDate, startDate, endDate, isEnabled, createdAt, updatedAt | Kişisel hatırlatma. Alarm kimliği bu tabloda yoktur |
 | CoupleSharing | id, ownerUserId, partnerUserId, pregnancyId, status, createdAt, updatedAt, endedAt | Tek açık paylaşım. `pending` veya `active` gebelik başına bir satır |
 | CoupleInvitation | id, sharingId, invitedEmail, tokenHash, message, status, expiresAt, acceptedAt, createdAt, revokedAt | Ham token saklanmaz |

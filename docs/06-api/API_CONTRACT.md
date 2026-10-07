@@ -45,7 +45,15 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | GET | `/api/v1/daily/notification` | Bildirim ataması. Ana atamadan bağımsızdır. Bildirim kapalıysa `item` null olur. Kapalı kategori seçilmez |
 | GET/PATCH | `/api/v1/daily/categories` | Kategori tercihleri. Kayıt yoksa kategori açıktır. `general` tercih değildir. Kapalı kategoriler zorla açılmaz |
 | GET | `/api/v1/daily/{id}` | Yayımlanmış ve yayın günü gelmiş günlük ayrıntı. İleri tarih veya taslak 404 `İçerik yok.` Kapalı kategori, sabitlenmiş kaydı veya bildirim bağlantısını gizlemez |
-| GET/PATCH | `/api/v1/notifications/preferences` | Günlük bildirim: `enabled` ve `time` (`SS:dd`). Kapalı varsayılan. Push sağlayıcısı yoktur. Kişisel hatırlatmadan ayrıdır |
+| GET/PATCH | `/api/v1/notifications/preferences` | Kısmi güncelleme. Yanıt `pushEnabled`, `dailyContentEnabled` ve diğer tür alanlarını taşır. `securityEnabled` ve `accountEnabled` her zaman açıktır. Günlük saat `enabled` ve `time` ile durur. Kapalı varsayılan. Kullanıcı kimliği gövdeden alınmaz |
+| GET | `/api/v1/notifications` | Gelen kutusu. `page` varsayılan 1, `limit` varsayılan 20, en fazla 50. `unreadOnly=true` veya `unread=true` yalnız okunmamışları döner. Yanıt `items`, `page`, `limit`, `total`, `hasNext`. Teslim ve yeniden deneme ayrıntısı dönmez |
+| GET | `/api/v1/notifications/unread-count` | Okunmamış sayısı. Yalnız sayım |
+| PATCH | `/api/v1/notifications/{id}/read` | Tek bildirimi okundu yapar. Başkasının kaydı 404. Yanıt `id`, `isRead`, `readAt` |
+| PATCH | `/api/v1/notifications/read-all` | Tümünü okundu yapar. Yanıt `updatedCount` |
+| POST | `/api/v1/notifications/devices` | FCM jetonu. Gövde `deviceId`, `fcmToken`, `platform` (`ANDROID` veya `IOS`). Aynı kurulum ve jeton tek satırda güncellenir. Push verisi `type`, `notificationId`, `title`, `body`, `deepLink`, `referenceId` taşır; gezinme `deepLink` ile yapılır |
+| DELETE | `/api/v1/notifications/devices/{id}` | Cihazı pasifleştirir. Satır silinmez. Başkasının kaydı 404 |
+| POST | `/api/v1/notifications/admin` | `content.publish` ile sistem bildirimi |
+| POST | `/api/v1/notifications/jobs/run` | `x-notification-job` sırrı eşleşirse günlük işi çalıştırır |
 | GET/POST | `/api/v1/reminders` | Sahibin kişisel hatırlatmaları. En fazla 30. İstemciden gelen kullanıcı kimliği kabul edilmez |
 | GET/PATCH/DELETE | `/api/v1/reminders/{id}` | Ayrıntı, güncelleme ve silme. Başkasının kaydı 404 |
 | GET | `/api/v1/couple-sharing` | Eş paylaşım durumu. Misafirde `accountRequired`. Ham token dönmez |
@@ -121,7 +129,7 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | GET | `/api/v1/subscriptions/me` | Abonelik durumu |
 | POST | `/api/v1/subscriptions/verify` | Satın alma doğrulama |
 | POST | `/api/v1/subscriptions/restore` | Geri yükleme |
-| POST | `/api/v1/notifications/device` | Cihaz bildirimi kaydı |
+| POST | `/api/v1/notifications/devices` | Cihaz bildirimi kaydı |
 
 Forum konu oluşturma gövdesi `{ "categoryId", "title", "body" }` şeklindedir. Ayrıntı yanıtı `notice`, `topic.author.nickname`, `replyCount` ve `likeCount` döner. `notice` metni istemcide ayrıca yazılmaz; `GET /categories` ve konu ayrıntısındaki alan kullanılır.
 
