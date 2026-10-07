@@ -38,6 +38,7 @@
 | NotificationSystemConfig | pushEnabled, retryEnabled, maxAttempts, retry gecikmeleri, sessiz saat | Tek satır. Firebase hata sınıfı burada tutulmaz |
 | AdminNotificationSend | actorId, idempotencyKey, result | Aynı yönetici ve anahtar ikinci bildirimi yazmaz. Jeton tutulmaz |
 | NotificationTypeConfig | type, enabled | Yönetici tür anahtarı. Satır yoksa tür açıktır. Kullanıcı tercihi ayrıdır |
+| NotificationSchedule | time, type, title, body, enabled, priority | Gün içi program. Saat `HH:mm` ve `Europe/Istanbul`. Aynı saat ve tür tektir. Kullanıcıya özel saat yoktur |
 | NotificationEvent | notificationId, name | created, sent, failed, opened |
 | Reminder | id, userId, title, description, type, time, recurrenceType, recurrenceDays, onceDate, startDate, endDate, isEnabled, createdAt, updatedAt | Kişisel hatırlatma. Alarm kimliği bu tabloda yoktur |
 | CoupleSharing | id, ownerUserId, partnerUserId, pregnancyId, status, createdAt, updatedAt, endedAt | Tek açık paylaşım. `pending` veya `active` gebelik başına bir satır |

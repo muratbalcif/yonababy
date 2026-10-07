@@ -62,6 +62,12 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | GET | `/api/v1/admin/notifications/devices/{id}/deliveries` | Cihazın gönderimleri, sayfalı |
 | POST | `/api/v1/admin/notifications/send` | `notifications.send`. Hedef cihaz, kullanıcı, seçili cihazlar, platform veya tüm aktif cihazlar. `Idempotency-Key` zorunlu. Tüm aktif cihazlar `confirmAllActive` ister. Bağlantı bilinen `nur://` yoludur. Gönderim mevcut bildirim hattına girer |
 | GET | `/api/v1/admin/notifications/history` | Bildirim geçmişi. `notifications.devices.view` veya `notifications.send`. Sayfalı |
+| GET | `/api/v1/admin/notifications/schedules` | Gün içi program. `notifications.config.view`. Saat `Europe/Istanbul` ve `HH:mm` |
+| POST | `/api/v1/admin/notifications/schedules` | Yeni saat. `notifications.config.manage`. Aynı saat ve tür ikinci kez yazılmaz |
+| PATCH | `/api/v1/admin/notifications/schedules/{id}` | Saat, tür, başlık, mesaj, öncelik ve durum |
+| PATCH | `/api/v1/admin/notifications/schedules/{id}/toggle` | Aktif ve pasif arasında değiştirir |
+| DELETE | `/api/v1/admin/notifications/schedules/{id}` | Program satırını siler. Gönderilmiş bildirim durur |
+| POST | `/api/v1/admin/notifications/schedules/{id}/run` | `notifications.send`. Seçilen programı bugün bir kez mevcut bildirim hattından dener |
 | POST | `/api/v1/notifications/jobs/run` | `x-notification-job` sırrı eşleşirse günlük işi çalıştırır |
 | GET/POST | `/api/v1/reminders` | Sahibin kişisel hatırlatmaları. En fazla 30. İstemciden gelen kullanıcı kimliği kabul edilmez |
 | GET/PATCH/DELETE | `/api/v1/reminders/{id}` | Ayrıntı, güncelleme ve silme. Başkasının kaydı 404 |

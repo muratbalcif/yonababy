@@ -9,6 +9,8 @@ import { NotificationAdminController } from './notification-admin.controller.js'
 import { NotificationConfigService } from './notification-config.service.js';
 import { NotificationController } from './notification.controller.js';
 import { NotificationJobs } from './notification.jobs.js';
+import { NotificationScheduleRunner } from './notification-schedule.runner.js';
+import { NotificationScheduleService } from './notification-schedule.service.js';
 import { NotificationService } from './notification.service.js';
 import { PUSH_PROVIDER } from './push-provider.js';
 
@@ -19,6 +21,8 @@ import { PUSH_PROVIDER } from './push-provider.js';
     NotificationService,
     NotificationConfigService,
     AdminNotificationService,
+    NotificationScheduleService,
+    NotificationScheduleRunner,
     NotificationJobs,
     FcmService,
     FcmProvider,

@@ -245,3 +245,65 @@ export class AdminSendDto {
   @Type(() => AdminSendTargetDto)
   target!: AdminSendTargetDto;
 }
+
+export class ScheduleDto {
+  @Matches(clock)
+  time!: string;
+
+  @IsIn(notificationTypes)
+  type!: (typeof notificationTypes)[number];
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  title!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(500)
+  body!: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(1000)
+  priority?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  enabled?: boolean;
+}
+
+export class PatchScheduleDto {
+  @IsOptional()
+  @Matches(clock)
+  time?: string;
+
+  @IsOptional()
+  @IsIn(notificationTypes)
+  type?: (typeof notificationTypes)[number];
+
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  title?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(500)
+  body?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(1000)
+  priority?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  enabled?: boolean;
+}

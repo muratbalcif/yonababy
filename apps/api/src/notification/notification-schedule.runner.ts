@@ -1,0 +1,273 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { isNotificationType, istanbulParts, preferenceType, type NotificationType } from '@yonababy/shared';
+import { ContentService } from '../content/content.service.js';
+import { DailyService } from '../content/daily.service.js';
+import { PregnancyService } from '../pregnancy/pregnancy.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { fillWeek, istanbulClock, scheduleBatchSize, scheduleSlotKey } from './notification-schedule.js';
+import { NotificationService, type NoticeDraft } from './notification.service.js';
+
+export type ScheduleRecord = {
+  id: string;
+  time: string;
+  type: NotificationType;
+  title: string;
+  body: string;
+  enabled: boolean;
+  priority: number;
+};
+
+export type ScheduleTick = {
+  clock: string;
+  schedules: number;
+  sent: number;
+  failed: number;
+  skipped: number;
+  duplicate: number;
+  batches: number;
+};
+
+type ScheduleRuntime = {
+  due(clock: string): Promise<ScheduleRecord[]>;
+  schedule(id: string): Promise<ScheduleRecord | null>;
+  countEligible(type: NotificationType): Promise<number>;
+  pageEligible(type: NotificationType, cursor?: string): Promise<string[]>;
+  compose(userId: string, row: ScheduleRecord, date: string, manual: boolean): Promise<NoticeDraft | null>;
+  publish(draft: NoticeDraft): Promise<{ outcome: 'created' | 'skipped' | 'duplicate'; id?: string }>;
+  status(id: string): Promise<string | null>;
+  log(line: string): void;
+};
+
+export async function runNotificationSchedules(runtime: ScheduleRuntime, now: Date, onlyId?: string): Promise<ScheduleTick> {
+  const clock = istanbulClock(now);
+  const date = istanbulParts(now).date;
+  const rows = onlyId ? compact(await runtime.schedule(onlyId)) : await runtime.due(clock);
+  const totals = empty(clock);
+  if (rows.length === 0) {
+    return totals;
+  }
+  runtime.log(`${clock} schedule found: ${rows.length}`);
+  totals.schedules = rows.length;
+  for (const row of rows) {
+    const part = await runSchedule(runtime, row, date, Boolean(onlyId));
+    totals.sent += part.sent;
+    totals.failed += part.failed;
+    totals.skipped += part.skipped;
+    totals.duplicate += part.duplicate;
+    totals.batches += part.batches;
+  }
+  return totals;
+}
+
+async function runSchedule(runtime: ScheduleRuntime, row: ScheduleRecord, date: string, manual: boolean): Promise<ScheduleTick> {
+  const totals = empty(row.time);
+  const eligible = await runtime.countEligible(row.type);
+  const pages = Math.ceil(eligible / scheduleBatchSize);
+  runtime.log(`Schedule ${row.type}`);
+  runtime.log(`Eligible users: ${eligible}`);
+  let cursor: string | undefined;
+  for (let page = 0; page < pages; page += 1) {
+    const users = await runtime.pageEligible(row.type, cursor);
+    if (users.length === 0) {
+      break;
+    }
+    cursor = users[users.length - 1];
+    for (const userId of users) {
+      await countUser(runtime, totals, row, userId, date, manual);
+    }
+    totals.batches += 1;
+    runtime.log(`Batch ${page + 1}/${pages} processed`);
+    if (users.length < scheduleBatchSize) {
+      break;
+    }
+  }
+  runtime.log(`Sent: ${totals.sent}`);
+  runtime.log(`Failed: ${totals.failed}`);
+  runtime.log(`Skipped: ${totals.skipped}`);
+  runtime.log(`Duplicate: ${totals.duplicate}`);
+  return totals;
+}
+
+async function countUser(
+  runtime: ScheduleRuntime,
+  totals: ScheduleTick,
+  row: ScheduleRecord,
+  userId: string,
+  date: string,
+  manual: boolean,
+) {
+  const draft = await runtime.compose(userId, row, date, manual);
+  if (!draft) {
+    totals.skipped += 1;
+    return;
+  }
+  const result = await runtime.publish(draft);
+  if (result.outcome === 'duplicate') {
+    totals.duplicate += 1;
+    return;
+  }
+  if (result.outcome === 'skipped' || !result.id) {
+    totals.skipped += 1;
+    return;
+  }
+  const status = await runtime.status(result.id);
+  if (status === 'sent') {
+    totals.sent += 1;
+  } else if (status === 'failed') {
+    totals.failed += 1;
+  } else {
+    totals.skipped += 1;
+  }
+}
+
+function compact(row: ScheduleRecord | null): ScheduleRecord[] {
+  return row ? [row] : [];
+}
+
+function empty(clock: string): ScheduleTick {
+  return { clock, schedules: 0, sent: 0, failed: 0, skipped: 0, duplicate: 0, batches: 0 };
+}
+
+@Injectable()
+export class NotificationScheduleRunner {
+  private readonly logger = new Logger('NotificationScheduler');
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notices: NotificationService,
+    private readonly daily: DailyService,
+    private readonly content: ContentService,
+    private readonly pregnancy: PregnancyService,
+  ) {}
+
+  tick(now = new Date()): Promise<ScheduleTick> {
+    return runNotificationSchedules(this.runtime(), now);
+  }
+
+  runOne(id: string, now = new Date()): Promise<ScheduleTick> {
+    return runNotificationSchedules(this.runtime(), now, id);
+  }
+
+  private runtime(): ScheduleRuntime {
+    return {
+      due: (clock) => this.due(clock),
+      schedule: (id) => this.one(id),
+      countEligible: (type) => this.countEligible(type),
+      pageEligible: (type, cursor) => this.pageEligible(type, cursor),
+      compose: (userId, row, date, manual) => this.compose(userId, row, date, manual),
+      publish: (draft) => this.notices.publish(draft),
+      status: async (id) => {
+        const row = await this.prisma.notification.findUnique({ where: { id }, select: { status: true } });
+        return row?.status ?? null;
+      },
+      log: (line) => this.logger.log(line),
+    };
+  }
+
+  private async due(clock: string): Promise<ScheduleRecord[]> {
+    const rows = await this.prisma.notificationSchedule.findMany({
+      where: { enabled: true, time: clock },
+      orderBy: [{ priority: 'desc' }, { id: 'asc' }],
+    });
+    return rows.flatMap((row) => this.record(row));
+  }
+
+  private async one(id: string): Promise<ScheduleRecord | null> {
+    const row = await this.prisma.notificationSchedule.findUnique({ where: { id } });
+    return row ? this.record(row)[0] ?? null : null;
+  }
+
+  private record(row: { id: string; time: string; type: string; title: string; body: string; enabled: boolean; priority: number }): ScheduleRecord[] {
+    if (!isNotificationType(row.type)) {
+      return [];
+    }
+    return [{ ...row, type: row.type }];
+  }
+
+  private async countEligible(type: NotificationType): Promise<number> {
+    const key = preferenceType(type);
+    if (key === null) {
+      return this.prisma.user.count({ where: { status: { not: 'deleted' } } });
+    }
+    return this.prisma.notificationPreference.count({
+      where: { type: key, enabled: true, user: { status: { not: 'deleted' } } },
+    });
+  }
+
+  private async pageEligible(type: NotificationType, cursor?: string): Promise<string[]> {
+    const key = preferenceType(type);
+    if (key === null) {
+      const rows = await this.prisma.user.findMany({
+        where: { status: { not: 'deleted' }, ...(cursor ? { id: { gt: cursor } } : {}) },
+        select: { id: true },
+        orderBy: { id: 'asc' },
+        take: scheduleBatchSize,
+      });
+      return rows.map((row) => row.id);
+    }
+    const rows = await this.prisma.notificationPreference.findMany({
+      where: { type: key, enabled: true, user: { status: { not: 'deleted' } }, ...(cursor ? { userId: { gt: cursor } } : {}) },
+      select: { userId: true },
+      orderBy: { userId: 'asc' },
+      take: scheduleBatchSize,
+    });
+    return rows.map((row) => row.userId);
+  }
+
+  private async compose(userId: string, row: ScheduleRecord, date: string, manual: boolean): Promise<NoticeDraft | null> {
+    const draft: NoticeDraft = {
+      userId,
+      type: row.type,
+      title: row.title,
+      body: row.body,
+      deepLink: 'nur://notifications',
+      referenceId: scheduleSlotKey(row.id, date, row.time, manual),
+      deduplicationKey: scheduleSlotKey(row.id, date, row.time, manual),
+      source: 'SYSTEM',
+    };
+    if (row.type === 'DAILY_CONTENT') {
+      return this.dailyDraft(draft);
+    }
+    if (row.type === 'WEEKLY_PREGNANCY') {
+      return this.weekDraft(draft);
+    }
+    if (row.type === 'SPIRITUAL') {
+      const anchor = await this.content.spiritNotificationAnchor(userId);
+      return anchor ? { ...draft, deepLink: `nur://spiritual/${anchor.contentId}` } : null;
+    }
+    if (row.type === 'CARE') {
+      return { ...draft, deepLink: `nur://care/${date}` };
+    }
+    return draft;
+  }
+
+  private async dailyDraft(draft: NoticeDraft): Promise<NoticeDraft | null> {
+    const page = await this.daily.notification(draft.userId);
+    const item = page.item;
+    if (!item) {
+      return null;
+    }
+    const slot = await this.prisma.dailyContent.findUnique({ where: { id: item.id }, select: { contentId: true } });
+    if (!slot) {
+      return null;
+    }
+    const seen = await this.prisma.contentView.findUnique({
+      where: { userId_contentId: { userId: draft.userId, contentId: slot.contentId } },
+    });
+    return { ...draft, deepLink: `nur://daily-content/${item.id}`, seen: Boolean(seen) };
+  }
+
+  private async weekDraft(draft: NoticeDraft): Promise<NoticeDraft | null> {
+    const profile = await this.pregnancy.read(draft.userId);
+    const week = profile?.week;
+    if (week == null) {
+      return null;
+    }
+    return {
+      ...draft,
+      title: fillWeek(draft.title, week),
+      body: fillWeek(draft.body, week),
+      deepLink: `nur://pregnancy/week/${week}`,
+    };
+  }
+}

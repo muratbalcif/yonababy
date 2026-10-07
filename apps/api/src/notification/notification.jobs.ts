@@ -14,6 +14,7 @@ import { PregnancyService } from '../pregnancy/pregnancy.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { assertStaffPermission } from '../access/assert-staff.js';
 import { NotificationService, type NoticeDraft } from './notification.service.js';
+import { NotificationScheduleRunner } from './notification-schedule.runner.js';
 
 @Injectable()
 export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
@@ -28,6 +29,7 @@ export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
     private readonly daily: DailyService,
     private readonly content: ContentService,
     private readonly pregnancy: PregnancyService,
+    private readonly schedules: NotificationScheduleRunner,
   ) {}
 
   onModuleInit(): void {
@@ -59,6 +61,11 @@ export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
       await this.notices.prune(now, Number(this.config.get<string>('NOTIFICATION_RETENTION_DAYS') ?? '90'));
     }
     await this.notices.dispatchDue(now);
+    try {
+      await this.schedules.tick(now);
+    } catch (error) {
+      this.logger.error(error instanceof Error ? error.message : 'notification_schedule_failed');
+    }
     await this.notices.retryDeliveries(now);
   }
 

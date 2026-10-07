@@ -10,6 +10,7 @@ import { adminRequest } from '@/features/content/content-api';
 import { DevicePanel } from '@/features/notifications/device-panel';
 import { HistoryPanel } from '@/features/notifications/history-panel';
 import { PushSendForm } from '@/features/notifications/push-send-form';
+import { SchedulePanel } from '@/features/notifications/schedule-panel';
 import { SendPanel } from '@/features/notifications/send-panel';
 import { SettingsPanel } from '@/features/notifications/settings-panel';
 
@@ -42,8 +43,8 @@ type Summary = {
   configErrors: Array<{ code: string; count: number }>;
 };
 
-type Access = { publish: boolean; configure: boolean; devices: boolean; send: boolean };
-type Tab = 'overview' | 'devices' | 'send' | 'history' | 'settings';
+type Access = { publish: boolean; configure: boolean; manage: boolean; devices: boolean; send: boolean };
+type Tab = 'overview' | 'devices' | 'send' | 'history' | 'settings' | 'schedules';
 
 const classLabels: Record<string, string> = {
   PERMANENT_TOKEN: 'Geçersiz jeton',
@@ -65,7 +66,7 @@ export function NotificationAdmin() {
   const [access, setAccess] = useState<Access | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const requested = params.get('tab');
-  const tab: Tab = requested === 'devices' || requested === 'send' || requested === 'history' || requested === 'settings' ? requested : 'overview';
+  const tab: Tab = requested === 'devices' || requested === 'send' || requested === 'history' || requested === 'settings' || requested === 'schedules' ? requested : 'overview';
 
   useEffect(() => {
     void open();
@@ -78,6 +79,7 @@ export function NotificationAdmin() {
       const next = {
         publish: session.permissions.includes('content.publish'),
         configure: session.permissions.includes('notifications.config.view'),
+        manage: session.permissions.includes('notifications.config.manage'),
         devices: session.permissions.includes('notifications.devices.view'),
         send: session.permissions.includes('notifications.send'),
       };
@@ -192,6 +194,7 @@ export function NotificationAdmin() {
           onType={saveType}
         />
       ) : null}
+      {tab === 'schedules' && access.configure ? <SchedulePanel canManage={access.manage} canSend={access.send} /> : null}
     </section>
   );
 }

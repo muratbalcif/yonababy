@@ -66,7 +66,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
     setPasswordNotice(null);
   }
 
-  async publish(draft: NoticeDraft): Promise<{ created: boolean; id?: string }> {
+  async publish(draft: NoticeDraft): Promise<{ created: boolean; id?: string; outcome: 'created' | 'skipped' | 'duplicate' }> {
     const deepLink = nurDeepLink(draft.deepLink);
     const deduplicationKey = noticeDedupKey(draft.type, draft.referenceId, draft.deduplicationKey);
     if (!deepLink || !deduplicationKey) {
@@ -78,7 +78,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
     const policy = await this.policy(draft.userId, draft.type);
     const decision = decideNotice(Boolean(existing), draft.type, draft.seen === true, policy);
     if (decision.action === 'skip') {
-      return { created: false };
+      return { created: false, outcome: 'skipped' };
     }
     if (decision.action === 'aggregate' && existing) {
       const count = draft.count ?? 1;
@@ -87,7 +87,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
         where: { id: existing.id },
         data: { title: text.title, body: text.body, data: { ...(draft.data ?? {}), count } },
       });
-      return { created: false };
+      return { created: false, outcome: 'duplicate' };
     }
     const runtime = await this.configs.current();
     const window = quietWindow(runtime);
@@ -115,12 +115,12 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
       if (decision.action === 'create' && decision.push) {
         await this.push(row.id);
       }
-      return { created: true, id: row.id };
+      return { created: true, id: row.id, outcome: 'created' };
     } catch (error) {
       if (!isUnique(error)) {
         throw error;
       }
-      return { created: false };
+      return { created: false, outcome: 'duplicate' };
     }
   }
 

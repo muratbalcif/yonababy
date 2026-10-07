@@ -714,6 +714,7 @@ model Notification {
   events           NotificationEvent[]
 
   @@unique([userId, deduplicationKey])
+  @@index([deduplicationKey])
   @@index([userId, isRead, createdAt])
   @@index([userId, createdAt])
   @@index([userId, type])
@@ -789,4 +790,19 @@ model NotificationTypeConfig {
   enabled   Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt @default(now())
+}
+
+model NotificationSchedule {
+  id        String   @id @default(uuid()) @db.Uuid
+  time      String
+  type      String
+  title     String
+  body      String
+  enabled   Boolean  @default(true)
+  priority  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt @default(now())
+
+  @@unique([time, type])
+  @@index([enabled, time])
 }

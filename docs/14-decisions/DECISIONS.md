@@ -140,6 +140,12 @@ Açık teknik konular: Google OAuth kütüphanesi veya ara sağlayıcı, access 
 - Gerekçe: Hedef seçimi operasyon işidir; teslim kuralı tek yerde kalmalıdır.
 - Etkilenen alanlar: Bildirim, yönetim, güvenlik.
 
+### yonababy-NT-003 — Gün içi bildirim saati
+
+- Karar: Yönetici, gün içinde birden fazla `HH:mm` saati tanımlar. Saat `Europe/Istanbul` takvimidir. Tür mevcut bildirim türüdür; yeni tür açılmaz. Gönderim mevcut `publish` hattına girer. Aynı program, kullanıcı ve gün yuvası `deduplicationKey` ile bir kez yazılır. Sessiz saat, geçersiz jeton ve yeniden deneme bu hatta kalır. Kullanıcıya özel saat yoktur.
+- Gerekçe: Gün içi saat operasyon işidir. Teslim kuralı ikinci bir FCM yolu açmamalıdır.
+- Etkilenen alanlar: Bildirim, yönetim.
+
 ## Onaylanan günlük içerik kararı
 
 ### yonababy-DL-001 — Günlük içerik seçimi
