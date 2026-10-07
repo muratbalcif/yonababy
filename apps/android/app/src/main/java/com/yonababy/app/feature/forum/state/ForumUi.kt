@@ -4,6 +4,11 @@ import com.yonababy.app.feature.forum.model.ForumCategory
 import com.yonababy.app.feature.forum.model.ForumReply
 import com.yonababy.app.feature.forum.model.ForumTopic
 
+sealed interface ForumReward {
+    data class Topic(val categoryId: String?, val title: String, val body: String) : ForumReward
+    data class Reply(val body: String) : ForumReward
+}
+
 data class ForumUi(
     val place: ForumPlace = ForumPlace.Home,
     val tab: ForumTab = ForumTab.Latest,
@@ -30,6 +35,7 @@ data class ForumUi(
     val report: ForumTarget? = null,
     val confirmDeleteTopic: Boolean = false,
     val confirmDeleteReplyId: String? = null,
+    val reward: ForumReward? = null,
     val editingTopic: Boolean = false,
     val editingReplyId: String? = null,
     val fields: ForumFields = ForumFields(),

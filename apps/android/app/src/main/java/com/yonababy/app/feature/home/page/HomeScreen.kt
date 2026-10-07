@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yonababy.app.feature.ads.page.CountedCard
+import com.yonababy.app.feature.ads.page.CardCounter
 import com.yonababy.app.feature.home.model.homeDevelopmentFailed
 import com.yonababy.app.feature.home.model.homeGreeting
 import com.yonababy.app.feature.home.model.homeHello
@@ -77,6 +79,7 @@ fun HomeScreen(
     val pregnancy = state.pregnancy
     val weekLine = homeWeekLine(pregnancy?.week, pregnancy?.day)
     val copy = homeCopy(pregnancy)
+    val cards = CardCounter()
 
     Column(
         Modifier.fillMaxSize().background(Page).verticalScroll(rememberScrollState()).padding(20.dp),
@@ -98,55 +101,59 @@ fun HomeScreen(
         }
         if (weekLine == null) {
             if (state.busy && pregnancy == null) {
-                TodaySkeleton(120.dp)
+                CountedCard(cards, "home") { TodaySkeleton(120.dp) }
             } else {
-                TodayDatePrompt(copy.note, onEditDate)
+                CountedCard(cards, "home") { TodayDatePrompt(copy.note, onEditDate) }
             }
         } else {
-            TodayHero(
-                pregnancy?.week ?: 0,
-                weekLine,
-                "Tahmini doğum ${formatIsoDateTr(pregnancy?.dueDate.orEmpty())}",
-                onEditDate,
-            )
+            CountedCard(cards, "home") {
+                TodayHero(
+                    pregnancy?.week ?: 0,
+                    weekLine,
+                    "Tahmini doğum ${formatIsoDateTr(pregnancy?.dueDate.orEmpty())}",
+                    onEditDate,
+                )
+            }
         }
         if (pregnancy != null) {
-            TodayNameCard(pregnancy.babyName, weekLine, onBabyName)
+            CountedCard(cards, "home") { TodayNameCard(pregnancy.babyName, weekLine, onBabyName) }
         }
         if (state.preferences.growth && pregnancy?.week != null) {
             val article = state.homeArticle
             val waiting = state.busy && article == null && state.homeNote == null
             when {
-                waiting -> TodaySkeleton(140.dp)
-                article != null -> TodayBabyCard(article, onOpenWeek)
-                homeDevelopmentFailed(state.homeNote) -> TodayRetry(onRetryDevelopment)
-                else -> TodayQuiet("Bu haftaya ait gelişim bilgisi şu anda bulunmuyor.")
+                waiting -> CountedCard(cards, "home") { TodaySkeleton(140.dp) }
+                article != null -> CountedCard(cards, "home") { TodayBabyCard(article, onOpenWeek) }
+                homeDevelopmentFailed(state.homeNote) -> CountedCard(cards, "home") { TodayRetry(onRetryDevelopment) }
+                else -> CountedCard(cards, "home") { TodayQuiet("Bu haftaya ait gelişim bilgisi şu anda bulunmuyor.") }
             }
         }
         if (spiritOn) {
             val picked = homeSpiritPick(dash.spirit)
             when {
-                dash.spiritLoading && picked == null -> TodaySkeleton(160.dp)
-                dash.spiritError && picked == null -> TodayRetry { homeModel.loadSpirit(true) }
-                picked == null -> TodayQuiet("Bugün için yayımlanmış bir manevi içerik yok.")
-                else -> TodaySpiritCard(picked) { onSpiritItem(picked.id) }
+                dash.spiritLoading && picked == null -> CountedCard(cards, "home") { TodaySkeleton(160.dp) }
+                dash.spiritError && picked == null -> CountedCard(cards, "home") { TodayRetry { homeModel.loadSpirit(true) } }
+                picked == null -> CountedCard(cards, "home") { TodayQuiet("Bugün için yayımlanmış bir manevi içerik yok.") }
+                else -> CountedCard(cards, "home") { TodaySpiritCard(picked) { onSpiritItem(picked.id) } }
             }
         }
         when {
-            dash.journalLoading && dash.latestJournal == null -> TodaySkeleton(120.dp)
-            dash.journalError && dash.latestJournal == null -> TodayRetry { homeModel.loadJournal() }
-            else -> TodayJournalCard(
-                homeJournalLine(dash.latestJournal),
-                onJournal,
-                dash.latestJournal?.let { entry -> { onOpenLatest(entry) } },
-            )
+            dash.journalLoading && dash.latestJournal == null -> CountedCard(cards, "home") { TodaySkeleton(120.dp) }
+            dash.journalError && dash.latestJournal == null -> CountedCard(cards, "home") { TodayRetry { homeModel.loadJournal() } }
+            else -> CountedCard(cards, "home") {
+                TodayJournalCard(
+                    homeJournalLine(dash.latestJournal),
+                    onJournal,
+                    dash.latestJournal?.let { entry -> { onOpenLatest(entry) } },
+                )
+            }
         }
         if (birthOn) {
             val ready = showBirthOnHome(true, pregnancy?.trimester, birthHasContent(dash.birth))
             when {
-                dash.birthLoading && !ready -> TodaySkeleton(110.dp)
-                dash.birthError && !ready -> TodayRetry { homeModel.loadBirth(true) }
-                ready -> TodayBirthCard(onBirth)
+                dash.birthLoading && !ready -> CountedCard(cards, "home") { TodaySkeleton(110.dp) }
+                dash.birthError && !ready -> CountedCard(cards, "home") { TodayRetry { homeModel.loadBirth(true) } }
+                ready -> CountedCard(cards, "home") { TodayBirthCard(onBirth) }
             }
         }
         state.notice?.let { Text(it, color = TextPrimary, fontSize = 15.sp) }

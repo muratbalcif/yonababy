@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.forum.page
 
+import com.yonababy.app.feature.ads.page.BannerAd
 import com.yonababy.app.feature.forum.viewmodel.ForumViewModel
 
 import androidx.compose.foundation.background
@@ -371,6 +372,7 @@ fun ForumHomePage(
             }
         }
 
+        item { BannerAd() }
         item {
             // Alt boşluk
             androidx.compose.foundation.layout.Spacer(

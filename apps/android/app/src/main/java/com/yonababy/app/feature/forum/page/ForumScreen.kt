@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.forum.page
 
+import com.yonababy.app.feature.ads.AdsRuntime
 import com.yonababy.app.feature.forum.viewmodel.ForumViewModel
 
 import com.yonababy.app.feature.forum.state.ForumPlace
@@ -15,6 +16,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.platform.LocalContext
+import android.app.Activity
 
 @Composable
 fun ForumScreen(
@@ -25,13 +28,18 @@ fun ForumScreen(
     onRegister: () -> Unit,
     onLogin: () -> Unit,
     onNotifications: () -> Unit,
+    adsOn: Boolean,
 ) {
     val state by model.state.collectAsState()
+    val activity = LocalContext.current as? Activity
+    LaunchedEffect(adsOn) { model.setAdsEnabled(adsOn) }
     LaunchedEffect(guest, userId) { model.sync(guest, userId) }
     val leave = {
         if (!model.back()) onBack()
     }
-    BackHandler(onBack = leave)
+    BackHandler {
+        if (state.reward != null) model.cancelReward() else leave()
+    }
     val pages = rememberSaveableStateHolder()
     val pageKey = when (state.place) {
         ForumPlace.Home -> "home"
@@ -39,6 +47,20 @@ fun ForumScreen(
         ForumPlace.Topic -> "topic:${state.topic?.id}"
         ForumPlace.Compose -> "compose:${state.editingTopic}:${state.topic?.id}"
         ForumPlace.Nickname -> "nickname"
+    }
+    if (state.reward != null) {
+        AlertDialog(
+            onDismissRequest = model::cancelReward,
+            title = { Text("Kısa bir reklam") },
+            text = { Text("Bu işlemi tamamlamak için kısa bir reklam izleyebilirsiniz.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    AdsRuntime.current?.showRewarded(activity, model::completeReward, model::cancelReward, model::rewardFailed)
+                        ?: model.rewardFailed()
+                }) { Text("Reklamı İzle ve Devam Et") }
+            },
+            dismissButton = { TextButton(onClick = model::cancelReward) { Text("Vazgeç") } },
+        )
     }
     if (state.accountPrompt) {
         AlertDialog(

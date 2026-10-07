@@ -14,6 +14,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -23,6 +24,11 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import android.app.Activity
+import com.yonababy.app.feature.ads.AdsRuntime
+import com.yonababy.app.feature.ads.model.AdsEligibility
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.yonababy.app.feature.auth.page.CredentialsScreen
 import com.yonababy.app.feature.auth.page.DeletionScreen
 import com.yonababy.app.feature.auth.page.ForgotScreen
@@ -97,6 +103,11 @@ fun AppNavHost(
 ) {
     YonababyTheme {
         val notes: NotificationViewModel = hiltViewModel()
+        val activity = LocalContext.current as? Activity
+        val runtime = AdsRuntime.current
+        val gate by remember(runtime) { runtime?.eligibility ?: MutableStateFlow(AdsEligibility()) }.collectAsState()
+        LaunchedEffect(activity) { runtime?.attach(activity) }
+        LaunchedEffect(state.userId) { runtime?.noteAccount(state.userId) }
         val owner = LocalLifecycleOwner.current
         LaunchedEffect(owner, state.route.mainTab() != null) {
             if (state.route.mainTab() == null) {
@@ -156,7 +167,23 @@ fun AppNavHost(
                     Box(Modifier.fillMaxSize().padding(innerPadding)) {
                         val pages = rememberSaveableStateHolder()
                         pages.SaveableStateProvider(routeMemoryKey(state.route)) {
-                            ShellRoutes(state, model, journalModel, reminderModel, coupleModel, forumModel, spiritModel, homeModel, babyNameModel)
+                            ShellRoutes(
+                                state,
+                                model,
+                                journalModel,
+                                reminderModel,
+                                coupleModel,
+                                forumModel,
+                                spiritModel,
+                                homeModel,
+                                babyNameModel,
+                                adsOn = gate.allows(premium = false),
+                                onAdChoices = if (gate.privacyOptions) {
+                                    { runtime?.showPrivacyOptions(activity) }
+                                } else {
+                                    null
+                                },
+                            )
                         }
                     }
                 }
@@ -242,6 +269,8 @@ private fun ShellRoutes(
     spiritModel: SpiritViewModel,
     homeModel: HomeViewModel,
     babyNameModel: BabyNameViewModel,
+    adsOn: Boolean,
+    onAdChoices: (() -> Unit)?,
 ) {
     when (state.route) {
         Route.Home, Route.Pregnancy -> HomeScreen(
@@ -306,6 +335,7 @@ private fun ShellRoutes(
             model::openRegisterForForum,
             model::openLoginForForum,
             model::openNotifications,
+            adsOn = adsOn,
         )
         Route.Profile -> ProfileHubScreen(
             state,
@@ -361,7 +391,7 @@ private fun ShellRoutes(
             NotificationInboxScreen(notes) { link -> openNotice(link, model, forumModel) }
         }
         Route.AppPreferences -> AppPreferencesScreen(state, model::saveContentPreference)
-        Route.Privacy -> PrivacyScreen(state.role == "guest", model::openDeletion)
+        Route.Privacy -> PrivacyScreen(state.role == "guest", model::openDeletion, onAdChoices)
         Route.Support -> SupportScreen()
         Route.About -> AboutScreen()
         Route.Deletion -> DeletionScreen(state, model::requestDeletion, model::cancelDeletion)

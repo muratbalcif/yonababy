@@ -274,9 +274,12 @@ private fun preferenceRow(label: String, checked: Boolean, busy: Boolean, onChan
 }
 
 @Composable
-fun PrivacyScreen(guest: Boolean, onDeletion: () -> Unit) {
+fun PrivacyScreen(guest: Boolean, onDeletion: () -> Unit, onAdChoices: (() -> Unit)? = null) {
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Yayımlanmış bir gizlilik metni bu sürümde yok. Hesap silme bir taleptir; hesap bu ekrandan silinmez.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+        if (onAdChoices != null) {
+            MenuRow("Reklam gizlilik seçenekleri", onClick = onAdChoices)
+        }
         if (!guest) {
             MenuRow("Hesap silme talebi", onClick = onDeletion)
         }

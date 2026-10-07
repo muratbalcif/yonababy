@@ -5,18 +5,25 @@ import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Bundle
+import com.yonababy.app.feature.ads.AdsRuntime
 import dagger.hilt.android.HiltAndroidApp
+import javax.inject.Inject
 
 @HiltAndroidApp
 class YonababyApplication : Application() {
+    @Inject lateinit var ads: AdsRuntime
+
     var resumedActivities: Int = 0
         private set
+
+    private var startedActivities: Int = 0
 
     val inForeground: Boolean
         get() = resumedActivities > 0
 
     override fun onCreate() {
         super.onCreate()
+        runCatching { ads.prepare() }
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityResumed(activity: Activity) {
                 resumedActivities += 1
@@ -27,8 +34,19 @@ class YonababyApplication : Application() {
             }
 
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
-            override fun onActivityStarted(activity: Activity) = Unit
-            override fun onActivityStopped(activity: Activity) = Unit
+            override fun onActivityStarted(activity: Activity) {
+                if (startedActivities == 0) {
+                    ads.onForeground(activity)
+                }
+                startedActivities += 1
+            }
+
+            override fun onActivityStopped(activity: Activity) {
+                startedActivities = (startedActivities - 1).coerceAtLeast(0)
+                if (startedActivities == 0) {
+                    ads.onBackground()
+                }
+            }
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
             override fun onActivityDestroyed(activity: Activity) = Unit
         })

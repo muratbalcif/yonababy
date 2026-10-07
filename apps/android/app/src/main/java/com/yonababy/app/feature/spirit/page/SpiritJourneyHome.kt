@@ -46,6 +46,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
 import com.yonababy.app.R
+import com.yonababy.app.feature.ads.model.AdsConfig
+import com.yonababy.app.feature.ads.page.NativeAd
 import com.yonababy.app.feature.spirit.model.SpiritItem
 import com.yonababy.app.feature.spirit.model.SpiritJourney
 import com.yonababy.app.feature.spirit.model.SpiritMoment
@@ -116,13 +118,16 @@ internal fun SpiritJourneyHome(
         when {
             loading && moments.isEmpty() -> JourneySkeleton()
             moments.isEmpty() -> JourneyEmpty(error)
-            else -> moments.forEach { moment ->
+            else -> moments.forEachIndexed { index, moment ->
                 MomentCard(moment, journalOpen) {
                     when {
                         moment.kind == "reflection" && journalOpen -> onJournal()
                         moment.kind == "dhikr" -> onOpen("dhikr")
                         else -> onOpen("item:${moment.item.id}")
                     }
+                }
+                if (index + 1 == AdsConfig.spiritualNativePosition) {
+                    NativeAd("spiritual")
                 }
             }
         }

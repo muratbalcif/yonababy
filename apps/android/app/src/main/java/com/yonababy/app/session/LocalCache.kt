@@ -45,11 +45,7 @@ class LocalCache @Inject constructor(@ApplicationContext context: Context) {
         }
         val editor = prefs.edit()
         prefs.all.keys
-            .filter { key ->
-                key == onboardingKey(userId) ||
-                    key.startsWith("week.$userId.") ||
-                    key.startsWith(spiritJourneyPrefix(userId))
-            }
+            .filter { key -> userScopedKey(key, userId) }
             .forEach { key -> editor.remove(key) }
         editor.apply()
     }
@@ -150,9 +146,33 @@ class LocalCache @Inject constructor(@ApplicationContext context: Context) {
     fun readNoticeChoice(userId: String): String? =
         prefs.getString("notice.choice.$userId", null)?.takeIf { userId.isNotBlank() && it.isNotBlank() }
 
+    fun readAdCount(userId: String, name: String): Int {
+        if (userId.isBlank()) {
+            return 0
+        }
+        return prefs.getInt("ads.$userId.$name", 0)
+    }
+
+    fun writeAdCount(userId: String, name: String, count: Int) {
+        if (userId.isBlank()) {
+            return
+        }
+        prefs.edit().putInt("ads.$userId.$name", count).apply()
+    }
+
     private fun onboardingKey(userId: String) = "onboarding.$userId"
 
     private fun weekKey(userId: String, week: Int) = weekCacheKey(userId, week)
+}
+
+internal fun userScopedKey(key: String, userId: String): Boolean {
+    if (userId.isBlank()) {
+        return false
+    }
+    return key == "onboarding.$userId" ||
+        key.startsWith("week.$userId.") ||
+        key.startsWith("spirit.journey.$userId.") ||
+        key.startsWith("ads.$userId.")
 }
 
 internal fun weekCacheKey(userId: String, week: Int) = "week.$userId.$week"

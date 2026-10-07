@@ -4,6 +4,9 @@ import com.yonababy.app.feature.forum.state.ForumFields
 import com.yonababy.app.feature.forum.state.ForumPlace
 import com.yonababy.app.feature.forum.state.ForumTab
 import com.yonababy.app.feature.forum.state.ForumTarget
+import com.yonababy.app.feature.ads.AdsRuntime
+import com.yonababy.app.feature.ads.model.AdGate
+import com.yonababy.app.feature.forum.state.ForumReward
 import com.yonababy.app.feature.forum.state.ForumUi
 
 import com.yonababy.app.ui.*
@@ -48,6 +51,7 @@ private sealed interface ForumIntent {
 @HiltViewModel
 class ForumViewModel @Inject constructor(
     private val session: SessionRepository,
+    private val ads: AdsRuntime,
 ) : ViewModel() {
     private val stateFlow = MutableStateFlow(ForumUi())
     val state: StateFlow<ForumUi> = stateFlow
@@ -55,10 +59,15 @@ class ForumViewModel @Inject constructor(
     private var guest = true
     private var started = false
     private var userId = ""
+    private var adsOn = false
     private var pending: ForumIntent? = null
     private var requestedTopicId: String? = null
     private var topicsInFlight = false
     private val slices = mutableMapOf<ForumTab, TopicSlice>()
+
+    fun setAdsEnabled(enabled: Boolean) {
+        adsOn = enabled
+    }
 
     fun requestTopic(id: String) {
         if (!started) {
@@ -397,6 +406,39 @@ class ForumViewModel @Inject constructor(
             stateFlow.update { it.copy(fields = fields, error = null) }
             return
         }
+        if (!stateFlow.value.editingTopic && ads.topicGate(userId, premium = !adsOn) == AdGate.Rewarded) {
+            stateFlow.update { it.copy(reward = ForumReward.Topic(categoryId, title.trim(), body.trim()), error = null) }
+            return
+        }
+        if (!stateFlow.value.editingTopic) {
+            ads.commitTopic(userId, premium = !adsOn, rewarded = false)
+        }
+        submitTopic(categoryId, title, body)
+    }
+
+    fun cancelReward() = stateFlow.update { it.copy(reward = null) }
+
+    fun completeReward() {
+        val reward = stateFlow.value.reward ?: return
+        stateFlow.update { it.copy(reward = null) }
+        when (reward) {
+            is ForumReward.Topic -> {
+                ads.commitTopic(userId, premium = !adsOn, rewarded = true)
+                submitTopic(reward.categoryId, reward.title, reward.body)
+            }
+            is ForumReward.Reply -> {
+                ads.commitReply(userId, premium = !adsOn, rewarded = true)
+                postReply(reward.body)
+            }
+        }
+    }
+
+    fun rewardFailed() {
+        stateFlow.update { it.copy(message = "Reklam şu anda kullanılamıyor. İşlem sürdürüldü.") }
+        completeReward()
+    }
+
+    private fun submitTopic(categoryId: String?, title: String, body: String) {
         viewModelScope.launch {
             stateFlow.update { it.copy(busy = true, fields = ForumFields(), error = null) }
             try {
@@ -457,7 +499,13 @@ class ForumViewModel @Inject constructor(
             return
         }
         if (!allow(isGuest, ForumIntent.Reply(body.trim()))) return
-        postReply(body.trim())
+        val text = body.trim()
+        if (ads.replyGate(userId, premium = !adsOn) == AdGate.Rewarded) {
+            stateFlow.update { it.copy(reward = ForumReward.Reply(text), error = null) }
+            return
+        }
+        ads.commitReply(userId, premium = !adsOn, rewarded = false)
+        postReply(text)
     }
 
     fun startEditReply(id: String) = stateFlow.update { it.copy(editingReplyId = id, fields = ForumFields(), error = null) }
