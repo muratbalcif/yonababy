@@ -115,6 +115,7 @@ export class AdminNotificationService {
           status: true,
           attemptCount: true,
           lastErrorCode: true,
+          lastErrorMessage: true,
           createdAt: true,
           sentAt: true,
           notification: { select: { id: true, type: true, title: true } },

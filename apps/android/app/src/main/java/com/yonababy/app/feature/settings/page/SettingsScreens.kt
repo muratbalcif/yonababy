@@ -160,6 +160,10 @@ fun NotificationSettingsScreen(
     unreadCount: Int = 0,
     noticeAsked: () -> Boolean = { false },
     onMarkAsked: () -> Unit = {},
+    savingToken: Boolean = false,
+    tokenNote: String? = null,
+    tokenError: String? = null,
+    onSaveToken: () -> Unit = {},
     types: @Composable () -> Unit,
 ) {
     var notify by rememberSaveable { mutableStateOf(state.dailyNotify) }
@@ -191,6 +195,13 @@ fun NotificationSettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Uygulama izni ile kayıtlı tercih ayrıdır. Sessiz saat 22:00–08:00 arasındadır.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+        SecondaryButton(
+            if (savingToken) "Kaydediliyor…" else "Cihaz jetonunu kaydet",
+            enabled = !savingToken,
+            onClick = onSaveToken,
+        )
+        tokenNote?.let { Text(it, color = Ink, fontSize = 16.sp) }
+        tokenError?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         NoticeOsNote(asked)
         SecondaryButton(if (unreadCount > 0) "Gelen bildirimler ($unreadCount)" else "Gelen bildirimler", onClick = onInbox)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

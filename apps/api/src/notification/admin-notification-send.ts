@@ -67,16 +67,28 @@ export async function deliverAdminSend(
   const grouped = ids.length === 0
     ? []
     : await prisma.notificationDelivery.groupBy({
-      by: ['status', 'lastErrorCode'],
+      by: ['status', 'lastErrorCode', 'lastErrorMessage'],
       where: { notificationId: { in: ids } },
       _count: { _all: true },
     });
+  const errors = new Map<string, number>();
+  for (const row of grouped) {
+    if (row.status === 'FAILED' && row.lastErrorCode) {
+      errors.set(row.lastErrorCode, (errors.get(row.lastErrorCode) ?? 0) + row._count._all);
+    }
+  }
   return {
     targetDevices,
     notifications: ids.length,
     skipped,
     idempotent: false,
-    ...tallyDeliveries(grouped.map((row) => ({ status: row.status, code: row.lastErrorCode, count: row._count._all }))),
+    ...tallyDeliveries(grouped.map((row) => ({
+      status: row.status,
+      code: row.lastErrorCode,
+      message: row.lastErrorMessage,
+      count: row._count._all,
+    }))),
+    errors: [...errors].map(([code, count]) => ({ code, count })),
   };
 }
 

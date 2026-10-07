@@ -95,11 +95,12 @@ describe('admin notification contract', () => {
       { status: 'RETRYING', code: 'messaging/server-unavailable', count: 3 },
       { status: 'FAILED', code: 'messaging/registration-token-not-registered', count: 1 },
       { status: 'FAILED', code: 'messaging/invalid-payload', count: 2 },
+      { status: 'FAILED', code: 'messaging/invalid-argument', message: 'The registration token is not a valid FCM registration token', count: 1 },
     ])).toEqual({
       accepted: 96,
       retrying: 3,
-      failed: 3,
-      invalidTokens: 1,
+      failed: 4,
+      invalidTokens: 2,
       temporaryErrors: 3,
       permanentErrors: 2,
     });
@@ -334,7 +335,7 @@ function harness(permission: string | null, options: Harness = {}) {
         if (args.by.includes('notificationId')) {
           return options.historyGroups ?? [];
         }
-        return (options.deliveries ?? []).map((row) => ({ status: row.status, lastErrorCode: row.lastErrorCode, _count: row._count }));
+        return (options.deliveries ?? []).map((row) => ({ status: row.status, lastErrorCode: row.lastErrorCode, lastErrorMessage: null, _count: row._count }));
       },
     },
     adminNotificationSend: {

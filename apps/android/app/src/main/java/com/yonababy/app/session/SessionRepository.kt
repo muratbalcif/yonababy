@@ -183,16 +183,18 @@ class SessionRepository @Inject constructor(
         cache.saveNoticeChoice(userId, choice)
     }
 
-    suspend fun registerStoredPushToken(fresh: String? = null) {
-        val token = (fresh ?: cache.readPushToken())?.trim()?.takeIf { isFcmRegistrationToken(it) } ?: return
+    suspend fun registerStoredPushToken(fresh: String? = null): Boolean {
+        val token = (fresh ?: cache.readPushToken())?.trim()?.takeIf { isFcmRegistrationToken(it) } ?: return false
         if (!hasSession()) {
-            return
+            return false
         }
         cache.savePushToken(token)
         val id = authorized { api.registerDevice(it, cache.readInstallationId(), token) }
-        if (!id.isNullOrBlank()) {
-            cache.savePushDeviceId(id)
+        if (id.isNullOrBlank()) {
+            return false
         }
+        cache.savePushDeviceId(id)
+        return true
     }
 
     suspend fun removeStoredPushDevice() {

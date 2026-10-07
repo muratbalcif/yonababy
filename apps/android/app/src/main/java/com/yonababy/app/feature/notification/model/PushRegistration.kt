@@ -10,11 +10,20 @@ fun choiceAfterOpeningOsSettings(choice: String?): String = if (choice == "allow
 
 fun resumeRegistersDevice(openedSettings: Boolean, enabled: Boolean): Boolean = openedSettings && enabled
 
-fun registerPushToken(scope: CoroutineScope, session: SessionRepository, onError: (String) -> Unit = {}) {
+fun registerPushToken(
+    scope: CoroutineScope,
+    session: SessionRepository,
+    onSaved: () -> Unit = {},
+    onError: (String) -> Unit = {},
+) {
     readFcmToken(refresh = true, onError = onError) { token ->
         scope.launch {
             try {
-                session.registerStoredPushToken(token)
+                if (session.registerStoredPushToken(token)) {
+                    onSaved()
+                } else {
+                    onError("Cihaz kaydı yapılamadı.")
+                }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {

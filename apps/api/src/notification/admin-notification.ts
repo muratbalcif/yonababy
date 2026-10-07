@@ -40,6 +40,7 @@ export type AdminSendResult = {
   temporaryErrors: number;
   permanentErrors: number;
   idempotent: boolean;
+  errors?: { code: string; count: number }[];
 };
 
 export function maskDeviceToken(token: string): string {
@@ -253,13 +254,13 @@ export function activeUserWhere(platform: 'ANDROID' | 'IOS' | null, cursor?: str
   };
 }
 
-export function tallyDeliveries(rows: { status: string; code: string | null; count: number }[]): Pick<
+export function tallyDeliveries(rows: { status: string; code: string | null; message?: string | null; count: number }[]): Pick<
   AdminSendResult,
   'accepted' | 'retrying' | 'failed' | 'invalidTokens' | 'temporaryErrors' | 'permanentErrors'
 > {
   const totals = { accepted: 0, retrying: 0, failed: 0, invalidTokens: 0, temporaryErrors: 0, permanentErrors: 0 };
   for (const row of rows) {
-    const kind = row.code ? mapFcmError(row.code, null).class : null;
+    const kind = row.code ? mapFcmError(row.code, row.message ?? null).class : null;
     if (row.status === 'SENT') {
       totals.accepted += row.count;
     } else if (row.status === 'RETRYING' || row.status === 'PENDING' || row.status === 'SENDING') {

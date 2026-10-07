@@ -350,6 +350,10 @@ private fun ShellRoutes(
                 noteState.unreadCount,
                 model::noticeAsked,
                 model::markNoticeAsked,
+                savingToken = noteState.savingToken,
+                tokenNote = noteState.tokenNote,
+                tokenError = noteState.error,
+                onSaveToken = notes::saveDeviceToken,
             ) { NotificationTypeSwitches(notes, model::allowNotices) }
         }
         Route.Inbox -> {

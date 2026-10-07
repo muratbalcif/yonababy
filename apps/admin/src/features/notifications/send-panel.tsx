@@ -16,6 +16,7 @@ type Result = {
   temporaryErrors: number;
   permanentErrors: number;
   idempotent: boolean;
+  errors?: { code: string; count: number }[];
 };
 
 const links = ['nur://home', 'nur://notifications', 'nur://subscription', 'nur://profile', 'nur://profile/security'];
@@ -158,6 +159,11 @@ export function SendPanel({ deviceIds, activeDevices }: { deviceIds: string[]; a
             <p><span>Başarısız</span><strong>{result.failed}</strong></p>
           </div>
           <p className="lede">Atlanan {result.skipped}. Geçersiz jeton {result.invalidTokens}. Geçici hata {result.temporaryErrors}. Kalıcı hata {result.permanentErrors}.</p>
+          {result.errors && result.errors.length > 0 ? (
+            <ul className="quiet-list">
+              {result.errors.map((item) => <li key={item.code}>{item.code} · {item.count}</li>)}
+            </ul>
+          ) : null}
           {result.idempotent ? <p>Aynı istek yeniden işlendi.</p> : null}
         </section>
       ) : null}

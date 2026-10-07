@@ -27,6 +27,7 @@ type Delivery = {
   status: string;
   attemptCount: number;
   lastErrorCode: string | null;
+  lastErrorMessage?: string | null;
   createdAt: string;
   notification: { title: string };
 };
@@ -218,7 +219,7 @@ export function DevicePanel({
             {deliveries.length === 0 ? <p>Bu cihazda gönderim yok.</p> : (
               <ul className="quiet-list">
                 {deliveries.map((item) => (
-                  <li key={item.id}>{item.notification.title} · {deliveryLabel(item.status)} · {relativeTime(item.createdAt)}</li>
+                  <li key={item.id}>{item.notification.title} · {deliveryLabel(item.status)}{item.lastErrorCode ? ` · ${item.lastErrorCode}` : ''} · {relativeTime(item.createdAt)}{item.lastErrorMessage ? ` · ${item.lastErrorMessage}` : ''}</li>
                 ))}
               </ul>
             )}

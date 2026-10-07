@@ -24,6 +24,8 @@ data class NotificationCenterState(
     val loading: Boolean = false,
     val error: String? = null,
     val unreadCount: Int = 0,
+    val savingToken: Boolean = false,
+    val tokenNote: String? = null,
 )
 
 @HiltViewModel
@@ -109,6 +111,20 @@ class NotificationViewModel @Inject constructor(
                 stateFlow.update { it.copy(error = error.message) }
             }
         }
+    }
+
+    fun saveDeviceToken() {
+        stateFlow.update { it.copy(savingToken = true, error = null, tokenNote = null) }
+        registerPushToken(
+            viewModelScope,
+            session,
+            onSaved = {
+                stateFlow.update { it.copy(savingToken = false, error = null, tokenNote = "Cihaz kaydedildi.") }
+            },
+            onError = { message ->
+                stateFlow.update { it.copy(savingToken = false, tokenNote = null, error = message) }
+            },
+        )
     }
 
     fun refreshUnread() {
