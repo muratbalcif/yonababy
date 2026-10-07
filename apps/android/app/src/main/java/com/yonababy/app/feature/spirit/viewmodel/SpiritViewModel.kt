@@ -10,15 +10,24 @@ import com.yonababy.app.api.ApiException
 import com.yonababy.app.session.SessionRepository
 import com.yonababy.app.feature.journal.model.journalWrite
 import com.yonababy.app.feature.spirit.model.SpiritItem
+import com.yonababy.app.feature.spirit.model.SPIRIT_REFRESH_NOTICE
 import com.yonababy.app.feature.spirit.model.spiritFavoriteMessage
 import com.yonababy.app.feature.spirit.model.birthPreparationError
+import com.yonababy.app.feature.spirit.model.replaceSpiritMoment
 import com.yonababy.app.feature.spirit.model.spiritLoadMessage
+import com.yonababy.app.feature.spirit.model.spiritMomentItem
+import com.yonababy.app.feature.spirit.model.spiritRefreshExclude
+import com.yonababy.app.feature.spirit.model.spiritRefreshRole
+import com.yonababy.app.feature.spirit.model.spiritShown
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 
 @HiltViewModel
@@ -28,6 +37,7 @@ class SpiritViewModel @Inject constructor(
     private val stateFlow = MutableStateFlow(SpiritUi())
     val state: StateFlow<SpiritUi> = stateFlow
     private var loadJob: Job? = null
+    private val refreshLock = Mutex()
 
     fun openAt(page: String) {
         stateFlow.update { it.copy(start = page) }
@@ -53,6 +63,7 @@ class SpiritViewModel @Inject constructor(
                 val themes = session.spiritThemes()
                 val journey = session.spiritJourneyCached()
                 val theme = session.preferences().spiritTheme
+                val done = session.journeyDone(journey.date)
                 stateFlow.update {
                     it.copy(
                         items = catalog.items,
@@ -62,6 +73,7 @@ class SpiritViewModel @Inject constructor(
                         history = history,
                         themes = themes,
                         themeSlug = theme,
+                        done = done,
                         loading = false,
                         error = null,
                     )
@@ -110,6 +122,56 @@ class SpiritViewModel @Inject constructor(
                 stateFlow.update { it.copy(noteSaving = false, error = spiritLoadMessage(error.status, error.message)) }
             }
         }
+    }
+
+    fun refreshMoment(kind: String) {
+        val role = spiritRefreshRole(kind) ?: return
+        val journey = stateFlow.value.journey ?: return
+        if (role in stateFlow.value.refreshing) {
+            return
+        }
+        val current = spiritMomentItem(journey, role) ?: return
+        val exclude = spiritRefreshExclude(current.id, spiritShown(journey, role))
+        stateFlow.update { it.copy(refreshing = it.refreshing + role, refreshNotice = null) }
+        viewModelScope.launch {
+            try {
+                val item = session.refreshSpiritJourney(role, exclude.joinToString(","))
+                if (item == null || item.id == current.id) {
+                    stateFlow.update { it.copy(refreshing = it.refreshing - role) }
+                    return@launch
+                }
+                refreshLock.withLock {
+                    val saved = stateFlow.updateAndGet { state ->
+                        val base = state.journey
+                        if (base == null || spiritMomentItem(base, role)?.id != current.id) {
+                            return@updateAndGet state.copy(refreshing = state.refreshing - role)
+                        }
+                        state.copy(
+                            journey = replaceSpiritMoment(base, kind, item),
+                            refreshing = state.refreshing - role,
+                            refreshNotice = null,
+                        )
+                    }.journey
+                    if (saved != null) {
+                        session.storeSpiritJourney(saved)
+                    }
+                }
+            } catch (_: ApiException) {
+                stateFlow.update {
+                    it.copy(refreshing = it.refreshing - role, refreshNotice = SPIRIT_REFRESH_NOTICE)
+                }
+            }
+        }
+    }
+
+    fun markStep(kind: String) {
+        val date = stateFlow.value.journey?.date?.takeIf { it.isNotBlank() } ?: return
+        if (kind in stateFlow.value.done) {
+            return
+        }
+        val next = stateFlow.value.done + kind
+        stateFlow.update { it.copy(done = next) }
+        viewModelScope.launch { session.storeJourneyDone(date, next) }
     }
 
     fun loadBirth() {

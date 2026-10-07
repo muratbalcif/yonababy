@@ -147,7 +147,7 @@ fun AppNavHost(
                 return@LaunchedEffect
             }
             TrayNotices.consume()
-            if (!openNotice(open.link, model, forumModel)) {
+            if (!openNotice(open.link, model, forumModel, spiritModel)) {
                 TrayNotices.hold(open.link, open.notificationId)
             } else {
                 open.notificationId?.let {
@@ -236,7 +236,7 @@ fun AppNavHost(
                 item,
                 onOpen = {
                     ForegroundNotices.dismiss()
-                    if (!openNotice(item.link, model, forumModel)) {
+                    if (!openNotice(item.link, model, forumModel, spiritModel)) {
                         TrayNotices.hold(item.link, item.notificationId)
                     } else if (item.notificationId != null) {
                         notes.acknowledge(item.notificationId)
@@ -436,7 +436,7 @@ private fun ShellRoutes(
         }
         Route.Inbox -> {
             val notes: NotificationViewModel = hiltViewModel()
-            NotificationInboxScreen(notes) { link -> openNotice(link, model, forumModel) }
+            NotificationInboxScreen(notes) { link -> openNotice(link, model, forumModel, spiritModel) }
         }
         Route.AppPreferences -> AppPreferencesScreen(state, model::saveContentPreference)
         Route.Privacy -> PrivacyScreen(state.role == "guest", model::openDeletion, onAdChoices)
@@ -462,7 +462,12 @@ private fun ShellRoutes(
     }
 }
 
-internal fun openNotice(link: String, model: AppViewModel, forumModel: ForumViewModel): Boolean {
+internal fun openNotice(
+    link: String,
+    model: AppViewModel,
+    forumModel: ForumViewModel,
+    spiritModel: com.yonababy.app.feature.spirit.viewmodel.SpiritViewModel? = null,
+): Boolean {
     if (model.state.value.route.mainTab() == null) {
         return false
     }
@@ -476,7 +481,12 @@ internal fun openNotice(link: String, model: AppViewModel, forumModel: ForumView
         NotificationTarget.Home, is NotificationTarget.Care -> model.openHome()
         is NotificationTarget.Daily -> model.requestDaily(target.id)
         is NotificationTarget.Week -> model.openLinkedWeek(target.week)
-        is NotificationTarget.Spirit -> model.openSpirit()
+        is NotificationTarget.Spirit -> {
+            if (target.id.contains('-') && spiritModel != null) {
+                spiritModel.openAt("item:${target.id}")
+            }
+            model.openSpirit()
+        }
         is NotificationTarget.Forum -> {
             forumModel.requestTopic(target.id)
             model.openForum()

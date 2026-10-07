@@ -18,6 +18,9 @@ data class SpiritUi(
     val themeSaving: Boolean = false,
     val noteSaving: Boolean = false,
     val loading: Boolean = false,
+    val refreshing: Set<String> = emptySet(),
+    val refreshNotice: String? = null,
+    val done: Set<String> = emptySet(),
     val start: String = "",
     val error: String? = null,
 )

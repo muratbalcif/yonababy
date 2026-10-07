@@ -318,6 +318,9 @@ class YonababyApi(
 
     fun spiritJourney(accessToken: String) = ok(service.spiritJourney(bearer(accessToken))).toJourney()
 
+    fun refreshSpiritJourney(accessToken: String, role: String, exclude: String): com.yonababy.app.feature.spirit.model.SpiritItem? =
+        ok(service.refreshSpiritJourney(bearer(accessToken), role, exclude)).toRefreshedItem()
+
     fun birthPreparation(accessToken: String) = ok(service.birthPreparation(bearer(accessToken))).toJourney()
 
     fun spiritThemes(accessToken: String) = ok(service.spiritThemes(bearer(accessToken))).toThemes()

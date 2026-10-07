@@ -33,6 +33,22 @@ export type SpiritJourneyInput = {
   recentIds: string[];
 };
 
+export const SPIRIT_REFRESH_ROLES = ['intention', 'prayer', 'verse', 'reflection'] as const;
+export type SpiritRefreshRole = (typeof SPIRIT_REFRESH_ROLES)[number];
+
+const spiritIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function spiritRefreshExclude(value: string | undefined, currentId: string | null): string[] {
+  const ids = (value ?? '')
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => spiritIdPattern.test(part));
+  if (currentId && spiritIdPattern.test(currentId)) {
+    ids.push(currentId);
+  }
+  return [...new Set(ids)].slice(-12);
+}
+
 export function spiritJourneyRole(item: { type: string; purpose: string | null }): SpiritPurpose | null {
   if (item.purpose && (SPIRIT_PURPOSES as readonly string[]).includes(item.purpose)) {
     return item.purpose as SpiritPurpose;
@@ -92,12 +108,37 @@ export function selectSpiritJourney(input: SpiritJourneyInput): SpiritJourneyRol
   };
 }
 
+export function refreshSpiritRole(
+  input: SpiritJourneyInput & { role: SpiritRefreshRole; excludeIds: string[]; reservedIds: string[] },
+): string | null {
+  const reserved = new Set(input.reservedIds);
+  const pool = rolePool(input, input.role, reserved);
+  const open = pool.filter((item) => !reserved.has(item.id));
+  const base = open.length > 0 ? open : pool;
+  const exclude = new Set(input.excludeIds);
+  const recent = new Set(input.recentIds);
+  const fresh = base.filter((item) => !exclude.has(item.id) && !recent.has(item.id));
+  const unused = base.filter((item) => !exclude.has(item.id));
+  const chosen = fresh.length > 0 ? fresh : unused.length > 0 ? unused : base;
+  const key = `${input.userId}|${input.date}|${input.role}|refresh|${[...exclude].sort().join(',')}`;
+  return pickTop(chosen, key);
+}
+
 function pickRole(
   input: SpiritJourneyInput,
   role: SpiritPurpose,
   recent: Set<string>,
   used: Set<string>,
 ): string | null {
+  let pool = rolePool(input, role, used);
+  const fresh = pool.filter((item) => !recent.has(item.id));
+  if (fresh.length > 0) {
+    pool = fresh;
+  }
+  return pickTop(pool, `${input.userId}|${input.date}|${role}`);
+}
+
+function rolePool(input: SpiritJourneyInput, role: SpiritPurpose, used: Set<string>): SpiritJourneyCandidate[] {
   let pool = input.items.filter(
     (item) =>
       item.status === 'published' &&
@@ -114,16 +155,16 @@ function pickRole(
       pool = themed;
     }
   }
-  const fresh = pool.filter((item) => !recent.has(item.id));
-  if (fresh.length > 0) {
-    pool = fresh;
-  }
+  return pool;
+}
+
+function pickTop(pool: SpiritJourneyCandidate[], key: string): string | null {
   if (pool.length === 0) {
     return null;
   }
   const top = Math.max(...pool.map((item) => item.priority));
   const best = pool.filter((item) => item.priority === top).sort((left, right) => left.id.localeCompare(right.id));
-  return best[stableIndex(`${input.userId}|${input.date}|${role}`, best.length)]?.id ?? null;
+  return best[stableIndex(key, best.length)]?.id ?? null;
 }
 
 function weekBand(item: SpiritJourneyCandidate, week: number | null): 'match' | 'general' | 'miss' {

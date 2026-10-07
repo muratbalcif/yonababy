@@ -2,7 +2,6 @@ package com.yonababy.app.feature.spirit.page
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,6 +25,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,7 +43,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.ui.draw.rotate
 import com.yonababy.app.R
 import com.yonababy.app.feature.ads.model.AdsConfig
 import com.yonababy.app.feature.ads.page.NativeAd
@@ -52,10 +61,17 @@ import com.yonababy.app.feature.spirit.model.SpiritItem
 import com.yonababy.app.feature.spirit.model.SpiritJourney
 import com.yonababy.app.feature.spirit.model.SpiritMoment
 import com.yonababy.app.feature.spirit.model.spiritCalmNotice
+import com.yonababy.app.feature.spirit.model.spiritRefreshBusy
+import com.yonababy.app.feature.spirit.model.spiritRefreshLabel
+import com.yonababy.app.feature.spirit.model.spiritRefreshRole
+import com.yonababy.app.ui.ErrorRed
 import com.yonababy.app.feature.spirit.model.spiritCardArabic
 import com.yonababy.app.feature.spirit.model.spiritCardPreview
 import com.yonababy.app.feature.spirit.model.spiritVerseMissing
 import com.yonababy.app.feature.spirit.model.spiritVerseUnavailable
+import com.yonababy.app.feature.spirit.model.journeyDoneCount
+import com.yonababy.app.feature.spirit.model.journeyFinished
+import com.yonababy.app.feature.spirit.model.journeyStepKinds
 import com.yonababy.app.feature.spirit.model.spiritMoments
 import com.yonababy.app.feature.spirit.model.spiritVerseReference
 import com.yonababy.app.feature.spirit.model.spiritWeekPill
@@ -96,8 +112,17 @@ internal fun SpiritJourneyHome(
     onReading: () -> Unit,
     onSaveNote: (String) -> Unit,
     onCounter: () -> Unit = {},
+    refreshing: Set<String> = emptySet(),
+    refreshNotice: String? = null,
+    onRefresh: (String) -> Unit = {},
+    savedIds: Set<String> = emptySet(),
+    done: Set<String> = emptySet(),
+    onFavorite: (String) -> Unit = {},
+    onDone: (String) -> Unit = {},
 ) {
     val moments = spiritMoments(journey)
+    val steps = journeyStepKinds(journey)
+    val finished = journeyFinished(steps, done)
     Column(
         Modifier
             .fillMaxSize()
@@ -113,14 +138,32 @@ internal fun SpiritJourneyHome(
             }
         }
         JourneyHero()
-        if (moments.isNotEmpty()) {
-            JourneyProgress(moments.size)
+        if (steps.isNotEmpty()) {
+            Text(
+                "${journeyDoneCount(steps, done)} / ${steps.size}",
+                color = Muted,
+                fontSize = 14.sp,
+            )
+        }
+        if (finished) {
+            Text("Bugünkü yolculuğunu tamamladın.", color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
         }
         when {
             loading && moments.isEmpty() -> JourneySkeleton()
             moments.isEmpty() -> JourneyEmpty(error)
             else -> moments.forEachIndexed { index, moment ->
-                MomentCard(moment, journalOpen) {
+                MomentCard(
+                    moment,
+                    journalOpen,
+                    spiritRefreshBusy(refreshing, moment.kind),
+                    saved = moment.item.id in savedIds,
+                    marked = moment.kind in done,
+                    onRefresh = onRefresh,
+                    onFavorite = onFavorite,
+                ) {
+                    if (moment.kind != "dhikr") {
+                        onDone(moment.kind)
+                    }
                     when {
                         moment.kind == "reflection" && journalOpen -> onJournal()
                         moment.kind == "dhikr" -> onCounter()
@@ -132,13 +175,17 @@ internal fun SpiritJourneyHome(
                 }
             }
         }
+        refreshNotice?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }
         if (!loading && journey != null) {
+            //Text("Bugünün küçük adımı", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            //QuietLink(if ("step" in done) "Tamamlandı" else "Tamamlandı olarak işaretle", { onDone("step") })
             BabyNote(journey.prompt, journey.babyNote, noteSaving, onSaveNote)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            QuietLink("Temalar", onThemes)
+            QuietLink("Keşfet", onThemes)
+            QuietLink("Kaydettiklerim", onFavorites)
+            QuietLink("Geçmiş", onHistory)
             QuietLink("Zikirmatik", onCounter)
-            QuietLink("Son okunanlar", onHistory)
             QuietLink("Okuma ayarları", onReading)
         }
     }
@@ -163,7 +210,7 @@ private fun JourneyHero() {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Bugünün\nmanevi yolculuğu", color = Ink, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                "Sana, bebeğine ve bu özel yolculuğuna iyi gelecek küçük bir durak.",
+                "Bugün kendine ayırdığın birkaç dakika senin ve bebeğin için güzel bir mola olabilir.",
                 color = Muted,
                 fontSize = 15.sp,
                 lineHeight = 22.sp,
@@ -181,23 +228,16 @@ private fun JourneyHero() {
 }
 
 @Composable
-private fun JourneyProgress(count: Int) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        repeat(count) { index ->
-            if (index > 0) {
-                Box(Modifier.width(16.dp).height(2.dp).background(Sage.copy(alpha = 0.7f)))
-            }
-            Box(
-                Modifier
-                    .size(if (index == 0) 10.dp else 8.dp)
-                    .then(if (index == 0) Modifier.background(Clay, CircleShape) else Modifier.border(1.5.dp, Sage, CircleShape)),
-            )
-        }
-    }
-}
-
-@Composable
-private fun MomentCard(moment: SpiritMoment, journalOpen: Boolean, onClick: () -> Unit) {
+private fun MomentCard(
+    moment: SpiritMoment,
+    journalOpen: Boolean,
+    refreshing: Boolean,
+    saved: Boolean,
+    marked: Boolean,
+    onRefresh: (String) -> Unit,
+    onFavorite: (String) -> Unit,
+    onClick: () -> Unit,
+) {
     val item = moment.item
     val quote = moment.kind == "intention"
     val wash = when (moment.kind) {
@@ -228,8 +268,26 @@ private fun MomentCard(moment: SpiritMoment, journalOpen: Boolean, onClick: () -
                 Box(Modifier.size(36.dp).background(wash, CircleShape), contentAlignment = Alignment.Center) {
                     Icon(ImageVector.vectorResource(cardIcon(moment.kind)), contentDescription = cardTitle(moment.kind, item), tint = tint, modifier = Modifier.size(18.dp))
                 }
-                Text(cardTitle(moment.kind, item), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                if (quote) {
+                Text(
+                    (if (marked) "✓ " else "") + cardTitle(moment.kind, item),
+                    color = Ink,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                if (moment.kind == "prayer" || moment.kind == "verse") {
+                    IconButton(onClick = { onFavorite(item.id) }, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            if (saved) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
+                            contentDescription = if (saved) "Kaydedildi. Kaldırmak için dokun." else "Kaydet",
+                            tint = Clay,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+                if (spiritRefreshRole(moment.kind) != null) {
+                    RefreshMark(moment.kind, refreshing) { onRefresh(moment.kind) }
+                } else if (quote) {
                     Icon(ImageVector.vectorResource(R.drawable.ic_right), contentDescription = null, tint = Clay, modifier = Modifier.size(18.dp))
                 }
             }
@@ -268,6 +326,41 @@ private fun MomentCard(moment: SpiritMoment, journalOpen: Boolean, onClick: () -
 }
 
 @Composable
+private fun RefreshMark(kind: String, spinning: Boolean, onClick: () -> Unit) {
+    if (spinning) {
+        SpinningRefresh(kind)
+    } else {
+        StillRefresh(kind, onClick)
+    }
+}
+
+@Composable
+private fun StillRefresh(kind: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(40.dp)) {
+        Icon(Icons.Filled.Refresh, contentDescription = spiritRefreshLabel(kind), tint = Muted, modifier = Modifier.size(20.dp))
+    }
+}
+
+@Composable
+private fun SpinningRefresh(kind: String) {
+    val transition = rememberInfiniteTransition(label = "spirit-refresh")
+    val angle by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(700, easing = LinearEasing), RepeatMode.Restart),
+        label = "spirit-refresh-angle",
+    )
+    IconButton(onClick = {}, enabled = false, modifier = Modifier.size(40.dp)) {
+        Icon(
+            Icons.Filled.Refresh,
+            contentDescription = spiritRefreshLabel(kind),
+            tint = Muted,
+            modifier = Modifier.size(20.dp).rotate(angle),
+        )
+    }
+}
+
+@Composable
 private fun JourneySkeleton() {
     Box(Modifier.fillMaxWidth().height(132.dp).clip(CardShape).background(White))
     repeat(3) {
@@ -298,8 +391,8 @@ private fun QuietLink(label: String, onClick: () -> Unit) {
 
 private fun cardTitle(kind: String, item: SpiritItem): String = when (kind) {
     "intention" -> "Bugünün niyeti"
-    "prayer" -> "Dua"
-    "verse" -> "Bir ayet"
+    "prayer" -> "Bugünün duası"
+    "verse" -> "Bugünün ayeti"
     "reflection" -> "Bugün düşün"
     "dhikr" -> "Zikir"
     else -> item.title.ifBlank { "Bugünün okuması" }

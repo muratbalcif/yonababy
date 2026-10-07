@@ -72,6 +72,11 @@ internal fun SpiritPages(
     onSaveNote: (String) -> Unit,
     onJournal: () -> Unit,
     onCounter: () -> Unit = {},
+    refreshing: Set<String> = emptySet(),
+    refreshNotice: String? = null,
+    onRefresh: (String) -> Unit = {},
+    done: Set<String> = emptySet(),
+    onDone: (String) -> Unit = {},
     themeSlug: String?,
     themeSaving: Boolean,
     noteSaving: Boolean,
@@ -85,7 +90,7 @@ internal fun SpiritPages(
         page == "daily" -> SpiritDaily(daily, palette, scale, onBack, onPage)
         page.startsWith("theme:") -> SpiritThemeItems(themes, items, page.removePrefix("theme:"), palette, scale, onBack, onPage)
         page == "favorites" -> SpiritTabShell("favorites", scale, onBack, onPage) {
-            SpiritFavorites(favorites, palette, scale, favoriteFilter, onFilter, onPage)
+            SpiritFavorites(favorites, palette, scale, favoriteFilter, onFilter, onPage, onFavorite)
         }
         page == "history" -> SpiritHistory(history, palette, scale, onPage, onBack)
         page == "reading" -> SpiritReadingPage(reading, palette, onScale, onTheme, onArabic, onAwake, onBack)
@@ -129,6 +134,13 @@ internal fun SpiritPages(
             onReading = { onPage("reading") },
             onSaveNote = onSaveNote,
             onCounter = onCounter,
+            refreshing = refreshing,
+            refreshNotice = refreshNotice,
+            onRefresh = onRefresh,
+            savedIds = favorites.map { it.id }.toSet(),
+            done = done,
+            onFavorite = onFavorite,
+            onDone = onDone,
         )
     }
 }
@@ -256,20 +268,23 @@ private fun SpiritFavorites(
     filter: String,
     onFilter: (String) -> Unit,
     onPage: (String) -> Unit,
+    onRemove: (String) -> Unit,
 ) {
     val filters = listOf("Tümü" to "", "Dualar" to "dua", "Ayetler" to "ayet", "Yazılar" to "editorial", "Zikirler" to "zikir")
     val visible = items.filter { filter == "Tümü" || filters.firstOrNull { name -> name.first == filter }?.second == it.type }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Kaydettiklerim", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             filters.forEach { (name, _) ->
                 SpiritLink(if (name == filter) "$name seçili" else name, palette) { onFilter(name) }
             }
         }
         if (visible.isEmpty()) {
-            Text("Favori yok. Yayımlanmış içerik kaydedilmeden liste dolmaz.", color = palette.muted, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp)
+            Text("Henüz kaydettiğin bir içerik yok.", color = palette.muted, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp)
         }
         visible.forEach { item ->
             SpiritRow(item.title, item.theme.ifBlank { "Kaynaklı metin" }, palette, scale) { onPage("item:${item.id}") }
+            SpiritLink("Kaldır", palette) { onRemove(item.id) }
         }
     }
 }
@@ -278,7 +293,7 @@ private fun SpiritFavorites(
 private fun SpiritHistory(items: List<SpiritItem>, palette: SpiritPalette, scale: Float, onPage: (String) -> Unit, onBack: () -> Unit) {
     SpiritColumn(palette) {
         SpiritLink("Geri", palette, onBack)
-        Text("Son okunanlar", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
+        Text("Geçmiş", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
         if (items.isEmpty()) {
             Text("Henüz açılmış bir içerik yok.", color = palette.muted, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp)
         }

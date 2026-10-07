@@ -7,7 +7,9 @@ import {
   BIRTH_PREPARATION_THEME,
   reuseSpiritJourney,
   selectBirthPreparation,
+  refreshSpiritRole,
   selectSpiritJourney,
+  spiritRefreshExclude,
   SPIRIT_TYPES,
   type SpiritItemView,
   type SpiritJourneyCandidate,
@@ -128,6 +130,39 @@ export class ContentService {
     const roles = await this.lockJourney(userId, date, profile?.week ?? null);
     const contentId = roles.intention ?? roles.prayer ?? roles.reading ?? roles.reflection ?? roles.dhikr;
     return contentId ? { date, contentId } : null;
+  }
+
+  async refreshJourney(userId: string, role: 'intention' | 'prayer' | 'reading' | 'reflection', excludeRaw?: string) {
+    if (!(await this.spiritOpen(userId))) {
+      throw new ApiError(404, 'content_not_found', 'İçerik yok.');
+    }
+    const date = formatIsoDate(istanbulToday(new Date()));
+    const profile = await this.pregnancy.read(userId);
+    const preferences = await this.pregnancy.readPreferences(userId);
+    const existing = await this.prisma.spiritDailyAssignment.findMany({
+      where: { userId, localDate: utcDate(date) },
+    });
+    const current = existing.find((row) => row.role === role)?.contentId ?? null;
+    const picked = refreshSpiritRole({
+      items: await this.spiritCandidates(),
+      userId,
+      date,
+      week: profile?.week ?? null,
+      themeSlug: preferences.spiritTheme ?? null,
+      recentIds: [],
+      role: role === 'reading' ? 'verse' : role,
+      excludeIds: spiritRefreshExclude(excludeRaw, current),
+      reservedIds: existing.filter((row) => row.role !== role).map((row) => row.contentId),
+    });
+    if (!picked) {
+      throw new ApiError(404, 'content_not_found', 'Yeni içerik alınamadı.');
+    }
+    const row = await this.prisma.content.findUnique({ where: { id: picked }, include: spiritInclude });
+    const item = row ? publicSpiritItem(toSpiritCatalogRow(row)) : null;
+    if (!item) {
+      throw new ApiError(404, 'content_not_found', 'Yeni içerik alınamadı.');
+    }
+    return { item };
   }
 
   async birthPreparation(userId: string): Promise<{
@@ -287,6 +322,31 @@ export class ContentService {
     };
   }
 
+  private async spiritCandidates(): Promise<SpiritJourneyCandidate[]> {
+    const rows = await this.prisma.content.findMany({
+      where: { status: 'published', type: { in: [...SPIRIT_TYPES] } },
+      include: spiritInclude,
+    });
+    return rows.flatMap((row) => {
+      const item = publicSpiritItem(toSpiritCatalogRow(row));
+      if (!item) {
+        return [];
+      }
+      const candidate: SpiritJourneyCandidate = {
+        id: item.id,
+        type: item.type,
+        status: 'published',
+        purpose: row.spiritMeta?.purpose ?? null,
+        themeSlug: row.spiritMeta?.theme?.slug ?? null,
+        weekStart: item.weekStart,
+        weekEnd: item.weekEnd,
+        priority: row.spiritMeta?.priority ?? 0,
+        sourceCount: item.sources.length,
+      };
+      return [candidate];
+    });
+  }
+
   private async spiritOpen(userId: string): Promise<boolean> {
     const preferences = await this.pregnancy.readPreferences(userId);
     return preferences.spirit;
@@ -323,35 +383,14 @@ export class ContentService {
       return reuseSpiritJourney(rolesFrom(existing), rolesFrom([]));
     }
     const preferences = await this.pregnancy.readPreferences(userId);
-    const [rows, history] = await Promise.all([
-      this.prisma.content.findMany({
-        where: { status: 'published', type: { in: [...SPIRIT_TYPES] } },
-        include: spiritInclude,
-      }),
+    const [candidates, history] = await Promise.all([
+      this.spiritCandidates(),
       this.prisma.spiritDailyAssignment.findMany({
         where: { userId, localDate: { lt: day } },
         orderBy: { localDate: 'desc' },
         take: 40,
       }),
     ]);
-    const candidates = rows.flatMap((row) => {
-      const item = publicSpiritItem(toSpiritCatalogRow(row));
-      if (!item) {
-        return [];
-      }
-      const candidate: SpiritJourneyCandidate = {
-        id: item.id,
-        type: item.type,
-        status: 'published',
-        purpose: row.spiritMeta?.purpose ?? null,
-        themeSlug: row.spiritMeta?.theme?.slug ?? null,
-        weekStart: item.weekStart,
-        weekEnd: item.weekEnd,
-        priority: row.spiritMeta?.priority ?? 0,
-        sourceCount: item.sources.length,
-      };
-      return [candidate];
-    });
     const selected = selectSpiritJourney({
       items: candidates,
       userId,

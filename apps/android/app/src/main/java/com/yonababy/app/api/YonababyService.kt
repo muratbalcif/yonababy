@@ -316,6 +316,13 @@ interface YonababyService {
     @GET("/api/v1/content/journey")
     fun spiritJourney(@Header("authorization") authorization: String): Call<SpiritJourneyWire>
 
+    @GET("/api/v1/content/journey/refresh")
+    fun refreshSpiritJourney(
+        @Header("authorization") authorization: String,
+        @Query("role") role: String,
+        @Query("exclude") exclude: String,
+    ): Call<SpiritRefreshWire>
+
     @GET("/api/v1/content/birth-preparation")
     fun birthPreparation(@Header("authorization") authorization: String): Call<SpiritJourneyWire>
 

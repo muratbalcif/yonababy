@@ -96,6 +96,20 @@ class LocalCache @Inject constructor(@ApplicationContext context: Context) {
         return journey
     }
 
+    fun readJourneyDone(userId: String, date: String): Set<String> {
+        if (userId.isBlank() || date.isBlank()) {
+            return emptySet()
+        }
+        return parseJourneyDone(prefs.getString(journeyDoneKey(userId, date), null))
+    }
+
+    fun writeJourneyDone(userId: String, date: String, done: Set<String>) {
+        if (userId.isBlank() || date.isBlank()) {
+            return
+        }
+        prefs.edit().putString(journeyDoneKey(userId, date), parseJourneyDone(done.joinToString(",")).joinToString(",")).apply()
+    }
+
     fun clearSpiritJourney(userId: String, date: String? = null) {
         if (userId.isBlank()) {
             return
@@ -201,6 +215,13 @@ internal fun userScopedKey(key: String, userId: String): Boolean {
 internal fun weekCacheKey(userId: String, week: Int) = "week.$userId.$week"
 
 internal fun spiritJourneyCacheKey(userId: String, date: String) = "spirit.journey.$userId.$date"
+
+internal fun journeyDoneKey(userId: String, date: String) = "spirit.journey.$userId.$date.done"
+
+internal fun parseJourneyDone(raw: String?): Set<String> {
+    val allowed = setOf("intention", "prayer", "verse", "reading", "reflection", "step")
+    return raw.orEmpty().split(',').map { it.trim() }.filter { it in allowed }.toSet()
+}
 
 internal fun spiritJourneyPrefix(userId: String) = "spirit.journey.$userId."
 

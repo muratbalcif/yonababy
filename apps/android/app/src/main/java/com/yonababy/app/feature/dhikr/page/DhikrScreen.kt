@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,7 +44,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -92,21 +96,54 @@ fun DhikrScreen(model: DhikrViewModel, userId: String, onBack: () -> Unit) {
     }
     val today = LocalDate.now(ZoneId.of("Europe/Istanbul"))
     Column(
-        Modifier.fillMaxSize().background(Page).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
+        Modifier
+            .fillMaxSize()
+            .background(Page)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri", tint = TextPrimary)
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Geri",
+                    tint = TextPrimary
+                )
             }
-            Text("Zikirmatik", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            IconButton(onClick = { sheet = "stats" }, modifier = Modifier.align(Alignment.CenterEnd)) {
-                Icon(Icons.AutoMirrored.Outlined.List, contentDescription = "İstatistik", tint = DeepFuchsia)
+            Text(
+                "Zikirmatik",
+                color = TextPrimary,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            IconButton(
+                onClick = { sheet = "stats" },
+                modifier = Modifier.align(Alignment.CenterEnd)
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Outlined.List,
+                    contentDescription = "İstatistik",
+                    tint = DeepFuchsia
+                )
             }
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { sheet = "pick" }.semantics { role = Role.Button }) {
-            Text(session.name, color = TextPrimary, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .clickable { sheet = "pick" }
+                .semantics { role = Role.Button }) {
+            Row() {
+                Text(
+                    session.name,
+                    color = TextPrimary,
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center
+                )
+                Icon(Icons.Filled.Edit, contentDescription = "")
+            }
             Text("${session.target} hedef", color = TextSecondary, fontSize = 15.sp)
         }
         Box(
@@ -120,19 +157,43 @@ fun DhikrScreen(model: DhikrViewModel, userId: String, onBack: () -> Unit) {
                 }
                 .semantics {
                     role = Role.Button
-                    contentDescription = "Zikri artır. Mevcut sayı ${session.count}, hedef ${session.target}."
+                    contentDescription =
+                        "Zikri artır. Mevcut sayı ${session.count}, hedef ${session.target}."
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Canvas(Modifier.fillMaxSize().padding(12.dp)) {
+            Canvas(Modifier
+                .fillMaxSize()
+                .padding(12.dp)) {
                 val stroke = 14.dp.toPx()
                 val arc = Size(size.width - stroke, size.height - stroke)
                 val top = Offset(stroke / 2, stroke / 2)
-                drawArc(FuchsiaWash, 0f, 360f, false, top, arc, style = Stroke(stroke, cap = StrokeCap.Round))
-                drawArc(DeepFuchsia, -90f, 360f * progress, false, top, arc, style = Stroke(stroke, cap = StrokeCap.Round))
+                drawArc(
+                    FuchsiaWash,
+                    0f,
+                    360f,
+                    false,
+                    top,
+                    arc,
+                    style = Stroke(stroke, cap = StrokeCap.Round)
+                )
+                drawArc(
+                    DeepFuchsia,
+                    -90f,
+                    360f * progress,
+                    false,
+                    top,
+                    arc,
+                    style = Stroke(stroke, cap = StrokeCap.Round)
+                )
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("${session.count}", color = TextPrimary, fontSize = 64.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "${session.count}",
+                    color = TextPrimary,
+                    fontSize = 64.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
                 Text("/${session.target}", color = TextSecondary, fontSize = 18.sp)
             }
         }
@@ -140,21 +201,39 @@ fun DhikrScreen(model: DhikrViewModel, userId: String, onBack: () -> Unit) {
             dhikrTargets.forEach { target ->
                 val chosen = target == session.target
                 TextButton(onClick = { model.target(target) }) {
-                    Text(if (chosen) "● $target" else "$target", color = if (chosen) DeepFuchsia else TextSecondary, fontSize = 16.sp)
+                    Text(
+                        if (chosen) "● $target" else "$target",
+                        color = if (chosen) DeepFuchsia else TextSecondary,
+                        fontSize = 16.sp
+                    )
                 }
             }
         }
         if (session.completed) {
             Text("✓", color = DeepFuchsia, fontSize = 28.sp)
-            Text("${session.count} zikir tamamlandı", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                "${session.count} zikir tamamlandı",
+                color = TextPrimary,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold
+            )
             Text("Maşallah", color = TextSecondary, fontSize = 16.sp)
             PrimaryButton("Yeni zikre başla") { model.again() }
         } else {
             TextButton(onClick = { confirmReset = true }) { Text("Sıfırla") }
         }
         Text("Bugünkü zikir", color = TextSecondary, fontSize = 14.sp)
-        Text("${todayTotal(saved, today.toString())}", color = TextPrimary, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(
+            "${todayTotal(saved, today.toString())}",
+            color = TextPrimary,
+            fontSize = 28.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
             Text("Titreşim", color = TextPrimary, fontSize = 16.sp)
             Switch(
                 checked = session.hapticEnabled,
@@ -164,7 +243,10 @@ fun DhikrScreen(model: DhikrViewModel, userId: String, onBack: () -> Unit) {
         }
     }
     if (sheet == "pick") {
-        ModalBottomSheet(onDismissRequest = { sheet = "" }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        ModalBottomSheet(
+            onDismissRequest = { sheet = "" },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
             DhikrPicker(
                 customs = saved.customs,
                 sessionName = session.name,
@@ -201,8 +283,15 @@ fun DhikrScreen(model: DhikrViewModel, userId: String, onBack: () -> Unit) {
         }
     }
     if (sheet == "stats") {
-        ModalBottomSheet(onDismissRequest = { sheet = "" }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-            DhikrStats(todayTotal(saved, today.toString()), weekBars(saved.days, today), saved.history)
+        ModalBottomSheet(
+            onDismissRequest = { sheet = "" },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            DhikrStats(
+                todayTotal(saved, today.toString()),
+                weekBars(saved.days, today),
+                saved.history
+            )
         }
     }
     if (confirmReset) {

@@ -63,6 +63,10 @@ data class SpiritJourney(
     val dhikr: SpiritItem?,
     val prompt: String,
     val babyNote: String?,
+    val shownIntention: List<String>? = null,
+    val shownPrayer: List<String>? = null,
+    val shownReading: List<String>? = null,
+    val shownReflection: List<String>? = null,
 )
 
 data class SpiritWeekBoard(
@@ -78,6 +82,61 @@ data class SpiritLibrary(
 )
 
 const val unpublishedSpirit = "Onaylı ve yayımlanmış içerik henüz yok. Kaynağı olmayan metin gösterilmez."
+const val SPIRIT_REFRESH_NOTICE = "Yeni içerik alınamadı"
+
+fun spiritRefreshRole(kind: String): String? = when (kind) {
+    "prayer" -> "prayer"
+    "verse" -> "reading"
+    "intention" -> "intention"
+    "reflection" -> "reflection"
+    else -> null
+}
+
+fun spiritRefreshLabel(kind: String): String = when (kind) {
+    "prayer" -> "Duayı yenile"
+    "verse" -> "Ayeti yenile"
+    "intention" -> "Niyeti yenile"
+    "reflection" -> "Bugün düşün içeriğini yenile"
+    else -> "İçeriği yenile"
+}
+
+fun spiritRefreshBusy(refreshing: Set<String>, kind: String): Boolean {
+    val role = spiritRefreshRole(kind) ?: return true
+    return role in refreshing
+}
+
+fun spiritRefreshExclude(currentId: String, shown: List<String>?): List<String> {
+    return (shown.orEmpty() + currentId).map { it.trim() }.filter { it.isNotEmpty() }.distinct().takeLast(12)
+}
+
+fun spiritMomentItem(journey: SpiritJourney, role: String): SpiritItem? = when (role) {
+    "prayer" -> journey.prayer
+    "reading" -> journey.reading
+    "intention" -> journey.intention
+    "reflection" -> journey.reflection
+    else -> null
+}
+
+fun replaceSpiritMoment(journey: SpiritJourney, kind: String, item: SpiritItem): SpiritJourney {
+    val role = spiritRefreshRole(kind) ?: return journey
+    val current = spiritMomentItem(journey, role) ?: return journey
+    val shown = spiritRefreshExclude(current.id, spiritShown(journey, role))
+    return when (role) {
+        "prayer" -> journey.copy(prayer = item, shownPrayer = shown)
+        "reading" -> journey.copy(reading = item, shownReading = shown)
+        "intention" -> journey.copy(intention = item, shownIntention = shown)
+        "reflection" -> journey.copy(reflection = item, shownReflection = shown)
+        else -> journey
+    }
+}
+
+fun spiritShown(journey: SpiritJourney, role: String): List<String>? = when (role) {
+    "prayer" -> journey.shownPrayer
+    "reading" -> journey.shownReading
+    "intention" -> journey.shownIntention
+    "reflection" -> journey.shownReflection
+    else -> null
+}
 
 fun spiritLibrary(enabled: Boolean): SpiritLibrary {
     if (!enabled) {
@@ -239,6 +298,34 @@ fun previewSpiritText(text: String, limit: Int = 170): String {
     val cut = if (space >= limit / 2) space else limit
     return clean.substring(0, cut).trimEnd() + "…"
 }
+
+fun journeyStepKinds(journey: SpiritJourney?): List<String> {
+    if (journey == null) {
+        return emptyList()
+    }
+    val steps = mutableListOf<String>()
+    if (journey.intention != null) {
+        steps += "intention"
+    }
+    if (journey.prayer != null) {
+        steps += "prayer"
+    }
+    journey.reading?.let { item ->
+        steps += if (item.type == "ayet") "verse" else "reading"
+    }
+    journey.reflection?.let { item ->
+        if (journey.reading?.id != item.id) {
+            steps += "reflection"
+        }
+    }
+    steps += "step"
+    return steps
+}
+
+fun journeyDoneCount(steps: List<String>, done: Set<String>): Int = steps.count { it in done }
+
+fun journeyFinished(steps: List<String>, done: Set<String>): Boolean =
+    steps.isNotEmpty() && steps.all { it in done }
 
 fun spiritMoments(journey: SpiritJourney?): List<SpiritMoment> {
     if (journey == null) {

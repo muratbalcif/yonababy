@@ -9,6 +9,9 @@ import com.yonababy.app.feature.spirit.model.spiritFavoriteMessage
 import com.yonababy.app.feature.spirit.model.spiritLibrary
 import com.yonababy.app.feature.spirit.model.previewSpiritText
 import com.yonababy.app.feature.spirit.model.spiritCalmNotice
+import com.yonababy.app.feature.spirit.model.journeyDoneCount
+import com.yonababy.app.feature.spirit.model.journeyFinished
+import com.yonababy.app.feature.spirit.model.journeyStepKinds
 import com.yonababy.app.feature.spirit.model.spiritMoments
 import com.yonababy.app.feature.spirit.model.spiritOfferItems
 import com.yonababy.app.feature.spirit.model.QuranVerse
@@ -27,7 +30,12 @@ import com.yonababy.app.feature.spirit.model.birthHasContent
 import com.yonababy.app.feature.spirit.model.birthPreparationEmpty
 import com.yonababy.app.feature.spirit.model.birthPreparationError
 import com.yonababy.app.feature.spirit.model.birthVerse
+import com.yonababy.app.feature.spirit.model.replaceSpiritMoment
+import com.yonababy.app.feature.spirit.model.spiritRefreshBusy
+import com.yonababy.app.feature.spirit.model.spiritRefreshExclude
+import com.yonababy.app.feature.spirit.model.spiritRefreshRole
 import com.yonababy.app.feature.spirit.model.unpublishedSpirit
+import com.yonababy.app.session.parseJourneyDone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -172,5 +180,43 @@ class SpiritLibraryTest {
         assertEquals(true, birthHasContent(ready))
         assertEquals("Şu anda yayımlanmış bir içerik bulunmuyor.", birthPreparationEmpty)
         assertEquals("İçerik yüklenirken bir sorun oluştu.", birthPreparationError)
+    }
+
+    @Test
+    fun refreshChangesOnlyTheSelectedCardAndSkipsTheCurrentId() {
+        val source = SpiritSource("Kaynak", "https://example.com/kaynak", null)
+        val prayer = SpiritItem("p1", "dua", "Dua", "", "Birinci dua", listOf(source))
+        val next = prayer.copy(id = "p2", body = "İkinci dua")
+        val verse = SpiritItem("v1", "ayet", "Ayet", "", "Meal", listOf(source))
+        val journey = SpiritJourney("2026-10-07", 8, null, prayer, verse, null, null, "Not", null)
+        val updated = replaceSpiritMoment(journey, "prayer", next)
+        assertEquals("p2", updated.prayer?.id)
+        assertEquals("v1", updated.reading?.id)
+        assertEquals(listOf("p1"), updated.shownPrayer)
+        assertNull(updated.shownReading)
+        assertEquals("reading", spiritRefreshRole("verse"))
+        assertEquals("intention", spiritRefreshRole("intention"))
+        assertEquals("reflection", spiritRefreshRole("reflection"))
+        assertNull(spiritRefreshRole("dhikr"))
+        assertTrue(spiritRefreshBusy(setOf("prayer"), "prayer"))
+        assertTrue(!spiritRefreshBusy(setOf("prayer"), "verse"))
+        val shown = (1..20).map { "id-$it" }
+        val exclude = spiritRefreshExclude("current", shown)
+        assertEquals(12, exclude.size)
+        assertEquals("current", exclude.last())
+    }
+
+    @Test
+    fun journeyStepsCountOnlyTheStopsThatExist() {
+        val source = SpiritSource("Kaynak", "https://example.com/kaynak", null)
+        val prayer = SpiritItem("p", "dua", "Dua", "", "Metin", listOf(source))
+        val verse = SpiritItem("v", "ayet", "Ayet", "", "Meal", listOf(source))
+        val journey = SpiritJourney("2026-10-07", 22, null, prayer, verse, null, null, "Not", null)
+        val steps = journeyStepKinds(journey)
+        assertEquals(listOf("prayer", "verse", "step"), steps)
+        assertEquals(1, journeyDoneCount(steps, setOf("prayer")))
+        assertEquals(false, journeyFinished(steps, setOf("prayer")))
+        assertEquals(true, journeyFinished(steps, steps.toSet()))
+        assertEquals(setOf("prayer", "step"), parseJourneyDone("prayer,nope,step"))
     }
 }

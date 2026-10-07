@@ -1,4 +1,4 @@
-import { approachingBirth, reuseSpiritJourney, selectBirthPreparation, selectSpiritJourney, spiritContentGaps, spiritJourneyRole, type SpiritJourneyCandidate, type SpiritJourneyRoles } from '@yonababy/shared';
+import { approachingBirth, refreshSpiritRole, reuseSpiritJourney, selectBirthPreparation, selectSpiritJourney, spiritContentGaps, spiritJourneyRole, spiritRefreshExclude, type SpiritJourneyCandidate, type SpiritJourneyRoles } from '@yonababy/shared';
 
 const user = 'user-a';
 const date = '2026-10-05';
@@ -209,6 +209,43 @@ describe('spirit journey selection', () => {
       recentIds: ['shown'],
     });
     expect(picked.prayer).toBe('fresh');
+  });
+
+  it('refreshes one role without repeating the current item until the pool wraps', () => {
+    const duas = [
+      item({ id: '11111111-1111-4111-8111-111111111111', type: 'dua', priority: 1 }),
+      item({ id: '22222222-2222-4222-8222-222222222222', type: 'dua', priority: 1 }),
+      item({ id: '33333333-3333-4333-8333-333333333333', type: 'dua', priority: 1 }),
+    ];
+    const verse = item({ id: '44444444-4444-4444-8444-444444444444', type: 'ayet' });
+    const thought = item({ id: '55555555-5555-4555-8555-555555555555', type: 'editorial' });
+    const draft = item({ id: '66666666-6666-4666-8666-666666666666', type: 'dua', status: 'draft', priority: 9 });
+    const items = [...duas, verse, thought, draft];
+    const base = { items, userId: user, date, week: null, themeSlug: null, recentIds: [] as string[], reservedIds: [] as string[] };
+    const first = refreshSpiritRole({ ...base, role: 'prayer', excludeIds: [duas[0].id] });
+    expect(first).not.toBe(duas[0].id);
+    expect(duas.map((row) => row.id)).toContain(first);
+    const second = refreshSpiritRole({ ...base, role: 'prayer', excludeIds: [duas[0].id, first!] });
+    expect(second).not.toBe(first);
+    expect(second).not.toBe(duas[0].id);
+    const wrapped = refreshSpiritRole({
+      ...base,
+      role: 'prayer',
+      excludeIds: duas.map((row) => row.id),
+    });
+    expect(duas.map((row) => row.id)).toContain(wrapped);
+    expect(refreshSpiritRole({ ...base, role: 'verse', excludeIds: [verse.id] })).toBe(verse.id);
+    expect(refreshSpiritRole({ ...base, role: 'reflection', excludeIds: [], reservedIds: [verse.id] })).toBe(thought.id);
+    expect(refreshSpiritRole({ ...base, role: 'prayer', excludeIds: [duas[0].id] })).not.toBe(verse.id);
+  });
+
+  it('keeps only a short list of content ids to exclude', () => {
+    expect(spiritRefreshExclude('not-an-id,11111111-1111-4111-8111-111111111111', null)).toEqual([
+      '11111111-1111-4111-8111-111111111111',
+    ]);
+    expect(spiritRefreshExclude(undefined, '22222222-2222-4222-8222-222222222222')).toEqual([
+      '22222222-2222-4222-8222-222222222222',
+    ]);
   });
 
   it('shows the home card in the third trimester', () => {

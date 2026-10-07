@@ -202,6 +202,8 @@ data class SpiritThemesWire(val items: List<SpiritThemeWire>? = null)
 
 data class SpiritCatalogWire(val items: List<SpiritItemWire>? = null, val daily: SpiritItemWire? = null)
 
+data class SpiritRefreshWire(val item: SpiritItemWire? = null)
+
 data class SpiritJourneyWire(
     val date: String? = null,
     val week: Int? = null,
@@ -483,6 +485,8 @@ fun CategoriesWire.toMap(): Map<String, Boolean> {
 }
 
 fun SpiritCatalogWire.toCatalog() = SpiritCatalog(items.orEmpty().mapNotNull { it.toItem() }, daily?.toItem())
+
+fun SpiritRefreshWire.toRefreshedItem(): SpiritItem? = item?.toItem()
 
 fun SpiritJourneyWire.toJourney(): SpiritJourney {
     val prompt = babyPrompt?.toItem()?.body?.ifBlank { null } ?: "Bugün sana söylemek istediğim..."

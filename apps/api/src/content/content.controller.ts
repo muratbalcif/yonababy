@@ -3,7 +3,7 @@ import { AccessTokenGuard } from '../identity/access-token.guard.js';
 import { CurrentAuth } from '../identity/current-auth.decorator.js';
 import type { AccessPrincipal } from '../identity/token.service.js';
 import { ContentService } from './content.service.js';
-import { ListContentQuery } from './dto/list-content.dto.js';
+import { ListContentQuery, RefreshJourneyQuery } from './dto/list-content.dto.js';
 
 @Controller('content')
 @UseGuards(AccessTokenGuard)
@@ -28,6 +28,11 @@ export class ContentController {
   @Get('journey')
   journey(@CurrentAuth() principal: AccessPrincipal) {
     return this.content.journey(principal.userId);
+  }
+
+  @Get('journey/refresh')
+  refreshJourney(@CurrentAuth() principal: AccessPrincipal, @Query() query: RefreshJourneyQuery) {
+    return this.content.refreshJourney(principal.userId, query.role, query.exclude);
   }
 
   @Get('birth-preparation')

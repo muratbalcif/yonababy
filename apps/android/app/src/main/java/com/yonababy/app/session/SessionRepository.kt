@@ -131,6 +131,36 @@ class SessionRepository @Inject constructor(
         return journey
     }
 
+    suspend fun refreshSpiritJourney(role: String, exclude: String): SpiritItem? =
+        authorized { api.refreshSpiritJourney(it, role, exclude) }
+
+    suspend fun journeyDone(date: String): Set<String> {
+        val id = userId
+        if (id.isBlank() || date.isBlank()) {
+            return emptySet()
+        }
+        return withContext(Dispatchers.IO) { cache.readJourneyDone(id, date) }
+    }
+
+    suspend fun storeJourneyDone(date: String, done: Set<String>) {
+        val id = userId
+        if (id.isBlank() || date.isBlank()) {
+            return
+        }
+        withContext(Dispatchers.IO) { cache.writeJourneyDone(id, date, done) }
+    }
+
+    suspend fun storeSpiritJourney(journey: SpiritJourney) {
+        val id = userId
+        val date = journey.date
+        if (id.isBlank() || date.isBlank()) {
+            return
+        }
+        withContext(Dispatchers.IO) {
+            runCatching { cache.saveSpiritJourney(id, date, journey) }
+        }
+    }
+
     suspend fun birthPreparation(): com.yonababy.app.feature.spirit.model.SpiritJourney = authorized { api.birthPreparation(it) }
 
     suspend fun spiritThemes(): List<SpiritTheme> = authorized { api.spiritThemes(it) }

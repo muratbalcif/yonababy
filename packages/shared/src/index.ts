@@ -125,7 +125,7 @@ export {
 } from './daily.js';
 
 export type { QuranVerseView, SpiritCatalogRow, SpiritDraft, SpiritItemView, SpiritSourceView, SpiritType } from './spirit.js';
-export type { SpiritJourneyCandidate, SpiritJourneyRoles, SpiritPurpose } from './spirit-journey.js';
+export type { SpiritJourneyCandidate, SpiritJourneyRoles, SpiritPurpose, SpiritRefreshRole } from './spirit-journey.js';
 
 export {
   SPIRIT_TRANSITIONS,
@@ -136,7 +136,7 @@ export {
   spiritActorBlock,
   spiritContentGaps,
 } from './spirit.js';
-export { BIRTH_PREPARATION_THEME, SPIRIT_PURPOSES, reuseSpiritJourney, selectBirthPreparation, selectSpiritJourney, spiritJourneyRole } from './spirit-journey.js';
+export { BIRTH_PREPARATION_THEME, SPIRIT_PURPOSES, SPIRIT_REFRESH_ROLES, refreshSpiritRole, reuseSpiritJourney, selectBirthPreparation, selectSpiritJourney, spiritJourneyRole, spiritRefreshExclude } from './spirit-journey.js';
 
 export type { ReminderPlan, ReminderRecurrence, ReminderType } from './reminder.js';
 
