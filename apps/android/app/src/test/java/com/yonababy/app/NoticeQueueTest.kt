@@ -4,6 +4,7 @@ import com.yonababy.app.feature.notification.model.NoticeQueue
 import com.yonababy.app.feature.notification.model.QueuedNotice
 import com.yonababy.app.feature.notification.model.noticeLink
 import com.yonababy.app.feature.notification.model.noticeSurface
+import com.yonababy.app.feature.notification.model.shouldPostSystemNotice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -31,6 +32,10 @@ class NoticeQueueTest {
         assertNull(noticeLink("https://example.com", null, null))
         assertEquals("banner", noticeSurface(true))
         assertEquals("system", noticeSurface(false))
+        assertTrue(shouldPostSystemNotice(foreground = true, hasDisplayPayload = true))
+        assertTrue(shouldPostSystemNotice(foreground = true, hasDisplayPayload = false))
+        assertFalse(shouldPostSystemNotice(foreground = false, hasDisplayPayload = true))
+        assertTrue(shouldPostSystemNotice(foreground = false, hasDisplayPayload = false))
     }
 
     private fun notice(id: String) = QueuedNotice(id, "Başlık", "Gövde", "nur://home", id)

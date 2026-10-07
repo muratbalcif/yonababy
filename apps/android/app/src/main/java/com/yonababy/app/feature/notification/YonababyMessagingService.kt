@@ -7,6 +7,7 @@ import com.yonababy.app.YonababyApplication
 import com.yonababy.app.feature.notification.model.ForegroundNotices
 import com.yonababy.app.feature.notification.model.QueuedNotice
 import com.yonababy.app.feature.notification.model.noticeSurface
+import com.yonababy.app.feature.notification.model.shouldPostSystemNotice
 import com.yonababy.app.session.LocalCache
 import com.yonababy.app.session.SessionRepository
 import dagger.hilt.android.AndroidEntryPoint
@@ -34,7 +35,8 @@ class YonababyMessagingService : FirebaseMessagingService() {
         val foreground = (applicationContext as YonababyApplication).inForeground
         if (noticeSurface(foreground) == "banner") {
             ForegroundNotices.offer(item)
-        } else if (message.notification == null) {
+        }
+        if (shouldPostSystemNotice(foreground, message.notification != null)) {
             postSystemNotice(this, item, data["type"])
         }
     }

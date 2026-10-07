@@ -26,7 +26,7 @@ fun postSystemNotice(context: android.content.Context, item: QueuedNotice, type:
         "NUR_DEFAULT"
     }
     val notice = NotificationCompat.Builder(context, channel)
-        .setSmallIcon(R.drawable.ic_mark)
+        .setSmallIcon(R.drawable.ic_stat_notice)
         .setContentTitle(item.title)
         .setContentText(item.body)
         .setAutoCancel(true)

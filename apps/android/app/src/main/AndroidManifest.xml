@@ -53,6 +53,12 @@
             </intent-filter>
         </service>
         <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_notice" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/notice_icon" />
+        <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="NUR_DEFAULT" />
     </application>
