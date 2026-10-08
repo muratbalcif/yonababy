@@ -6,7 +6,7 @@ import {
   type TranslationProvider,
 } from './hadith-translation.js';
 
-const endpoint = 'https://api.openai.com/v1/chat/completions';
+const endpoint = 'https://api.openai.com/v1/chat/completions'; //TODO: Change to Turkish OpenAI API endpoint
 
 export function readTranslationConfig(source: Record<string, string | undefined>): {
   enabled: boolean;
