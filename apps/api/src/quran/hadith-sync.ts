@@ -17,6 +17,7 @@ export type ParsedHadith = {
   chapterNumber: string | null;
   grade: string | null;
   gradeDetails: Array<{ gradedBy: string; grade: string }>;
+  providerTurkish: boolean;
 };
 
 export type HadithPage = {
@@ -46,6 +47,9 @@ export type HadithRecord = HadithWrite & {
   priority: number;
   publishedAt: string | null;
   purpose: string | null;
+  turkishTranslator: string | null;
+  translationSource: string | null;
+  translationNote: string | null;
 };
 
 export type HadithStore = {
@@ -77,6 +81,9 @@ export type HadithSyncStats = {
   processed: number;
   lastError: string | null;
   errorSummary: HadithErrorSummary;
+  arabicSuccess: number;
+  translationSuccess: number;
+  translationMissing: number;
 };
 
 export type HadithSyncProgress = HadithSyncStats & { currentAyah: string };
@@ -88,6 +95,7 @@ export type HadithSyncOptions = {
   log?: (line: string) => void;
 };
 
+export const HADITH_TRANSLATION_SOURCE = 'Quran Foundation';
 export const HADITH_SYNC_CONCURRENCY = 3;
 export const HADITH_SYNC_CHUNK = 50;
 
@@ -244,7 +252,7 @@ export async function syncOneHadith(
   stats.ayahs = 1;
   let pages: unknown[];
   try {
-    pages = await client.hadithPages(ayahKey, 'ar');
+    pages = await client.hadithPages(ayahKey, 'tr');
     void language;
   } catch (error) {
     if (error instanceof QuranFoundationError) {
@@ -271,7 +279,7 @@ async function syncAyah(
 ): Promise<void> {
   let pages: unknown[];
   try {
-    pages = await client.hadithPages(ayahKey, 'ar');
+    pages = await client.hadithPages(ayahKey, 'tr');
   } catch (error) {
     noteFailure(stats, ayahKey, error, log, logged);
     stats.processed += 1;
@@ -336,21 +344,55 @@ function mergeHadithWrite(left: HadithWrite, right: HadithWrite): HadithWrite {
     sourceOrganization: right.sourceOrganization ?? left.sourceOrganization,
     surahNumber: left.surahNumber,
     ayahNumber: left.ayahNumber,
+    providerTurkish: left.providerTurkish || right.providerTurkish,
   };
 }
 
 async function applyWrite(store: HadithStore, write: HadithWrite, stats: HadithSyncStats): Promise<void> {
   const existing = await store.find(write.providerId);
+  const next = existing && manualTurkish(existing) ? keepManualTurkish(existing, write) : write;
+  noteTranslation(stats, write);
   if (!existing) {
-    await store.create(write);
+    await store.create(next);
     stats.created += 1;
-  } else if (sameProvider(existing, write)) {
+  } else if (sameProvider(existing, next)) {
     stats.unchanged += 1;
   } else {
-    await store.updateProvider(existing.id, write);
+    await store.updateProvider(existing.id, next);
     stats.updated += 1;
   }
-  await store.link?.(write.providerId, `${write.surahNumber}:${write.ayahNumber}`);
+  await store.link?.(next.providerId, `${next.surahNumber}:${next.ayahNumber}`);
+}
+
+function noteTranslation(stats: HadithSyncStats, write: HadithWrite): void {
+  if (write.arabicText) {
+    stats.arabicSuccess += 1;
+  }
+  if (write.providerTurkish) {
+    stats.translationSuccess += 1;
+  } else if (write.arabicText) {
+    stats.translationMissing += 1;
+  }
+}
+
+function manualTurkish(existing: HadithRecord): boolean {
+  const providerOwned = existing.translationSource === HADITH_TRANSLATION_SOURCE
+    && !existing.turkishTranslator
+    && !existing.translationNote;
+  if (providerOwned) {
+    return false;
+  }
+  return existing.textLanguage === 'tr' || Boolean(existing.turkishTranslator || existing.translationSource || existing.translationNote);
+}
+
+function keepManualTurkish(existing: HadithRecord, write: HadithWrite): HadithWrite {
+  return {
+    ...write,
+    title: existing.title,
+    body: existing.body,
+    textLanguage: existing.textLanguage,
+    providerTurkish: false,
+  };
 }
 
 function findProvider(pages: unknown[], providerId: string, ayahKey: string): HadithWrite | null {
@@ -416,6 +458,7 @@ function parseHadith(raw: unknown, responseLanguage: string | null): ParsedHadit
     chapterNumber: texts.find((part) => part.chapterNumber)?.chapterNumber ?? null,
     grade: gradeDetails[0]?.grade ?? null,
     gradeDetails,
+    providerTurkish: turkish !== null,
   };
 }
 
@@ -429,6 +472,9 @@ function emptyStats(): HadithSyncStats {
     processed: 0,
     lastError: null,
     errorSummary: emptyErrorSummary(),
+    arabicSuccess: 0,
+    translationSuccess: 0,
+    translationMissing: 0,
   };
 }
 

@@ -26,6 +26,7 @@ import {
 import { QuranConfigError, QuranFoundationClient, QuranFoundationError } from './quran-foundation.client.js';
 import {
   HADITH_PROVIDER,
+  HADITH_TRANSLATION_SOURCE,
   HadithSyncError,
   contentProviderUpdate,
   metaProviderUpdate,
@@ -303,6 +304,9 @@ export class HadithService implements OnModuleInit {
       priority: meta.priority,
       publishedAt: row.publishedAt?.toISOString() ?? null,
       purpose: meta.purpose,
+      turkishTranslator: meta.turkishTranslator,
+      translationSource: meta.translationSource,
+      translationNote: meta.translationNote,
     };
   }
 
@@ -422,6 +426,9 @@ class PrismaHadithStore implements HadithStore {
       priority: meta.priority,
       publishedAt: meta.content.publishedAt?.toISOString() ?? null,
       purpose: meta.purpose,
+      turkishTranslator: meta.turkishTranslator,
+      translationSource: meta.translationSource,
+      translationNote: meta.translationNote,
     };
   }
 
@@ -453,6 +460,7 @@ class PrismaHadithStore implements HadithStore {
             ayahNumber: write.ayahNumber,
             providerSyncedAt: new Date(),
             ...metaProviderUpdate(write),
+            ...(write.providerTurkish ? { translationSource: HADITH_TRANSLATION_SOURCE } : {}),
           },
         },
       },
@@ -471,7 +479,11 @@ class PrismaHadithStore implements HadithStore {
     });
     await this.prisma.spiritMeta.update({
       where: { contentId: id },
-      data: { ...metaProviderUpdate(write), providerSyncedAt: new Date() },
+      data: {
+        ...metaProviderUpdate(write),
+        providerSyncedAt: new Date(),
+        ...(write.providerTurkish ? { translationSource: HADITH_TRANSLATION_SOURCE } : {}),
+      },
     });
     const source = await this.prisma.contentSource.findFirst({
       where: { contentId: id, sourceType: 'quran-foundation' },
@@ -556,6 +568,9 @@ function jobStatus(job: HadithJobView | null, success: HadithJobView | null, con
     updatedAt: job?.updatedAt.toISOString() ?? null,
     currentAyah: job?.currentAyah ?? null,
     lastError: job?.lastError ?? null,
+    arabicSuccess: job?.arabicSuccess ?? null,
+    translationSuccess: job?.translationSuccess ?? null,
+    translationMissing: job?.translationMissing ?? null,
     errorSummary: summary,
   };
 }

@@ -111,6 +111,9 @@ function record(write: HadithWrite, id: string, extra: Partial<HadithRecord> = {
     priority: 0,
     publishedAt: null,
     purpose: null,
+    turkishTranslator: null,
+    translationSource: null,
+    translationNote: null,
     ...extra,
   };
 }
@@ -166,7 +169,7 @@ describe('Hadiths by Ayah', () => {
     expect(snake?.hadiths[0]).toMatchObject({ providerId: '201', bookNumber: '1', chapterTitle: 'Revelation' });
   });
 
-  it('reads a live hadith that keeps its urn on the language part', () => {
+  it('reads a live hadith that keeps its urn on the language part', async () => {
     const live = {
       hadiths: [{
         collection: 'bukhari',
@@ -200,6 +203,50 @@ describe('Hadiths by Ayah', () => {
       grade: 'Sahih',
     });
     expect(hadithProviderId(live.hadiths[0])).toBe('bukhari:1:12345');
+    const box = memory(['1:1']);
+    const stats = await syncHadiths(client({ '1:1': [live] }), box.store, 'tr');
+    expect(stats).toMatchObject({ arabicSuccess: 1, translationSuccess: 0, translationMissing: 1, created: 1 });
+    expect(box.rows.get('bukhari:1:12345')?.textLanguage).not.toBe('tr');
+  });
+
+  it('keeps a manual Turkish body when the provider response has no Turkish part', async () => {
+    const box = memory(['1:1']);
+    const live = {
+      hadiths: [{
+        collection: 'bukhari',
+        bookNumber: '1',
+        chapterId: '10010',
+        hadithNumber: '12345',
+        name: 'Bukhari',
+        hadith: [
+          { lang: 'en', body: 'english-body', grades: [] },
+          { lang: 'ar', body: 'arabic-body', grades: [] },
+        ],
+      }],
+      has_more: false,
+      language: 'ar',
+    };
+    await syncHadiths(client({ '1:1': [live] }), box.store, 'ar');
+    const current = box.rows.get('bukhari:1:12345');
+    if (!current) {
+      throw new Error('missing');
+    }
+    box.rows.set('bukhari:1:12345', {
+      ...current,
+      body: 'Elle yazılmış Türkçe.',
+      textLanguage: 'tr',
+      turkishTranslator: 'Editör',
+      translationSource: 'Editör kaynağı',
+    });
+    const again = await syncHadiths(client({ '1:1': [live] }), box.store, 'ar');
+    expect(again.translationMissing).toBe(1);
+    expect(box.rows.get('bukhari:1:12345')).toMatchObject({
+      body: 'Elle yazılmış Türkçe.',
+      textLanguage: 'tr',
+      turkishTranslator: 'Editör',
+      translationSource: 'Editör kaynağı',
+      arabicText: 'arabic-body',
+    });
   });
 
   it('stores the ayah that returned the hadith and keeps a second sync from duplicating it', async () => {
@@ -467,6 +514,9 @@ function jobBook() {
         currentAyah: null,
         lastError: null,
         errorSummary: emptyErrorSummary(),
+        arabicSuccess: 0,
+        translationSuccess: 0,
+        translationMissing: 0,
         createdBy: actorId,
         createdAt: now,
         updatedAt: now,

@@ -34,6 +34,9 @@ export type HadithJobView = {
   currentAyah: string | null;
   lastError: string | null;
   errorSummary: HadithErrorSummary;
+  arabicSuccess: number | null;
+  translationSuccess: number | null;
+  translationMissing: number | null;
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
@@ -41,7 +44,7 @@ export type HadithJobView = {
 
 export type HadithJobPatch = Partial<Pick<
   HadithJobView,
-  'status' | 'startedAt' | 'finishedAt' | 'total' | 'processed' | 'inserted' | 'updated' | 'unchanged' | 'failed' | 'currentAyah' | 'lastError' | 'errorSummary'
+  'status' | 'startedAt' | 'finishedAt' | 'total' | 'processed' | 'inserted' | 'updated' | 'unchanged' | 'failed' | 'currentAyah' | 'lastError' | 'errorSummary' | 'arabicSuccess' | 'translationSuccess' | 'translationMissing'
 >>;
 
 export type HadithJobStore = {
@@ -96,7 +99,7 @@ export async function runHadithSyncJob(input: {
       log: input.log,
     });
     input.log?.(`Hadith sync completed total=${stats.ayahs} inserted=${stats.created} updated=${stats.updated} unchanged=${stats.unchanged} failed=${stats.failed}`);
-    input.log?.(`[HadithSync] summary invalid_access_token=${stats.errorSummary.invalid_access_token} rate_limited=${stats.errorSummary.rate_limited} provider_error=${stats.errorSummary.provider_error} parse_error=${stats.errorSummary.parse_error} database_error=${stats.errorSummary.database_error}`);
+    input.log?.(`[HadithSync] summary invalid_access_token=${stats.errorSummary.invalid_access_token} rate_limited=${stats.errorSummary.rate_limited} provider_error=${stats.errorSummary.provider_error} parse_error=${stats.errorSummary.parse_error} database_error=${stats.errorSummary.database_error} arabicSuccess=${stats.arabicSuccess} translationSuccess=${stats.translationSuccess} translationMissing=${stats.translationMissing}`);
     await input.jobs.save(input.jobId, {
       ...progressPatch({ ...stats, currentAyah: '' }),
       status: 'COMPLETED',
@@ -127,8 +130,20 @@ function progressPatch(progress: HadithSyncProgress): HadithJobPatch {
     failed: progress.failed,
     currentAyah: progress.currentAyah || null,
     lastError: progress.lastError,
-    errorSummary: progress.errorSummary,
+    arabicSuccess: progress.arabicSuccess,
+    translationSuccess: progress.translationSuccess,
+    translationMissing: progress.translationMissing,
+    errorSummary: storedSummary(progress),
   };
+}
+
+function storedSummary(progress: HadithSyncProgress): HadithErrorSummary {
+  return {
+    ...progress.errorSummary,
+    arabicSuccess: progress.arabicSuccess,
+    translationSuccess: progress.translationSuccess,
+    translationMissing: progress.translationMissing,
+  } as HadithErrorSummary;
 }
 
 type JobRow = {
@@ -258,6 +273,7 @@ function toView(row: JobRow): HadithJobView {
     currentAyah: row.currentAyah,
     lastError: row.lastError,
     errorSummary: summaryOf(row.errorSummary),
+    ...translationCountsOf(row.errorSummary),
     createdBy: row.createdBy,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -273,9 +289,7 @@ function jobStatus(value: string): HadithJobStatus {
 
 export function summaryOf(value: unknown): HadithErrorSummary {
   const summary = emptyErrorSummary();
-  const record = value !== null && typeof value === 'object' && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : null;
+  const record = summaryRecord(value);
   for (const key of Object.keys(summary) as Array<keyof HadithErrorSummary>) {
     const count = record?.[key];
     if (typeof count === 'number' && Number.isFinite(count) && count >= 0) {
@@ -283,6 +297,32 @@ export function summaryOf(value: unknown): HadithErrorSummary {
     }
   }
   return summary;
+}
+
+export function translationCountsOf(value: unknown): {
+  arabicSuccess: number | null;
+  translationSuccess: number | null;
+  translationMissing: number | null;
+} {
+  const record = summaryRecord(value);
+  if (!record || !Object.hasOwn(record, 'translationMissing')) {
+    return { arabicSuccess: null, translationSuccess: null, translationMissing: null };
+  }
+  return {
+    arabicSuccess: countOf(record.arabicSuccess),
+    translationSuccess: countOf(record.translationSuccess),
+    translationMissing: countOf(record.translationMissing),
+  };
+}
+
+function summaryRecord(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : null;
+}
+
+function countOf(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0;
 }
 
 function isUniqueConflict(error: unknown): boolean {

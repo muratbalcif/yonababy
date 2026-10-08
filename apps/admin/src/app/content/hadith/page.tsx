@@ -84,6 +84,9 @@ type SyncCard = {
   updated: number | null;
   unchanged: number | null;
   failed: number | null;
+  arabicSuccess?: number;
+  translationSuccess?: number;
+  translationMissing?: number;
   lastError: string | null;
   errorSummary?: ErrorSummary;
 };
@@ -237,6 +240,7 @@ export default function HadithPage() {
         <p>Son deneme: {stamp(card?.lastAttemptAt)}</p>
         <p>Toplam: {card?.total ?? '—'} · İşlenen: {card?.processed ?? 0}</p>
         <p>Yeni: {count(card?.inserted ?? card?.created)} · Güncellenen: {count(card?.updated)} · Değişmeyen: {count(card?.unchanged)} · Hatalı: {count(card?.failed)}</p>
+        <p>Arapça: {count(card?.arabicSuccess)} · Türkçe çeviri: {count(card?.translationSuccess)} · Türkçe eksik: {count(card?.translationMissing)}</p>
         {canEdit ? <button type="button" onClick={() => void syncAll()} disabled={watching}>Şimdi Senkronize Et</button> : null}
         {(card?.failed ?? 0) > 0 ? <button type="button" onClick={() => setShowErrors((open) => !open)}>Hataları Gör</button> : null}
         {showErrors && card?.errorSummary ? <ErrorList summary={card.errorSummary} lastError={card.lastError} /> : null}
