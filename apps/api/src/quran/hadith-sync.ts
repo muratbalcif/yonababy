@@ -245,9 +245,7 @@ export async function syncOneHadith(
   let pages: unknown[];
   try {
     pages = await client.hadithPages(ayahKey, 'ar');
-    if (language !== 'ar') {
-      pages.push(...await client.hadithPages(ayahKey, language));
-    }
+    void language;
   } catch (error) {
     if (error instanceof QuranFoundationError) {
       throw error;
@@ -282,17 +280,7 @@ async function syncAyah(
     }
     return;
   }
-  if (language !== 'ar') {
-    try {
-      pages.push(...await client.hadithPages(ayahKey, language));
-    } catch (error) {
-      noteFailure(stats, ayahKey, error, log, logged);
-      if (isAuthFailure(error)) {
-        stats.processed += 1;
-        throw error;
-      }
-    }
-  }
+  void language;
   const merged = new Map<string, HadithWrite>();
   for (const payload of pages) {
     const page = parseHadithPage(payload);
@@ -301,7 +289,7 @@ async function syncAyah(
       continue;
     }
     if (page.rejected > 0) {
-      noteFailure(stats, ayahKey, parseFailure(payload), log, logged, page.rejected);
+      noteFailure(stats, ayahKey, parseFailure(payload, 'invalid_hadith_item'), log, logged, page.rejected);
     }
     for (const parsed of page.hadiths) {
       const write = hadithWrite(parsed, ayahKey);
@@ -378,8 +366,8 @@ function findProvider(pages: unknown[], providerId: string, ayahKey: string): Ha
 
 function parseHadith(raw: unknown, responseLanguage: string | null): ParsedHadith | null {
   const record = asRecord(raw);
-  const urn = record ? identifier(record.urn) : null;
-  if (!record || urn === null) {
+  const providerId = record ? hadithProviderId(record) : null;
+  if (!record || providerId === null) {
     return null;
   }
   const parts = Array.isArray(record.hadith) ? record.hadith : [];
@@ -414,7 +402,7 @@ function parseHadith(raw: unknown, responseLanguage: string | null): ParsedHadit
   }
   const chapterTitle = preferred.chapterTitle || texts.find((part) => part.chapterTitle)?.chapterTitle || null;
   return {
-    providerId: urn,
+    providerId,
     collection: text(record.collection),
     bookNumber: text(record.bookNumber ?? record.book_number),
     chapterId: text(record.chapterId ?? record.chapter_id),
@@ -489,7 +477,7 @@ function noteFailure(
   stats.errorSummary[kind] += count;
   stats.lastError = failureMessage(error);
   const status = error instanceof QuranFoundationError ? error.status : error instanceof HadithParseError ? 200 : 0;
-  const code = error instanceof QuranFoundationError ? error.code || kind : kind;
+  const code = error instanceof HadithParseError ? error.reason : error instanceof QuranFoundationError ? error.code || kind : kind;
   const requestId = error instanceof QuranFoundationError ? error.requestId : '';
   const key = `${kind}:${status}:${code}`;
   if (!log || logged.has(key)) {
@@ -532,8 +520,47 @@ function failureMessage(error: unknown): string {
   return 'Quran Foundation isteği başarısız oldu.';
 }
 
-function parseFailure(payload: unknown): HadithParseError {
-  return new HadithParseError(payloadKeys(payload));
+function parseFailure(payload: unknown, reason?: ParseReason): HadithParseError {
+  return new HadithParseError(reason ?? parseReason(payload), payloadKeys(payload));
+}
+
+type ParseReason = 'invalid_response' | 'empty_response' | 'unexpected_schema' | 'missing_hadith_array' | 'invalid_hadith_item';
+
+function parseReason(payload: unknown): ParseReason {
+  if (payload === null || payload === undefined) {
+    return 'empty_response';
+  }
+  const record = asRecord(payload);
+  if (!record) {
+    return 'invalid_response';
+  }
+  if (!Object.hasOwn(record, 'hadiths')) {
+    return 'unexpected_schema';
+  }
+  if (!Array.isArray(record.hadiths)) {
+    return 'missing_hadith_array';
+  }
+  return 'invalid_hadith_item';
+}
+
+export function hadithProviderId(record: Record<string, unknown>): string | null {
+  const urn = identifier(record.urn);
+  if (urn) {
+    return urn;
+  }
+  const collection = text(record.collection);
+  const hadithNumber = text(record.hadithNumber ?? record.hadith_number);
+  if (collection && hadithNumber) {
+    return `${collection}:${text(record.bookNumber ?? record.book_number) ?? ''}:${hadithNumber}`;
+  }
+  const parts = Array.isArray(record.hadith) ? record.hadith : [];
+  for (const part of parts) {
+    const partUrn = identifier(asRecord(part)?.urn);
+    if (partUrn) {
+      return partUrn;
+    }
+  }
+  return null;
 }
 
 function databaseFailure(): HadithDatabaseError {
@@ -541,7 +568,7 @@ function databaseFailure(): HadithDatabaseError {
 }
 
 class HadithParseError extends Error {
-  constructor(readonly keys: string) {
+  constructor(readonly reason: ParseReason, readonly keys: string) {
     super('Hadis cevabı okunamadı.');
   }
 }

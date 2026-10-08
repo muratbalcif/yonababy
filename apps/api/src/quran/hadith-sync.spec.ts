@@ -15,6 +15,7 @@ import {
   emptyErrorSummary,
   hadithWrite,
   metaProviderUpdate,
+  hadithProviderId,
   parseHadithPage,
   syncHadiths,
   syncOneHadith,
@@ -165,6 +166,42 @@ describe('Hadiths by Ayah', () => {
     expect(snake?.hadiths[0]).toMatchObject({ providerId: '201', bookNumber: '1', chapterTitle: 'Revelation' });
   });
 
+  it('reads a live hadith that keeps its urn on the language part', () => {
+    const live = {
+      hadiths: [{
+        collection: 'bukhari',
+        bookNumber: '1',
+        chapterId: '10010',
+        hadithNumber: '12345',
+        name: 'Bukhari',
+        hadith: [
+          { lang: 'en', chapterNumber: '1', chapterTitle: 'Revelation', urn: 11, body: 'english-body', grades: [{ graded_by: null, grade: 'Sahih' }] },
+          { lang: 'ar', chapterNumber: '1', chapterTitle: 'arabic-title', urn: 22, body: 'arabic-body', grades: [{ graded_by: '', grade: 'grade-ar' }] },
+        ],
+      }],
+      page: 1,
+      limit: 5,
+      has_more: false,
+      language: 'ar',
+      direction: 'rtl',
+      navigation: { previous_verse: { verse_key: '1:1' } },
+    };
+    const page = parseHadithPage(live);
+    expect(page?.rejected).toBe(0);
+    expect(page?.hadiths[0]).toMatchObject({
+      providerId: 'bukhari:1:12345',
+      collection: 'bukhari',
+      bookNumber: '1',
+      chapterId: '10010',
+      hadithNumber: '12345',
+      arabicText: 'arabic-body',
+      englishText: 'english-body',
+      chapterNumber: '1',
+      grade: 'Sahih',
+    });
+    expect(hadithProviderId(live.hadiths[0])).toBe('bukhari:1:12345');
+  });
+
   it('stores the ayah that returned the hadith and keeps a second sync from duplicating it', async () => {
     const box = memory(['2:286', '2:286']);
     const api = client({ '2:286': [documented] });
@@ -174,7 +211,7 @@ describe('Hadiths by Ayah', () => {
     expect(second).toMatchObject({ created: 0, unchanged: 1, ayahs: 1 });
     expect(box.rows.size).toBe(1);
     expect(box.rows.get('201')).toMatchObject({ surahNumber: 2, ayahNumber: 286, status: 'draft' });
-    expect(api.calls).toEqual(['2:286', '2:286', '2:286', '2:286']);
+    expect(api.calls).toEqual(['2:286', '2:286']);
     expect(box.links).toEqual(['201@2:286', '201@2:286']);
   });
 
