@@ -1,0 +1,127 @@
+'use client';
+
+import { FormEvent, useEffect, useState } from 'react';
+import { adminRequest, describeAdminError } from '@/features/content/content-api';
+
+type TranslationCard = {
+  enabled: boolean;
+  model: string | null;
+  running: boolean;
+  status: string;
+  jobId: string | null;
+  total: number;
+  processed: number;
+  translated: number;
+  skipped: number;
+  failed: number;
+  approved: number;
+  estimatedCost: number;
+  summary?: {
+    total: number;
+    missing: number;
+    translating: number;
+    review: number;
+    approved: number;
+    failed: number;
+  };
+};
+
+export function TranslationPanel({ canEdit }: { canEdit: boolean }) {
+  const [card, setCard] = useState<TranslationCard | null>(null);
+  const [message, setMessage] = useState('');
+  const [watching, setWatching] = useState(false);
+
+  async function pull() {
+    const next = await adminRequest<TranslationCard>('/admin/quran/hadith/translation/status');
+    setCard(next);
+    setWatching(next.running);
+  }
+
+  useEffect(() => {
+    void pull().catch((error) => setMessage(describeAdminError(error)));
+  }, []);
+
+  useEffect(() => {
+    if (!watching) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      void pull().catch(() => undefined);
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [watching]);
+
+  async function start(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setMessage('Çeviri başlatılıyor…');
+    try {
+      await adminRequest('/admin/quran/hadith/translation/sync', {
+        method: 'POST',
+        body: JSON.stringify({
+          limit: Number(form.get('limit') ?? 25),
+          batchSize: Number(form.get('batchSize') ?? 25),
+          concurrency: 2,
+          force: form.get('force') === 'on',
+          confirm: form.get('confirm') === 'on',
+        }),
+      });
+      setWatching(true);
+      setMessage('Çeviri kuyruğa alındı.');
+      await pull();
+    } catch (error) {
+      setMessage(describeAdminError(error));
+    }
+  }
+
+  async function cancel() {
+    if (!card?.jobId) {
+      return;
+    }
+    try {
+      await adminRequest(`/admin/quran/hadith/translation/${card.jobId}/cancel`, { method: 'POST' });
+      setMessage('Çeviri durduruldu.');
+      await pull();
+    } catch (error) {
+      setMessage(describeAdminError(error));
+    }
+  }
+
+  const summary = card?.summary;
+  const width = card && card.total > 0 ? Math.round((card.processed / card.total) * 100) : 0;
+  return (
+    <section className="stack">
+      <h2>Türkçe çeviri</h2>
+      <p>Toplam hadis: {summary?.total ?? '—'} · Türkçesi yok: {summary?.missing ?? '—'} · Çevriliyor: {summary?.translating ?? '—'} · İnceleme bekliyor: {summary?.review ?? '—'} · Onaylanan: {summary?.approved ?? '—'} · Hatalı: {summary?.failed ?? '—'}</p>
+      <p>İş: {card?.status ?? '—'} · {card?.processed ?? 0} / {card?.total ?? 0} · Çevrildi: {card?.translated ?? 0} · Atlandı: {card?.skipped ?? 0} · Hata: {card?.failed ?? 0}</p>
+      <div style={{ height: 8, background: '#eee' }}><div style={{ width: `${width}%`, height: 8, background: '#8C306D' }} /></div>
+      <p>Model: {card?.model ?? '—'} · Tahmini maliyet: {card?.estimatedCost ?? 0}</p>
+      {card?.enabled ? null : <p>Hadis çevirisi kapalı. AI_TRANSLATION_ENABLED, AI_TRANSLATION_MODEL ve API anahtarı gerekli.</p>}
+      {canEdit ? (
+        <form className="stack" onSubmit={(event) => void start(event)}>
+          <label>Adet
+            <select name="limit" defaultValue="25">
+              <option value="5">5</option>
+              <option value="25">25</option>
+              <option value="100">100</option>
+              <option value="500">500</option>
+            </select>
+          </label>
+          <label>Parti
+            <select name="batchSize" defaultValue="25">
+              <option value="10">10</option>
+              <option value="25">25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </label>
+          <label><input name="force" type="checkbox" /> Yeniden çevir</label>
+          <label><input name="confirm" type="checkbox" /> Onaylı metni değiştirmeyi onaylıyorum</label>
+          <button type="submit" disabled={!card?.enabled || card.running}>Çeviriyi başlat</button>
+          <button type="button" onClick={() => void cancel()} disabled={!card?.running}>Çeviriyi durdur</button>
+        </form>
+      ) : null}
+      {message ? <p>{message}</p> : null}
+    </section>
+  );
+}

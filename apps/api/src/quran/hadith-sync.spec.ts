@@ -601,6 +601,7 @@ function catalog(extra: Partial<SpiritCatalogRow>): SpiritCatalogRow {
     body: 'Narrated Umar bin Al-Khattab:...',
     sources: [{ title: 'Sahih al-Bukhari', url: null, organization: 'bukhari', reference: '1' }],
     verified: true,
+    translationApproved: true,
     ...extra,
   };
 }

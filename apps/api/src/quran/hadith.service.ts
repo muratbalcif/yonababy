@@ -24,6 +24,7 @@ import {
   type HadithJobView,
 } from './hadith-sync-job.js';
 import { QuranConfigError, QuranFoundationClient, QuranFoundationError } from './quran-foundation.client.js';
+import { manualTurkishMeta } from './hadith-translation.js';
 import {
   HADITH_PROVIDER,
   HADITH_TRANSLATION_SOURCE,
@@ -164,7 +165,14 @@ export class HadithService implements OnModuleInit {
     const turkish = input.turkishText?.trim();
     if (turkish) {
       await this.prisma.content.update({ where: { id }, data: { body: turkish } });
-      await this.prisma.spiritMeta.update({ where: { contentId: id }, data: { textLanguage: 'tr' } });
+      await this.prisma.spiritMeta.update({
+        where: { contentId: id },
+        data: {
+          textLanguage: 'tr',
+          ...manualTurkishMeta({ translator: input.turkishTranslator, source: input.translationSource }),
+          translationVersion: { increment: 1 },
+        },
+      });
     }
     return hadithDetail(toDetailSource(await this.row(id)));
   }
@@ -185,6 +193,9 @@ export class HadithService implements OnModuleInit {
   async setPublication(actorId: string, id: string, published: boolean) {
     await assertStaffPermission(this.prisma, actorId, 'content.publish');
     const row = await this.row(id);
+    if (published && row.spiritMeta?.turkishTranslationStatus !== 'APPROVED') {
+      throw new ApiError(400, 'validation_error', 'Türkçe çeviri onaylanmadan yayımlanamaz.');
+    }
     if (published && !row.spiritMeta?.verifiedAt) {
       throw new ApiError(400, 'validation_error', 'Hadis doğrulanmadan yayımlanamaz.');
     }
@@ -371,6 +382,13 @@ function toDetailSource(row: HadithRow): HadithDetailSource {
     turkishTranslator: row.spiritMeta?.turkishTranslator ?? null,
     translationSource: row.spiritMeta?.translationSource ?? null,
     translationNote: row.spiritMeta?.translationNote ?? null,
+    turkishTranslationStatus: row.spiritMeta?.turkishTranslationStatus ?? 'NONE',
+    turkishTranslatedAt: row.spiritMeta?.turkishTranslatedAt ?? null,
+    turkishReviewedAt: row.spiritMeta?.turkishReviewedAt ?? null,
+    translationVersion: row.spiritMeta?.translationVersion ?? 0,
+    turkishTranslationModel: row.spiritMeta?.turkishTranslationModel ?? null,
+    turkishTranslationWarnings: row.spiritMeta?.turkishTranslationWarnings ?? null,
+    previousTurkishText: row.spiritMeta?.previousTurkishText ?? null,
     verifiedAt: row.spiritMeta?.verifiedAt ?? null,
     verificationNote: row.spiritMeta?.verificationNote ?? null,
     createdAt: row.spiritMeta?.createdAt,

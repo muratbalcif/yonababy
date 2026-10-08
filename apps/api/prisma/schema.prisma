@@ -340,6 +340,15 @@ model SpiritMeta {
   turkishTranslator String?
   translationSource String?
   translationNote String?
+  turkishTranslationStatus String @default("NONE")
+  turkishTranslatedAt DateTime?
+  turkishReviewedAt DateTime?
+  turkishReviewedBy String? @db.Uuid
+  translationVersion Int @default(0)
+  sourceHash String?
+  turkishTranslationModel String?
+  previousTurkishText String?
+  turkishTranslationWarnings String?
   verifiedAt      DateTime?
   verificationNote String?
   providerSyncedAt DateTime?
@@ -349,6 +358,7 @@ model SpiritMeta {
 
   @@unique([provider, providerId])
   @@index([lineageId])
+  @@index([turkishTranslationStatus])
   @@index([quranVerseId])
   @@index([surahNumber, ayahNumber])
 }
@@ -862,6 +872,32 @@ model HadithSyncJob {
   createdBy    String    @db.Uuid
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt @default(now())
+
+  @@index([status, updatedAt])
+}
+
+model HadithTranslationJob {
+  id                String    @id @default(uuid()) @db.Uuid
+  status            String
+  total             Int       @default(0)
+  processed         Int       @default(0)
+  translated        Int       @default(0)
+  skipped           Int       @default(0)
+  failed            Int       @default(0)
+  retryCount        Int       @default(0)
+  batchSize         Int       @default(25)
+  concurrency       Int       @default(2)
+  itemLimit         Int       @default(500)
+  totalInputTokens  Int       @default(0)
+  totalOutputTokens Int       @default(0)
+  estimatedCost     Float     @default(0)
+  startedAt         DateTime?
+  finishedAt        DateTime?
+  lastError         String?
+  targetId          String?   @db.Uuid
+  createdBy         String    @db.Uuid
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt @default(now())
 
   @@index([status, updatedAt])
 }

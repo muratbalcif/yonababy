@@ -29,6 +29,7 @@ export type SpiritItemView = {
   summary: string;
   body: string;
   arabicText: string;
+  turkishText: string;
   transliteration: string;
   mealSource: string;
   surahName: string;
@@ -70,6 +71,7 @@ export type SpiritCatalogRow = {
   themeSlug?: string | null;
   quranVerse?: QuranVerseView | null;
   verified?: boolean;
+  translationApproved?: boolean;
 };
 
 export type SpiritDraft = {
@@ -109,7 +111,7 @@ export function publicSpiritItem(row: SpiritCatalogRow): SpiritItemView | null {
   if (row.status !== 'published' || !isSpiritType(row.type)) {
     return null;
   }
-  if (row.type === 'hadis' && row.verified !== true) {
+  if (row.type === 'hadis' && (row.verified !== true || row.translationApproved !== true)) {
     return null;
   }
   const title = row.title.trim();
@@ -146,6 +148,7 @@ export function publicSpiritItem(row: SpiritCatalogRow): SpiritItemView | null {
     summary: row.summary?.trim() ?? '',
     body,
     arabicText: draft.arabicText,
+    turkishText: row.type === 'hadis' ? body : '',
     transliteration: row.transliteration?.trim() ?? '',
     mealSource: draft.mealSource,
     surahName: draft.surahName,

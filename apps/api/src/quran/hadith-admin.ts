@@ -19,6 +19,7 @@ export type HadithListFilters = {
   grade?: string;
   verified?: boolean;
   published?: boolean;
+  translationStatus?: string;
 };
 
 export function hadithListWhere(query: string, filters?: HadithListFilters): Prisma.ContentWhereInput {
@@ -38,6 +39,9 @@ export function hadithListWhere(query: string, filters?: HadithListFilters): Pri
   }
   if (filters?.verified === false) {
     meta.verifiedAt = null;
+  }
+  if (filters?.translationStatus) {
+    meta.turkishTranslationStatus = filters.translationStatus;
   }
   const provider: Prisma.ContentWhereInput = { type: 'hadis', spiritMeta: { is: meta } };
   if (filters?.published === true) {
@@ -148,6 +152,13 @@ export type HadithDetailSource = {
   turkishTranslator?: string | null;
   translationSource?: string | null;
   translationNote?: string | null;
+  turkishTranslationStatus?: string | null;
+  turkishTranslatedAt?: Date | null;
+  turkishReviewedAt?: Date | null;
+  translationVersion?: number | null;
+  turkishTranslationModel?: string | null;
+  turkishTranslationWarnings?: string | null;
+  previousTurkishText?: string | null;
   verifiedAt?: Date | null;
   verificationNote?: string | null;
   createdAt?: Date;
@@ -179,6 +190,13 @@ export function hadithDetail(row: HadithDetailSource) {
     turkishTranslator: row.turkishTranslator ?? null,
     translationSource: row.translationSource ?? null,
     translationNote: row.translationNote ?? null,
+    turkishTranslationStatus: row.turkishTranslationStatus ?? 'NONE',
+    turkishTranslatedAt: row.turkishTranslatedAt?.toISOString() ?? null,
+    turkishReviewedAt: row.turkishReviewedAt?.toISOString() ?? null,
+    translationVersion: row.translationVersion ?? 0,
+    turkishTranslationModel: row.turkishTranslationModel ?? null,
+    turkishTranslationWarnings: row.turkishTranslationWarnings ?? null,
+    previousTurkishText: row.previousTurkishText ?? null,
     chapterNumber: row.chapterNumber ?? null,
     createdAt: row.createdAt?.toISOString() ?? null,
     ayahLinks: row.ayahLinks ?? [],
@@ -217,6 +235,7 @@ export function hadithListItem(row: HadithDetailSource) {
     turkishText: detail.turkishText,
     grade: detail.grade,
     verified: detail.verified,
+    turkishTranslationStatus: detail.turkishTranslationStatus,
     chapter: detail.chapter,
     chapterTitle: detail.chapterTitle,
     createdAt: detail.createdAt,

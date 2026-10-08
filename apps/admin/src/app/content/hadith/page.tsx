@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import { adminRequest, describeAdminError, fetchAccess } from '@/features/content/content-api';
+import { TranslationPanel } from './translation-panel';
 
 type HadithRow = {
   id: string;
@@ -47,6 +48,11 @@ type HadithDetail = HadithRow & {
   turkishTranslator: string | null;
   translationSource: string | null;
   translationNote: string | null;
+  turkishTranslationStatus?: string;
+  turkishTranslationModel?: string | null;
+  translationVersion?: number;
+  turkishTranslatedAt?: string | null;
+  previousTurkishText?: string | null;
   chapterNumber: string | null;
   createdAt: string | null;
   updatedAt: string | null;
@@ -59,6 +65,7 @@ type HadithFilters = {
   grade: string;
   verified: string;
   published: string;
+  translationStatus: string;
 };
 
 type ErrorSummary = {
@@ -98,7 +105,7 @@ export default function HadithPage() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState('');
-  const [filters, setFilters] = useState<HadithFilters>({ collection: '', themeId: '', grade: '', verified: '', published: '' });
+  const [filters, setFilters] = useState<HadithFilters>({ collection: '', themeId: '', grade: '', verified: '', published: '', translationStatus: '' });
   const [card, setCard] = useState<SyncCard | null>(null);
   const [detail, setDetail] = useState<HadithDetail | null>(null);
   const [themes, setThemes] = useState<Theme[]>([]);
@@ -167,6 +174,22 @@ export default function HadithPage() {
       setMessage('Kaynak alanları güncellendi.');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Kaynak güncellenemedi.');
+    }
+  }
+
+  async function translation(action: 'approve' | 'reject' | 'retranslate') {
+    if (!detail) {
+      return;
+    }
+    try {
+      await adminRequest(`/admin/quran/hadith/${detail.id}/translation/${action}`, {
+        method: 'POST',
+        body: action === 'retranslate' ? JSON.stringify({ confirm: true }) : undefined,
+      });
+      await open(detail.id);
+      setMessage(action === 'approve' ? 'Çeviri onaylandı.' : action === 'reject' ? 'Çeviri reddedildi.' : 'Yeniden çeviri kuyruğa alındı.');
+    } catch (error) {
+      setMessage(describeAdminError(error));
     }
   }
 
@@ -245,6 +268,7 @@ export default function HadithPage() {
         {(card?.failed ?? 0) > 0 ? <button type="button" onClick={() => setShowErrors((open) => !open)}>Hataları Gör</button> : null}
         {showErrors && card?.errorSummary ? <ErrorList summary={card.errorSummary} lastError={card.lastError} /> : null}
       </section>
+      <TranslationPanel canEdit={canEdit} />
       <form className="stack" onSubmit={(event) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
@@ -256,6 +280,7 @@ export default function HadithPage() {
           grade: String(form.get('grade') ?? ''),
           verified: String(form.get('verified') ?? ''),
           published: String(form.get('published') ?? ''),
+          translationStatus: String(form.get('translationStatus') ?? ''),
         });
       }}>
         <input name="q" defaultValue={query} placeholder="Metin, numara, koleksiyon veya kaynak kimliği" />
@@ -274,6 +299,14 @@ export default function HadithPage() {
           <option value="">Yayın</option>
           <option value="true">Yayında</option>
           <option value="false">Yayında değil</option>
+        </select>
+        <select name="translationStatus" defaultValue={filters.translationStatus}>
+          <option value="">Çeviri durumu</option>
+          <option value="NONE">Yok</option>
+          <option value="REVIEW_REQUIRED">İnceleme</option>
+          <option value="APPROVED">Onaylı</option>
+          <option value="REJECTED">Reddedildi</option>
+          <option value="FAILED">Hatalı</option>
         </select>
         <button type="submit">Ara</button>
       </form>
@@ -322,6 +355,9 @@ export default function HadithPage() {
           <p>{blank(detail.arabicText)}</p>
           <p>Türkçe metin</p>
           <p>{blank(detail.turkishText)}</p>
+          <p>Çeviri durumu: {detail.turkishTranslationStatus ?? 'NONE'}</p>
+          <p>Model: {blank(detail.turkishTranslationModel ?? null)} · Sürüm: {detail.translationVersion ?? 0} · Tarih: {stamp(detail.turkishTranslatedAt ?? null)}</p>
+          {detail.previousTurkishText ? <p>Önceki onaylı çeviri: {detail.previousTurkishText}</p> : null}
           {detail.textLanguage && detail.textLanguage !== 'tr' ? <p>Kaynak metni ({detail.textLanguage}): {detail.body}</p> : null}
           <p>Kaynak: {blank(detail.source)}</p>
           <p>Koleksiyon: {blank(detail.collection)}</p>
@@ -371,6 +407,9 @@ export default function HadithPage() {
             </form>
           ) : null}
           {canEdit ? <button type="button" onClick={() => void syncOne()}>Kaynaktan Güncelle</button> : null}
+          {canApprove && (detail.turkishTranslationStatus === 'REVIEW_REQUIRED' || detail.turkishTranslationStatus === 'TRANSLATED') ? <button type="button" onClick={() => void translation('approve')}>Çeviriyi onayla</button> : null}
+          {canApprove ? <button type="button" onClick={() => void translation('reject')}>Çeviriyi reddet</button> : null}
+          {canEdit ? <button type="button" onClick={() => void translation('retranslate')}>Yeniden çevir</button> : null}
           {canEdit && (detail.status === 'draft' || detail.status === 'revision_requested') ? <button type="button" onClick={() => void move('submit')}>İncelemeye gönder</button> : null}
           {canApprove && !detail.verified ? <button type="button" onClick={() => void verify()}>Doğrula</button> : null}
           {canPublish && detail.verified && detail.status === 'approved' ? <button type="button" onClick={() => void publication(true)}>Yayınla</button> : null}
@@ -410,6 +449,9 @@ async function load(
     }
     if (filters.published) {
       params.set('published', filters.published);
+    }
+    if (filters.translationStatus) {
+      params.set('translationStatus', filters.translationStatus);
     }
     const [list, status] = await Promise.all([
       adminRequest<{ items: HadithRow[]; total: number }>(`/admin/quran/hadith?${params.toString()}`),

@@ -2,8 +2,9 @@ import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, UseGuards }
 import { AccessTokenGuard } from '../identity/access-token.guard.js';
 import { CurrentAuth } from '../identity/current-auth.decorator.js';
 import type { AccessPrincipal } from '../identity/token.service.js';
-import { HadithListQueryDto, PublishHadithDto, SaveHadithEditorialDto, VerifyHadithDto } from './dto/hadith.dto.js';
+import { HadithListQueryDto, PublishHadithDto, SaveHadithEditorialDto, TranslationSyncDto, VerifyHadithDto } from './dto/hadith.dto.js';
 import { HadithService } from './hadith.service.js';
+import { HadithTranslationService } from './hadith-translation.service.js';
 import { QuranService } from './quran.service.js';
 
 @Controller('admin/quran')
@@ -12,6 +13,7 @@ export class QuranController {
   constructor(
     private readonly quran: QuranService,
     private readonly hadith: HadithService,
+    private readonly translation: HadithTranslationService,
   ) {}
 
   @Get('hadith/status')
@@ -25,6 +27,22 @@ export class QuranController {
     return this.hadith.sync(principal.userId);
   }
 
+  @Get('hadith/translation/status')
+  translationStatus(@CurrentAuth() principal: AccessPrincipal) {
+    return this.translation.status(principal.userId);
+  }
+
+  @Post('hadith/translation/sync')
+  @HttpCode(202)
+  translationSync(@CurrentAuth() principal: AccessPrincipal, @Body() dto: TranslationSyncDto) {
+    return this.translation.sync(principal.userId, dto);
+  }
+
+  @Post('hadith/translation/:jobId/cancel')
+  cancelTranslation(@CurrentAuth() principal: AccessPrincipal, @Param('jobId') jobId: string) {
+    return this.translation.cancel(principal.userId, jobId);
+  }
+
   @Get('hadith')
   hadithList(@CurrentAuth() principal: AccessPrincipal, @Query() query: HadithListQueryDto) {
     return this.hadith.list(principal.userId, query.page, query.limit, query.q ?? '', {
@@ -33,6 +51,7 @@ export class QuranController {
       grade: query.grade,
       verified: query.verified,
       published: query.published,
+      translationStatus: query.translationStatus,
     });
   }
 
@@ -56,6 +75,22 @@ export class QuranController {
   @HttpCode(200)
   publishHadith(@CurrentAuth() principal: AccessPrincipal, @Param('id') id: string, @Body() dto: PublishHadithDto) {
     return this.hadith.setPublication(principal.userId, id, dto.published);
+  }
+
+  @Post('hadith/:id/translation/approve')
+  approveTranslation(@CurrentAuth() principal: AccessPrincipal, @Param('id') id: string) {
+    return this.translation.approve(principal.userId, id);
+  }
+
+  @Post('hadith/:id/translation/reject')
+  rejectTranslation(@CurrentAuth() principal: AccessPrincipal, @Param('id') id: string) {
+    return this.translation.reject(principal.userId, id);
+  }
+
+  @Post('hadith/:id/translation/retranslate')
+  @HttpCode(202)
+  retranslate(@CurrentAuth() principal: AccessPrincipal, @Param('id') id: string, @Body() dto: TranslationSyncDto) {
+    return this.translation.retranslate(principal.userId, id, dto.confirm === true);
   }
 
   @Post('hadith/:id/sync')

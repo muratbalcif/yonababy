@@ -53,6 +53,11 @@ export class HadithListQueryDto {
   @Transform(({ value }) => optionalFlag(value))
   @IsBoolean()
   published?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  translationStatus?: string;
 }
 
 export class SaveHadithEditorialDto {
@@ -118,4 +123,33 @@ export class VerifyHadithDto {
 export class PublishHadithDto {
   @IsBoolean()
   published!: boolean;
+}
+
+export class TranslationSyncDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  batchSize?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  concurrency?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(500)
+  limit?: number;
+
+  @IsOptional()
+  @Transform(({ value }) => optionalFlag(value))
+  @IsBoolean()
+  force?: boolean;
+
+  @IsOptional()
+  @Transform(({ value }) => optionalFlag(value))
+  @IsBoolean()
+  confirm?: boolean;
 }
