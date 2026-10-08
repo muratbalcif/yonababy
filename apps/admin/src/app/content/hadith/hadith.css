@@ -1,0 +1,101 @@
+.hadith-page { align-items: start; }
+.hadith-card {
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+  background: var(--nur-surface);
+  border-radius: var(--nur-radius);
+  box-shadow: var(--nur-shadow);
+}
+.hadith-card-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.hadith-kicker { margin: 0 0 8px; color: var(--nur-muted); font-size: 13px; font-weight: 700; }
+.hadith-meta { margin: 0; color: var(--nur-muted); font-size: 13px; }
+.hadith-summary-line { margin: 0; color: #1b2559; font-weight: 700; }
+.hadith-progress { display: grid; gap: 6px; }
+.hadith-progress p { margin: 0; color: var(--nur-muted); font-size: 13px; font-weight: 700; }
+.hadith-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.hadith-stat { margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--nur-soft); }
+.hadith-stat span { display: block; color: var(--nur-muted); font-size: 12px; font-weight: 700; }
+.hadith-stat strong { color: #1b2559; font-size: 22px; letter-spacing: -0.03em; }
+.hadith-errors { margin: 0; padding-left: 18px; color: var(--nur-muted); }
+.hadith-toolbar, .hadith-filters, .hadith-chips, .hadith-pager, .hadith-badges, .hadith-drawer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+}
+.hadith-toolbar label, .hadith-pager label { display: grid; gap: 4px; color: var(--nur-muted); font-size: 12px; font-weight: 700; }
+.hadith-toolbar select, .hadith-pager select, .hadith-filters input, .hadith-filters select { min-height: 40px; }
+.hadith-toolbar select, .hadith-pager select { width: auto; min-width: 88px; }
+.hadith-filters { align-items: center; }
+.hadith-filters input[name='q'] { flex: 1 1 220px; }
+.hadith-filters input, .hadith-filters select { width: auto; min-width: 140px; flex: 1 1 140px; }
+.hadith-chips button[aria-pressed='true'], .hadith-pager button[aria-current='page'], .tabs button[aria-selected='true'] {
+  background: #ebe9ff;
+  color: var(--nur-primary);
+}
+.hadith-table-wrap { background: transparent; box-shadow: none; }
+.hadith-table { box-shadow: none; }
+.hadith-clip {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 36ch;
+}
+.hadith-more { width: 36px; min-height: 36px; padding: 0; background: transparent; font-size: 20px; line-height: 1; }
+.hadith-menu {
+  position: fixed;
+  z-index: 40;
+  min-width: 196px;
+  padding: 6px;
+  background: var(--nur-surface);
+  border-radius: 16px;
+  box-shadow: var(--nur-shadow);
+}
+.hadith-menu button { width: 100%; min-height: 36px; text-align: left; background: transparent; }
+.hadith-menu button:hover, .hadith-more:hover { background: var(--nur-soft); }
+button.danger-button { background: #feefee; color: var(--nur-danger); }
+.hadith-confirm { z-index: 50; }
+.drawer.hadith-drawer {
+  display: flex;
+  flex-direction: column;
+  width: min(720px, 50vw);
+  min-width: min(100%, 420px);
+  padding: 0;
+  background: var(--nur-surface);
+}
+.hadith-drawer-body { flex: 1; overflow: auto; padding: 20px 22px 8px; }
+.hadith-drawer-actions {
+  position: sticky;
+  bottom: 0;
+  justify-content: flex-end;
+  padding: 12px 22px 16px;
+  background: var(--nur-surface);
+  box-shadow: 0 -8px 24px rgba(112, 144, 176, 0.08);
+}
+.hadith-badges { align-items: center; }
+.data-cards.hadith-cards li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+@media (max-width: 1100px) {
+  .hadith-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hadith-col-optional { display: none; }
+  .drawer.hadith-drawer { width: min(640px, 92vw); }
+}
+@media (max-width: 767px) {
+  .hadith-card-head, .hadith-stats { display: grid; grid-template-columns: 1fr; }
+  .hadith-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .drawer.hadith-drawer {
+    top: auto;
+    bottom: 0;
+    width: 100%;
+    min-width: 0;
+    height: min(100%, 92vh);
+    border-radius: 24px 24px 0 0;
+  }
+}

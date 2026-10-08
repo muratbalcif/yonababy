@@ -31,6 +31,16 @@ export function clearAdminToken(): void {
   sessionStorage.removeItem(tokenKey);
 }
 
+function expireAdminSession(): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  clearAdminToken();
+  if (window.location.pathname !== '/login') {
+    window.location.replace('/login');
+  }
+}
+
 export function statusLabel(status: EditorialStatus | null, empty: boolean): string {
   if (empty || !status) {
     return 'İçerik yok';
@@ -95,8 +105,11 @@ export async function adminRequest<T>(path: string, init?: RequestInit): Promise
   if (response.status === 204) {
     return undefined as T;
   }
-  const body = (await response.json().catch(() => null)) as { message?: string } | null;
+  const body = (await response.json().catch(() => null)) as { code?: string; message?: string } | null;
   if (!response.ok) {
+    if (response.status === 401 && (body?.code === 'invalid_access_token' || body?.message === 'Oturum doğrulanamadı.')) {
+      expireAdminSession();
+    }
     throw new AdminRequestError(body?.message ?? 'İşlem tamamlanamadı.', response.status);
   }
   return body as T;

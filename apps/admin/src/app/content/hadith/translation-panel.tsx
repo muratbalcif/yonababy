@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { adminRequest, describeAdminError } from '@/features/content/content-api';
+import { formatCount, languageLabel, type TranslationSummary } from './model';
 
 type TranslationCard = {
   enabled: boolean;
@@ -20,40 +21,76 @@ type TranslationCard = {
   pending?: number;
   lastError?: string | null;
   approved: number;
-  summary?: {
-    total: number;
-    missing: number;
-    translating: number;
-    review: number;
-    approved: number;
-    failed: number;
-  };
+  summary?: TranslationSummary;
 };
 
-export function TranslationPanel({ canEdit, canApprove }: { canEdit: boolean; canApprove: boolean }) {
+export function TranslationPanel({
+  canEdit,
+  canApprove,
+  refreshKey,
+  onSummary,
+  onSettled,
+}: {
+  canEdit: boolean;
+  canApprove: boolean;
+  refreshKey: number;
+  onSummary: (summary: TranslationSummary | null) => void;
+  onSettled: () => void;
+}) {
   const [card, setCard] = useState<TranslationCard | null>(null);
   const [message, setMessage] = useState('');
+  const [tone, setTone] = useState<'ok' | 'bad' | ''>('');
   const [watching, setWatching] = useState(false);
   const [approving, setApproving] = useState(false);
   const [resetting, setResetting] = useState(false);
   const limitRef = useRef<HTMLSelectElement>(null);
+  const onSummaryRef = useRef(onSummary);
+  const onSettledRef = useRef(onSettled);
+  const wasRunning = useRef(false);
+  useEffect(() => {
+    onSummaryRef.current = onSummary;
+    onSettledRef.current = onSettled;
+  });
 
-  async function pull() {
-    const next = await adminRequest<TranslationCard>('/admin/quran/hadith/translation/status');
+  function apply(next: TranslationCard) {
     setCard(next);
     setWatching(next.running);
+    onSummaryRef.current(next.summary ?? null);
+    if (next.running) {
+      wasRunning.current = true;
+      return;
+    }
+    if (wasRunning.current) {
+      wasRunning.current = false;
+      onSettledRef.current();
+    }
   }
 
   useEffect(() => {
-    void pull().catch((error) => setMessage(describeAdminError(error)));
-  }, []);
+    let cancelled = false;
+    void adminRequest<TranslationCard>('/admin/quran/hadith/translation/status').then((next) => {
+      if (!cancelled) {
+        apply(next);
+      }
+    }).catch((error: unknown) => {
+      if (!cancelled) {
+        setTone('bad');
+        setMessage(describeAdminError(error));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshKey]);
 
   useEffect(() => {
     if (!watching) {
       return;
     }
     const timer = window.setInterval(() => {
-      void pull().catch(() => undefined);
+      void adminRequest<TranslationCard>('/admin/quran/hadith/translation/status').then((next) => {
+        apply(next);
+      }).catch(() => undefined);
     }, 3000);
     return () => window.clearInterval(timer);
   }, [watching]);
@@ -61,6 +98,7 @@ export function TranslationPanel({ canEdit, canApprove }: { canEdit: boolean; ca
   async function start(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    setTone('');
     setMessage('Çeviri başlatılıyor…');
     try {
       await adminRequest('/admin/quran/hadith/translation/sync', {
@@ -73,10 +111,13 @@ export function TranslationPanel({ canEdit, canApprove }: { canEdit: boolean; ca
           confirm: form.get('confirm') === 'on',
         }),
       });
-      setWatching(true);
+      setTone('ok');
       setMessage('Çeviri kuyruğa alındı.');
-      await pull();
+      setWatching(true);
+      const next = await adminRequest<TranslationCard>('/admin/quran/hadith/translation/status');
+      apply(next);
     } catch (error) {
+      setTone('bad');
       setMessage(describeAdminError(error));
     }
   }
@@ -87,15 +128,19 @@ export function TranslationPanel({ canEdit, canApprove }: { canEdit: boolean; ca
       return;
     }
     setResetting(true);
+    setTone('');
     setMessage('Başarısız çeviriler yeniden kuyruğa alınıyor…');
     try {
       const result = await adminRequest<{ success: boolean; reset: number }>('/admin/quran/hadith/translation/retry-failed', { method: 'POST' });
       if (limitRef.current) {
         limitRef.current.value = '1000';
       }
+      setTone('ok');
       setMessage(`${result.reset} başarısız kayıt yeniden denenebilir. Adet 1000. Çeviriyi başlatın.`);
-      await pull();
+      const next = await adminRequest<TranslationCard>('/admin/quran/hadith/translation/status');
+      apply(next);
     } catch (error) {
+      setTone('bad');
       setMessage(describeAdminError(error));
     } finally {
       setResetting(false);
@@ -112,12 +157,17 @@ export function TranslationPanel({ canEdit, canApprove }: { canEdit: boolean; ca
       return;
     }
     setApproving(true);
+    setTone('');
     setMessage('Çeviriler onaylanıyor…');
     try {
       const result = await adminRequest<{ approved: number }>('/admin/quran/hadith/translation/approve', { method: 'POST' });
+      setTone('ok');
       setMessage(`${result.approved} çeviri onaylandı.`);
-      await pull();
+      const next = await adminRequest<TranslationCard>('/admin/quran/hadith/translation/status');
+      apply(next);
+      onSettledRef.current();
     } catch (error) {
+      setTone('bad');
       setMessage(describeAdminError(error));
     } finally {
       setApproving(false);
@@ -130,27 +180,40 @@ export function TranslationPanel({ canEdit, canApprove }: { canEdit: boolean; ca
     }
     try {
       await adminRequest(`/admin/quran/hadith/translation/${card.jobId}/cancel`, { method: 'POST' });
+      setTone('ok');
       setMessage('Çeviri durduruldu.');
-      await pull();
+      const next = await adminRequest<TranslationCard>('/admin/quran/hadith/translation/status');
+      apply(next);
     } catch (error) {
+      setTone('bad');
       setMessage(describeAdminError(error));
     }
   }
 
   const summary = card?.summary;
-  const width = card && card.total > 0 ? Math.round((card.processed / card.total) * 100) : 0;
+  const jobWidth = card && card.total > 0 ? Math.min(100, Math.round((card.processed / card.total) * 100)) : 0;
+  const covered = Math.max(0, (summary?.total ?? 0) - (summary?.missing ?? 0));
+  const coveredWidth = summary && summary.total > 0 ? Math.min(100, Math.round((covered / summary.total) * 100)) : 0;
+  const running = Boolean(card?.running);
   return (
-    <section className="stack">
-      <h2>Türkçe çeviri</h2>
-      <p>Toplam bekleyen: {card?.pending ?? summary?.missing ?? '—'} · İşlenen: {card?.processed ?? 0} · Çevrilen: {card?.translated ?? 0} · Hatalı: {card?.failed ?? 0} · Kalan: {card?.remaining ?? 0} · İş: {card?.status ?? '—'}</p>
-      <p>Toplam hadis: {summary?.total ?? '—'} · Türkçesi yok: {summary?.missing ?? '—'} · Çevriliyor: {summary?.translating ?? '—'} · İnceleme bekliyor: {summary?.review ?? '—'} · Onaylanan: {summary?.approved ?? '—'} · Hatalı: {summary?.failed ?? '—'}</p>
-      <p>İş: {card?.status ?? '—'} · {card?.processed ?? 0} / {card?.total ?? 0} · Çevrildi: {card?.translated ?? 0} · Yedek: {card?.fallback ?? 0} · Atlandı: {card?.skipped ?? 0} · Hata: {card?.failed ?? 0}</p>
-      {card?.lastError ? <p>Son hata: {card.lastError}</p> : null}
-      <div className="progress" aria-hidden="true"><span style={{ width: `${width}%` }} /></div>
-      <p>Kaynak dil: {card?.sourceLanguage ?? '—'} · Hedef dil: {card?.targetLanguage ?? '—'}</p>
-      {card?.enabled ? null : <p>Hadis çevirisi kapalı. Google çeviri ayarı ve servis hesabı gerekli.</p>}
+    <section className="hadith-card">
+      <h2>Türkçe Çeviri</h2>
+      <p className="hadith-summary-line">
+        {formatCount(summary?.total)} hadis · {formatCount(summary?.review)} inceleme bekliyor · {formatCount(summary?.approved)} onaylandı · {formatCount(summary?.failed)} hatalı
+      </p>
+      <div className="hadith-progress">
+        <div className="progress" aria-hidden="true"><span style={{ width: `${running ? jobWidth : coveredWidth}%` }} /></div>
+        <p>{running ? `${formatCount(card?.processed ?? 0)} / ${formatCount(card?.total ?? 0)}` : `${formatCount(covered)} / ${formatCount(summary?.total)}`}</p>
+      </div>
+      {running ? (
+        <p className="hadith-meta">İşlenen {formatCount(card?.processed ?? 0)} / {formatCount(card?.total ?? 0)} · Çevrildi {formatCount(card?.translated ?? 0)} · Hatalı {formatCount(card?.failed ?? 0)} · Kalan {formatCount(card?.remaining ?? 0)}</p>
+      ) : null}
+      <p className="hadith-meta">Kaynak dil: {languageLabel(card?.sourceLanguage)} · Hedef dil: {languageLabel(card?.targetLanguage)}</p>
+      {card?.lastError ? <p className="status-error">{card.lastError}</p> : null}
+      {card && !card.enabled ? <p>Hadis çevirisi kapalı. Google çeviri ayarı ve servis hesabı gerekli.</p> : null}
+      {message ? <p className={tone === 'bad' ? 'badge badge-bad' : tone === 'ok' ? 'badge badge-ok' : 'badge'}>{message}</p> : null}
       {canEdit ? (
-        <form className="stack" onSubmit={(event) => void start(event)}>
+        <form className="hadith-toolbar" onSubmit={(event) => void start(event)}>
           <label>Adet
             <select ref={limitRef} name="limit" defaultValue="5">
               <option value="5">5</option>
@@ -168,21 +231,16 @@ export function TranslationPanel({ canEdit, canApprove }: { canEdit: boolean; ca
               <option value="100">100</option>
             </select>
           </label>
-          <label><input name="force" type="checkbox" /> Yeniden çevir</label>
-          <label><input name="confirm" type="checkbox" /> Onaylı metni değiştirmeyi onaylıyorum</label>
-          <button type="submit" disabled={!card?.enabled || card.running}>Çeviriyi başlat</button>
-          <button type="button" onClick={() => void retryFailed()} disabled={resetting || card?.running || (summary?.failed ?? 0) < 1}>
-            Başarısızları Yeniden Dene
-          </button>
-          <button type="button" onClick={() => void cancel()} disabled={!card?.running}>Çeviriyi durdur</button>
+          <label className="choice"><input name="force" type="checkbox" /> Yeniden çevir</label>
+          <label className="choice"><input name="confirm" type="checkbox" /> Onaylı metni değiştirmeyi onaylıyorum</label>
+          <button type="submit" disabled={!card?.enabled || running}>Çeviriyi Başlat</button>
+          <button type="button" onClick={() => void cancel()} disabled={!running}>Çeviriyi Durdur</button>
+          <button type="button" onClick={() => void retryFailed()} disabled={resetting || running || (summary?.failed ?? 0) < 1}>Başarısızları Yeniden Dene</button>
         </form>
       ) : null}
       {canApprove ? (
-        <button type="button" onClick={() => void approveAll()} disabled={approving || (summary?.review ?? 0) < 1}>
-          Çevirilerin hepsini onayla
-        </button>
+        <button type="button" onClick={() => void approveAll()} disabled={approving || (summary?.review ?? 0) < 1}>Çevirilerin hepsini onayla</button>
       ) : null}
-      {message ? <p>{message}</p> : null}
     </section>
   );
 }
