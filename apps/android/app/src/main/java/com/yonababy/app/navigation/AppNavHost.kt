@@ -253,11 +253,11 @@ private fun AuthRoutes(state: UiState, model: AppViewModel) {
                 }
                 Route.Login -> {
                     BackHandler(onBack = model::backToWelcome)
-                    CredentialsScreen(true, state, model::backToWelcome, { _, _, email, password, _ -> model.submitCredentials(true, "", "", email, password, "") }, model::openForgot, model::openRegister, model::openGuest)
+                    CredentialsScreen(true, state, model::backToWelcome, { _, _, email, password, _ -> model.submitCredentials(true, "", "", email, password, "") }, model::openForgot, model::openRegister, model::openGuest, { _, _ -> model.continueWithGoogle(false, "", "") }, model::completeGoogleRegistration)
                 }
                 Route.Register -> {
                     BackHandler(onBack = model::backToWelcome)
-                    CredentialsScreen(false, state, model::backToWelcome, { given, family, email, password, again -> model.submitCredentials(false, given, family, email, password, again) }, model::openForgot, model::openLogin, model::openGuest)
+                    CredentialsScreen(false, state, model::backToWelcome, { given, family, email, password, again -> model.submitCredentials(false, given, family, email, password, again) }, model::openForgot, model::openLogin, model::openGuest, { given, family -> model.continueWithGoogle(true, given, family) }, model::completeGoogleRegistration)
                 }
                 Route.Forgot -> {
                     BackHandler(onBack = model::openLogin)
@@ -373,6 +373,8 @@ private fun ShellRoutes(
             model::openPasswordReset,
             model::openDeletion,
             model::releaseSession,
+            model::resendVerification,
+            model::linkGoogleAccount,
         )
         Route.Password -> PasswordChangeScreen(state, model::changePassword)
         Route.PasswordReset -> PasswordResetRequestScreen(state, model::requestOwnPasswordReset)

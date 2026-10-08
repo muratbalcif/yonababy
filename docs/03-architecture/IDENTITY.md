@@ -4,7 +4,7 @@ Bu belge ürün kararı değildir. Onaylı kararlar `docs/14-decisions/DECISIONS
 
 ## Kapsam
 
-Identity modülü e-posta/parola, Google girişi, misafir oturumu, oturum yenileme, çıkış ve silme talebini karşılar. Parola sıfırlama bu dilimde yoktur. Mimari, parola sağlayıcısı satırının yanına sıfırlama kaydı eklemeyi engellemez. Apple girişi eklenmedi. Barındırılan bir kimlik ürünü seçilmedi.
+Identity modülü e-posta/parola, Google girişi, misafir oturumu, oturum yenileme, çıkış ve silme talebini karşılar. Yeni hesaplarda bu kimlik bilgileri Firebase Authentication’dadır (yonababy-ID-004). API, doğrulanmış Firebase ID token’ı mevcut access ve refresh çiftiyle değiştirir. Eski parola hash’i durur ve Firebase’e aktarılmaz. Apple girişi eklenmedi.
 
 Google belirteci `google-auth-library` ile doğrulanır. Bu bir kimlik sağlayıcı ürünü değildir. Doğrulama `GoogleIdTokenVerifier` adaptörünün arkasındadır. `GOOGLE_CLIENT_IDS` boşsa doğrulama başarılı sayılmaz.
 
@@ -36,6 +36,10 @@ Paylaşılan sayaç için üç seçenek durur. Karar verilmeden kod yazılmaz.
 - API’nin önündeki tek giriş noktası, kimlik uçlarına IP başına limit koyar. Hesap anahtarını görmez. Ek servis gerekmez. Birden fazla giriş noktası varsa limit bölünür.
 - Postgres tablosu mevcut veritabanını kullanır. Ek servis yoktur. Her deneme yazma üretir. Kimlik veritabanı kesilince limit de kesilir.
 - Redis veya eşdeğeri IP ve e-posta anahtarını kopyalar arasında paylaşır. Ayrı servis, ağ, yedekleme ve sır yönetimi ekler. Maliyet ve operasyon kararı olmadan bağımlılık eklenmez.
+
+## Firebase
+
+`POST /api/v1/auth/firebase` anonimdir. Gövde `idToken` ve yeni hesapta `displayName` taşır. UID `IdentityProviderAccount.provider = firebase` satırına yazılır. Google ile açılan Firebase kullanıcısında ek `google` satırının konusu `firebase:{uid}` olur; bu, eski Google `sub` değeriyle karışmaz. Ad yoksa ve UID kayıtlı değilse `409 registration_required` döner, kullanıcı açılmaz. Aynı e-posta başka kullanıcıdaysa `409 google_account_not_linked` döner ve ikinci kullanıcı açılmaz. Misafir `method: firebase` ile aynı kullanıcıya yükselir. Başka e-posta veya UID `upgrade_rejected` olur. Oturum açıkken `POST /api/v1/auth/link-firebase` yalnızca doğrulanmış ve bu hesabın e-postasıyla aynı olan UID’yi bağlar. Çıkış yonababy yenileme oturumunu kapatır ve istemci Firebase oturumunu da kapatır. Silme talebi Firebase kullanıcısını silmez. Ayrıntılı konsol adımları `docs/10-security/FIREBASE_AUTH.md` içindedir. FCM gönderim yolu değişmedi.
 
 ## Google
 

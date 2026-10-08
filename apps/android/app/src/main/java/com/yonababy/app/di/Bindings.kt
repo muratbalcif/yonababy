@@ -9,8 +9,10 @@ import com.yonababy.app.analytics.data.PreferencesAnalyticsConsent
 import com.yonababy.app.feature.ads.AdsController
 import com.yonababy.app.feature.ads.AdsForumRewardGate
 import com.yonababy.app.feature.ads.AdsRuntime
+import com.yonababy.app.feature.auth.data.CredentialGatewayImpl
 import com.yonababy.app.feature.auth.data.repository.AuthRepositoryImpl
 import com.yonababy.app.feature.auth.domain.repository.AuthRepository
+import com.yonababy.app.feature.auth.model.CredentialGateway
 import com.yonababy.app.feature.babyname.data.repository.BabyNameRepositoryImpl
 import com.yonababy.app.feature.babyname.domain.repository.BabyNameRepository
 import com.yonababy.app.feature.couple.data.repository.CoupleRepositoryImpl
@@ -60,6 +62,7 @@ abstract class Bindings {
     @Binds @Singleton abstract fun dhikrRepository(impl: DhikrRepositoryImpl): DhikrRepository
     @Binds @Singleton abstract fun forumRewardGate(impl: AdsForumRewardGate): ForumRewardGate
     @Binds @Singleton abstract fun authRepository(impl: AuthRepositoryImpl): AuthRepository
+    @Binds @Singleton abstract fun credentialGateway(impl: CredentialGatewayImpl): CredentialGateway
     @Binds @Singleton abstract fun userRepository(impl: UserRepositoryImpl): UserRepository
     @Binds @Singleton abstract fun pregnancyRepository(impl: PregnancyRepositoryImpl): PregnancyRepository
     @Binds @Singleton abstract fun dailyRepository(impl: DailyRepositoryImpl): DailyRepository

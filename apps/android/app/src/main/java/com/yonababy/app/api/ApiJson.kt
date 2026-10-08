@@ -26,7 +26,22 @@ data class AuthSession(
     val refreshToken: String,
 )
 
-class ApiException(val status: Int?, message: String) : Exception(message)
+class ApiException(val status: Int?, message: String, val code: String? = null) : Exception(message)
+
+fun parseError(body: String, fallback: String): Pair<String, String?> {
+    if (body.isBlank()) {
+        return fallback to null
+    }
+    val wire = try {
+        apiGson.fromJson(body, ErrorWire::class.java)
+    } catch (_: JsonSyntaxException) {
+        null
+    }
+    val message = wire?.message?.ifBlank { null } ?: parseErrorMessage(body, fallback)
+    return message to wire?.code
+}
+
+private data class ErrorWire(val message: String? = null, val code: String? = null)
 
 fun parseErrorMessage(body: String, fallback: String): String {
     if (body.isBlank()) {

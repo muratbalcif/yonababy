@@ -30,8 +30,10 @@ fun AccountRoute(
     onPasswordReset: () -> Unit,
     onDeletion: () -> Unit,
     onRelease: () -> Unit,
+    onVerify: () -> Unit,
+    onLinkGoogle: () -> Unit,
 ) {
     val profile: ProfileViewModel = hiltViewModel()
     LaunchedEffect(state.userId) { profile.refreshIdentity() }
-    AccountScreen(state, onLogin, onRegister, onPassword, onPasswordReset, onDeletion, onRelease)
+    AccountScreen(state, onLogin, onRegister, onPassword, onPasswordReset, onDeletion, onRelease, onVerify, onLinkGoogle)
 }

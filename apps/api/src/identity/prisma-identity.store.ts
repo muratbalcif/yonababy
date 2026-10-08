@@ -8,12 +8,14 @@ import {
   USER_STATUS,
 } from './identity.constants.js';
 import { identityErrors } from './identity.errors.js';
-import type {
-  CreateGoogleUserInput,
-  CreatePasswordResetInput,
-  CreatePasswordUserInput,
-  CreateSessionInput,
-  IdentityStore,
+import {
+  firebaseIdentityCreates,
+  type CreateFirebaseUserInput,
+  type CreateGoogleUserInput,
+  type CreatePasswordResetInput,
+  type CreatePasswordUserInput,
+  type CreateSessionInput,
+  type IdentityStore,
 } from './identity.store.js';
 import type {
   DeletionRequestRecord,
@@ -146,6 +148,46 @@ export class PrismaIdentityStore implements IdentityStore {
     } catch (error) {
       throw mapUnique(error);
     }
+  }
+
+  async createFirebaseUser(input: CreateFirebaseUserInput): Promise<UserRecord> {
+    try {
+      return await this.db.user.create({
+        data: {
+          email: input.email,
+          status: USER_STATUS.active,
+          ...(input.displayName ? { displayName: input.displayName } : {}),
+          identities: { create: firebaseIdentityCreates(input) },
+        },
+        select: userSelect,
+      });
+    } catch (error) {
+      throw mapUnique(error);
+    }
+  }
+
+  async attachFirebase(userId: string, input: CreateFirebaseUserInput): Promise<UserRecord> {
+    try {
+      return await this.db.user.update({
+        where: { id: userId },
+        data: {
+          email: input.email,
+          status: USER_STATUS.active,
+          ...(input.displayName ? { displayName: input.displayName } : {}),
+          identities: { create: firebaseIdentityCreates(input) },
+        },
+        select: userSelect,
+      });
+    } catch (error) {
+      throw mapUnique(error);
+    }
+  }
+
+  async markIdentityVerified(id: string): Promise<void> {
+    await this.db.identityProviderAccount.update({
+      where: { id },
+      data: { emailVerified: true },
+    });
   }
 
   async attachGoogle(

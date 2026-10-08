@@ -4,6 +4,7 @@ import com.yonababy.app.api.ApiException
 import com.yonababy.app.api.AuthSession
 import com.yonababy.app.api.UserGlance
 import com.yonababy.app.feature.auth.domain.repository.AuthRepository
+import com.yonababy.app.feature.auth.model.CredentialGateway
 import com.yonababy.app.feature.notification.data.DeviceLogout
 import com.yonababy.app.network.SessionEvents
 import javax.inject.Inject
@@ -20,6 +21,7 @@ class SessionManager @Inject constructor(
     private val cache: SessionCache,
     private val events: SessionEvents,
     private val devices: DeviceLogout,
+    private val credentials: CredentialGateway = CredentialGateway.Unavailable,
 ) {
     private val stateFlow = MutableStateFlow(initialState())
     val state: StateFlow<SessionState> = stateFlow
@@ -55,6 +57,23 @@ class SessionManager @Inject constructor(
     suspend fun register(email: String, password: String, displayName: String): AuthSession =
         accept(auth.register(email, password, displayName))
 
+    suspend fun exchangeIdentity(idToken: String, displayName: String?): AuthSession =
+        accept(auth.exchangeIdentity(idToken, displayName))
+
+    suspend fun upgradeIdentity(idToken: String, displayName: String): AuthSession {
+        if (!hasSession()) {
+            throw ApiException(401, "Oturum yenilenemedi.")
+        }
+        return accept(auth.upgradeIdentity(idToken, displayName))
+    }
+
+    suspend fun linkIdentity(idToken: String): AuthSession {
+        if (!hasSession()) {
+            throw ApiException(401, "Oturum yenilenemedi.")
+        }
+        return accept(auth.linkIdentity(idToken))
+    }
+
     suspend fun upgrade(email: String, password: String, displayName: String): AuthSession {
         if (!hasSession()) {
             throw ApiException(401, "Oturum yenilenemedi.")
@@ -81,6 +100,7 @@ class SessionManager @Inject constructor(
                 auth.logout(refresh)
             }
         } finally {
+            runCatching { credentials.signOut() }
             cache.clearUser(id)
             tokens.clear()
             stateFlow.value = SessionState.LoggedOut
@@ -88,6 +108,7 @@ class SessionManager @Inject constructor(
     }
 
     fun clear() {
+        runCatching { credentials.signOut() }
         cache.clearUser(userId())
         tokens.clear()
         stateFlow.value = SessionState.LoggedOut
@@ -111,6 +132,7 @@ class SessionManager @Inject constructor(
     }
 
     private fun expire() {
+        runCatching { credentials.signOut() }
         cache.clearUser(userId())
         tokens.clear()
         stateFlow.value = SessionState.LoggedOut

@@ -7,6 +7,7 @@ import { AttemptLimiter } from './attempt-limiter.js';
 import { AuthController } from './auth.controller.js';
 import { AuthRateLimitGuard } from './auth-rate-limit.guard.js';
 import { AuthService } from './auth.service.js';
+import { FirebaseSessionService } from './firebase-session.service.js';
 import { AccessTokenGuard } from './access-token.guard.js';
 import { IP_ATTEMPTS } from './attempt-limiter.js';
 import { type EmailSender } from './email-sender.js';
@@ -195,6 +196,7 @@ describe('password change without a session', () => {
         AuthRateLimitGuard,
         { provide: IP_ATTEMPTS, useValue: new AttemptLimiter(20, 60_000) },
         { provide: AuthService, useValue: {} },
+        { provide: FirebaseSessionService, useValue: {} },
         {
           provide: TokenService,
           useValue: {

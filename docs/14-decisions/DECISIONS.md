@@ -84,7 +84,16 @@ Kimlik için kapanmamış teknik konular yonababy-ID-001, yonababy-ID-002 ve yon
 - Güvenlik ve veri gizliliği etkileri: Parola hash’i hassas kimlik verisidir. Google’dan gelen belirteç ve hesap verisi loglanmaz. Hangi Google kütüphanesinin veya barındırılan kimlik ürününün kullanılacağı onaylanmamıştır.
 - Bağlı kararlar: yonababy-ID-002, yonababy-ID-003. Güvenlik satırı: KVKK, veri minimizasyonu, sahiplik kontrolü.
 
-Açık teknik konular: Google OAuth kütüphanesi veya ara sağlayıcı, access ve refresh token ayrıntıları, parola sıfırlama sağlayıcısı, e-posta ile Google hesabının nasıl bağlanacağı, e-postanın her hesap için zorunlu olup olmadığı. iOS’ta üçüncü taraf girişin mağaza kurallarına etkisi ayrıca incelenmeden Apple girişi eklenmez. Apple girişi bu kararda yoktur.
+Açık teknik konular: access ve refresh token ayrıntıları, e-postanın her hesap için zorunlu olup olmadığı. iOS’ta üçüncü taraf girişin mağaza kurallarına etkisi ayrıca incelenmeden Apple girişi eklenmez. Apple girişi bu kararda yoktur. Yeni hesaplarda parola ve Google sağlayıcısı yonababy-ID-004 ile Firebase Authentication oldu.
+
+### yonababy-ID-004 — Firebase Authentication
+
+- Durum: Onaylandı
+- Karar: Yeni e-posta/parola kaydı, girişi, parola sıfırlama, e-posta doğrulama ve Google ile giriş Firebase Authentication üzerinden yapılır. yonababy kullanıcı kimliği ve API oturumu ayrı kalır. Firebase ID token, Firebase Admin SDK ile doğrulandıktan sonra mevcut access ve refresh token çiftiyle değiştirilir.
+- Gerekçe: Kullanıcı, kimlik sağlayıcısı olarak Firebase Authentication’ı ve Google ile e-posta akışlarının tamamlanmasını istedi.
+- Teknik etkiler: `IdentityProviderAccount` içine `firebase` sağlayıcısı yazılır. Şema değişmez. Eski parola hash’i Firebase’e aktarılmaz. Eski parola hesabı, doğru parolayla bir kez girişten sonra Firebase hesabı açılır; UID ancak e-posta doğrulandıktan ve oturum açıkken bağlanır. Aynı e-posta tek başına birleştirme gerekçesi değildir.
+- Güvenlik ve veri gizliliği etkileri: OAuth istemci sırrı uygulamaya yazılmaz. Web istemci kimliği genel yapılandırmadır. Misafir yükseltmesi aynı kullanıcı kimliğini korur. Başka kullanıcıya ait e-posta veya UID yükseltmeyi ve birleştirmeyi reddeder.
+- Bağlı kararlar: yonababy-ID-001, yonababy-ID-002. Konsol adımları `docs/10-security/FIREBASE_AUTH.md` içindedir.
 
 ### yonababy-ID-002 — Misafir kullanım
 

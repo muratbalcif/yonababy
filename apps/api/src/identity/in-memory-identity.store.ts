@@ -5,12 +5,15 @@ import {
   IDENTITY_PROVIDER,
   USER_STATUS,
 } from './identity.constants.js';
-import type {
-  CreateGoogleUserInput,
-  CreatePasswordResetInput,
-  CreatePasswordUserInput,
-  CreateSessionInput,
-  IdentityStore,
+import { identityErrors } from './identity.errors.js';
+import {
+  firebaseIdentityCreates,
+  type CreateFirebaseUserInput,
+  type CreateGoogleUserInput,
+  type CreatePasswordResetInput,
+  type CreatePasswordUserInput,
+  type CreateSessionInput,
+  type IdentityStore,
 } from './identity.store.js';
 import type {
   DeletionRequestRecord,
@@ -133,6 +136,37 @@ export class InMemoryIdentityStore implements IdentityStore {
       emailVerified: false,
     });
     return user;
+  }
+
+  async createFirebaseUser(input: CreateFirebaseUserInput): Promise<UserRecord> {
+    if (this.users.some((user) => user.email === input.email)) {
+      throw identityErrors.emailUnavailable();
+    }
+    const user = this.addUser(input.email, USER_STATUS.active, input.displayName);
+    this.addFirebaseIdentities(user.id, input);
+    return user;
+  }
+
+  async attachFirebase(userId: string, input: CreateFirebaseUserInput): Promise<UserRecord> {
+    const user = this.requireUser(userId);
+    const owner = this.users.find((item) => item.email === input.email);
+    if (owner && owner.id !== userId) {
+      throw identityErrors.emailUnavailable();
+    }
+    user.email = input.email;
+    user.status = USER_STATUS.active;
+    if (input.displayName) {
+      user.displayName = input.displayName;
+    }
+    this.addFirebaseIdentities(userId, input);
+    return user;
+  }
+
+  async markIdentityVerified(id: string): Promise<void> {
+    const identity = this.identities.find((item) => item.id === id);
+    if (identity) {
+      identity.emailVerified = true;
+    }
   }
 
   async attachGoogle(
@@ -306,6 +340,19 @@ export class InMemoryIdentityStore implements IdentityStore {
     } catch (error) {
       this.restore(snapshot);
       throw error;
+    }
+  }
+
+  private addFirebaseIdentities(userId: string, input: CreateFirebaseUserInput): void {
+    for (const row of firebaseIdentityCreates(input)) {
+      this.identities.push({
+        id: randomUUID(),
+        userId,
+        provider: row.provider,
+        providerSubject: row.providerSubject,
+        passwordHash: null,
+        emailVerified: row.emailVerified,
+      });
     }
   }
 

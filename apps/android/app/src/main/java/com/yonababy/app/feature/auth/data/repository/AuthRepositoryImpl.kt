@@ -3,6 +3,8 @@ package com.yonababy.app.feature.auth.data.repository
 import com.yonababy.app.api.AuthSession
 import com.yonababy.app.api.CredentialsBody
 import com.yonababy.app.api.EmailBody
+import com.yonababy.app.api.FirebaseAuthBody
+import com.yonababy.app.api.FirebaseUpgradeBody
 import com.yonababy.app.api.EmptyBody
 import com.yonababy.app.api.PasswordChangeBody
 import com.yonababy.app.api.RefreshBody
@@ -36,6 +38,15 @@ class AuthRepositoryImpl @Inject constructor(
         networkCall {
             api.upgradeGuest(UpgradeBody("password", email.trim().lowercase(), password, displayName.trim())).toSession()
         }
+
+    override suspend fun exchangeIdentity(idToken: String, displayName: String?): AuthSession =
+        networkCall { api.firebase(FirebaseAuthBody(idToken, displayName?.trim()?.ifBlank { null })).toSession() }
+
+    override suspend fun upgradeIdentity(idToken: String, displayName: String): AuthSession =
+        networkCall { api.upgradeFirebase(FirebaseUpgradeBody("firebase", idToken, displayName.trim())).toSession() }
+
+    override suspend fun linkIdentity(idToken: String): AuthSession =
+        networkCall { api.linkFirebase(FirebaseAuthBody(idToken)).toSession() }
 
     override suspend fun changePassword(currentPassword: String, password: String): AuthSession =
         networkCall { api.changePassword(PasswordChangeBody(currentPassword, password)).toSession() }

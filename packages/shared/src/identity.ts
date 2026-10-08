@@ -54,6 +54,36 @@ export type AccountDeletionRequest = {
 
 export type GoogleLinkDecision = 'ok' | 'unverified' | 'mismatch';
 
+export type FirebaseAccountAction = 'resume' | 'create' | 'upgrade' | 'conflict' | 'reject' | 'registration';
+
+export function firebaseAccountAction(input: {
+  linkedUserId: string | null;
+  emailOwnerId: string | null;
+  sessionUserId: string | null;
+  sessionIsGuest: boolean;
+  displayNameReady: boolean;
+}): FirebaseAccountAction {
+  if (input.sessionIsGuest) {
+    if (input.linkedUserId && input.linkedUserId !== input.sessionUserId) {
+      return 'reject';
+    }
+    if (input.linkedUserId) {
+      return 'resume';
+    }
+    if (input.emailOwnerId && input.emailOwnerId !== input.sessionUserId) {
+      return 'reject';
+    }
+    return input.displayNameReady ? 'upgrade' : 'registration';
+  }
+  if (input.linkedUserId) {
+    return 'resume';
+  }
+  if (input.emailOwnerId) {
+    return 'conflict';
+  }
+  return input.displayNameReady ? 'create' : 'registration';
+}
+
 export function googleEmailLinkDecision(
   accountEmail: string | null,
   googleEmail: string,

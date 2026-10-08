@@ -6,6 +6,10 @@ data class RegisterBody(val email: String, val password: String, val displayName
 
 data class UpgradeBody(val method: String, val email: String, val password: String, val displayName: String)
 
+data class FirebaseAuthBody(val idToken: String, val displayName: String? = null)
+
+data class FirebaseUpgradeBody(val method: String, val idToken: String, val displayName: String? = null)
+
 data class PasswordChangeBody(val currentPassword: String, val password: String)
 
 data class EmailBody(val email: String)

@@ -27,7 +27,8 @@ export type {
   UserProfile,
 } from './identity.js';
 
-export { googleEmailLinkDecision } from './identity.js';
+export { firebaseAccountAction, googleEmailLinkDecision } from './identity.js';
+export type { FirebaseAccountAction } from './identity.js';
 
 export type {
   CalendarDate,

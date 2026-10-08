@@ -25,6 +25,8 @@ data class UiState(
     val preferences: ContentPreferences = ContentPreferences(),
     val deletion: DeletionGlance? = null,
     val notice: String? = null,
+    val draftEmail: String = "",
+    val googlePending: Boolean = false,
     val homeNote: String? = null,
     val homeArticle: WeekContent? = null,
     val homeSizeLine: String? = null,

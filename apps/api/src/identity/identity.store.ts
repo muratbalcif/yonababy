@@ -19,6 +19,36 @@ export type CreateGoogleUserInput = {
   subject: string;
 };
 
+export type CreateFirebaseUserInput = {
+  email: string;
+  uid: string;
+  emailVerified: boolean;
+  displayName?: string | null;
+  google: boolean;
+};
+
+export function firebaseIdentityCreates(input: CreateFirebaseUserInput): Array<{
+  provider: string;
+  providerSubject: string;
+  emailVerified: boolean;
+}> {
+  const rows = [
+    {
+      provider: 'firebase',
+      providerSubject: input.uid,
+      emailVerified: input.emailVerified,
+    },
+  ];
+  if (input.google) {
+    rows.push({
+      provider: 'google',
+      providerSubject: `firebase:${input.uid}`,
+      emailVerified: input.emailVerified,
+    });
+  }
+  return rows;
+}
+
 export type CreateSessionInput = {
   userId: string;
   tokenHash: string;
@@ -54,6 +84,9 @@ export interface IdentityStore {
     email: string,
     subject: string,
   ): Promise<UserRecord>;
+  createFirebaseUser(input: CreateFirebaseUserInput): Promise<UserRecord>;
+  attachFirebase(userId: string, input: CreateFirebaseUserInput): Promise<UserRecord>;
+  markIdentityVerified(id: string): Promise<void>;
   createSession(input: CreateSessionInput): Promise<SessionRecord>;
   findSessionByHash(tokenHash: string): Promise<SessionRecord | null>;
   findSessionById(id: string): Promise<SessionRecord | null>;

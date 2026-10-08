@@ -5,6 +5,7 @@ import { AuthService } from './auth.service.js';
 import { CurrentAuth } from './current-auth.decorator.js';
 import {
   ChangePasswordDto,
+  FirebaseAuthDto,
   GoogleTokenDto,
   LoginDto,
   RefreshTokenDto,
@@ -12,11 +13,15 @@ import {
   LinkAccountDto,
   UpgradeGuestDto,
 } from './dto/auth.dto.js';
+import { FirebaseSessionService } from './firebase-session.service.js';
 import type { AccessPrincipal } from './token.service.js';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly firebaseSessions: FirebaseSessionService,
+  ) {}
 
   @Post('register')
   @HttpCode(201)
@@ -39,6 +44,13 @@ export class AuthController {
     return this.auth.signInWithGoogle(dto.idToken);
   }
 
+  @Post('firebase')
+  @HttpCode(200)
+  @UseGuards(AuthRateLimitGuard)
+  firebase(@Body() dto: FirebaseAuthDto) {
+    return this.firebaseSessions.signIn(dto.idToken, dto.displayName);
+  }
+
   @Post('guest')
   @HttpCode(201)
   @UseGuards(AuthRateLimitGuard)
@@ -57,6 +69,13 @@ export class AuthController {
       return this.auth.upgradeGuestWithGoogle(
         principal.userId,
         dto.idToken ?? '',
+      );
+    }
+    if (dto.method === 'firebase') {
+      return this.firebaseSessions.upgradeGuest(
+        principal.userId,
+        dto.idToken ?? '',
+        dto.displayName,
       );
     }
     return this.auth.upgradeGuestWithPassword(
@@ -101,5 +120,15 @@ export class AuthController {
     @Body() dto: LinkAccountDto,
   ) {
     return this.auth.linkGoogle(principal.userId, dto.idToken);
+  }
+
+  @Post('link-firebase')
+  @HttpCode(200)
+  @UseGuards(AccessTokenGuard)
+  linkFirebase(
+    @CurrentAuth() principal: AccessPrincipal,
+    @Body() dto: FirebaseAuthDto,
+  ) {
+    return this.firebaseSessions.link(principal.userId, dto.idToken);
   }
 }

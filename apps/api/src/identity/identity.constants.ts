@@ -6,6 +6,7 @@ export const USER_STATUS = {
 export const IDENTITY_PROVIDER = {
   password: 'password',
   google: 'google',
+  firebase: 'firebase',
 } as const;
 
 export const DELETION_STATUS = {

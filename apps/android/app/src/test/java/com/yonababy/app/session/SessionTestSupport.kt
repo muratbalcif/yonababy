@@ -46,6 +46,13 @@ internal class FakeAuth : AuthRepository {
     override suspend fun upgrade(email: String, password: String, displayName: String): AuthSession =
         account.copy(userId = "guest-1", displayName = displayName, status = "active", accessToken = "upgraded")
 
+    override suspend fun exchangeIdentity(idToken: String, displayName: String?): AuthSession = account
+
+    override suspend fun upgradeIdentity(idToken: String, displayName: String): AuthSession =
+        account.copy(displayName = displayName, status = "active")
+
+    override suspend fun linkIdentity(idToken: String): AuthSession = account
+
     override suspend fun changePassword(currentPassword: String, password: String): AuthSession =
         account.copy(accessToken = "after-password")
 

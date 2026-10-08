@@ -96,6 +96,8 @@ fun AccountScreen(
     onPasswordReset: () -> Unit,
     onDeletion: () -> Unit,
     onSignOut: () -> Unit,
+    onVerify: () -> Unit,
+    onLinkGoogle: () -> Unit,
 ) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
@@ -116,9 +118,17 @@ fun AccountScreen(
             }
             if (state.hasPassword) {
                 MenuRow("Parola değiştir", enabled = !state.busy, onClick = onPassword)
-                MenuRow("Parola sıfırlama", enabled = !state.busy, onClick = onPasswordReset)
             } else if (state.hasGoogle) {
                 Text("Bu hesapta parola yok.", color = MutedInk, fontSize = 16.sp)
+            }
+            if (!state.email.isNullOrBlank()) {
+                MenuRow("Parola sıfırlama", enabled = !state.busy, onClick = onPasswordReset)
+            }
+            if (state.emailVerified == false) {
+                MenuRow("Doğrulama e-postasını yeniden gönder", enabled = !state.busy, onClick = onVerify)
+            }
+            if (!state.hasGoogle && !state.email.isNullOrBlank()) {
+                MenuRow("Google hesabını bağla", enabled = !state.busy, onClick = onLinkGoogle)
             }
             state.notice?.let { Text(it, color = Ink, fontSize = 16.sp) }
             state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }

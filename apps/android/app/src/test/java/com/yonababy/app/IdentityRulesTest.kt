@@ -2,6 +2,7 @@ package com.yonababy.app
 
 import com.yonababy.app.api.apiBaseUrl
 import com.yonababy.app.feature.auth.model.accountAction
+import com.yonababy.app.feature.auth.model.googleFlowMessage
 import com.yonababy.app.feature.auth.model.authFailureMessage
 import com.yonababy.app.feature.auth.model.closeFailureMessage
 import com.yonababy.app.feature.auth.model.credentialFieldErrors
@@ -59,6 +60,15 @@ class IdentityRulesTest {
         assertEquals("upgrade", accountAction("guest", true))
         assertEquals("create", accountAction("guest", false))
         assertEquals("create", accountAction("active", true))
+    }
+
+    @Test
+    fun googleCancelIsNotAnErrorAndOtherFailuresStaySpecific() {
+        assertNull(googleFlowMessage("cancelled"))
+        assertEquals("Bağlantı kurulamadı. Yeniden dene.", googleFlowMessage("network"))
+        assertEquals("Bu e-posta mevcut bir hesapla otomatik birleştirilmedi.", googleFlowMessage("conflict"))
+        assertEquals("Google kimliği doğrulanamadı.", googleFlowMessage("invalid"))
+        assertEquals("Google ile giriş tamamlanamadı.", googleFlowMessage("unavailable"))
     }
 
     @Test

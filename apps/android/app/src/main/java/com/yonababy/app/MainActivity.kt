@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.yonababy.app.feature.auth.data.ForegroundActivity
 import com.yonababy.app.feature.notification.model.NoticeBoard
 import com.yonababy.app.feature.notification.model.noticeLink
 import com.yonababy.app.navigation.AppNavHost
@@ -15,6 +16,20 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var notices: NoticeBoard
+    @Inject lateinit var foreground: ForegroundActivity
+
+    override fun onStart() {
+        super.onStart()
+        foreground.current = this
+    }
+
+    override fun onStop() {
+        if (foreground.current === this) {
+            foreground.current = null
+        }
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

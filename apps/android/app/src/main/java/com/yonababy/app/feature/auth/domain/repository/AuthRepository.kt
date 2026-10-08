@@ -11,6 +11,12 @@ interface AuthRepository {
 
     suspend fun upgrade(email: String, password: String, displayName: String): AuthSession
 
+    suspend fun exchangeIdentity(idToken: String, displayName: String?): AuthSession
+
+    suspend fun upgradeIdentity(idToken: String, displayName: String): AuthSession
+
+    suspend fun linkIdentity(idToken: String): AuthSession
+
     suspend fun changePassword(currentPassword: String, password: String): AuthSession
 
     suspend fun requestPasswordReset(email: String): Pair<Int, String>

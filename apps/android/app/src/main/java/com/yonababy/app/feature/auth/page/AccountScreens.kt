@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -36,8 +37,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.R
-import com.yonababy.app.feature.auth.model.googleUnconfigured
-
 internal data class IntroSlide(
     @DrawableRes val art: Int,
     val title: String,
@@ -154,10 +153,17 @@ fun CredentialsScreen(
     onForgot: () -> Unit,
     onSwitch: () -> Unit,
     onGuest: () -> Unit,
+    onGoogle: (String, String) -> Unit,
+    onCompleteGoogle: (String, String) -> Unit,
 ) {
     var given by rememberSaveable { mutableStateOf("") }
     var family by rememberSaveable { mutableStateOf("") }
-    var email by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf(if (state.googlePending) state.draftEmail else "") }
+    LaunchedEffect(state.googlePending, state.draftEmail) {
+        if (state.googlePending && state.draftEmail.isNotBlank()) {
+            email = state.draftEmail
+        }
+    }
     var password by rememberSaveable { mutableStateOf("") }
     var again by rememberSaveable { mutableStateOf("") }
     KeyboardForm(
@@ -191,8 +197,13 @@ fun CredentialsScreen(
                 fontSize = 16.sp
             )
         }
-        Text(googleUnconfigured, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
-        Text("veya", color = MutedInk, fontSize = 16.sp)
+        if (!state.googlePending) {
+            SecondaryButton(
+                if (login) "Google ile giriş yap" else "Google ile kayıt ol",
+                enabled = !state.busy,
+            ) { onGoogle(given, family) }
+            Text("veya", color = MutedInk, fontSize = 16.sp)
+        }
         if (!login) {
             OutlinedTextField(
                 given,
@@ -213,13 +224,14 @@ fun CredentialsScreen(
         }
         OutlinedTextField(
             email,
-            { email = it },
+            { if (!state.googlePending) email = it },
             Modifier.fillMaxWidth().aboveKeyboard(),
             label = { Text("E-posta adresi") },
             singleLine = true,
+            readOnly = state.googlePending,
             isError = state.fields.email != null,
             supportingText = { state.fields.email?.let { Text(it) } })
-        OutlinedTextField(
+        if (!state.googlePending) OutlinedTextField(
             password,
             { password = it },
             Modifier.fillMaxWidth().aboveKeyboard(),
@@ -228,7 +240,7 @@ fun CredentialsScreen(
             visualTransformation = PasswordVisualTransformation(),
             isError = state.fields.password != null,
             supportingText = { state.fields.password?.let { Text(it) } })
-        if (!login) {
+        if (!login && !state.googlePending) {
             OutlinedTextField(
                 again,
                 { again = it },
@@ -238,18 +250,29 @@ fun CredentialsScreen(
                 visualTransformation = PasswordVisualTransformation(),
                 isError = state.fields.passwordAgain != null,
                 supportingText = { state.fields.passwordAgain?.let { Text(it) } })
-            Text("En az 8 karakter; harf ve rakam birlikte.", color = MutedInk, fontSize = 14.sp)
+            Text("En az 12 karakter; harf ve rakam birlikte.", color = MutedInk, fontSize = 14.sp)
         }
         if (login) QuietLink("Parolamı unuttum", enabled = !state.busy, onClick = onForgot)
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
-        PrimaryButton(if (login) "Giriş yap" else "Hesap oluştur", enabled = !state.busy) {
-            onSubmit(
-                if (login) "" else given,
-                if (login) "" else family,
-                email,
-                password,
-                if (login) "" else again
-            )
+        PrimaryButton(
+            when {
+                state.googlePending -> "Kaydı tamamla"
+                login -> "Giriş yap"
+                else -> "Hesap oluştur"
+            },
+            enabled = !state.busy,
+        ) {
+            if (state.googlePending) {
+                onCompleteGoogle(given, family)
+            } else {
+                onSubmit(
+                    if (login) "" else given,
+                    if (login) "" else family,
+                    email,
+                    password,
+                    if (login) "" else again
+                )
+            }
         }
         if (login) QuietLink("Misafir olarak devam et", enabled = !state.busy, onClick = onGuest)
         QuietLink(
@@ -269,7 +292,7 @@ fun ForgotScreen(state: UiState, onSubmit: (String) -> Unit, onBack: () -> Unit)
     ) {
         Text("Parola sıfırlama", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
         Text(
-            "E-posta gönderimi yapılandırılmadıysa bu ekran sıfırlama yapılmış gibi davranmaz.",
+            "Sıfırlama bağlantısı e-posta ile gönderilir. Eski parola hesabı henüz bağlı değilse önce mevcut parolanla bir kez giriş yap.",
             color = MutedInk,
             fontSize = 16.sp,
             lineHeight = 24.sp
@@ -328,11 +351,16 @@ fun LinkScreen() {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            "Google hesabı yalnızca bu oturumun doğrulanmış e-postasıyla eşleşirse bağlanır. Başka bir kullanıcıya ait hesap taşınmaz.",
+            "Google hesabı yalnızca bu oturumun doğrulanmış e-postasıyla eşleşirse bağlanır. E-posta eşleşmesi tek başına hesap birleştirmez.",
             color = MutedInk,
             fontSize = 16.sp,
             lineHeight = 24.sp
         )
-        Text(googleUnconfigured, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+        Text(
+            "Bağlama, hesap ekranındaki Google düğmesiyle ve doğrulanmış e-postayla yapılır.",
+            color = MutedInk,
+            fontSize = 16.sp,
+            lineHeight = 24.sp,
+        )
     }
 }

@@ -40,6 +40,7 @@ android {
         buildConfigField("String", "ADMOB_REWARDED", quoted(optionalAdId("yonababy.admobAndroidRewardedId")))
         buildConfigField("String", "ADMOB_NATIVE", quoted(optionalAdId("yonababy.admobAndroidNativeId")))
         buildConfigField("boolean", "ADMOB_TEST", "false")
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", quoted(optionalAdId("yonababy.googleWebClientId")))
     }
 
     signingConfigs {
@@ -107,6 +108,10 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
     implementation(libs.firebase.analytics)
+    implementation(libs.firebase.auth)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play)
+    implementation(libs.googleid)
     implementation(libs.play.services.ads)
     implementation(libs.user.messaging.platform)
     implementation(libs.hilt.android)

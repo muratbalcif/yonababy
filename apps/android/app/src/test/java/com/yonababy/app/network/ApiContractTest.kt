@@ -37,6 +37,7 @@ class ApiContractTest {
         assertTrue(isAnonymousPath("/api/v1/auth/guest"))
         assertTrue(isAnonymousPath("/api/v1/auth/login"))
         assertTrue(isAnonymousPath("/api/v1/auth/register"))
+        assertTrue(isAnonymousPath("/api/v1/auth/firebase"))
         assertTrue(isAnonymousPath("/api/v1/auth/password-reset/request"))
         assertTrue(isAnonymousPath("/api/v1/auth/refresh"))
         assertTrue(isAnonymousPath("/api/v1/auth/logout"))
@@ -97,6 +98,9 @@ private val expected = listOf(
     "POST /api/v1/auth/guest",
     "POST /api/v1/auth/login",
     "POST /api/v1/auth/register",
+    "POST /api/v1/auth/firebase",
+    "POST /api/v1/auth/link-firebase",
+    "POST /api/v1/auth/upgrade-guest",
     "POST /api/v1/auth/upgrade-guest",
     "POST /api/v1/auth/password",
     "POST /api/v1/auth/password-reset/request",

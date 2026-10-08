@@ -10,6 +10,10 @@ import com.yonababy.app.api.ApiException
 import com.yonababy.app.api.AuthSession
 import com.yonababy.app.api.UserGlance
 import com.yonababy.app.feature.auth.domain.repository.AuthRepository
+import com.yonababy.app.feature.auth.model.CredentialGateway
+import com.yonababy.app.feature.auth.presentation.CredentialFlows
+import com.yonababy.app.feature.auth.presentation.EmailOutcome
+import com.yonababy.app.feature.auth.presentation.GoogleOutcome
 import com.yonababy.app.feature.auth.model.FieldErrors
 import com.yonababy.app.feature.auth.model.accountAction
 import com.yonababy.app.feature.auth.model.authFailureMessage
@@ -23,6 +27,7 @@ import com.yonababy.app.feature.notification.model.registerPushToken
 import com.yonababy.app.feature.notification.model.showNoticeOffer
 import com.yonababy.app.feature.profile.domain.repository.UserRepository
 import com.yonababy.app.feature.profile.model.joinProfileName
+import com.yonababy.app.feature.profile.model.profileNameError
 import com.yonababy.app.session.SessionState
 import com.yonababy.app.session.ShellSignal
 import com.yonababy.app.session.ShellState
@@ -51,8 +56,11 @@ class AppViewModel @Inject constructor(
     private val notices: NotificationRepository,
     private val deviceNotifications: DeviceNotifications,
     private val shell: ShellState,
+    private val credentials: CredentialGateway = CredentialGateway.Unavailable,
     private val analytics: Analytics = NoOpAnalytics,
 ) : ViewModel() {
+    private val flows = CredentialFlows(sessions, credentials)
+    private var pendingToken: String? = null
     private val stateFlow get() = shell.flow
     val state: StateFlow<UiState> = shell.state
     private var pendingSetup = false
@@ -232,12 +240,28 @@ class AppViewModel @Inject constructor(
             val current = stateFlow.value
             val upgrading = !login && accountAction(current.role, sessions.hasSession()) == "upgrade"
             try {
-                val sessionUser = if (login) {
-                    sessions.login(email, password)
-                } else if (upgrading) {
-                    sessions.upgrade(email, password, displayName)
+                val outcome = if (login) {
+                    flows.emailLogin(email, password)
                 } else {
-                    sessions.register(email, password, displayName)
+                    flows.emailRegister(email, password, displayName, upgrading)
+                }
+                if (outcome is EmailOutcome.NeedRegistration) {
+                    pendingToken = outcome.idToken
+                    stateFlow.update {
+                        it.copy(
+                            route = Route.Register,
+                            googlePending = true,
+                            draftEmail = outcome.email,
+                            error = null,
+                            notice = "Hesabını tamamlamak için adını yaz.",
+                            fields = FieldErrors(),
+                        )
+                    }
+                    return@launchOnShell
+                }
+                val sessionUser = (outcome as EmailOutcome.Session).session
+                if (outcome.notice != null) {
+                    stateFlow.update { it.copy(notice = outcome.notice) }
                 }
                 rememberUser(shell, sessions, sessionUser.toGlance())
                 try {
@@ -289,8 +313,66 @@ class AppViewModel @Inject constructor(
         requestPasswordReset(email)
     }
 
+    fun continueWithGoogle(register: Boolean, given: String, family: String) = launchOnShell(shell, sessions) {
+        val upgrading = register && accountAction(stateFlow.value.role, sessions.hasSession()) == "upgrade"
+        when (val outcome = flows.google(joinProfileName(given, family).ifBlank { null }, upgrading)) {
+            GoogleOutcome.Cancelled -> stateFlow.update { it.copy(error = null) }
+            is GoogleOutcome.Failed -> stateFlow.update { it.copy(error = outcome.message) }
+            is GoogleOutcome.NeedRegistration -> holdGoogle(outcome.idToken, outcome.email)
+            is GoogleOutcome.Session -> acceptSession(outcome.session, setupWhenEmpty = outcome.isNewUser || register)
+        }
+    }
+
+    fun completeGoogleRegistration(given: String, family: String) {
+        val nameError = profileNameError(given, family)
+        val fields = FieldErrors(
+            given = when {
+                given.trim().isEmpty() -> "Adını yaz."
+                nameError != null -> nameError
+                else -> null
+            },
+            family = if (family.trim().isEmpty()) "Soyadını yaz." else null,
+        )
+        if (fields.given != null || fields.family != null) {
+            stateFlow.update { it.copy(fields = fields) }
+            return
+        }
+        val token = pendingToken
+        if (token.isNullOrBlank()) {
+            stateFlow.update { it.copy(error = "Google ile giriş tamamlanamadı.") }
+            return
+        }
+        launchOnShell(shell, sessions) {
+            val upgrading = accountAction(stateFlow.value.role, sessions.hasSession()) == "upgrade"
+            val session = flows.complete(token, joinProfileName(given, family), upgrading)
+            pendingToken = null
+            acceptSession(session, setupWhenEmpty = true)
+        }
+    }
+
+    fun resendVerification() = launchOnShell(shell, sessions) {
+        val result = flows.verify()
+        val failed = result.first == 0 || result.first >= 400
+        stateFlow.update {
+            it.copy(error = if (failed) result.second else null, notice = if (failed) null else result.second)
+        }
+    }
+
+    fun linkGoogleAccount() = launchOnShell(shell, sessions) {
+        when (val outcome = flows.linkGoogle()) {
+            GoogleOutcome.Cancelled -> stateFlow.update { it.copy(error = null) }
+            is GoogleOutcome.Failed -> stateFlow.update { it.copy(error = outcome.message) }
+            is GoogleOutcome.NeedRegistration -> stateFlow.update { it.copy(error = "Hesaplar birleştirilmedi.") }
+            is GoogleOutcome.Session -> {
+                rememberUser(shell, sessions, outcome.session.toGlance())
+                runCatching { rememberUser(shell, sessions, users.profile()) }
+                stateFlow.update { it.copy(notice = "Google hesabı bağlandı.", error = null, hasGoogle = true) }
+            }
+        }
+    }
+
     fun requestPasswordReset(email: String) = launchOnShell(shell, sessions) {
-        val result = auth.requestPasswordReset(email)
+        val result = flows.reset(email)
         val failed = result.first == 0 || result.first >= 400
         stateFlow.update {
             it.copy(
@@ -455,7 +537,34 @@ class AppViewModel @Inject constructor(
         }
     }
 
+    private suspend fun acceptSession(sessionUser: AuthSession, setupWhenEmpty: Boolean) {
+        rememberUser(shell, sessions, sessionUser.toGlance())
+        try {
+            rememberUser(shell, sessions, users.profile())
+        } catch (error: ApiException) {
+            if (error.status == 401 && !sessions.hasSession()) {
+                throw error
+            }
+        }
+        openAfterSession(setupWhenEmpty = setupWhenEmpty)
+    }
+
+    private fun holdGoogle(idToken: String, email: String) {
+        pendingToken = idToken
+        stateFlow.update {
+            it.copy(
+                route = Route.Register,
+                googlePending = true,
+                draftEmail = email,
+                error = null,
+                notice = "Hesabını tamamlamak için adını yaz.",
+                fields = FieldErrors(),
+            )
+        }
+    }
+
     private fun move(route: Route) {
+        pendingToken = null
         stateFlow.update {
             it.copy(
                 route = route,
@@ -463,6 +572,8 @@ class AppViewModel @Inject constructor(
                 notice = null,
                 fields = FieldErrors(),
                 confirmRelease = false,
+                googlePending = false,
+                draftEmail = "",
             )
         }
     }

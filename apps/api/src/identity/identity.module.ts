@@ -23,6 +23,11 @@ import {
   GoogleAuthLibraryVerifier,
   GOOGLE_VERIFIER,
 } from './google-id-token-verifier.js';
+import {
+  FirebaseAdminTokenVerifier,
+  FIREBASE_VERIFIER,
+} from './firebase-id-token-verifier.js';
+import { FirebaseSessionService } from './firebase-session.service.js';
 import { MeController } from './me.controller.js';
 import { UsersController } from './users.controller.js';
 import { PasswordService } from './password.service.js';
@@ -39,6 +44,7 @@ import { TokenService } from './token.service.js';
   ],
   providers: [
     AuthService,
+    FirebaseSessionService,
     {
       provide: PasswordResetService,
       inject: [
@@ -117,6 +123,16 @@ import { TokenService } from './token.service.js';
       inject: [ConfigService],
       useFactory: (config: ConfigService) =>
         new GoogleAuthLibraryVerifier(readClientIds(config)),
+    },
+    {
+      provide: FIREBASE_VERIFIER,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) =>
+        new FirebaseAdminTokenVerifier({
+          projectId: config.get<string>('FCM_PROJECT_ID') ?? '',
+          clientEmail: config.get<string>('FCM_CLIENT_EMAIL') ?? '',
+          privateKey: config.get<string>('FCM_PRIVATE_KEY') ?? '',
+        }),
     },
     {
       provide: IDENTITY_STORE,

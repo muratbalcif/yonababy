@@ -49,6 +49,18 @@ export class GoogleTokenDto {
   idToken!: string;
 }
 
+export class FirebaseAuthDto {
+  @IsString()
+  @MinLength(20)
+  @MaxLength(8192)
+  idToken!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  displayName?: string | null;
+}
+
 export class RefreshTokenDto {
   @IsString()
   @MinLength(20)
@@ -57,8 +69,8 @@ export class RefreshTokenDto {
 }
 
 export class UpgradeGuestDto {
-  @IsIn(['password', 'google'])
-  method!: 'password' | 'google';
+  @IsIn(['password', 'google', 'firebase'])
+  method!: 'password' | 'google' | 'firebase';
 
   @ValidateIf((dto: UpgradeGuestDto) => dto.method === 'password')
   @Transform(({ value }) => normalizeEmailInput(value))
@@ -72,10 +84,10 @@ export class UpgradeGuestDto {
   @MaxLength(128)
   password?: string;
 
-  @ValidateIf((dto: UpgradeGuestDto) => dto.method === 'google')
+  @ValidateIf((dto: UpgradeGuestDto) => dto.method === 'google' || dto.method === 'firebase')
   @IsString()
   @MinLength(20)
-  @MaxLength(4096)
+  @MaxLength(8192)
   idToken?: string;
 
   @IsOptional()

@@ -25,6 +25,10 @@ export const identityErrors = {
     ),
   invalidGoogleToken: () =>
     new ApiError(401, 'invalid_google_token', 'Google kimliği doğrulanamadı.'),
+  invalidFirebaseToken: () =>
+    new ApiError(401, 'invalid_firebase_token', 'Kimlik doğrulanamadı.'),
+  registrationRequired: () =>
+    new ApiError(409, 'registration_required', 'Hesabını tamamlamak için adını yaz.'),
   googleEmailUnverified: () =>
     new ApiError(
       401,

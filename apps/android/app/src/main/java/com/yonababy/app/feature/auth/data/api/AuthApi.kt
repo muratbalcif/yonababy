@@ -4,6 +4,8 @@ import com.yonababy.app.api.AuthWire
 import com.yonababy.app.api.CredentialsBody
 import com.yonababy.app.api.DeletionWire
 import com.yonababy.app.api.EmailBody
+import com.yonababy.app.api.FirebaseAuthBody
+import com.yonababy.app.api.FirebaseUpgradeBody
 import com.yonababy.app.api.EmptyBody
 import com.yonababy.app.api.MessageWire
 import com.yonababy.app.api.PasswordChangeBody
@@ -30,6 +32,15 @@ interface AuthApi {
 
     @POST("/api/v1/auth/upgrade-guest")
     suspend fun upgradeGuest(@Body body: UpgradeBody): AuthWire
+
+    @POST("/api/v1/auth/firebase")
+    suspend fun firebase(@Body body: FirebaseAuthBody): AuthWire
+
+    @POST("/api/v1/auth/upgrade-guest")
+    suspend fun upgradeFirebase(@Body body: FirebaseUpgradeBody): AuthWire
+
+    @POST("/api/v1/auth/link-firebase")
+    suspend fun linkFirebase(@Body body: FirebaseAuthBody): AuthWire
 
     @POST("/api/v1/auth/password")
     suspend fun changePassword(@Body body: PasswordChangeBody): AuthWire
