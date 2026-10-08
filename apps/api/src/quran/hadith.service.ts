@@ -190,6 +190,20 @@ export class HadithService implements OnModuleInit {
     return hadithDetail(toDetailSource(await this.row(id)));
   }
 
+  async publishAll(actorId: string) {
+    await assertStaffPermission(this.prisma, actorId, 'content.publish');
+    const published = await this.prisma.content.updateMany({
+      where: {
+        type: 'hadis',
+        status: 'approved',
+        sources: { some: {} },
+        spiritMeta: { is: { turkishTranslationStatus: 'APPROVED', verifiedAt: { not: null } } },
+      },
+      data: { status: 'published', publishedAt: new Date() },
+    });
+    return { published: published.count };
+  }
+
   async setPublication(actorId: string, id: string, published: boolean) {
     await assertStaffPermission(this.prisma, actorId, 'content.publish');
     const row = await this.row(id);

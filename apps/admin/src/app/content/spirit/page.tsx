@@ -161,7 +161,8 @@ export default function SpiritAdminPage() {
           {EDITORIAL_STATUSES.map((item) => <option key={item} value={item}>{EDITORIAL_STATUS_LABELS[item]}</option>)}
         </select>
       </div>
-      <p className="status">{message}{rows.length > 0 ? ` · ${countOf(rows, 'dua')} dua · ${countOf(rows, 'ayet')} ayet` : ''}</p>
+      <p className="status">{message}</p>
+      {rows.length > 0 ? <p className="lede">{countOf(rows, 'dua')} dua · {countOf(rows, 'ayet')} ayet</p> : null}
       <div className="table-wrap">
         <table>
           <thead>

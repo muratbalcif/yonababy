@@ -77,6 +77,19 @@ describe('public spirit item', () => {
   it('rejects broken arabic, self approval and publishing by the approver', () => {
     expect(arabicScriptIssues('latin only')).toMatch(/Arapça/);
     expect(arabicScriptIssues('بِسْمِ')).toBeNull();
+    expect(arabicScriptIssues('<p>بِسْمِ اللَّهِ</p>')).toBeNull();
+    expect(spiritContentGaps({
+      type: 'dua',
+      title: 'Dua',
+      body: 'Kısa bir dua metni.',
+      summary: '',
+      arabicText: '<p>بِسْمِ اللَّهِ</p>',
+      mealSource: '',
+      surahName: '',
+      surahNumber: null,
+      ayahNumber: null,
+      sources: [{ title: 'Kaynak', reference: '1', url: '' }],
+    })).not.toContain('Arapça metin bozuk veya işaret içeriyor.');
     expect(arabicScriptIssues('ب\uFFFD')).toMatch(/bozuk/);
     expect(spiritContentGaps({
       type: 'ayet',

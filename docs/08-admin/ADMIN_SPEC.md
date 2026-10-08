@@ -19,7 +19,7 @@ Next.js tabanlı yönetim paneli; içerik editoryal sürecini, rol ve operasyon 
 - Ayet, hadis, dua ve editoryal manevi öneriler etiketlenir. Yönetim `/content/spirit` altındadır. Aynı yetkiler ve durumlar kullanılır. Yeni yetki adı açılmaz.
 - Kaynağı doğrulanamayan içerik yayımlanmaz.
 - Bebek isimleri `/content/baby-names` altındadır. `content.edit` taslak yazar; kayıt `isActive` false başlar. `content.publish` yayına alır, `content.archive` yayından çeker. Anlam boş bırakılabilir. Yeni yetki adı açılmaz.
-- Hadis yönetimi `/content/hadith` altındadır. Liste süzülür ve sayfalanır; satır detayı çekmecede açılır. Onay, red, doğrulama, yayın ve yeniden çeviri mevcut uçları kullanır. Yeni yetki adı açılmaz.
+- Hadis yönetimi `/content/hadith` altındadır. Liste süzülür ve sayfalanır; satır detayı çekmecede açılır. Onay, red, doğrulama, yayın ve yeniden çeviri mevcut uçları kullanır. `Hadislerin hepsini yayınla` yalnız yayın koşullarını karşılayan kayıtları `POST /api/v1/admin/quran/hadith/publish` ile yayına alır. Yeni yetki adı açılmaz.
 
 ## Haftalık gelişim
 Yönetim ekranları `/content` ve `/content/{hafta}` altındadır. Hafta aralığı mobil hesapla aynıdır: tamamlanan hafta 0–41. Liste boş haftayı “içerik yok” diye gösterir.

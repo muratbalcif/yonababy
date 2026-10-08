@@ -89,8 +89,20 @@ export type SpiritDraft = {
 
 const arabicLetter = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
 
+export function plainArabicText(value: string): string {
+  const withoutTags = value.replace(/<[^>]*>/g, ' ');
+  const decoded = withoutTags
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'");
+  return decoded.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 export function arabicScriptIssues(value: string): string | null {
-  const text = value.trim();
+  const text = plainArabicText(value);
   if (!text) {
     return 'Arapça metin gerekli.';
   }
@@ -147,7 +159,7 @@ export function publicSpiritItem(row: SpiritCatalogRow): SpiritItemView | null {
     title,
     summary: row.summary?.trim() ?? '',
     body,
-    arabicText: draft.arabicText,
+    arabicText: plainArabicText(draft.arabicText),
     turkishText: row.type === 'hadis' ? body : '',
     transliteration: row.transliteration?.trim() ?? '',
     mealSource: draft.mealSource,

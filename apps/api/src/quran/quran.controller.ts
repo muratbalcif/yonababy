@@ -27,6 +27,12 @@ export class QuranController {
     return this.hadith.sync(principal.userId);
   }
 
+  @Post('hadith/publish')
+  @HttpCode(200)
+  publishHadiths(@CurrentAuth() principal: AccessPrincipal) {
+    return this.hadith.publishAll(principal.userId);
+  }
+
   @Get('hadith/translation/status')
   translationStatus(@CurrentAuth() principal: AccessPrincipal) {
     return this.translation.status(principal.userId);

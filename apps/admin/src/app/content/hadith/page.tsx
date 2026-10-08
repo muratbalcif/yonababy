@@ -8,6 +8,7 @@ import { HadithDetailDrawer } from './drawer';
 import { HadithFilters, HadithQuickFilters } from './filters';
 import { emptyFilters, isSyncRunning, type HadithActionId, type HadithDetail, type HadithFilters as Filters, type HadithRow, type SyncCard, type TranslationSummary } from './model';
 import { HadithSourceCard } from './source-card';
+import { PublishAllButton } from './publish-all';
 import { HadithPager, HadithTable } from './table';
 import { TranslationPanel } from './translation-panel';
 import './hadith.css';
@@ -258,7 +259,20 @@ export default function HadithPage() {
       <HadithSourceCard card={card} running={watching} canEdit={access.edit} showErrors={showErrors} onSync={() => void syncAll()} onToggleErrors={() => setShowErrors((open) => !open)} />
       <TranslationPanel canEdit={access.edit} canApprove={access.approve} refreshKey={tick} onSummary={setSummary} onSettled={() => void reload().catch(() => undefined)} />
       <section className="hadith-card">
-        <h2>Hadis Listesi</h2>
+        <div className="hadith-card-head">
+          <h2>Hadis Listesi</h2>
+          {access.publish ? (
+            <PublishAllButton onPublished={(published) => {
+              setToast({ tone: 'success', text: `${published} hadis yayına alındı.` });
+              void reload().then(() => {
+                if (detail) {
+                  return open(detail.id, tab);
+                }
+                return undefined;
+              }).catch((error: unknown) => setToast({ tone: 'error', text: describeAdminError(error) }));
+            }} />
+          ) : null}
+        </div>
         <HadithFilters draft={draft} themes={themes} onSubmit={applyFilters} onDraft={(name, value) => setDraft((current) => ({ ...current, [name]: value }))} />
         <HadithQuickFilters
           active={filters.translationStatus}

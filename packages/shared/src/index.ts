@@ -131,6 +131,7 @@ export {
   SPIRIT_TRANSITIONS,
   SPIRIT_TYPES,
   arabicScriptIssues,
+  plainArabicText,
   isSpiritType,
   publicSpiritItem,
   spiritActorBlock,
