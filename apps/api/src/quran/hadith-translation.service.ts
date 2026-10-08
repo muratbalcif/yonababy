@@ -66,7 +66,7 @@ export class HadithTranslationService implements OnModuleInit {
       approved: counts.APPROVED ?? 0,
       retryCount: job?.retryCount ?? 0,
       batchSize: job?.batchSize ?? 50,
-      concurrency: job?.concurrency ?? 2,
+      concurrency: job?.concurrency ?? 1,
       totalInputTokens: job?.totalInputTokens ?? 0,
       totalOutputTokens: job?.totalOutputTokens ?? 0,
       estimatedCost: job?.estimatedCost ?? 0,
@@ -91,13 +91,13 @@ export class HadithTranslationService implements OnModuleInit {
       throw new ApiError(503, 'translation_not_configured', problem);
     }
     const batchSize = input.batchSize ?? 50;
-    const concurrency = input.concurrency ?? 2;
+    const concurrency = input.concurrency ?? 1;
     const limit = input.limit ?? 500;
     if (!batchSizes.has(batchSize) || (concurrency !== 1 && concurrency !== 2) || !Number.isInteger(limit) || limit < 1 || limit > 500) {
       throw new ApiError(400, 'validation_error', 'Parti boyutu 10, 25, 50 veya 100; eşzamanlılık 1 veya 2; limit 1 ile 500 olmalı.');
     }
     try {
-      const job = await this.jobs.create({ actorId, batchSize, concurrency, itemLimit: limit });
+      const job = await this.jobs.create({ actorId, batchSize, concurrency: 1, itemLimit: limit });
       this.execute(job.id, { retranslate: false });
       return { success: true as const, jobId: job.id, status: 'QUEUED' as const };
     } catch (error) {
@@ -249,7 +249,7 @@ export class HadithTranslationService implements OnModuleInit {
           } else if (event.status === 'translated') {
             this.logger.log(`[HadithTranslation] ${event.index}/${event.total} translated id=${event.id}`);
           } else if (event.status === 'failed') {
-            this.logger.log(`[HadithTranslation] FAILED id=${event.id} reason=${event.errorType}`);
+            this.logger.log(`[HadithTranslation] ${event.index}/${event.total} FAILED\nid=${event.id}\nhttpStatus=${event.httpStatus}\nerrorType=${event.errorType}\nmessage=${event.message}`);
           }
         },
         save: (item, translation) => this.storeTranslation(item, translation),
@@ -308,7 +308,7 @@ export class HadithTranslationService implements OnModuleInit {
         },
       });
       if (saved.count !== 1) {
-        return;
+        throw new Error('Çeviri kaydedilemedi.');
       }
       await tx.content.update({ where: { id: item.id }, data: { body: translation } });
     });

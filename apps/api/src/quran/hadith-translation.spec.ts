@@ -40,14 +40,13 @@ function row(id: string, status: string, extra: Partial<CandidateInput> = {}): C
   };
 }
 
-function provider(handler: (texts: string[], source: string, target: string) => Promise<string[]>) {
-  const calls: Array<{ texts: string[]; source: string; target: string }> = [];
+function provider(handler: (text: string, source: string, target: string) => Promise<string>) {
+  const calls: Array<{ text: string; source: string; target: string }> = [];
   return {
     calls,
-    translate: async (text: string, source: string, target: string) => (await handler([text], source, target))[0] ?? '',
-    translateBatch: async (texts: string[], source: string, target: string) => {
-      calls.push({ texts, source, target });
-      return handler(texts, source, target);
+    translate: async (text: string, source: string, target: string) => {
+      calls.push({ text, source, target });
+      return handler(text, source, target);
     },
   };
 }
@@ -98,7 +97,7 @@ describe('hadith google translation', () => {
   });
 
   it('sends plain english to the provider and counts an arabic fallback separately', async () => {
-    const fake = provider(async (texts) => texts.map((text) => `Türkçe ${text.slice(0, 12)}`));
+    const fake = provider(async (text) => `Türkçe ${text.slice(0, 12)}`);
     const stats = await runTranslationBatch({
       items: selectCandidates([
         row('en', 'NONE'),
@@ -114,21 +113,21 @@ describe('hadith google translation', () => {
     expect(stats).toMatchObject({ translated: 2, fallback: 1, failed: 0 });
     const englishCall = fake.calls.find((call) => call.source === 'en');
     const arabicCall = fake.calls.find((call) => call.source === 'ar');
-    expect(englishCall?.texts[0]).toBe(english);
-    expect(englishCall?.texts[0]).not.toContain(arabic);
+    expect(englishCall?.text).toBe(english);
+    expect(englishCall?.text).not.toContain(arabic);
     expect(englishCall?.target).toBe('tr');
-    expect(arabicCall?.texts).toEqual([arabic]);
+    expect(arabicCall?.text).toBe(arabic);
   });
 
   it('retries a temporary google error and fails an empty response without stopping the next row', async () => {
     const waits: number[] = [];
     let attempts = 0;
-    const fake = provider(async (texts) => {
+    const fake = provider(async () => {
       attempts += 1;
       if (attempts < 3) {
         throw new TranslationProviderError(429, 'rate_limit');
       }
-      return texts.map(() => 'Türkçe metin');
+      return 'Türkçe metin';
     });
     const stats = await runTranslationBatch({
       items: selectCandidates([row('one', 'NONE'), row('two', 'NONE', { englishText: 'Umar reported the prayer.' })], { limit: 10, languages }),
@@ -144,7 +143,7 @@ describe('hadith google translation', () => {
     });
     expect(waits).toEqual([5000, 15000]);
     expect(stats.translated).toBe(2);
-    const empty = provider(async () => ['']);
+    const empty = provider(async () => '');
     const failed = await runTranslationBatch({
       items: selectCandidates([row('blank', 'NONE')], { limit: 1, languages }),
       provider: empty,
@@ -160,7 +159,7 @@ describe('hadith google translation', () => {
     let called = 0;
     const permanent = provider(async () => {
       called += 1;
-      throw new TranslationProviderError(400, 'invalid');
+      throw new TranslationProviderError(400, 'INVALID_ARGUMENT', 'Request contains an invalid argument.');
     });
     await runTranslationBatch({
       items: selectCandidates([row('bad', 'NONE')], { limit: 1, languages }),
@@ -176,7 +175,7 @@ describe('hadith google translation', () => {
   });
 
   it('does not select a translated row for a normal sync', async () => {
-    const fake = provider(async (texts) => texts.map(() => 'Türkçe'));
+    const fake = provider(async () => 'Türkçe');
     const selected = selectCandidates([
       row('same', 'REVIEW_REQUIRED', { sourceHash: hashPlain(english) }),
     ], { limit: 1, languages });
@@ -194,9 +193,9 @@ describe('hadith google translation', () => {
     expect(stats).toMatchObject({ translated: 0, total: 0 });
   });
 
-  it('processes 5, 25, 100 and 500 rows in batches of 50', async () => {
+  it('sends one google request per hadith', async () => {
     for (const count of [5, 25, 100, 500]) {
-      const fake = provider(async (texts) => texts.map((text) => `Türkçe ${text.slice(0, 8)}`));
+      const fake = provider(async (text) => `Türkçe ${text.slice(0, 8)}`);
       const stats = await runTranslationBatch({
         items: selectCandidates(Array.from({ length: count }, (_, index) => row(String(index), 'NONE')), { limit: count, languages }),
         provider: fake,
@@ -207,8 +206,8 @@ describe('hadith google translation', () => {
         skip: async () => undefined,
       });
       expect(stats.translated).toBe(count);
-      expect(fake.calls).toHaveLength(Math.ceil(count / 50));
-      expect(fake.calls.every((call) => call.texts.length <= 50 && call.source === 'en' && call.target === 'tr')).toBe(true);
+      expect(fake.calls).toHaveLength(count);
+      expect(fake.calls.every((call) => call.source === 'en' && call.target === 'tr')).toBe(true);
     }
   });
 
@@ -216,7 +215,7 @@ describe('hadith google translation', () => {
     let saved = 0;
     const stats = await runTranslationBatch({
       items: selectCandidates([row('1', 'NONE'), row('2', 'NONE'), row('3', 'NONE')], { limit: 3, languages }),
-      provider: provider(async (texts) => texts.map(() => 'Türkçe')),
+      provider: provider(async () => 'Türkçe'),
       batchSize: 1,
       concurrency: 1,
       shouldStop: () => saved >= 1,
@@ -237,24 +236,38 @@ describe('hadith google translation', () => {
       location: 'global',
       accessToken: async () => 'secret-token',
       fetchImpl: (async (_url: string, init?: RequestInit) => {
-        const body = JSON.parse(String(init?.body)) as { contents: string[]; sourceLanguageCode: string; targetLanguageCode: string };
+        const body = JSON.parse(String(init?.body)) as { contents: string[]; mimeType: string; sourceLanguageCode: string; targetLanguageCode: string };
         seen.push(...body.contents);
+        expect(body.contents).toHaveLength(1);
+        expect(body.mimeType).toBe('text/plain');
         expect(body.sourceLanguageCode).toBe('en');
         expect(body.targetLanguageCode).toBe('tr');
         expect(JSON.stringify(init?.headers)).toContain('secret-token');
         return new Response(JSON.stringify({ translations: [{ translatedText: 'Türkçe hadis' }] }), { status: 200 });
       }) as typeof fetch,
     });
-    await expect(translator.translateBatch?.([english], 'en', 'tr')).resolves.toEqual(['Türkçe hadis']);
+    await expect(translator.translate(english, 'en', 'tr')).resolves.toBe('Türkçe hadis');
     expect(seen[0]).toBe(english);
     const failing = googleTranslator({
       projectId: 'project',
       location: 'global',
       accessToken: async () => 'secret-token',
-      fetchImpl: (async () => new Response(JSON.stringify({ error: { status: 'PERMISSION_DENIED' } }), { status: 403 })) as typeof fetch,
+      fetchImpl: (async () => new Response(JSON.stringify({
+        error: { code: 400, status: 'INVALID_ARGUMENT', message: 'Text is required. Authorization: Bearer secret-token' },
+      }), { status: 400 })) as typeof fetch,
     });
-    await expect(failing.translateBatch?.([english], 'en', 'tr')).rejects.toThrow('Çeviri isteği tamamlanamadı.');
-    await expect(failing.translateBatch?.([english], 'en', 'tr')).rejects.not.toThrow(/secret-token/);
+    await expect(failing.translate(english, 'en', 'tr')).rejects.toMatchObject({
+      status: 400,
+      errorType: 'INVALID_ARGUMENT',
+    });
+    await expect(failing.translate(english, 'en', 'tr')).rejects.not.toThrow(/secret-token/);
+    try {
+      await failing.translate(english, 'en', 'tr');
+    } catch (error) {
+      expect(error).toBeInstanceOf(TranslationProviderError);
+      expect((error as TranslationProviderError).detail).toContain('Text is required.');
+      expect((error as TranslationProviderError).detail).not.toContain('secret-token');
+    }
   });
 
   it('translates only NONE rows and leaves review, rejected, failed and approved rows', async () => {
@@ -266,7 +279,7 @@ describe('hadith google translation', () => {
       row('approved', 'APPROVED', { surahNumber: 3, ayahNumber: 3 }),
     ];
     const selected = selectCandidates(rows, { limit: 500, languages });
-    const fake = provider(async (texts) => texts.map(() => 'Türkçe metin'));
+    const fake = provider(async () => 'Türkçe metin');
     const stats = await runTranslationBatch({
       items: selected,
       provider: fake,
@@ -278,7 +291,7 @@ describe('hadith google translation', () => {
     });
     expect(selected.map((item) => item.id)).toEqual(['none-0', 'none-1', 'none-2']);
     expect(stats).toMatchObject({ total: 3, translated: 3, failed: 0 });
-    expect(fake.calls.flatMap((call) => call.texts)).toHaveLength(3);
+    expect(fake.calls.map((call) => call.text)).toHaveLength(3);
   });
 
   it('finishes an all-reviewed selection without calling google', async () => {
@@ -309,7 +322,7 @@ describe('hadith google translation', () => {
       { limit: 5, languages },
     );
     const order: string[] = [];
-    const fake = provider(async (texts) => texts.map((text) => text.endsWith('3') ? '' : 'Türkçe'));
+    const fake = provider(async (text) => text.endsWith('3') ? '' : 'Türkçe');
     const stats = await runTranslationBatch({
       items,
       provider: fake,
@@ -334,7 +347,7 @@ describe('hadith google translation', () => {
     let stop = false;
     await runTranslationBatch({
       items: selectCandidates(current(), { limit: 5, languages }),
-      provider: provider(async () => ['Türkçe']),
+      provider: provider(async () => 'Türkçe'),
       batchSize: 1,
       concurrency: 1,
       shouldStop: () => stop,
@@ -352,7 +365,7 @@ describe('hadith google translation', () => {
     const next = selectCandidates(current(), { limit: 5, languages });
     expect([...state.entries()].filter(([, status]) => status === 'REVIEW_REQUIRED').map(([id]) => id)).toEqual(['1', '2']);
     expect(next.map((item) => item.id)).toEqual(['3', '4', '5']);
-    const fake = provider(async (texts) => texts.map(() => 'Türkçe'));
+    const fake = provider(async () => 'Türkçe');
     const stats = await runTranslationBatch({
       items: next,
       provider: fake,
@@ -365,7 +378,7 @@ describe('hadith google translation', () => {
       skip: async () => undefined,
     });
     expect(stats.translated).toBe(3);
-    expect(fake.calls.flatMap((call) => call.texts)).toHaveLength(3);
+    expect(fake.calls.map((call) => call.text)).toHaveLength(3);
     expect(selectCandidates(current(), { limit: 5, languages })).toHaveLength(0);
   });
 
@@ -380,7 +393,7 @@ describe('hadith google translation', () => {
   });
 
   it('does not send a row another worker already claimed', async () => {
-    const fake = provider(async (texts) => texts.map(() => 'Türkçe'));
+    const fake = provider(async () => 'Türkçe');
     const stats = await runTranslationBatch({
       items: selectCandidates([
         row('taken', 'NONE', { englishText: 'Taken report' }),
@@ -395,7 +408,7 @@ describe('hadith google translation', () => {
       skip: async () => undefined,
     });
     expect(stats).toMatchObject({ translated: 1, skipped: 1 });
-    expect(fake.calls.flatMap((call) => call.texts)).toEqual(['Open report']);
+    expect(fake.calls.map((call) => call.text)).toEqual(['Open report']);
   });
 
   it('returns conflict when a second translation job is created', async () => {
@@ -432,6 +445,91 @@ describe('hadith google translation', () => {
     const first = await store.create({ actorId: '00000000-0000-4000-8000-000000000001', batchSize: 50, concurrency: 2, itemLimit: 10 });
     expect(first.status).toBe('QUEUED');
     await expect(store.create({ actorId: '00000000-0000-4000-8000-000000000001', batchSize: 50, concurrency: 2, itemLimit: 10 })).rejects.toBeInstanceOf(TranslationSyncBusyError);
+  });
+
+  it('translates one hadith, keeps a failed row, and does not send finished rows again', async () => {
+    const saved = await runTranslationBatch({
+      items: selectCandidates([row('only', 'NONE')], { limit: 1, languages }),
+      provider: provider(async () => 'Türkçe hadis'),
+      batchSize: 50,
+      concurrency: 1,
+      save: async () => undefined,
+      fail: async () => undefined,
+      skip: async () => undefined,
+    });
+    expect(saved).toMatchObject({ translated: 1, failed: 0, processed: 1 });
+
+    const statuses = new Map<string, string>();
+    const source = Array.from({ length: 10 }, (_, index) => row(String(index + 1), 'NONE', {
+      surahNumber: 1,
+      ayahNumber: index + 1,
+      englishText: `Report ${index + 1} of the prayer.`,
+    }));
+    const first = await runTranslationBatch({
+      items: selectCandidates(source, { limit: 10, languages }),
+      provider: provider(async (text) => {
+        if (text.startsWith('Report 3 ')) {
+          throw new TranslationProviderError(400, 'INVALID_ARGUMENT', 'Invalid text.');
+        }
+        return 'Türkçe';
+      }),
+      batchSize: 50,
+      concurrency: 1,
+      save: async (item) => {
+        statuses.set(item.id, 'REVIEW_REQUIRED');
+      },
+      fail: async (item) => {
+        statuses.set(item.id, 'FAILED');
+      },
+      skip: async () => undefined,
+    });
+    expect(first).toMatchObject({ translated: 9, failed: 1, processed: 10 });
+    expect(first.lastError).toContain('INVALID_ARGUMENT');
+    expect([...statuses.values()].filter((status) => status === 'REVIEW_REQUIRED')).toHaveLength(9);
+    expect(statuses.get('3')).toBe('FAILED');
+
+    const after = source.map((item) => ({ ...item, status: statuses.get(item.id) ?? item.status }));
+    const second = selectCandidates(after, { limit: 10, languages });
+    const again = provider(async () => 'Türkçe');
+    const secondStats = await runTranslationBatch({
+      items: second,
+      provider: again,
+      batchSize: 50,
+      concurrency: 1,
+      save: async () => undefined,
+      fail: async () => undefined,
+      skip: async () => undefined,
+    });
+    expect(second).toHaveLength(0);
+    expect(again.calls).toHaveLength(0);
+    expect(secondStats.translated).toBe(0);
+    expect(selectCandidates(after, { limit: 10, retranslate: true, languages }).some((item) => item.id === '3')).toBe(true);
+    expect(selectCandidates([row('approved', 'APPROVED')], { limit: 1, languages })).toHaveLength(0);
+    expect(selectCandidates([row('approved', 'APPROVED')], { limit: 1, retranslate: true, languages })).toHaveLength(0);
+  });
+
+  it('skips completed rows when the process stops before the fifth hadith', async () => {
+    const source = [1, 2, 3, 4, 5, 6].map((ayah) => row(String(ayah), 'NONE', { surahNumber: 1, ayahNumber: ayah }));
+    const state = new Map(source.map((item) => [item.id, item.status]));
+    let saved = 0;
+    await runTranslationBatch({
+      items: selectCandidates(source, { limit: 6, languages }),
+      provider: provider(async () => 'Türkçe'),
+      batchSize: 1,
+      concurrency: 1,
+      shouldStop: () => saved >= 4,
+      save: async (item) => {
+        state.set(item.id, 'REVIEW_REQUIRED');
+        saved += 1;
+      },
+      fail: async (item) => {
+        state.set(item.id, 'FAILED');
+      },
+      skip: async () => undefined,
+    });
+    const current = source.map((item) => ({ ...item, status: state.get(item.id) ?? 'NONE' }));
+    expect(selectCandidates(current, { limit: 6, languages }).map((item) => item.id)).toEqual(['5', '6']);
+    expect(selectCandidates([{ ...source[0]!, status: 'APPROVED' }], { limit: 1, languages })).toHaveLength(0);
   });
 
   it('keeps approval and the public catalog gate', () => {

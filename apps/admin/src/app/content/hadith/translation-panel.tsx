@@ -18,6 +18,7 @@ type TranslationCard = {
   failed: number;
   remaining?: number;
   pending?: number;
+  lastError?: string | null;
   approved: number;
   summary?: {
     total: number;
@@ -64,7 +65,7 @@ export function TranslationPanel({ canEdit }: { canEdit: boolean }) {
         body: JSON.stringify({
           limit: Number(form.get('limit') ?? 5),
           batchSize: Number(form.get('batchSize') ?? 50),
-          concurrency: 2,
+          concurrency: 1,
           force: form.get('force') === 'on',
           confirm: form.get('confirm') === 'on',
         }),
@@ -98,6 +99,7 @@ export function TranslationPanel({ canEdit }: { canEdit: boolean }) {
       <p>Toplam bekleyen: {card?.pending ?? summary?.missing ?? '—'} · İşlenen: {card?.processed ?? 0} · Çevrilen: {card?.translated ?? 0} · Hatalı: {card?.failed ?? 0} · Kalan: {card?.remaining ?? 0} · İş: {card?.status ?? '—'}</p>
       <p>Toplam hadis: {summary?.total ?? '—'} · Türkçesi yok: {summary?.missing ?? '—'} · Çevriliyor: {summary?.translating ?? '—'} · İnceleme bekliyor: {summary?.review ?? '—'} · Onaylanan: {summary?.approved ?? '—'} · Hatalı: {summary?.failed ?? '—'}</p>
       <p>İş: {card?.status ?? '—'} · {card?.processed ?? 0} / {card?.total ?? 0} · Çevrildi: {card?.translated ?? 0} · Yedek: {card?.fallback ?? 0} · Atlandı: {card?.skipped ?? 0} · Hata: {card?.failed ?? 0}</p>
+      {card?.lastError ? <p>Son hata: {card.lastError}</p> : null}
       <div style={{ height: 8, background: '#eee' }}><div style={{ width: `${width}%`, height: 8, background: '#8C306D' }} /></div>
       <p>Kaynak dil: {card?.sourceLanguage ?? '—'} · Hedef dil: {card?.targetLanguage ?? '—'}</p>
       {card?.enabled ? null : <p>Hadis çevirisi kapalı. Google çeviri ayarı ve servis hesabı gerekli.</p>}

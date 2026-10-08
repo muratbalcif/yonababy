@@ -52,11 +52,16 @@ export function googleTranslator(input: {
     return access.token;
   });
   return {
-    translate(text, sourceLanguage, targetLanguage) {
-      return this.translateBatch?.([text], sourceLanguage, targetLanguage).then((rows) => rows[0] ?? '') ?? Promise.resolve('');
-    },
-    async translateBatch(texts, sourceLanguage, targetLanguage) {
-      const accessToken = await token();
+    async translate(text, sourceLanguage, targetLanguage) {
+      let accessToken: string;
+      try {
+        accessToken = await token();
+      } catch (error) {
+        if (error instanceof TranslationProviderError) {
+          throw error;
+        }
+        throw new TranslationProviderError(401, 'auth', 'Google kimliği alınamadı.');
+      }
       const url = `https://translation.googleapis.com/v3/projects/${encodeURIComponent(input.projectId)}/locations/${encodeURIComponent(input.location)}:translateText`;
       let response: Response;
       try {
@@ -68,37 +73,42 @@ export function googleTranslator(input: {
             Authorization: `Bearer ${accessToken}`,
           },
           body: JSON.stringify({
-            contents: texts,
+            contents: [text],
             mimeType: 'text/plain',
             sourceLanguageCode: sourceLanguage,
             targetLanguageCode: targetLanguage,
           }),
         });
       } catch {
-        throw new TranslationProviderError(0, 'timeout');
+        throw new TranslationProviderError(0, 'timeout', 'Google çeviri isteği zaman aşımına uğradı.');
       }
       const body: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        throw new TranslationProviderError(response.status, googleErrorType(body, response.status));
+        const googleError = readGoogleError(body, response.status);
+        throw new TranslationProviderError(response.status, googleError.errorType, googleError.message);
       }
       const record = body !== null && typeof body === 'object' ? body as Record<string, unknown> : null;
       const rows = Array.isArray(record?.translations) ? record.translations : null;
-      if (!rows || rows.length !== texts.length) {
-        throw new TranslationProviderError(200, 'invalid_response');
+      const row = rows?.[0];
+      const translated = row !== null && typeof row === 'object' ? (row as Record<string, unknown>).translatedText : '';
+      if (!rows || rows.length !== 1 || typeof translated !== 'string' || !translated.trim()) {
+        throw new TranslationProviderError(200, 'invalid_response', 'translatedText yok.');
       }
-      return rows.map((row) => {
-        const translated = row !== null && typeof row === 'object' ? (row as Record<string, unknown>).translatedText : '';
-        return typeof translated === 'string' ? decodeEntities(translated) : '';
-      });
+      return decodeEntities(translated);
     },
   };
 }
 
-function googleErrorType(body: unknown, status: number): string {
+function readGoogleError(body: unknown, httpStatus: number): { errorType: string; message: string } {
   const record = body !== null && typeof body === 'object' ? body as Record<string, unknown> : null;
   const error = record?.error !== null && typeof record?.error === 'object' ? record.error as Record<string, unknown> : null;
-  const code = typeof error?.status === 'string' ? error.status : '';
-  return code.replace(/[^a-z0-9_]/gi, '').slice(0, 40) || `http_${status}`;
+  const status = typeof error?.status === 'string' ? error.status.replace(/[^a-z0-9_]/gi, '').slice(0, 40) : '';
+  const code = typeof error?.code === 'number' || typeof error?.code === 'string' ? String(error.code).replace(/[^a-z0-9_]/gi, '').slice(0, 40) : '';
+  const message = typeof error?.message === 'string' ? error.message : '';
+  return {
+    errorType: status || code || `http_${httpStatus}`,
+    message,
+  };
 }
 
 function decodeEntities(value: string): string {
