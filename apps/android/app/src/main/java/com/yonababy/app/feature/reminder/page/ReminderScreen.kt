@@ -1,6 +1,6 @@
 package com.yonababy.app.feature.reminder.page
 
-import com.yonababy.app.feature.reminder.viewmodel.ReminderViewModel
+import com.yonababy.app.feature.reminder.presentation.ReminderActions
 
 import com.yonababy.app.feature.reminder.state.ReminderUi
 
@@ -33,8 +33,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -54,19 +52,18 @@ import java.time.ZonedDateTime
 
 @Composable
 fun ReminderScreen(
-    model: ReminderViewModel,
+    state: ReminderUi,
+    actions: ReminderActions,
     guest: Boolean,
     dailyEnabled: Boolean,
     dailyTime: String,
     onProfile: () -> Unit,
     onBack: () -> Unit,
 ) {
-    val state by model.state.collectAsState()
     val context = LocalContext.current
     val allowed = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
-    LaunchedEffect(Unit) { model.load() }
     BackHandler(enabled = !state.editing) {
-        if (state.selected != null) model.backToList() else onBack()
+        if (state.selected != null) actions.backToList() else onBack()
     }
     val pages = rememberSaveableStateHolder()
     val pageKey = when {
@@ -76,9 +73,9 @@ fun ReminderScreen(
     }
     pages.SaveableStateProvider(pageKey) {
         when {
-            state.editing -> ReminderEditor(state.selected, state.loading, state.error, model::save, model::closeEditor)
-            state.selected != null -> ReminderDetail(state, model, onProfile)
-            else -> ReminderList(state, guest, dailyEnabled, dailyTime, allowed, model, onProfile, onBack)
+            state.editing -> ReminderEditor(state.selected, state.loading, state.error, actions::save, actions::closeEditor)
+            state.selected != null -> ReminderDetail(state, actions, onProfile)
+            else -> ReminderList(state, guest, dailyEnabled, dailyTime, allowed, actions, onProfile, onBack)
         }
     }
 }
@@ -90,7 +87,7 @@ private fun ReminderList(
     dailyEnabled: Boolean,
     dailyTime: String,
     allowed: Boolean,
-    model: ReminderViewModel,
+    actions: ReminderActions,
     onProfile: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -110,7 +107,7 @@ private fun ReminderList(
         Text("Pil koruması bildirimi birkaç dakika kaydırabilir. Kaçırılan günler topluca gönderilmez.", color = MutedInk, fontSize = 13.sp, lineHeight = 18.sp)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Kilit ekranında başlığı göster", color = MutedInk, fontSize = 14.sp, modifier = Modifier.weight(1f))
-            Switch(checked = state.showPreview, onCheckedChange = model::setPreview)
+            Switch(checked = state.showPreview, onCheckedChange = actions::setPreview)
         }
         if (guest) {
             Text("Hatırlatmalar bu misafir hesabında durur. Hesabını oluşturursan aynı kayıtlar kalır.", color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
@@ -119,7 +116,7 @@ private fun ReminderList(
         if (state.loading && state.items.isEmpty()) CircularProgressIndicator(color = Clay)
         state.error?.let {
             Text(it, color = ErrorRed, fontSize = 16.sp)
-            SecondaryButton("Tekrar dene") { model.load() }
+            SecondaryButton("Tekrar dene") { actions.load() }
         }
         if (!state.loading && state.error == null && state.items.isEmpty()) {
             Text("Henüz kişisel hatırlatman yok. İstersen bir saat seçebilirsin.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
@@ -127,10 +124,10 @@ private fun ReminderList(
         val active = state.items.filter { it.isEnabled }
         val paused = state.items.filter { !it.isEnabled }
         if (active.isNotEmpty()) Text("Yaklaşan", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-        active.sortedBy { nextReminderSlot(it, now)?.date ?: "9999" }.forEach { ReminderCard(it, now) { model.open(it) } }
+        active.sortedBy { nextReminderSlot(it, now)?.date ?: "9999" }.forEach { ReminderCard(it, now) { actions.open(it) } }
         if (paused.isNotEmpty()) Text("Durdurulan", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-        paused.forEach { ReminderCard(it, now) { model.open(it) } }
-        PrimaryButton("Yeni hatırlatma", enabled = !state.loading, onClick = model::startCreate)
+        paused.forEach { ReminderCard(it, now) { actions.open(it) } }
+        PrimaryButton("Yeni hatırlatma", enabled = !state.loading, onClick = actions::startCreate)
         }
     }
 }
@@ -149,19 +146,19 @@ private fun ReminderCard(plan: ReminderPlan, now: ZonedDateTime, onClick: () -> 
 }
 
 @Composable
-private fun ReminderDetail(state: ReminderUi, model: ReminderViewModel, onProfile: () -> Unit) {
+private fun ReminderDetail(state: ReminderUi, actions: ReminderActions, onProfile: () -> Unit) {
     val plan = state.selected ?: return
     if (state.confirmDelete) {
         AlertDialog(
-            onDismissRequest = model::cancelDelete,
+            onDismissRequest = actions::cancelDelete,
             title = { Text("Bu hatırlatma silinsin mi?") },
             text = { Text("Silinen hatırlatmanın bildirimi de kalkar.") },
-            confirmButton = { TextButton(onClick = model::confirmDelete) { Text("Sil") } },
-            dismissButton = { TextButton(onClick = model::cancelDelete) { Text("Vazgeç") } },
+            confirmButton = { TextButton(onClick = actions::confirmDelete) { Text("Sil") } },
+            dismissButton = { TextButton(onClick = actions::cancelDelete) { Text("Vazgeç") } },
         )
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        QuietLink("Listeye dön", onClick = model::backToList)
+        QuietLink("Listeye dön", onClick = actions::backToList)
         Text(plan.title, color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
         Text(reminderTypeLabel(plan.type), color = MutedInk, fontSize = 14.sp)
         Text(reminderRecurrenceLabel(plan), color = MutedInk, fontSize = 14.sp)
@@ -169,8 +166,8 @@ private fun ReminderDetail(state: ReminderUi, model: ReminderViewModel, onProfil
         Text(if (plan.isEnabled) "Açık" else "Durduruldu", color = MutedInk, fontSize = 14.sp)
         Text("Bu hatırlatma tıbbi bir talimat değildir.", color = MutedInk, fontSize = 13.sp)
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
-        PrimaryButton("Düzenle", enabled = !state.loading, onClick = model::startEdit)
-        SecondaryButton("Sil", enabled = !state.loading, onClick = model::askDelete)
+        PrimaryButton("Düzenle", enabled = !state.loading, onClick = actions::startEdit)
+        SecondaryButton("Sil", enabled = !state.loading, onClick = actions::askDelete)
         QuietLink("Profile dön", onClick = onProfile)
     }
 }

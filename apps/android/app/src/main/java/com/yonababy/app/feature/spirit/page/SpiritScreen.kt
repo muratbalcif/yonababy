@@ -1,6 +1,7 @@
 package com.yonababy.app.feature.spirit.page
 
-import com.yonababy.app.feature.spirit.viewmodel.SpiritViewModel
+import com.yonababy.app.feature.spirit.presentation.SpiritActions
+import com.yonababy.app.feature.spirit.state.SpiritUi
 import com.yonababy.app.navigation.PageTrail
 
 import androidx.activity.compose.BackHandler
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -40,7 +40,8 @@ private val darkPalette = SpiritPalette(TextPrimary, DeepFuchsia, White, SoftRos
 
 @Composable
 fun SpiritScreen(
-    model: SpiritViewModel,
+    catalog: SpiritUi,
+    actions: SpiritActions,
     enabled: Boolean,
     week: Int?,
     day: Int?,
@@ -49,8 +50,6 @@ fun SpiritScreen(
     onJournal: () -> Unit,
     onCounter: () -> Unit,
 ) {
-    val catalog by model.state.collectAsState()
-    LaunchedEffect(enabled) { model.open(enabled) }
     val library = spiritLibrary(enabled)
     var page by rememberSaveable { mutableStateOf("hub") }
     var behind by rememberSaveable { mutableStateOf("") }
@@ -61,12 +60,12 @@ fun SpiritScreen(
     LaunchedEffect(catalog.start) {
         if (catalog.start.isNotBlank()) {
             show(PageTrail(page, behind).replace(catalog.start))
-            model.consumeStart()
+            actions.consumeStart()
         }
     }
     LaunchedEffect(page) {
         if (page.startsWith("item:")) {
-            model.openItem(page.removePrefix("item:"))
+            actions.openItem(page.removePrefix("item:"))
         }
     }
     fun stepBack() {
@@ -94,7 +93,7 @@ fun SpiritScreen(
                     journey = catalog.birth,
                     loading = catalog.birthLoading,
                     error = catalog.birthError,
-                    onLoad = model::loadBirth,
+                    onLoad = actions::loadBirth,
                     onOpen = { show(PageTrail(page, behind).open(it)) },
                     onBack = ::stepBack,
                 )
@@ -107,7 +106,7 @@ fun SpiritScreen(
                 opened = catalog.opened,
                 favorites = catalog.favorites,
                 history = catalog.history,
-                onFavorite = model::toggleFavorite,
+                onFavorite = actions::toggleFavorite,
                 error = catalog.error,
                 loading = catalog.loading,
                 themes = catalog.themes,
@@ -126,18 +125,18 @@ fun SpiritScreen(
                 onTheme = { theme = it },
                 onArabic = { showArabic = it },
                 onAwake = { keepAwake = it },
-                onSaveNote = model::saveBabyNote,
+                onSaveNote = actions::saveBabyNote,
                 onJournal = onJournal,
                 onCounter = onCounter,
                 refreshing = catalog.refreshing,
                 refreshNotice = catalog.refreshNotice,
-                onRefresh = model::refreshMoment,
+                onRefresh = actions::refreshMoment,
                 done = catalog.done,
-                onDone = model::markStep,
+                onDone = actions::markStep,
                 themeSlug = catalog.themeSlug,
                 themeSaving = catalog.themeSaving,
                 noteSaving = catalog.noteSaving,
-                onSelectTheme = model::selectTheme,
+                onSelectTheme = actions::selectTheme,
             )
             }
         }

@@ -1,6 +1,7 @@
 package com.yonababy.app.feature.couple.page
 
-import com.yonababy.app.feature.couple.viewmodel.CoupleViewModel
+import com.yonababy.app.feature.couple.presentation.CoupleActions
+import com.yonababy.app.feature.couple.state.CoupleUi
 
 import com.yonababy.app.ui.*
 
@@ -15,8 +16,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,14 +28,13 @@ import com.yonababy.app.feature.couple.model.CoupleSpace
 
 @Composable
 fun CoupleScreen(
-    model: CoupleViewModel,
+    state: CoupleUi,
+    actions: CoupleActions,
     userId: String,
     onRegister: () -> Unit,
     onWeek: (Int) -> Unit,
     onSpirit: () -> Unit,
 ) {
-    val state by model.state.collectAsState()
-    LaunchedEffect(Unit) { model.load() }
     var email by rememberSaveable { mutableStateOf("") }
     var message by rememberSaveable { mutableStateOf("") }
     var token by rememberSaveable { mutableStateOf("") }
@@ -71,24 +69,24 @@ fun CoupleScreen(
                     Text("E-posta gönderilemedi. Bu kodu yalnızca eşine ilet. Ekrandan çıkınca yeniden gösterilmez.", color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
                     Text(it, color = Ink, fontSize = 14.sp)
                 }
-                SecondaryButton("Daveti iptal et") { model.revoke() }
+                SecondaryButton("Daveti iptal et") { actions.revoke() }
             }
             status?.ownedStatus == "active" || status?.joined == true -> {
-                SharedSpace(state.space, userId, onWeek, onSpirit, note, { note = it }, reminderTitle, { reminderTitle = it }, reminderDate, { reminderDate = it }, reminderTime, { reminderTime = it }, model)
+                SharedSpace(state.space, userId, onWeek, onSpirit, note, { note = it }, reminderTitle, { reminderTitle = it }, reminderDate, { reminderDate = it }, reminderTime, { reminderTime = it }, actions)
                 if (status.ownedStatus == "active") {
                     if (state.confirmEnd) {
                         Text("Eşinin erişimi hemen kesilir. Gebelik kayıtların silinmez.", color = Ink, fontSize = 16.sp)
-                        PrimaryButton("Paylaşımı sonlandır") { model.end() }
-                        QuietLink("Vazgeç") { model.askEnd(false) }
+                        PrimaryButton("Paylaşımı sonlandır") { actions.end() }
+                        QuietLink("Vazgeç") { actions.askEnd(false) }
                     } else {
-                        SecondaryButton("Paylaşımı sonlandır") { model.askEnd(true) }
+                        SecondaryButton("Paylaşımı sonlandır") { actions.askEnd(true) }
                     }
                 } else if (state.confirmLeave) {
                     Text("Ortak alandan ayrılırsın. Kendi hesabın silinmez.", color = Ink, fontSize = 16.sp)
-                    PrimaryButton("Ayrıl") { model.leave() }
-                    QuietLink("Vazgeç") { model.askLeave(false) }
+                    PrimaryButton("Ayrıl") { actions.leave() }
+                    QuietLink("Vazgeç") { actions.askLeave(false) }
                 } else {
-                    SecondaryButton("Paylaşımdan ayrıl") { model.askLeave(true) }
+                    SecondaryButton("Paylaşımdan ayrıl") { actions.askLeave(true) }
                 }
             }
             status != null && state.preview != null -> {
@@ -96,17 +94,17 @@ fun CoupleScreen(
                 Text("${preview.ownerName} gebeliğine katılacaksın.", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 preview.week?.let { Text("$it. hafta, ${preview.day ?: 0}. gün", color = MutedInk, fontSize = 16.sp) }
                 Text(preview.scope, color = MutedInk, fontSize = 16.sp, lineHeight = 22.sp)
-                PrimaryButton("Katılıyorum") { model.accept() }
-                SecondaryButton("Reddet") { model.decline() }
+                PrimaryButton("Katılıyorum") { actions.accept() }
+                SecondaryButton("Reddet") { actions.decline() }
             }
             status != null -> {
                 Text("Eşinin e-posta adresi", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("E-posta") }, singleLine = true)
                 OutlinedTextField(message, { message = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Kısa not, isteğe bağlı") })
-                PrimaryButton("Davet oluştur", enabled = !state.loading) { model.invite(email, message) }
+                PrimaryButton("Davet oluştur", enabled = !state.loading) { actions.invite(email, message) }
                 Text("Sana gelen bir kod varsa", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(token, { token = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Davet kodu") })
-                SecondaryButton("Daveti gör") { model.preview(token) }
+                SecondaryButton("Daveti gör") { actions.preview(token) }
             }
         }
     }
@@ -126,7 +124,7 @@ private fun SharedSpace(
     onReminderDate: (String) -> Unit,
     reminderTime: String,
     onReminderTime: (String) -> Unit,
-    model: CoupleViewModel,
+    actions: CoupleActions,
 ) {
     if (space == null) {
         Text("Ortak alan yüklenemedi.", color = MutedInk, fontSize = 16.sp)
@@ -150,15 +148,15 @@ private fun SharedSpace(
     if (space.memories.isEmpty()) Text("Ortak anı yok.", color = MutedInk, fontSize = 16.sp)
     space.memories.forEach { item ->
         Text(item.title, color = Ink, fontSize = 16.sp)
-        if (item.createdByUserId == userId) QuietLink("Sil") { model.deleteMemory(item.id) }
+        if (item.createdByUserId == userId) QuietLink("Sil") { actions.deleteMemory(item.id) }
     }
     OutlinedTextField(note, onNote, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Ortak anı") })
-    SecondaryButton("Ortak anı ekle") { model.addMemory(note) }
+    SecondaryButton("Ortak anı ekle") { actions.addMemory(note) }
     Text("Ortak hatırlatmalar", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
     if (space.reminders.isEmpty()) Text("Ortak hatırlatma yok.", color = MutedInk, fontSize = 16.sp)
     space.reminders.forEach { Text("${it.title} ${it.body}".trim(), color = Ink, fontSize = 16.sp) }
     OutlinedTextField(reminderTitle, onReminderTitle, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Başlık") }, singleLine = true)
     OutlinedTextField(reminderDate, onReminderDate, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Tarih YYYY-AA-GG") }, singleLine = true)
     OutlinedTextField(reminderTime, onReminderTime, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Saat") }, singleLine = true)
-    SecondaryButton("Ortak hatırlatma ekle") { model.addReminder(reminderTitle, reminderDate, reminderTime) }
+    SecondaryButton("Ortak hatırlatma ekle") { actions.addReminder(reminderTitle, reminderDate, reminderTime) }
 }

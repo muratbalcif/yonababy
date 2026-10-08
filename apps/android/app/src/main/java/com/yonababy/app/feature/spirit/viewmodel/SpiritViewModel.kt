@@ -22,6 +22,7 @@ import com.yonababy.app.feature.spirit.model.spiritRefreshExclude
 import com.yonababy.app.feature.spirit.model.spiritRefreshRole
 import com.yonababy.app.feature.spirit.model.spiritShown
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,7 +38,7 @@ class SpiritViewModel @Inject constructor(
     private val spirit: SpiritRepository,
     private val pregnancy: PregnancyRepository,
     private val journal: JournalRepository,
-) : ViewModel() {
+) : ViewModel(), com.yonababy.app.feature.spirit.presentation.SpiritActions {
     private val stateFlow = MutableStateFlow(SpiritUi())
     val state: StateFlow<SpiritUi> = stateFlow
     private var loadJob: Job? = null
@@ -48,21 +49,27 @@ class SpiritViewModel @Inject constructor(
         stateFlow.update { it.copy(start = page) }
     }
 
-    fun openItem(id: String) {
+    override fun openItem(id: String) {
         openedId = id
         viewModelScope.launch {
-            val item = runCatching { spirit.spiritContent(id) }.getOrNull()
+            val item = try {
+                spirit.spiritContent(id)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: ApiException) {
+                null
+            }
             if (openedId == id) {
                 stateFlow.update { it.copy(opened = item) }
             }
         }
     }
 
-    fun consumeStart() {
+    override fun consumeStart() {
         stateFlow.update { it.copy(start = "") }
     }
 
-    fun open(enabled: Boolean) {
+    override fun open(enabled: Boolean) {
         loadJob?.cancel()
         if (!enabled) {
             stateFlow.value = SpiritUi()
@@ -99,7 +106,7 @@ class SpiritViewModel @Inject constructor(
         }
     }
 
-    fun selectTheme(slug: String?) {
+    override fun selectTheme(slug: String?) {
         if (stateFlow.value.themeSaving) {
             return
         }
@@ -118,7 +125,7 @@ class SpiritViewModel @Inject constructor(
         }
     }
 
-    fun saveBabyNote(body: String) {
+    override fun saveBabyNote(body: String) {
         if (stateFlow.value.noteSaving) {
             return
         }
@@ -139,7 +146,7 @@ class SpiritViewModel @Inject constructor(
         }
     }
 
-    fun refreshMoment(kind: String) {
+    override fun refreshMoment(kind: String) {
         val role = spiritRefreshRole(kind) ?: return
         val journey = stateFlow.value.journey ?: return
         if (role in stateFlow.value.refreshing) {
@@ -179,7 +186,7 @@ class SpiritViewModel @Inject constructor(
         }
     }
 
-    fun markStep(kind: String) {
+    override fun markStep(kind: String) {
         val date = stateFlow.value.journey?.date?.takeIf { it.isNotBlank() } ?: return
         if (kind in stateFlow.value.done) {
             return
@@ -189,7 +196,7 @@ class SpiritViewModel @Inject constructor(
         viewModelScope.launch { spirit.storeJourneyDone(date, next) }
     }
 
-    fun loadBirth() {
+    override fun loadBirth() {
         if (stateFlow.value.birthLoading) {
             return
         }
@@ -204,7 +211,7 @@ class SpiritViewModel @Inject constructor(
         }
     }
 
-    fun toggleFavorite(id: String) {
+    override fun toggleFavorite(id: String) {
         viewModelScope.launch {
             try {
                 val saved = stateFlow.value.favorites.any { it.id == id }

@@ -2,7 +2,7 @@ package com.yonababy.app.feature.forum.page
 
 import com.yonababy.app.feature.forum.model.ForumCategory
 import com.yonababy.app.feature.forum.model.matchingForumCategories
-import com.yonababy.app.feature.forum.viewmodel.ForumViewModel
+import com.yonababy.app.feature.forum.presentation.ForumActions
 
 import com.yonababy.app.feature.forum.state.ForumUi
 
@@ -50,7 +50,7 @@ private const val categorySearchFrom = 8
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ForumComposePage(state: ForumUi, model: ForumViewModel, onBack: () -> Unit) {
+fun ForumComposePage(state: ForumUi, model: ForumActions, onBack: () -> Unit) {
     val editing = state.editingTopic
     val current = state.topic
     var categoryId by rememberSaveable(current?.id, editing) { mutableStateOf(if (editing) current?.categoryId else state.categoryId) }
@@ -241,7 +241,7 @@ private fun CategorySheet(
 }
 
 @Composable
-fun ForumNicknamePage(state: ForumUi, model: ForumViewModel, onBack: () -> Unit) {
+fun ForumNicknamePage(state: ForumUi, model: ForumActions, onBack: () -> Unit) {
     var nickname by rememberSaveable { mutableStateOf(state.nickname.orEmpty()) }
     Column(
         Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),

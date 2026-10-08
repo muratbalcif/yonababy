@@ -1,6 +1,6 @@
 package com.yonababy.app.feature.forum.page
 
-import com.yonababy.app.feature.forum.viewmodel.ForumViewModel
+import com.yonababy.app.feature.forum.presentation.ForumActions
 
 import com.yonababy.app.feature.forum.state.ForumUi
 
@@ -47,7 +47,7 @@ import com.yonababy.app.feature.forum.model.forumWhen
 import com.yonababy.app.feature.forum.model.ownsForumPost
 
 @Composable
-fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumViewModel, onBack: () -> Unit) {
+fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumActions, onBack: () -> Unit) {
     val topic = state.topic
     var reply by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(state.replyStamp) {
@@ -159,7 +159,7 @@ private fun ReplyEditor(initial: String, error: String?, busy: Boolean, onSave: 
 }
 
 @Composable
-private fun ReportDialog(state: ForumUi, model: ForumViewModel) {
+private fun ReportDialog(state: ForumUi, model: ForumActions) {
     var reason by rememberSaveable { mutableStateOf("spam") }
     var note by rememberSaveable { mutableStateOf("") }
     AlertDialog(

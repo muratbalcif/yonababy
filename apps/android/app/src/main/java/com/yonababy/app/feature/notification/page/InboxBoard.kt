@@ -45,8 +45,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,7 +68,8 @@ import com.yonababy.app.feature.notification.model.inboxClearPrompt
 import com.yonababy.app.feature.notification.model.inboxMatchesType
 import com.yonababy.app.feature.notification.model.noticeClock
 import com.yonababy.app.feature.notification.model.noticeKindLabel
-import com.yonababy.app.feature.notification.viewmodel.NotificationViewModel
+import com.yonababy.app.feature.notification.presentation.NotificationActions
+import com.yonababy.app.feature.notification.state.NotificationCenterState
 import com.yonababy.app.ui.Clay
 import com.yonababy.app.ui.ErrorRed
 import com.yonababy.app.ui.Fuchsia
@@ -96,29 +95,26 @@ private val typeFilters = listOf(
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-fun NotificationInboxScreen(model: NotificationViewModel, onOpen: (String) -> Boolean) {
-    val state by model.state.collectAsState()
+fun NotificationInboxScreen(
+    state: NotificationCenterState,
+    actions: NotificationActions,
+    onOpen: (String) -> Boolean,
+    snackbar: SnackbarHostState,
+) {
     val visible = state.items.filter { inboxMatchesType(it.type, state.typeFilter) }
     val detail = state.items.find { it.id == state.detailId }
     var pendingDelete by remember { mutableStateOf<String?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
     var deleteBusy by remember { mutableStateOf(false) }
-    val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(Unit) { model.open() }
-    LaunchedEffect(state.deletedSeq) {
-        val message = state.deletedNote ?: return@LaunchedEffect
-        snackbar.showSnackbar(message)
-        model.clearDeletedNote()
-    }
     if (detail != null) {
-        BackHandler(onBack = model::closeDetail)
-        NoticeDetail(detail, model::closeDetail)
+        BackHandler(onBack = actions::closeDetail)
+        NoticeDetail(detail, actions::closeDetail)
         return
     }
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            QuietLink("Tümünü okundu işaretle", enabled = state.items.any { !it.isRead } && !state.loading, onClick = model::markAll)
+            QuietLink("Tümünü okundu işaretle", enabled = state.items.any { !it.isRead } && !state.loading, onClick = actions::markAll)
             if (visible.isNotEmpty()) {
                 QuietLink("Tümünü temizle", enabled = !state.loading) { confirmClear = true }
             }
@@ -133,21 +129,21 @@ fun NotificationInboxScreen(model: NotificationViewModel, onOpen: (String) -> Bo
                     fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal,
                     modifier = Modifier
                         .semantics { role = Role.Button; selected = chosen }
-                        .combinedClickable(onClick = { model.showType(filter) })
+                        .combinedClickable(onClick = { actions.showType(filter) })
                         .padding(vertical = 4.dp),
                 )
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(chosen = !state.unreadOnly, label = "Tümü") { model.showUnread(false) }
-            FilterChip(chosen = state.unreadOnly, label = "Okunmamış") { model.showUnread(true) }
+            FilterChip(chosen = !state.unreadOnly, label = "Tümü") { actions.showUnread(false) }
+            FilterChip(chosen = state.unreadOnly, label = "Okunmamış") { actions.showUnread(true) }
         }
         state.error?.let { Text(it, color = ErrorRed, fontSize = 15.sp) }
         when {
             state.loading && visible.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = Clay)
             }
-            visible.isEmpty() && state.error != null -> QuietLink("Tekrar dene", onClick = model::open)
+            visible.isEmpty() && state.error != null -> QuietLink("Tekrar dene", onClick = actions::open)
             visible.isEmpty() -> EmptyInbox(filtered = state.typeFilter != null || state.unreadOnly)
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -158,7 +154,7 @@ fun NotificationInboxScreen(model: NotificationViewModel, onOpen: (String) -> Bo
                     SwipeNotice(onAskDelete = { pendingDelete = item.id }) {
                         NoticeCard(
                             item,
-                            onOpen = { model.openItem(item.id, onOpen) },
+                            onOpen = { actions.openItem(item.id, onOpen) },
                             onDelete = { pendingDelete = item.id },
                         )
                     }
@@ -181,7 +177,7 @@ fun NotificationInboxScreen(model: NotificationViewModel, onOpen: (String) -> Bo
                     onClick = {
                         if (deleteBusy) return@TextButton
                         deleteBusy = true
-                        model.dismiss(id)
+                        actions.dismiss(id)
                         deleteBusy = false
                         pendingDelete = null
                     },
@@ -205,7 +201,7 @@ fun NotificationInboxScreen(model: NotificationViewModel, onOpen: (String) -> Bo
                     onClick = {
                         if (deleteBusy) return@TextButton
                         deleteBusy = true
-                        model.dismissShown(visible.map { it.id })
+                        actions.dismissShown(visible.map { it.id })
                         deleteBusy = false
                         confirmClear = false
                     },

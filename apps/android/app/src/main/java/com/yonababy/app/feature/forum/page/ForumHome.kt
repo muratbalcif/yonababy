@@ -1,6 +1,6 @@
 package com.yonababy.app.feature.forum.page
 
-import com.yonababy.app.feature.forum.viewmodel.ForumViewModel
+import com.yonababy.app.feature.forum.presentation.ForumActions
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
@@ -87,7 +87,7 @@ private val Card = White
 fun ForumHomePage(
     state: ForumUi,
     guest: Boolean,
-    model: ForumViewModel,
+    model: ForumActions,
     onBack: () -> Unit,
     onNotifications: () -> Unit,
     onLogin: () -> Unit,

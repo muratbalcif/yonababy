@@ -25,6 +25,8 @@ import com.yonababy.app.feature.ads.model.isNewAppSession
 import com.yonababy.app.feature.ads.model.interstitialReadyToShow
 import com.yonababy.app.feature.ads.model.AdGate
 import com.yonababy.app.feature.ads.model.AdsConfig
+import com.yonababy.app.logging.AppLogger
+import com.yonababy.app.logging.LogTags
 import com.yonababy.app.session.LocalCache
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.lang.ref.WeakReference
@@ -36,7 +38,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class AdsRuntime @Inject constructor(
     @ApplicationContext private val context: Context,
     private val cache: LocalCache,
+    private val logger: AppLogger,
 ) : AdsController {
+    private fun log(event: String) = logger.debug(LogTags.ADS, event)
     private val consentGate = ConsentGate(context)
     private var age: AgeStatus = AgeStatus.Adult
     private var consent: ConsentStatus = ConsentStatus.Unknown
@@ -86,7 +90,7 @@ class AdsRuntime @Inject constructor(
         if (isNewAppSession(coldStart = false, leftAt, System.currentTimeMillis())) {
             pendingSession = true
         } else {
-            adsLog("[SESSION] unchanged")
+            log("[SESSION] unchanged")
         }
         consumeSession()
     }
@@ -122,14 +126,14 @@ class AdsRuntime @Inject constructor(
 
     override fun showRewarded(activity: Activity?, onReward: () -> Unit, onDismiss: () -> Unit, onUnavailable: () -> Unit) {
         if (!allows()) {
-            adsLog("REWARDED_FAILED")
+            log("REWARDED_FAILED")
             onUnavailable()
             return
         }
         val ad = rewarded
         val host = activity
         if (ad == null || host == null || host.isFinishing) {
-            adsLog("REWARDED_FAILED")
+            log("REWARDED_FAILED")
             preloadRewarded()
             onUnavailable()
             return
@@ -137,24 +141,24 @@ class AdsRuntime @Inject constructor(
         var earned = false
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdShowedFullScreenContent() {
-                adsLog("REWARDED_SHOWN")
+                log("REWARDED_SHOWN")
             }
 
             override fun onAdDismissedFullScreenContent() {
                 rewarded = null
                 preloadRewarded()
                 if (earned) {
-                    adsLog("REWARDED_COMPLETED")
+                    log("REWARDED_COMPLETED")
                     onReward()
                 } else {
-                    adsLog("REWARDED_DISMISSED")
+                    log("REWARDED_DISMISSED")
                     onDismiss()
                 }
             }
 
             override fun onAdFailedToShowFullScreenContent(error: AdError) {
                 rewarded = null
-                adsLog("REWARDED_FAILED")
+                log("REWARDED_FAILED")
                 preloadRewarded()
                 onUnavailable()
             }
@@ -162,7 +166,7 @@ class AdsRuntime @Inject constructor(
         try {
             ad.show(host) { earned = true }
         } catch (error: RuntimeException) {
-            adsLog("REWARDED_FAILED")
+            log("REWARDED_FAILED")
             onUnavailable()
         }
     }
@@ -179,13 +183,13 @@ class AdsRuntime @Inject constructor(
         val ad = interstitial
         val host = activity
         if (ad == null || host == null || host.isFinishing) {
-            adsLog("INTERSTITIAL_FAILED")
+            log("INTERSTITIAL_FAILED")
             preloadInterstitial()
             return
         }
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdShowedFullScreenContent() {
-                adsLog("INTERSTITIAL_SHOWN")
+                log("INTERSTITIAL_SHOWN")
             }
 
             override fun onAdDismissedFullScreenContent() {
@@ -195,14 +199,14 @@ class AdsRuntime @Inject constructor(
 
             override fun onAdFailedToShowFullScreenContent(error: AdError) {
                 interstitial = null
-                adsLog("INTERSTITIAL_FAILED")
+                log("INTERSTITIAL_FAILED")
                 preloadInterstitial()
             }
         }
         try {
             ad.show(host)
         } catch (error: RuntimeException) {
-            adsLog("INTERSTITIAL_FAILED")
+            log("INTERSTITIAL_FAILED")
         }
     }
 
@@ -213,12 +217,12 @@ class AdsRuntime @Inject constructor(
         InterstitialAd.load(context, AdUnits.interstitial(), AdRequest.Builder().build(), object : InterstitialAdLoadCallback() {
             override fun onAdLoaded(ad: InterstitialAd) {
                 interstitial = ad
-                adsLog("INTERSTITIAL_LOADED")
+                log("INTERSTITIAL_LOADED")
             }
 
             override fun onAdFailedToLoad(error: LoadAdError) {
                 interstitial = null
-                adsLog("INTERSTITIAL_FAILED")
+                log("INTERSTITIAL_FAILED")
             }
         })
     }
@@ -230,12 +234,12 @@ class AdsRuntime @Inject constructor(
         RewardedAd.load(context, AdUnits.rewarded(), AdRequest.Builder().build(), object : RewardedAdLoadCallback() {
             override fun onAdLoaded(ad: RewardedAd) {
                 rewarded = ad
-                adsLog("REWARDED_LOADED")
+                log("REWARDED_LOADED")
             }
 
             override fun onAdFailedToLoad(error: LoadAdError) {
                 rewarded = null
-                adsLog("REWARDED_FAILED")
+                log("REWARDED_FAILED")
             }
         })
     }
@@ -277,11 +281,11 @@ class AdsRuntime @Inject constructor(
         pendingSession = false
         cache.writeAdCount(accountId, "interstitial", step.count)
         val number = if (step.show) AdsConfig.interstitialEvery else step.count
-        adsLog("[SESSION] new session #$number")
+        log("[SESSION] new session #$number")
         if (!step.show) {
             return
         }
-        adsLog("[INTERSTITIAL] eligible")
+        log("[INTERSTITIAL] eligible")
         val host = hostRef?.get()
         val ready = interstitial != null && host != null && !host.isFinishing
         if (interstitialReadyToShow(step.show, allows(), ready)) {
@@ -298,7 +302,7 @@ class AdsRuntime @Inject constructor(
         publish()
         try {
             MobileAds.initialize(context) {
-                adsLog("ADS_INITIALIZED")
+                log("ADS_INITIALIZED")
                 preloadInterstitial()
                 preloadRewarded()
             }
@@ -313,17 +317,9 @@ class AdsRuntime @Inject constructor(
     private fun publish() {
         eligibility.value = AdsEligibility(age, consent, permitted, privacyOptions, initialized)
         val showing = eligibility.value.allows(false)
-        adsLog("AGE_STATUS age=${ageStatusLabel(age)}")
-        adsLog("CONSENT_STATUS consent=${consentStatusLabel(consent)}")
-        adsLog("ADS_ELIGIBILITY premium=false enabled=$showing")
+        log("AGE_STATUS age=${ageStatusLabel(age)}")
+        log("CONSENT_STATUS consent=${consentStatusLabel(consent)}")
+        log("ADS_ELIGIBILITY premium=false enabled=$showing")
     }
 
-    companion object {
-        @Volatile
-        var current: AdsRuntime? = null
-    }
-
-    init {
-        current = this
-    }
 }

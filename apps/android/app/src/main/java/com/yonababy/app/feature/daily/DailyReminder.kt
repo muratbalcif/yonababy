@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.daily
 
+import com.yonababy.app.feature.daily.domain.DailyAlarm
 import com.yonababy.app.feature.daily.model.DailyItem
 import com.yonababy.app.feature.daily.model.dailyNoticeDue
 import com.yonababy.app.feature.daily.model.nextIstanbulDelayMillis
@@ -22,10 +23,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class DailyReminder @Inject constructor(@ApplicationContext private val context: Context) {
+class DailyReminder @Inject constructor(@ApplicationContext private val context: Context) : DailyAlarm {
     private val prefs = context.getSharedPreferences("yonababy.daily", Context.MODE_PRIVATE)
 
-    fun sync(enabled: Boolean, time: String?, item: DailyItem?) {
+    override fun sync(enabled: Boolean, time: String?, item: DailyItem?) {
         prefs.edit()
             .putBoolean("enabled", enabled)
             .putString("time", time)

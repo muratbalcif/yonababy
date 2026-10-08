@@ -42,4 +42,6 @@ data class UiState(
     val dailyTime: String = "09:00",
     val confirmRelease: Boolean = false,
     val confirmClose: Boolean = false,
+    val awaitingHome: Boolean = false,
+    val weekEpoch: Int = 0,
 )

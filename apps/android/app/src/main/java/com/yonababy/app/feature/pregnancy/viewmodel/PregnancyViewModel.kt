@@ -3,7 +3,7 @@ package com.yonababy.app.feature.pregnancy.viewmodel
 import com.yonababy.app.feature.pregnancy.state.PregnancyInput
 import com.yonababy.app.feature.pregnancy.state.PregnancyUiState
 
-object PregnancyViewModel {
+object PregnancyPresenter {
     fun present(input: PregnancyInput): PregnancyUiState {
         val loading = input.loading
         return PregnancyUiState(

@@ -31,8 +31,3 @@ class AndroidAppLogger(private val verbose: Boolean) : AppLogger {
         return "$message ${GsonLogger.prettyJson(data)}"
     }
 }
-
-object AppLogs {
-    @Volatile
-    var current: AppLogger = AndroidAppLogger(verbose = false)
-}

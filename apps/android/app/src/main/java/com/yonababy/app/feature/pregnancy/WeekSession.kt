@@ -12,7 +12,7 @@ data class WeekTicket(
     val deferred: CompletableDeferred<WeekPayload>,
 )
 
-class WeekSession {
+class WeekSession @javax.inject.Inject constructor() {
     private val memory = mutableMapOf<Int, WeekPayload>()
     private val inflight = mutableMapOf<Int, CompletableDeferred<WeekPayload>>()
     private val tickets = mutableMapOf<Int, Int>()

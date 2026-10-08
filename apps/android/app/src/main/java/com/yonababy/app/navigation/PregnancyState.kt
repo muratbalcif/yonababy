@@ -6,7 +6,7 @@ import com.yonababy.app.feature.pregnancy.model.failureNote
 import com.yonababy.app.feature.pregnancy.model.futureNote
 import com.yonababy.app.feature.pregnancy.model.noteCopy
 import com.yonababy.app.feature.pregnancy.model.sizeCard
-import com.yonababy.app.feature.pregnancy.viewmodel.PregnancyViewModel
+import com.yonababy.app.feature.pregnancy.viewmodel.PregnancyPresenter
 import com.yonababy.app.feature.pregnancy.state.PregnancyArticleUi
 import com.yonababy.app.feature.pregnancy.state.PregnancyInput
 import com.yonababy.app.feature.pregnancy.state.PregnancySizeUi
@@ -66,5 +66,5 @@ fun pregnancyState(state: UiState): PregnancyUiState? {
         currentWeek = payload?.currentWeek,
         showRetry = failure != null,
     )
-    return PregnancyViewModel.present(input)
+    return PregnancyPresenter.present(input)
 }

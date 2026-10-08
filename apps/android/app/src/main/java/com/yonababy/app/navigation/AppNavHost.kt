@@ -7,8 +7,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import com.yonababy.app.logging.AppLogs
+import com.yonababy.app.logging.AppLogger
 import com.yonababy.app.logging.LogTags
+import com.yonababy.app.logging.rememberAppLogger
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
@@ -24,13 +25,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,53 +43,44 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import com.yonababy.app.feature.ads.page.BannerAd
+import com.yonababy.app.feature.ads.page.LocalAdsOpen
 import com.yonababy.app.feature.auth.page.CredentialsScreen
-import com.yonababy.app.feature.auth.page.DeletionScreen
 import com.yonababy.app.feature.auth.page.ForgotScreen
 import com.yonababy.app.feature.auth.page.GuestScreen
 import com.yonababy.app.feature.auth.page.IntroScreen
 import com.yonababy.app.feature.auth.page.LinkScreen
 import com.yonababy.app.feature.auth.page.WelcomeScreen
-import com.yonababy.app.feature.couple.page.CoupleScreen
-import com.yonababy.app.feature.couple.viewmodel.CoupleViewModel
+import com.yonababy.app.feature.couple.presentation.CoupleRoute
 import com.yonababy.app.feature.daily.page.DailyScreen
+import com.yonababy.app.feature.daily.presentation.ReadingsRoute
 import com.yonababy.app.feature.dhikr.presentation.DhikrRoute
-import com.yonababy.app.feature.daily.page.ReadingsScreen
-import com.yonababy.app.feature.forum.page.ForumScreen
-import com.yonababy.app.feature.forum.viewmodel.ForumViewModel
-import com.yonababy.app.feature.babyname.page.BabyNameScreen
-import com.yonababy.app.feature.babyname.viewmodel.BabyNameViewModel
+import com.yonababy.app.feature.forum.presentation.ForumRoute
+import com.yonababy.app.feature.babyname.presentation.BabyNameRoute
 import com.yonababy.app.feature.home.presentation.HomeRoute
 import com.yonababy.app.feature.journal.presentation.JournalRoute
-import com.yonababy.app.feature.journal.viewmodel.JournalViewModel
-import com.yonababy.app.feature.pregnancy.page.PregnancyDatesScreen
-import com.yonababy.app.feature.pregnancy.page.SetupScreen
-import com.yonababy.app.feature.pregnancy.navigation.PregnancyDestination
-import com.yonababy.app.feature.profile.page.ProfileEditScreen
+import com.yonababy.app.feature.pregnancy.presentation.ContentPreferencesRoute
+import com.yonababy.app.feature.pregnancy.presentation.PregnancyDatesRoute
+import com.yonababy.app.feature.pregnancy.presentation.SetupRoute
+import com.yonababy.app.feature.pregnancy.presentation.WeekRoute
+import com.yonababy.app.feature.profile.presentation.AccountRoute
+import com.yonababy.app.feature.profile.presentation.DeletionRoute
+import com.yonababy.app.feature.profile.presentation.ProfileEditRoute
 import com.yonababy.app.feature.profile.page.ProfileHubScreen
-import com.yonababy.app.feature.reminder.page.ReminderScreen
-import com.yonababy.app.feature.reminder.viewmodel.ReminderViewModel
+import com.yonababy.app.feature.reminder.presentation.ReminderRoute
 import com.yonababy.app.feature.settings.page.AboutScreen
-import com.yonababy.app.feature.settings.page.AccountScreen
-import com.yonababy.app.feature.settings.page.AppPreferencesScreen
 import com.yonababy.app.BuildConfig
-import com.yonababy.app.feature.notification.model.ForegroundNotices
 import com.yonababy.app.feature.notification.model.NotificationTarget
-import com.yonababy.app.feature.notification.model.TrayNotices
 import com.yonababy.app.feature.notification.model.parseNotificationLink
-import com.yonababy.app.feature.notification.page.InAppNoticeBanner
+import com.yonababy.app.feature.notification.presentation.NotificationChrome
 import com.yonababy.app.feature.notification.page.NoticeOfferScreen
-import com.yonababy.app.feature.notification.page.NotificationInboxScreen
-import com.yonababy.app.feature.notification.page.NotificationTypeSwitches
-import com.yonababy.app.feature.notification.viewmodel.NotificationViewModel
-import com.yonababy.app.feature.settings.page.NotificationSettingsScreen
+import com.yonababy.app.feature.notification.presentation.InboxRoute
+import com.yonababy.app.feature.notification.presentation.NotificationSettingsRoute
 import com.yonababy.app.feature.settings.page.PasswordChangeScreen
 import com.yonababy.app.feature.settings.page.PasswordResetRequestScreen
 import com.yonababy.app.feature.settings.page.PrivacyScreen
 import com.yonababy.app.feature.settings.page.SettingsHomeScreen
 import com.yonababy.app.feature.settings.page.SupportScreen
-import com.yonababy.app.feature.spirit.page.SpiritScreen
-import com.yonababy.app.feature.spirit.viewmodel.SpiritViewModel
+import com.yonababy.app.feature.spirit.presentation.SpiritRoute
 import com.yonababy.app.ui.AppBottomBar
 import com.yonababy.app.viewmodel.AppViewModel
 import com.yonababy.app.ui.Clay
@@ -109,59 +99,34 @@ import com.yonababy.app.ui.showsShellToolbar
 @Composable
 fun AppNavHost() {
     val model: AppViewModel = hiltViewModel()
-    val journalModel: JournalViewModel = hiltViewModel()
-    val reminderModel: ReminderViewModel = hiltViewModel()
-    val coupleModel: CoupleViewModel = hiltViewModel()
-    val forumModel: ForumViewModel = hiltViewModel()
-    val spiritModel: SpiritViewModel = hiltViewModel()
-    val babyNameModel: BabyNameViewModel = hiltViewModel()
     val state by model.state.collectAsStateWithLifecycle()
     LaunchCoordinator()
     YonababyTheme {
-        val notes: NotificationViewModel = hiltViewModel()
         val activity = LocalContext.current as? Activity
         val ads = rememberAds()
+        val logger = rememberAppLogger()
         val imePx = WindowInsets.ime.getBottom(LocalDensity.current)
         val keyboard = imePx > 0
         LaunchedEffect(imePx) {
             if (BuildConfig.DEBUG) {
-                AppLogs.current.debug(LogTags.NAVIGATION, if (imePx > 0) "keyboard show height=$imePx" else "keyboard hide")
+                logger.debug(LogTags.NAVIGATION, if (imePx > 0) "keyboard show height=$imePx" else "keyboard hide")
             }
         }
         val gate by ads.eligibility.collectAsStateWithLifecycle()
+        val adsOpen = gate.allows(premium = false)
         LaunchedEffect(activity) { ads.attach(activity) }
         LaunchedEffect(state.userId) { ads.noteAccount(state.userId) }
         LaunchedEffect(state.route == Route.Loading) {
             if (state.route != Route.Loading) ads.onNavigationReady()
         }
-        val owner = LocalLifecycleOwner.current
-        LaunchedEffect(owner, state.route.mainTab() != null) {
-            if (state.route.mainTab() == null) {
-                return@LaunchedEffect
-            }
-            owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                notes.refreshUnread()
-                model.syncNoticeAccess()
-            }
-        }
-        val banner by ForegroundNotices.current.collectAsStateWithLifecycle()
-        val pending by TrayNotices.current.collectAsStateWithLifecycle()
-        LaunchedEffect(pending, state.route) {
-            val open = pending ?: return@LaunchedEffect
-            if (state.route.mainTab() == null) {
-                return@LaunchedEffect
-            }
-            TrayNotices.consume()
-            if (!openNotice(open.link, model, forumModel, spiritModel)) {
-                TrayNotices.hold(open.link, open.notificationId)
-            } else {
-                open.notificationId?.let {
-                    ForegroundNotices.drop(it)
-                    notes.acknowledge(it)
-                }
-            }
-        }
-        Box(Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalAdsOpen provides adsOpen) {
+        NotificationChrome(
+            route = state.route,
+            adsOpen = adsOpen,
+            keyboard = keyboard,
+            onOpenLink = { openNotice(it, model, logger) },
+            onShellVisible = model::syncNoticeAccess,
+        ) {
         Surface(modifier = Modifier.fillMaxSize(), color = Cream) {
             val tab = state.route.mainTab()
             if (tab == null) {
@@ -228,15 +193,10 @@ fun AppNavHost() {
                             ShellRoutes(
                                 state,
                                 model,
-                                journalModel,
-                                reminderModel,
-                                coupleModel,
-                                forumModel,
-                                spiritModel,
-                                babyNameModel,
-                                adsOn = gate.allows(premium = false),
-                                onWatchReward = {
-                                    ads.showRewarded(activity, forumModel::completeReward, forumModel::cancelReward, forumModel::rewardFailed)
+                                logger,
+                                adsOn = adsOpen,
+                                playReward = { onReward, onDismiss, onUnavailable ->
+                                    ads.showRewarded(activity, onReward, onDismiss, onUnavailable)
                                 },
                                 onAdChoices = if (gate.privacyOptions) {
                                     { ads.showPrivacyOptions(activity) }
@@ -249,22 +209,6 @@ fun AppNavHost() {
                 }
             }
         }
-        banner?.let { item ->
-            InAppNoticeBanner(
-                item,
-                onOpen = {
-                    ForegroundNotices.dismiss()
-                    if (!openNotice(item.link, model, forumModel, spiritModel)) {
-                        TrayNotices.hold(item.link, item.notificationId)
-                    } else if (item.notificationId != null) {
-                        notes.acknowledge(item.notificationId)
-                    }
-                },
-                onDismiss = { ForegroundNotices.dismiss() },
-                aboveBar = state.route.mainTab() != null,
-                lift = if (gate.allows(premium = false) && !keyboard) 56.dp else 0.dp,
-                modifier = Modifier.align(Alignment.BottomCenter),
-            )
         }
         }
     }
@@ -306,7 +250,7 @@ private fun AuthRoutes(state: UiState, model: AppViewModel) {
                     BackHandler(onBack = model::openLogin)
                     ForgotScreen(state, model::requestPasswordReset, model::openLogin)
                 }
-                Route.Date -> SetupScreen(state, model::saveOnboarding)
+                Route.Date -> SetupRoute(state)
                 Route.NoticePrompt -> NoticeOfferScreen(
                     onAllow = model::allowNotices,
                     onSkip = model::skipNotices,
@@ -323,45 +267,34 @@ private fun AuthRoutes(state: UiState, model: AppViewModel) {
 private fun ShellRoutes(
     state: UiState,
     model: AppViewModel,
-    journalModel: JournalViewModel,
-    reminderModel: ReminderViewModel,
-    coupleModel: CoupleViewModel,
-    forumModel: ForumViewModel,
-    spiritModel: SpiritViewModel,
-    babyNameModel: BabyNameViewModel,
+    logger: AppLogger,
     adsOn: Boolean,
-    onWatchReward: () -> Unit,
+    playReward: (onReward: () -> Unit, onDismiss: () -> Unit, onUnavailable: () -> Unit) -> Unit,
     onAdChoices: (() -> Unit)?,
 ) {
     when (state.route) {
         Route.Home, Route.Pregnancy -> HomeRoute(
             state,
-            onOpenWeek = model::openWeek,
             onEditDate = model::openDate,
             onRegister = model::openRegister,
             onAskClose = model::askClose,
-            onClose = model::closePregnancy,
             onCancelClose = model::cancelClose,
             onRelease = model::releaseSession,
-            onSpirit = { spiritModel.openAt("hub"); model.openSpirit() },
-            onBirth = { spiritModel.openAt("birth"); model.openSpirit() },
-            onSpiritDaily = { spiritModel.openAt("daily"); model.openSpirit() },
-            onSpiritPrayers = { spiritModel.openAt("place:dua"); model.openSpirit() },
-            onJournal = { journalModel.startCreate(); model.openJournal() },
-            onOpenLatest = { entry -> journalModel.open(entry); model.openJournal() },
-            onSpiritItem = { id -> spiritModel.openAt("item:$id"); model.openSpirit() },
-            onRetryDevelopment = model::reloadHomeDevelopment,
+            onSpirit = { LaunchInbox.spiritStart = "hub"; LaunchInbox.publish(); model.openSpirit() },
+            onBirth = { LaunchInbox.spiritStart = "birth"; LaunchInbox.publish(); model.openSpirit() },
+            onSpiritDaily = { LaunchInbox.spiritStart = "daily"; LaunchInbox.publish(); model.openSpirit() },
+            onSpiritPrayers = { LaunchInbox.spiritStart = "place:dua"; LaunchInbox.publish(); model.openSpirit() },
+            onJournal = { LaunchInbox.journalCreate = true; LaunchInbox.publish(); model.openJournal() },
+            onOpenLatest = { entry -> LaunchInbox.journalEntry = entry; LaunchInbox.publish(); model.openJournal() },
+            onSpiritItem = { id -> LaunchInbox.spiritStart = "item:$id"; LaunchInbox.publish(); model.openSpirit() },
             onNotifications = model::openInbox,
             onBabyName = model::openBabyName,
         )
-        Route.BabyName -> BabyNameScreen(
-            babyNameModel,
+        Route.BabyName -> BabyNameRoute(
             state.pregnancy?.babyName,
             model::backWithinShell,
-            model::applyBabyName,
         )
-        Route.Content, Route.Spirit -> SpiritScreen(
-            spiritModel,
+        Route.Content, Route.Spirit -> SpiritRoute(
             state.preferences.spirit,
             state.pregnancy?.week,
             state.pregnancy?.day,
@@ -372,33 +305,29 @@ private fun ShellRoutes(
         )
         Route.Dhikr -> DhikrRoute(state.userId, model::backWithinShell)
         Route.Daily -> DailyScreen(state.dailyFocus ?: state.dailyItem, state.dailyNotice)
-        Route.Readings -> ReadingsScreen(state.dailyReadings, state.dailyNotice, model::openListedReading)
+        Route.Readings -> ReadingsRoute(state.dailyReadings, state.dailyNotice)
         Route.Journal -> JournalRoute(state.role == "guest", state.pregnancy?.babyName, model::openContent)
-        Route.Reminders -> ReminderScreen(
-            reminderModel,
+        Route.Reminders -> ReminderRoute(
             state.role == "guest",
             state.dailyNotify,
             state.dailyTime,
             model::openProfile,
             model::backWithinShell,
         )
-        Route.Couple -> CoupleScreen(
-            coupleModel,
+        Route.Couple -> CoupleRoute(
             state.userId,
             { model.openRegisterReturning(Route.Couple) },
-            model::changeWeek,
             model::openSpirit,
         )
-        Route.Forum -> ForumScreen(
-            forumModel,
+        Route.Forum -> ForumRoute(
             state.role == "guest",
             state.userId,
+            adsOn,
             model::openHome,
             model::openRegisterForForum,
             model::openLoginForForum,
             model::openNotifications,
-            adsOn = adsOn,
-            onWatchReward = onWatchReward,
+            playReward,
         )
         Route.Profile -> ProfileHubScreen(
             state,
@@ -410,8 +339,8 @@ private fun ShellRoutes(
             { model.openLoginReturning(Route.Profile) },
             onSupport = {model.openSupport()}
         )
-        Route.ProfileEdit -> ProfileEditScreen(state, model::saveProfile)
-        Route.PregnancyDates -> PregnancyDatesScreen(state, model::savePregnancyDates)
+        Route.ProfileEdit -> ProfileEditRoute(state)
+        Route.PregnancyDates -> PregnancyDatesRoute(state)
         Route.Settings -> SettingsHomeScreen(
             model::openAccount,
             model::openNotifications,
@@ -420,7 +349,7 @@ private fun ShellRoutes(
             model::openSupport,
             model::openAbout,
         )
-        Route.Account -> AccountScreen(
+        Route.Account -> AccountRoute(
             state,
             { model.openLoginReturning(Route.Account) },
             { model.openRegisterReturning(Route.Account) },
@@ -431,48 +360,20 @@ private fun ShellRoutes(
         )
         Route.Password -> PasswordChangeScreen(state, model::changePassword)
         Route.PasswordReset -> PasswordResetRequestScreen(state, model::requestOwnPasswordReset)
-        Route.Notifications -> {
-            val notes: NotificationViewModel = hiltViewModel()
-            val noteState by notes.state.collectAsStateWithLifecycle()
-            NotificationSettingsScreen(
-                state,
-                model::saveDailyNotification,
-                model::saveDailyCategory,
-                model::openReminders,
-                model::openInbox,
-                noteState.unreadCount,
-                model::noticeAsked,
-                model::markNoticeAsked,
-                savingToken = noteState.savingToken,
-                tokenNote = noteState.tokenNote,
-                tokenError = noteState.error,
-                onSaveToken = notes::saveDeviceToken,
-            ) { NotificationTypeSwitches(notes, model::allowNotices) }
-        }
-        Route.Inbox -> {
-            val notes: NotificationViewModel = hiltViewModel()
-            NotificationInboxScreen(notes) { link -> openNotice(link, model, forumModel, spiritModel) }
-        }
-        Route.AppPreferences -> AppPreferencesScreen(state, model::saveContentPreference)
+        Route.Notifications -> NotificationSettingsRoute(
+            state,
+            model::openReminders,
+            model::openInbox,
+            model::allowNotices,
+        )
+        Route.Inbox -> InboxRoute { link -> openNotice(link, model, logger) }
+        Route.AppPreferences -> ContentPreferencesRoute(state)
         Route.Privacy -> PrivacyScreen(state.role == "guest", model::openDeletion, onAdChoices)
         Route.Support -> SupportScreen()
         Route.About -> AboutScreen()
-        Route.Deletion -> DeletionScreen(state, model::requestDeletion, model::cancelDeletion)
+        Route.Deletion -> DeletionRoute(state)
         Route.Link -> LinkScreen()
-        is Route.Week -> {
-            val page = pregnancyState(state)
-            if (page != null) {
-                val week = page.week
-                PregnancyDestination(
-                    state = page,
-                    onBack = model::backWithinShell,
-                    onPrevious = { model.changeWeek(week - 1) },
-                    onNext = { model.changeWeek(week + 1) },
-                    onRetry = model::retryWeek,
-                    onOpenCurrent = model::changeWeek,
-                )
-            }
-        }
+        is Route.Week -> WeekRoute(state, model::backWithinShell)
         else -> Unit
     }
 }
@@ -480,8 +381,7 @@ private fun ShellRoutes(
 internal fun openNotice(
     link: String,
     model: AppViewModel,
-    forumModel: ForumViewModel,
-    spiritModel: com.yonababy.app.feature.spirit.viewmodel.SpiritViewModel? = null,
+    logger: AppLogger,
 ): Boolean {
     if (model.state.value.route.mainTab() == null) {
         return false
@@ -489,7 +389,7 @@ internal fun openNotice(
     when (val target = parseNotificationLink(link)) {
         null -> {
             if (BuildConfig.DEBUG) {
-                AppLogs.current.warn(LogTags.NAVIGATION, "invalid deeplink")
+                logger.warn(LogTags.NAVIGATION, "invalid deeplink")
             }
             model.openHome()
         }
@@ -497,13 +397,15 @@ internal fun openNotice(
         is NotificationTarget.Daily -> model.requestDaily(target.id)
         is NotificationTarget.Week -> model.openLinkedWeek(target.week)
         is NotificationTarget.Spirit -> {
-            if (target.id.contains('-') && spiritModel != null) {
-                spiritModel.openAt("item:${target.id}")
+            if (target.id.contains('-')) {
+                LaunchInbox.spiritStart = "item:${target.id}"
+                LaunchInbox.publish()
             }
             model.openSpirit()
         }
         is NotificationTarget.Forum -> {
-            forumModel.requestTopic(target.id)
+            LaunchInbox.forumTopicId = target.id
+            LaunchInbox.publish()
             model.openForum()
         }
         NotificationTarget.Inbox -> model.openInbox()

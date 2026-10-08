@@ -18,7 +18,6 @@ import com.yonababy.app.feature.reminder.data.api.ReminderApi
 import com.yonababy.app.feature.spirit.data.api.SpiritApi
 import com.yonababy.app.logging.AndroidAppLogger
 import com.yonababy.app.logging.AppLogger
-import com.yonababy.app.logging.AppLogs
 import com.yonababy.app.logging.NetworkLoggingInterceptor
 import com.yonababy.app.network.AuthInterceptor
 import com.yonababy.app.session.EncryptedTokenStore
@@ -39,11 +38,7 @@ import javax.inject.Singleton
 object AppModule {
     @Provides
     @Singleton
-    fun logger(): AppLogger {
-        val created = AndroidAppLogger(verbose = BuildConfig.DEBUG)
-        AppLogs.current = created
-        return created
-    }
+    fun logger(): AppLogger = AndroidAppLogger(verbose = BuildConfig.DEBUG)
 
     @Provides
     @Singleton

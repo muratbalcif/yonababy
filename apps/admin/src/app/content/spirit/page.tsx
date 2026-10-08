@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { EDITORIAL_STATUSES, EDITORIAL_STATUS_LABELS, SPIRIT_PURPOSES, SPIRIT_TYPES, type EditorialStatus, type SpiritPurpose, type SpiritType } from '@yonababy/shared';
 import { adminRequest, describeAdminError, fetchAccess, readAdminToken } from '@/features/content/content-api';
+import { IntentionPanel } from './intention-panel';
 import { QuranVerseField, type QuranVerseChoice } from './quran-verse-field';
 
 type SpiritVerse = {
@@ -149,6 +150,7 @@ export default function SpiritAdminPage() {
     <section>
       <h1>Manevi içerikler</h1>
       <p className="lede">Yayımlanmış, taslak ve arşiv kayıtları. Yeni kayıt taslaktır. Ayet meal kaynağı olmadan yayımlanmaz.</p>
+      <IntentionPanel rows={rows} onReload={() => load(setRows, setMessage)} />
       <button type="button" onClick={() => void syncQuran(setMessage)}>Kur’an metnini güncelle</button>
       <div className="toolbar">
         <input aria-label="Ara" placeholder="Başlık" value={query} onChange={(event) => setQuery(event.target.value)} />

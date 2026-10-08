@@ -18,7 +18,7 @@ import javax.inject.Inject
 @HiltViewModel
 class BabyNameViewModel @Inject constructor(
     private val names: BabyNameRepository,
-) : ViewModel() {
+) : ViewModel(), com.yonababy.app.feature.babyname.presentation.BabyNameActions {
     private val stateFlow = MutableStateFlow(BabyNameUi())
     val state: StateFlow<BabyNameUi> = stateFlow
     private var saved: PregnancySnapshot? = null
@@ -40,16 +40,16 @@ class BabyNameViewModel @Inject constructor(
         }
     }
 
-    fun type(value: String) = stateFlow.update { it.copy(typed = value, error = null) }
+    override fun type(value: String) = stateFlow.update { it.copy(typed = value, error = null) }
 
-    fun gender(value: String) = stateFlow.update { it.copy(gender = value) }
+    override fun gender(value: String) = stateFlow.update { it.copy(gender = value) }
 
-    fun toggle(key: String) {
+    override fun toggle(key: String) {
         val next = toggleBabyTrait(stateFlow.value.selected, key) ?: return
         stateFlow.update { it.copy(selected = next, notice = if (next.size >= 3) null else it.notice) }
     }
 
-    fun discover() {
+    override fun discover() {
         if (stateFlow.value.selected.isEmpty()) {
             stateFlow.update { it.copy(notice = "En az bir özellik seç.") }
             return
@@ -59,14 +59,14 @@ class BabyNameViewModel @Inject constructor(
         load(reset = true)
     }
 
-    fun more() {
+    override fun more() {
         if (!stateFlow.value.hasMore || stateFlow.value.loadingMore) return
         load(reset = false)
     }
 
-    fun traitsStep() = stateFlow.update { it.copy(step = "traits", error = null, notice = null) }
+    override fun traitsStep() = stateFlow.update { it.copy(step = "traits", error = null, notice = null) }
 
-    fun backStep(): Boolean {
+    override fun backStep(): Boolean {
         val step = stateFlow.value.step
         val previous = when (step) {
             "chosen" -> "results"
@@ -78,7 +78,7 @@ class BabyNameViewModel @Inject constructor(
         return true
     }
 
-    fun favorite(id: String, favorite: Boolean) {
+    override fun favorite(id: String, favorite: Boolean) {
         viewModelScope.launch {
             try {
                 names.favoriteBabyName(id, favorite)
@@ -91,15 +91,15 @@ class BabyNameViewModel @Inject constructor(
         }
     }
 
-    fun choose(name: String) {
+    override fun choose(name: String) {
         viewModelScope.launch { save(name) }
     }
 
-    fun saveTyped() {
+    override fun saveTyped() {
         viewModelScope.launch { save(stateFlow.value.typed) }
     }
 
-    fun finish(onDone: (PregnancySnapshot) -> Unit) {
+    override fun finish(onDone: (PregnancySnapshot) -> Unit) {
         saved?.let(onDone)
     }
 

@@ -6,7 +6,7 @@ import android.widget.TextView
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -14,6 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import com.yonababy.app.logging.LogTags
+import com.yonababy.app.logging.rememberAppLogger
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdLoader
 import com.google.android.gms.ads.AdRequest
@@ -23,14 +25,14 @@ import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdView
 import com.yonababy.app.R
-import com.yonababy.app.feature.ads.AdsRuntime
-import com.yonababy.app.feature.ads.adsLog
 import com.yonababy.app.feature.ads.model.AdsConfig
 import com.yonababy.app.feature.ads.model.AdUnits
 
 class CardCounter {
     var shown: Int = 0
 }
+
+val LocalAdsOpen = compositionLocalOf { false }
 
 @Composable
 fun CountedCard(counter: CardCounter, placement: String, content: @Composable () -> Unit) {
@@ -43,17 +45,14 @@ fun CountedCard(counter: CardCounter, placement: String, content: @Composable ()
 }
 
 @Composable
-private fun adsOpen(): Boolean {
-    val runtime = AdsRuntime.current ?: return false
-    val gate by runtime.eligibility.collectAsState()
-    return gate.allows(premium = false)
-}
+private fun adsOpen(): Boolean = LocalAdsOpen.current
 
 @Composable
 fun BannerAd(modifier: Modifier = Modifier) {
     if (!adsOpen()) {
         return
     }
+    val logger = rememberAppLogger()
     AndroidView(
         modifier = modifier.fillMaxWidth(),
         factory = { context ->
@@ -67,18 +66,18 @@ fun BannerAd(modifier: Modifier = Modifier) {
                     override fun onAdLoaded() {
                         visibility = View.VISIBLE
                         layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                        adsLog("BANNER_LOADED")
+                        logger.debug(LogTags.ADS, "BANNER_LOADED")
                     }
 
                     override fun onAdFailedToLoad(error: LoadAdError) {
                         visibility = View.GONE
-                        adsLog("BANNER_FAILED")
+                        logger.debug(LogTags.ADS, "BANNER_FAILED")
                     }
                 }
                 try {
                     loadAd(AdRequest.Builder().build())
                 } catch (error: RuntimeException) {
-                    adsLog("BANNER_FAILED")
+                    logger.debug(LogTags.ADS, "BANNER_FAILED")
                 }
             }
         },
@@ -92,6 +91,7 @@ fun NativeAd(placement: String, modifier: Modifier = Modifier) {
         return
     }
     val context = LocalContext.current
+    val logger = rememberAppLogger()
     var loaded by remember(placement) { mutableStateOf<NativeAd?>(null) }
     DisposableEffect(placement) {
         var current: NativeAd? = null
@@ -100,18 +100,18 @@ fun NativeAd(placement: String, modifier: Modifier = Modifier) {
                 current?.destroy()
                 current = ad
                 loaded = ad
-                adsLog("NATIVE_LOADED")
+                logger.debug(LogTags.ADS, "NATIVE_LOADED")
             }
             .withAdListener(object : AdListener() {
                 override fun onAdFailedToLoad(error: LoadAdError) {
-                    adsLog("NATIVE_FAILED")
+                    logger.debug(LogTags.ADS, "NATIVE_FAILED")
                 }
             })
             .build()
         try {
             loader.loadAd(AdRequest.Builder().build())
         } catch (error: RuntimeException) {
-            adsLog("NATIVE_FAILED")
+            logger.debug(LogTags.ADS, "NATIVE_FAILED")
         }
         onDispose {
             current?.destroy()

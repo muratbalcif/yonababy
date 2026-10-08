@@ -1,0 +1,125 @@
+package com.yonababy.app.feature.daily.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.yonababy.app.api.ApiException
+import com.yonababy.app.feature.daily.domain.DailyAlarm
+import com.yonababy.app.feature.daily.domain.repository.DailyRepository
+import com.yonababy.app.feature.notification.domain.repository.NotificationRepository
+import com.yonababy.app.session.ShellSignal
+import com.yonababy.app.session.ShellState
+import com.yonababy.app.session.SessionManager
+import com.yonababy.app.session.launchOnShell
+import com.yonababy.app.ui.Route
+import com.yonababy.app.ui.mainTab
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+@HiltViewModel
+class DailyViewModel @Inject constructor(
+    private val shell: ShellState,
+    private val sessions: SessionManager,
+    private val daily: DailyRepository,
+    private val notices: NotificationRepository,
+    private val dailyReminder: DailyAlarm,
+) : ViewModel() {
+    init {
+        viewModelScope.launch {
+            shell.signals.collect { signal ->
+                when (signal) {
+                    is ShellSignal.RefreshDaily -> refresh(signal.focusId)
+                    is ShellSignal.RequestDaily -> requestDaily(signal.id)
+                    else -> Unit
+                }
+            }
+        }
+    }
+
+    fun requestDaily(id: String? = null) {
+        val current = shell.flow.value
+        if (current.route == Route.Daily && !id.isNullOrBlank() && current.dailyFocus?.id == id) {
+            viewModelScope.launch { openPending(id) }
+            return
+        }
+        shell.pendingDaily = true
+        shell.pendingDailyId = id
+        if (current.route.mainTab() != null) {
+            viewModelScope.launch { openPending() }
+        }
+    }
+
+    fun openListedReading(id: String) {
+        shell.dailyBack = Route.Readings
+        viewModelScope.launch {
+            val focus = try {
+                daily.dailyById(id)
+            } catch (_: ApiException) {
+                null
+            }
+            shell.flow.update { it.copy(route = Route.Daily, dailyFocus = focus, error = null) }
+        }
+    }
+
+    fun saveDailyNotification(enabled: Boolean, time: String) = launchOnShell(shell, sessions) {
+        val saved = notices.saveDailyNotification(enabled, time)
+        val notice = if (saved.enabled) daily.dailyNotice().item else null
+        dailyReminder.sync(saved.enabled, saved.time, notice)
+        shell.flow.update { it.copy(dailyNotify = saved.enabled, dailyTime = saved.time ?: time) }
+    }
+
+    fun saveDailyCategory(category: String, enabled: Boolean) = launchOnShell(shell, sessions) {
+        val saved = daily.saveDailyCategories(mapOf(category to enabled))
+        shell.flow.update { it.copy(dailyCategories = saved, error = null) }
+    }
+
+    private suspend fun openPending(sameId: String? = null) {
+        val id = sameId ?: shell.pendingDailyId
+        shell.pendingDaily = false
+        shell.pendingDailyId = null
+        val focus = if (id.isNullOrBlank()) {
+            null
+        } else {
+            try {
+                daily.dailyById(id)
+            } catch (_: ApiException) {
+                null
+            }
+        }
+        shell.flow.update { it.copy(route = Route.Daily, dailyFocus = focus) }
+    }
+
+    private suspend fun refresh(focusId: String?) {
+        try {
+            val page = daily.daily()
+            val pref = notices.dailyNotification()
+            val categories = daily.dailyCategories()
+            val notice = if (pref.enabled) daily.dailyNotice().item else null
+            dailyReminder.sync(pref.enabled, pref.time, notice)
+            shell.flow.update {
+                it.copy(
+                    dailyItem = page.item,
+                    dailyReadings = page.readings,
+                    dailyDate = page.date,
+                    dailyNotice = null,
+                    dailyNotify = pref.enabled,
+                    dailyTime = pref.time ?: it.dailyTime,
+                    dailyCategories = categories,
+                )
+            }
+        } catch (error: ApiException) {
+            shell.flow.update {
+                it.copy(dailyNotice = if (error.status == null) "Bağlantı yok. Bugünün içeriği alınamadı." else error.message)
+            }
+        }
+        if (shell.flow.value.route == Route.Daily && !focusId.isNullOrBlank()) {
+            val focus = try {
+                daily.dailyById(focusId)
+            } catch (_: ApiException) {
+                null
+            }
+            shell.flow.update { it.copy(dailyFocus = focus) }
+        }
+    }
+}

@@ -1,8 +1,8 @@
 package com.yonababy.app.feature.forum.page
 
-import com.yonababy.app.feature.forum.viewmodel.ForumViewModel
-
+import com.yonababy.app.feature.forum.presentation.ForumActions
 import com.yonababy.app.feature.forum.state.ForumPlace
+import com.yonababy.app.feature.forum.state.ForumUi
 
 import com.yonababy.app.ui.*
 
@@ -11,31 +11,24 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 
 @Composable
 fun ForumScreen(
-    model: ForumViewModel,
+    state: ForumUi,
+    actions: ForumActions,
     guest: Boolean,
-    userId: String,
     onBack: () -> Unit,
     onRegister: () -> Unit,
     onLogin: () -> Unit,
     onNotifications: () -> Unit,
-    adsOn: Boolean,
     onWatchReward: () -> Unit,
 ) {
-    val state by model.state.collectAsStateWithLifecycle()
-    LaunchedEffect(adsOn) { model.setAdsEnabled(adsOn) }
-    LaunchedEffect(guest, userId) { model.sync(guest, userId) }
     val leave = {
-        if (!model.back()) onBack()
+        if (!actions.back()) onBack()
     }
     BackHandler {
-        if (state.reward != null) model.cancelReward() else leave()
+        if (state.reward != null) actions.cancelReward() else leave()
     }
     val pages = rememberSaveableStateHolder()
     val pageKey = when (state.place) {
@@ -47,18 +40,18 @@ fun ForumScreen(
     }
     if (state.reward != null) {
         AlertDialog(
-            onDismissRequest = model::cancelReward,
+            onDismissRequest = actions::cancelReward,
             title = { Text("Kısa bir reklam") },
             text = { Text("Bu işlemi tamamlamak için kısa bir reklam izleyebilirsiniz.") },
             confirmButton = {
                 TextButton(onClick = onWatchReward) { Text("Reklamı İzle ve Devam Et") }
             },
-            dismissButton = { TextButton(onClick = model::cancelReward) { Text("Vazgeç") } },
+            dismissButton = { TextButton(onClick = actions::cancelReward) { Text("Vazgeç") } },
         )
     }
     if (state.accountPrompt) {
         AlertDialog(
-            onDismissRequest = model::dismissAccount,
+            onDismissRequest = actions::dismissAccount,
             title = { Text("Hesap gerekli") },
             text = { Text("Okuma misafir oturumuyla sürer. Yazmak, beğenmek, şikâyet ve konu takibi için hesabını oluştur veya giriş yap.") },
             confirmButton = { TextButton(onClick = onRegister) { Text("Hesap oluştur") } },
@@ -67,29 +60,29 @@ fun ForumScreen(
     }
     if (state.confirmDeleteTopic) {
         AlertDialog(
-            onDismissRequest = model::cancelDelete,
+            onDismissRequest = actions::cancelDelete,
             title = { Text("Bu konu silinsin mi?") },
             text = { Text("Silinen konu toplulukta görünmez.") },
-            confirmButton = { TextButton(onClick = model::deleteTopic) { Text("Sil") } },
-            dismissButton = { TextButton(onClick = model::cancelDelete) { Text("Vazgeç") } },
+            confirmButton = { TextButton(onClick = actions::deleteTopic) { Text("Sil") } },
+            dismissButton = { TextButton(onClick = actions::cancelDelete) { Text("Vazgeç") } },
         )
     }
     if (state.confirmDeleteReplyId != null) {
         AlertDialog(
-            onDismissRequest = model::cancelDelete,
+            onDismissRequest = actions::cancelDelete,
             title = { Text("Bu yanıt silinsin mi?") },
             text = { Text("Silinen yanıt konuda görünmez.") },
-            confirmButton = { TextButton(onClick = model::deleteReply) { Text("Sil") } },
-            dismissButton = { TextButton(onClick = model::cancelDelete) { Text("Vazgeç") } },
+            confirmButton = { TextButton(onClick = actions::deleteReply) { Text("Sil") } },
+            dismissButton = { TextButton(onClick = actions::cancelDelete) { Text("Vazgeç") } },
         )
     }
     pages.SaveableStateProvider(pageKey) {
         when (state.place) {
-            ForumPlace.Home -> ForumHomePage(state, guest, model, leave, onNotifications, onLogin, onRegister)
-            ForumPlace.Category -> ForumCategoryPage(state, guest, model, leave)
-            ForumPlace.Topic -> ForumTopicPage(state, guest, model, leave)
-            ForumPlace.Compose -> ForumComposePage(state, model, leave)
-            ForumPlace.Nickname -> ForumNicknamePage(state, model, leave)
+            ForumPlace.Home -> ForumHomePage(state, guest, actions, leave, onNotifications, onLogin, onRegister)
+            ForumPlace.Category -> ForumCategoryPage(state, guest, actions, leave)
+            ForumPlace.Topic -> ForumTopicPage(state, guest, actions, leave)
+            ForumPlace.Compose -> ForumComposePage(state, actions, leave)
+            ForumPlace.Nickname -> ForumNicknamePage(state, actions, leave)
         }
     }
 }

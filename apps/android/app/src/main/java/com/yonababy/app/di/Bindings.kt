@@ -12,6 +12,8 @@ import com.yonababy.app.feature.couple.domain.repository.CoupleRepository
 import com.yonababy.app.feature.daily.data.repository.DailyRepositoryImpl
 import com.yonababy.app.feature.dhikr.data.repository.DhikrRepositoryImpl
 import com.yonababy.app.feature.dhikr.domain.repository.DhikrRepository
+import com.yonababy.app.feature.daily.DailyReminder
+import com.yonababy.app.feature.daily.domain.DailyAlarm
 import com.yonababy.app.feature.daily.domain.repository.DailyRepository
 import com.yonababy.app.feature.forum.data.ForumRepositoryImpl
 import com.yonababy.app.feature.forum.domain.ForumRepository
@@ -55,6 +57,7 @@ abstract class Bindings {
     @Binds @Singleton abstract fun userRepository(impl: UserRepositoryImpl): UserRepository
     @Binds @Singleton abstract fun pregnancyRepository(impl: PregnancyRepositoryImpl): PregnancyRepository
     @Binds @Singleton abstract fun dailyRepository(impl: DailyRepositoryImpl): DailyRepository
+    @Binds @Singleton abstract fun dailyAlarm(impl: DailyReminder): DailyAlarm
     @Binds @Singleton abstract fun notificationRepository(impl: NotificationRepositoryImpl): NotificationRepository
     @Binds @Singleton abstract fun journalRepository(impl: JournalRepositoryImpl): JournalRepository
     @Binds @Singleton abstract fun reminderRepository(impl: ReminderRepositoryImpl): ReminderRepository

@@ -5,8 +5,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.yonababy.app.feature.forum.viewmodel.ForumViewModel
-import com.yonababy.app.feature.reminder.viewmodel.ReminderViewModel
+import com.yonababy.app.feature.daily.viewmodel.DailyViewModel
+import com.yonababy.app.feature.pregnancy.viewmodel.PregnancyViewModel
 import com.yonababy.app.ui.Route
 import com.yonababy.app.ui.mainTab
 import com.yonababy.app.viewmodel.AppViewModel
@@ -14,28 +14,25 @@ import com.yonababy.app.viewmodel.AppViewModel
 @Composable
 fun LaunchCoordinator() {
     val shell: AppViewModel = hiltViewModel()
-    val forum: ForumViewModel = hiltViewModel()
-    val reminders: ReminderViewModel = hiltViewModel()
+    hiltViewModel<PregnancyViewModel>()
+    val daily: DailyViewModel = hiltViewModel()
     val state by shell.state.collectAsStateWithLifecycle()
     val tick by LaunchInbox.ticks.collectAsStateWithLifecycle()
-    LaunchedEffect(tick) {
+    LaunchedEffect(tick, state.route) {
+        if (state.route.mainTab() == null) return@LaunchedEffect
         val dailyId = LaunchInbox.dailyId
         if (!dailyId.isNullOrBlank()) {
             LaunchInbox.dailyId = null
-            shell.requestDaily(dailyId)
+            daily.requestDaily(dailyId)
         }
-        val reminderId = LaunchInbox.reminderId
-        if (!reminderId.isNullOrBlank()) {
-            LaunchInbox.reminderId = null
+        if (!LaunchInbox.reminderId.isNullOrBlank() && state.route != Route.Reminders) {
             shell.openReminders()
-            reminders.focus(reminderId)
         }
-    }
-    LaunchedEffect(tick, state.route) {
-        if (state.route.mainTab() == null) return@LaunchedEffect
-        val topicId = LaunchInbox.forumTopicId?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
-        LaunchInbox.forumTopicId = null
-        forum.requestTopic(topicId)
-        if (state.route != Route.Forum) shell.openForum()
+        if (!LaunchInbox.forumTopicId.isNullOrBlank() && state.route != Route.Forum) {
+            shell.openForum()
+        }
+        if (!LaunchInbox.spiritStart.isNullOrBlank() && state.route != Route.Spirit && state.route != Route.Content) {
+            shell.openSpirit()
+        }
     }
 }

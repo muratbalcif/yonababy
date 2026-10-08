@@ -12,50 +12,42 @@ import com.yonababy.app.feature.notification.model.choiceAfterOpeningOsSettings
 import com.yonababy.app.feature.notification.model.registerPushToken
 import com.yonababy.app.feature.notification.domain.DeviceNotifications
 import com.yonababy.app.feature.notification.domain.repository.NotificationRepository
+import com.yonababy.app.feature.notification.presentation.NotificationEffect
+import com.yonababy.app.feature.notification.state.NotificationCenterState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
-data class NotificationCenterState(
-    val items: List<InboxNote> = emptyList(),
-    val unreadOnly: Boolean = false,
-    val typeFilter: String? = null,
-    val types: Map<String, Boolean> = emptyMap(),
-    val loading: Boolean = false,
-    val error: String? = null,
-    val unreadCount: Int = 0,
-    val detailId: String? = null,
-    val savingToken: Boolean = false,
-    val tokenNote: String? = null,
-    val deletedNote: String? = null,
-    val deletedSeq: Int = 0,
-)
 
 @HiltViewModel
 class NotificationViewModel @Inject constructor(
     private val notices: NotificationRepository,
     private val deviceNotifications: DeviceNotifications,
-) : ViewModel() {
+) : ViewModel(), com.yonababy.app.feature.notification.presentation.NotificationActions {
     private val stateFlow = MutableStateFlow(NotificationCenterState())
     val state: StateFlow<NotificationCenterState> = stateFlow
+    private val effects = MutableSharedFlow<NotificationEffect>(extraBufferCapacity = 1)
+    val effect: SharedFlow<NotificationEffect> = effects.asSharedFlow()
 
-    fun open() {
+    override fun open() {
         viewModelScope.launch { refresh() }
     }
 
-    fun showType(filter: String?) {
+    override fun showType(filter: String?) {
         stateFlow.update { it.copy(typeFilter = filter) }
     }
 
-    fun showUnread(unread: Boolean) {
+    override fun showUnread(unread: Boolean) {
         stateFlow.update { it.copy(unreadOnly = unread) }
         viewModelScope.launch { refresh() }
     }
 
-    fun openItem(id: String, onOpen: (String) -> Boolean) {
+    override fun openItem(id: String, onOpen: (String) -> Boolean) {
         val item = stateFlow.value.items.find { it.id == id } ?: return
         if (noticeOpensLink(item.deepLink)) {
             onOpen(item.deepLink)
@@ -67,14 +59,14 @@ class NotificationViewModel @Inject constructor(
         }
     }
 
-    fun closeDetail() {
+    override fun closeDetail() {
         stateFlow.update { it.copy(detailId = null) }
     }
 
     private val deletingIds = mutableSetOf<String>()
     private var clearing = false
 
-    fun dismiss(id: String) {
+    override fun dismiss(id: String) {
         if (id.isBlank() || !deletingIds.add(id)) {
             return
         }
@@ -85,7 +77,7 @@ class NotificationViewModel @Inject constructor(
         }
     }
 
-    fun dismissShown(ids: List<String>) {
+    override fun dismissShown(ids: List<String>) {
         if (clearing || ids.isEmpty()) {
             return
         }
@@ -95,10 +87,6 @@ class NotificationViewModel @Inject constructor(
         } finally {
             clearing = false
         }
-    }
-
-    fun clearDeletedNote() {
-        stateFlow.update { it.copy(deletedNote = null) }
     }
 
     private fun removeHidden(ids: List<String>) {
@@ -123,10 +111,10 @@ class NotificationViewModel @Inject constructor(
                 items = current.items.filterNot { it.id in removed },
                 detailId = current.detailId?.takeIf { it !in removed },
                 error = null,
-                deletedNote = if (removed.size == 1) inboxDeletedMessage else "${removed.size} bildirim silindi",
-                deletedSeq = current.deletedSeq + 1,
             )
         }
+        val message = if (removed.size == 1) inboxDeletedMessage else "${removed.size} bildirim silindi"
+        effects.tryEmit(NotificationEffect.ShowMessage(message))
         unread.forEach { acknowledge(it) }
     }
 
@@ -143,7 +131,7 @@ class NotificationViewModel @Inject constructor(
         }
     }
 
-    fun markAll() {
+    override fun markAll() {
         viewModelScope.launch {
             try {
                 notices.readAllNotifications()
@@ -155,16 +143,16 @@ class NotificationViewModel @Inject constructor(
         }
     }
 
-    fun noticeAsked(): Boolean {
+    override fun noticeAsked(): Boolean {
         val choice = notices.noticeChoice()
         return choice == "asked" || choice == "allow"
     }
 
-    fun markNoticeAsked() {
+    override fun markNoticeAsked() {
         notices.saveNoticeChoice(choiceAfterOpeningOsSettings(notices.noticeChoice()))
     }
 
-    fun setType(type: String, enabled: Boolean) {
+    override fun setType(type: String, enabled: Boolean) {
         viewModelScope.launch {
             try {
                 val types = if (type == "push") {

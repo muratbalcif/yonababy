@@ -59,5 +59,7 @@ class NotificationLinkTest {
         assertEquals(setOf("a", "b"), parseHiddenNotices(" a, b "))
         assertTrue(userScopedKey(hiddenNoticeKey("user-1"), "user-1"))
         assertFalse(userScopedKey(hiddenNoticeKey("user-1"), "user-2"))
+        assertTrue(userScopedKey("notice.choice.user-1", "user-1"))
+        assertFalse(userScopedKey("notice.choice.user-1", "user-2"))
     }
 }

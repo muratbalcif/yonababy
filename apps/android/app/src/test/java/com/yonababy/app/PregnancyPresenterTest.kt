@@ -1,7 +1,7 @@
 package com.yonababy.app
 
 import com.yonababy.app.feature.pregnancy.model.approachingBirth
-import com.yonababy.app.feature.pregnancy.viewmodel.PregnancyViewModel
+import com.yonababy.app.feature.pregnancy.viewmodel.PregnancyPresenter
 import com.yonababy.app.feature.pregnancy.state.PregnancyInput
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,11 +20,11 @@ class PregnancyPresenterTest {
 
     @Test
     fun weekEndsStayInsideTheSelector() {
-        val first = PregnancyViewModel.present(input(week = 0, currentWeek = 8))
-        val last = PregnancyViewModel.present(input(week = 41, currentWeek = 8))
+        val first = PregnancyPresenter.present(input(week = 0, currentWeek = 8))
+        val last = PregnancyPresenter.present(input(week = 41, currentWeek = 8))
         assertFalse(first.canPrevious)
         assertTrue(first.canNext)
-        assertEquals(listOf(20, 21, 22, 23, 24, 25, 26), PregnancyViewModel.present(input(week = 22, currentWeek = 22)).chips)
+        assertEquals(listOf(20, 21, 22, 23, 24, 25, 26), PregnancyPresenter.present(input(week = 22, currentWeek = 22)).chips)
         assertEquals(8, first.returnWeek)
         assertTrue(last.canPrevious)
         assertFalse(last.canNext)
@@ -32,13 +32,13 @@ class PregnancyPresenterTest {
 
     @Test
     fun theCurrentWeekHidesTheReturnAction() {
-        val state = PregnancyViewModel.present(input(week = 8, currentWeek = 8))
+        val state = PregnancyPresenter.present(input(week = 8, currentWeek = 8))
         assertNull(state.returnWeek)
     }
 
     @Test
     fun loadingHidesTheFailureLine() {
-        val state = PregnancyViewModel.present(input(week = 8, currentWeek = 8, loading = true, failure = "Bağlantı yok."))
+        val state = PregnancyPresenter.present(input(week = 8, currentWeek = 8, loading = true, failure = "Bağlantı yok."))
         assertTrue(state.loading)
         assertNull(state.failure)
         assertFalse(state.showRetry)

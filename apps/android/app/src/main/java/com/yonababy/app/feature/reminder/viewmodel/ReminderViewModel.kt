@@ -23,12 +23,12 @@ import javax.inject.Inject
 class ReminderViewModel @Inject constructor(
     private val reminders: ReminderRepository,
     private val scheduler: ReminderScheduler,
-) : ViewModel() {
+) : ViewModel(), com.yonababy.app.feature.reminder.presentation.ReminderActions {
     private val stateFlow = MutableStateFlow(ReminderUi(showPreview = scheduler.showPreview()))
     val state: StateFlow<ReminderUi> = stateFlow
     private var pendingFocus: String? = null
 
-    fun load() {
+    override fun load() {
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = true, error = null) }
             try {
@@ -67,22 +67,22 @@ class ReminderViewModel @Inject constructor(
         }
     }
 
-    fun startCreate() = stateFlow.update { it.copy(selected = null, editing = true, error = null, confirmDelete = false, missing = false) }
+    override fun startCreate() = stateFlow.update { it.copy(selected = null, editing = true, error = null, confirmDelete = false, missing = false) }
 
-    fun open(plan: ReminderPlan) = stateFlow.update { it.copy(selected = plan, editing = false, error = null, confirmDelete = false) }
+    override fun open(plan: ReminderPlan) = stateFlow.update { it.copy(selected = plan, editing = false, error = null, confirmDelete = false) }
 
-    fun startEdit() = stateFlow.update { it.copy(editing = true, error = null) }
+    override fun startEdit() = stateFlow.update { it.copy(editing = true, error = null) }
 
-    fun closeEditor() = stateFlow.update { it.copy(editing = false) }
+    override fun closeEditor() = stateFlow.update { it.copy(editing = false) }
 
-    fun backToList() = stateFlow.update { it.copy(selected = null, editing = false, confirmDelete = false, missing = false) }
+    override fun backToList() = stateFlow.update { it.copy(selected = null, editing = false, confirmDelete = false, missing = false) }
 
-    fun setPreview(enabled: Boolean) {
+    override fun setPreview(enabled: Boolean) {
         stateFlow.update { it.copy(showPreview = enabled) }
         scheduler.sync(stateFlow.value.items, enabled)
     }
 
-    fun save(title: String, description: String, type: String, time: String, recurrenceType: String, days: List<Int>, onceDate: String, endDate: String, isEnabled: Boolean) {
+    override fun save(title: String, description: String, type: String, time: String, recurrenceType: String, days: List<Int>, onceDate: String, endDate: String, isEnabled: Boolean) {
         val payload = reminderWrite(title, description, type, time, recurrenceType, days, onceDate, endDate, isEnabled, localNowStamp())
         val current = stateFlow.value.selected
         viewModelScope.launch {
@@ -97,11 +97,11 @@ class ReminderViewModel @Inject constructor(
         }
     }
 
-    fun askDelete() = stateFlow.update { it.copy(confirmDelete = true) }
+    override fun askDelete() = stateFlow.update { it.copy(confirmDelete = true) }
 
-    fun cancelDelete() = stateFlow.update { it.copy(confirmDelete = false) }
+    override fun cancelDelete() = stateFlow.update { it.copy(confirmDelete = false) }
 
-    fun confirmDelete() {
+    override fun confirmDelete() {
         val id = stateFlow.value.selected?.id ?: return
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = true, confirmDelete = false, error = null) }

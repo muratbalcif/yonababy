@@ -9,16 +9,15 @@ import com.yonababy.app.feature.home.page.HomeScreen
 import com.yonababy.app.feature.home.viewmodel.HomeViewModel
 import com.yonababy.app.feature.journal.model.JournalEntry
 import com.yonababy.app.feature.pregnancy.model.approachingBirth
+import com.yonababy.app.feature.pregnancy.viewmodel.PregnancyViewModel
 import com.yonababy.app.state.UiState
 
 @Composable
 fun HomeRoute(
     state: UiState,
-    onOpenWeek: () -> Unit,
     onEditDate: () -> Unit,
     onRegister: () -> Unit,
     onAskClose: () -> Unit,
-    onClose: () -> Unit,
     onCancelClose: () -> Unit,
     onRelease: () -> Unit,
     onSpirit: () -> Unit,
@@ -28,11 +27,11 @@ fun HomeRoute(
     onJournal: () -> Unit,
     onOpenLatest: (JournalEntry) -> Unit,
     onSpiritItem: (String) -> Unit,
-    onRetryDevelopment: () -> Unit,
     onNotifications: () -> Unit,
     onBabyName: () -> Unit,
 ) {
     val home: HomeViewModel = hiltViewModel()
+    val pregnancy: PregnancyViewModel = hiltViewModel()
     val dash by home.state.collectAsStateWithLifecycle()
     val spiritOn = state.preferences.spirit
     val birthOn = spiritOn && approachingBirth(state.pregnancy?.trimester)
@@ -42,11 +41,11 @@ fun HomeRoute(
     HomeScreen(
         state,
         dash,
-        onOpenWeek,
+        pregnancy::openWeek,
         onEditDate,
         onRegister,
         onAskClose,
-        onClose,
+        pregnancy::closePregnancy,
         onCancelClose,
         onRelease,
         onSpirit,
@@ -56,7 +55,7 @@ fun HomeRoute(
         onJournal,
         onOpenLatest,
         onSpiritItem,
-        onRetryDevelopment,
+        pregnancy::reloadHomeDevelopment,
         onNotifications,
         onBabyName,
         onRetryJournal = home::loadJournal,

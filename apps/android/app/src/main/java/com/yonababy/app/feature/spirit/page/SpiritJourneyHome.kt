@@ -138,13 +138,13 @@ internal fun SpiritJourneyHome(
             }
         }
         JourneyHero()
-        if (steps.isNotEmpty()) {
+      /*  if (steps.isNotEmpty()) {
             Text(
                 "${journeyDoneCount(steps, done)} / ${steps.size}",
                 color = Muted,
                 fontSize = 14.sp,
             )
-        }
+        }*/
         if (finished) {
             Text("Bugünkü yolculuğunu tamamladın.", color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
         }

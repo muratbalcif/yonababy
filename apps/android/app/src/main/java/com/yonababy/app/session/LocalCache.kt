@@ -225,7 +225,8 @@ internal fun userScopedKey(key: String, userId: String): Boolean {
         key.startsWith("spirit.journey.$userId.") ||
         key.startsWith("ads.$userId.") ||
         key.startsWith("dhikr.$userId") ||
-        key == hiddenNoticeKey(userId)
+        key == hiddenNoticeKey(userId) ||
+        key == "notice.choice.$userId"
 }
 
 internal fun weekCacheKey(userId: String, week: Int) = "week.$userId.$week"

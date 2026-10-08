@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.notification.model
 
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -56,43 +58,41 @@ fun noticeSurface(foreground: Boolean): String = if (foreground) "banner" else "
 fun shouldPostSystemNotice(foreground: Boolean, hasDisplayPayload: Boolean): Boolean =
     !foreground && !hasDisplayPayload
 
-object ForegroundNotices {
+@Singleton
+class NoticeBoard @Inject constructor() {
     private val queue = NoticeQueue()
-    private val flow = MutableStateFlow<QueuedNotice?>(null)
-    val current: StateFlow<QueuedNotice?> = flow
+    private val foregroundFlow = MutableStateFlow<QueuedNotice?>(null)
+    val foreground: StateFlow<QueuedNotice?> = foregroundFlow
+    private val trayFlow = MutableStateFlow<TrayOpen?>(null)
+    val tray: StateFlow<TrayOpen?> = trayFlow
 
     fun offer(item: QueuedNotice) {
         synchronized(queue) {
             queue.offer(item)
-            flow.value = queue.showing
+            foregroundFlow.value = queue.showing
         }
     }
 
     fun dismiss() {
         synchronized(queue) {
             queue.dismiss()
-            flow.value = queue.showing
+            foregroundFlow.value = queue.showing
         }
     }
 
     fun drop(id: String) {
         synchronized(queue) {
             queue.remove(id)
-            flow.value = queue.showing
+            foregroundFlow.value = queue.showing
         }
     }
-}
-
-object TrayNotices {
-    private val flow = MutableStateFlow<TrayOpen?>(null)
-    val current: StateFlow<TrayOpen?> = flow
 
     fun hold(link: String, notificationId: String?) {
-        flow.value = TrayOpen(link, notificationId)
+        trayFlow.value = TrayOpen(link, notificationId)
     }
 
     fun consume() {
-        flow.value = null
+        trayFlow.value = null
     }
 }
 

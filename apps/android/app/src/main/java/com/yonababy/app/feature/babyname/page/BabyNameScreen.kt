@@ -18,9 +18,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -28,7 +25,7 @@ import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.babyname.model.BabyNameCard
 import com.yonababy.app.feature.babyname.model.babyTraitEmoji
 import com.yonababy.app.feature.babyname.state.BabyNameUi
-import com.yonababy.app.feature.babyname.viewmodel.BabyNameViewModel
+import com.yonababy.app.feature.babyname.presentation.BabyNameActions
 import com.yonababy.app.feature.pregnancy.model.PregnancySnapshot
 import com.yonababy.app.ui.aboveKeyboard
 import com.yonababy.app.ui.Border
@@ -48,18 +45,16 @@ private val genders = listOf("female" to "Kız", "male" to "Erkek", "unisex" to 
 
 @Composable
 fun BabyNameScreen(
-    model: BabyNameViewModel,
-    currentName: String?,
+    state: BabyNameUi,
+    actions: BabyNameActions,
     onLeave: () -> Unit,
     onSaved: (PregnancySnapshot) -> Unit,
 ) {
-    val state by model.state.collectAsState()
-    LaunchedEffect(Unit) { model.open(currentName) }
     BackHandler {
-        if (!model.backStep()) onLeave()
+        if (!actions.backStep()) onLeave()
     }
     Column(Modifier.fillMaxSize().background(Page)) {
-        ScreenToolbar("İsim keşfi", { if (!model.backStep()) onLeave() }, inset = false)
+        ScreenToolbar("İsim keşfi", { if (!actions.backStep()) onLeave() }, inset = false)
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -70,10 +65,10 @@ fun BabyNameScreen(
                 }
             }
             when (state.step) {
-                "traits" -> TraitStep(state, model)
-                "results" -> ResultStep(state, model)
-                "chosen" -> ChosenStep(state.chosen.orEmpty()) { model.finish(onSaved) }
-                else -> IntroStep(state, model)
+                "traits" -> TraitStep(state, actions)
+                "results" -> ResultStep(state, actions)
+                "chosen" -> ChosenStep(state.chosen.orEmpty()) { actions.finish(onSaved) }
+                else -> IntroStep(state, actions)
             }
             state.notice?.let { Text(it, color = TextSecondary, fontSize = 14.sp) }
             state.error?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }
@@ -82,7 +77,7 @@ fun BabyNameScreen(
 }
 
 @Composable
-private fun IntroStep(state: BabyNameUi, model: BabyNameViewModel) {
+private fun IntroStep(state: BabyNameUi, actions: BabyNameActions) {
     Text(
         if (state.currentName.isNullOrBlank()) "Bebeğine bir isim ver 💗" else "İsmi değiştir",
         color = TextPrimary,
@@ -101,7 +96,7 @@ private fun IntroStep(state: BabyNameUi, model: BabyNameViewModel) {
     )
     OutlinedTextField(
         value = state.typed,
-        onValueChange = model::type,
+        onValueChange = actions::type,
         modifier = Modifier.fillMaxWidth().aboveKeyboard(),
         label = { Text("İsim") },
         singleLine = true,
@@ -109,14 +104,14 @@ private fun IntroStep(state: BabyNameUi, model: BabyNameViewModel) {
     PrimaryButton(
         if (state.currentName.isNullOrBlank()) "Bu ismi kaydet" else "İsmi değiştir",
         enabled = state.typed.trim().length >= 2 && !state.loading,
-        onClick = model::saveTyped,
+        onClick = actions::saveTyped,
     )
-    SecondaryButton("İsim keşfet", enabled = !state.loading, onClick = model::traitsStep)
+    SecondaryButton("İsim keşfet", enabled = !state.loading, onClick = actions::traitsStep)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TraitStep(state: BabyNameUi, model: BabyNameViewModel) {
+private fun TraitStep(state: BabyNameUi, actions: BabyNameActions) {
     Text("Bebeğini nasıl hayal ediyorsun?", color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
     Text("Sana en yakın gelen özellikleri seç. Buna göre isimler önereceğiz.", color = TextSecondary, fontSize = 16.sp, lineHeight = 24.sp)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -129,7 +124,7 @@ private fun TraitStep(state: BabyNameUi, model: BabyNameViewModel) {
                 modifier = Modifier
                     .background(if (selected) FuchsiaWash else White, RoundedCornerShape(20.dp))
                     .border(1.dp, if (selected) Fuchsia else Border, RoundedCornerShape(20.dp))
-                    .clickable { model.toggle(trait.key) }
+                    .clickable { actions.toggle(trait.key) }
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             )
         }
@@ -144,33 +139,33 @@ private fun TraitStep(state: BabyNameUi, model: BabyNameViewModel) {
                 modifier = Modifier
                     .background(if (selected) FuchsiaWash else White, RoundedCornerShape(20.dp))
                     .border(1.dp, if (selected) Fuchsia else Border, RoundedCornerShape(20.dp))
-                    .clickable { model.gender(key) }
+                    .clickable { actions.gender(key) }
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             )
         }
     }
-    PrimaryButton("İsimleri gör", enabled = state.selected.isNotEmpty() && !state.loading, onClick = model::discover)
+    PrimaryButton("İsimleri gör", enabled = state.selected.isNotEmpty() && !state.loading, onClick = actions::discover)
 }
 
 @Composable
-private fun ResultStep(state: BabyNameUi, model: BabyNameViewModel) {
+private fun ResultStep(state: BabyNameUi, actions: BabyNameActions) {
     Text("Senin için seçtik 💗", color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
     Text("Seçtiğin özelliklere uygun isimler.", color = TextSecondary, fontSize = 16.sp)
     if (state.loading && state.names.isEmpty()) {
         CircularProgressIndicator(color = Fuchsia)
         Text("Yeni isimler geliyor...", color = TextSecondary, fontSize = 15.sp)
     }
-    state.names.forEach { card -> NameCard(card, state.currentName, model) }
+    state.names.forEach { card -> NameCard(card, state.currentName, actions) }
     when {
         state.loadingMore -> Text("Yeni isimler geliyor...", color = TextSecondary, fontSize = 15.sp)
-        state.hasMore -> SecondaryButton("Daha fazla isim", onClick = model::more)
+        state.hasMore -> SecondaryButton("Daha fazla isim", onClick = actions::more)
         state.names.isNotEmpty() -> Text("Şimdilik tüm önerileri gördün.", color = TextSecondary, fontSize = 15.sp)
         !state.loading -> Text("Bu seçime uygun yayındaki isim yok.", color = TextSecondary, fontSize = 15.sp)
     }
 }
 
 @Composable
-private fun NameCard(card: BabyNameCard, currentName: String?, model: BabyNameViewModel) {
+private fun NameCard(card: BabyNameCard, currentName: String?, actions: BabyNameActions) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -188,11 +183,11 @@ private fun NameCard(card: BabyNameCard, currentName: String?, model: BabyNameVi
             if (card.favorited) "♥" else "♡",
             color = Fuchsia,
             fontSize = 22.sp,
-            modifier = Modifier.clickable { model.favorite(card.id, !card.favorited) },
+            modifier = Modifier.clickable { actions.favorite(card.id, !card.favorited) },
         )
         SecondaryButton(
             if (currentName.isNullOrBlank()) "Bu ismi seç" else "Bu isimle değiştir",
-            onClick = { model.choose(card.name) },
+            onClick = { actions.choose(card.name) },
         )
     }
 }

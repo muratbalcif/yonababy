@@ -4,6 +4,7 @@ import com.yonababy.app.feature.forum.state.ForumFields
 import com.yonababy.app.feature.forum.state.ForumPlace
 import com.yonababy.app.feature.forum.state.ForumTab
 import com.yonababy.app.feature.forum.state.ForumTarget
+import com.yonababy.app.feature.forum.presentation.ForumActions
 import com.yonababy.app.feature.forum.presentation.ForumEvent
 import com.yonababy.app.feature.forum.domain.ForumRepository
 import com.yonababy.app.feature.forum.domain.ForumRewardGate
@@ -54,7 +55,7 @@ private sealed interface ForumIntent {
 class ForumViewModel @Inject constructor(
     private val forum: ForumRepository,
     private val rewards: ForumRewardGate,
-) : ViewModel() {
+) : ViewModel(), ForumActions {
     private val stateFlow = MutableStateFlow(ForumUi())
     val state: StateFlow<ForumUi> = stateFlow
     private val trail = ArrayDeque<ForumPlace>()
@@ -65,6 +66,7 @@ class ForumViewModel @Inject constructor(
     private var pending: ForumIntent? = null
     private var requestedTopicId: String? = null
     private var topicsInFlight = false
+    private var feedGeneration = 0
     private var repliesInFlight = false
     private var topicGeneration = 0
     private val slices = mutableMapOf<ForumTab, TopicSlice>()
@@ -88,7 +90,7 @@ class ForumViewModel @Inject constructor(
         }
     }
 
-    fun setAdsEnabled(enabled: Boolean) {
+    override fun setAdsEnabled(enabled: Boolean) {
         adsOn = enabled
     }
 
@@ -100,7 +102,7 @@ class ForumViewModel @Inject constructor(
         openTopic(id)
     }
 
-    fun sync(isGuest: Boolean, accountId: String) {
+    override fun sync(isGuest: Boolean, accountId: String) {
         val switched = started && accountId != userId
         val upgraded = started && guest && !isGuest && accountId == userId
         guest = isGuest
@@ -134,7 +136,7 @@ class ForumViewModel @Inject constructor(
         if (stateFlow.value.place == ForumPlace.Home) loadHome()
     }
 
-    fun back(): Boolean {
+    override fun back(): Boolean {
         val previous = trail.removeLastOrNull() ?: return false
         pending = null
         stateFlow.update {
@@ -161,13 +163,13 @@ class ForumViewModel @Inject constructor(
         return true
     }
 
-    fun selectTab(tab: ForumTab) {
+    override fun selectTab(tab: ForumTab) {
         if (stateFlow.value.tab == tab) return
         stateFlow.update { it.copy(tab = tab, error = null) }
         showTab(tab)
     }
 
-    fun setQuery(value: String) {
+    override fun setQuery(value: String) {
         val query = value.trim()
         if (stateFlow.value.query == query) return
         stateFlow.update { it.copy(query = query, error = null) }
@@ -175,11 +177,11 @@ class ForumViewModel @Inject constructor(
         showTab(stateFlow.value.tab)
     }
 
-    fun loadMore() {
+    override fun loadMore() {
         if (stateFlow.value.place == ForumPlace.Category) loadTopics(reset = false) else loadFeed(reset = false)
     }
 
-    fun loadHome() {
+    override fun loadHome() {
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = it.categories.isEmpty(), error = null, categoryId = null) }
             try {
@@ -189,7 +191,13 @@ class ForumViewModel @Inject constructor(
                 if (tab == ForumTab.Categories || (tab == ForumTab.Following && guest)) {
                     stateFlow.update { it.copy(loading = false, topics = if (tab == ForumTab.Following) emptyList() else it.topics, topicHasMore = false) }
                 } else {
-                    fetchFeed(reset = true)
+                    val generation = ++feedGeneration
+                    topicsInFlight = true
+                    try {
+                        fetchFeed(reset = true, generation)
+                    } finally {
+                        if (generation == feedGeneration) topicsInFlight = false
+                    }
                 }
                 refreshSelf()
             } catch (error: ForumFailure) {
@@ -220,24 +228,25 @@ class ForumViewModel @Inject constructor(
     }
 
     private fun loadFeed(reset: Boolean) {
-        if (topicsInFlight) return
+        if (topicsInFlight && !reset) return
         val tab = stateFlow.value.tab
         if (!forumShouldLoad(tab, false, guest) && tab == ForumTab.Following) return
         if (tab == ForumTab.Categories) return
         if (!reset && !stateFlow.value.topicHasMore) return
+        val generation = ++feedGeneration
         topicsInFlight = true
         viewModelScope.launch {
             try {
-                fetchFeed(reset)
+                fetchFeed(reset, generation)
             } catch (error: ForumFailure) {
                 fail(error.error)
             } finally {
-                topicsInFlight = false
+                if (generation == feedGeneration) topicsInFlight = false
             }
         }
     }
 
-    private suspend fun fetchFeed(reset: Boolean) {
+    private suspend fun fetchFeed(reset: Boolean, generation: Int = feedGeneration) {
         val tab = stateFlow.value.tab
         val query = stateFlow.value.query
         val page = if (reset) 1 else stateFlow.value.topicPage + 1
@@ -247,6 +256,7 @@ class ForumViewModel @Inject constructor(
         } else {
             take { forum.topics(null, page, if (tab == ForumTab.Popular) "popular" else "latest", query) }
         }
+        if (generation != feedGeneration) return
         val items = if (reset) result.items else appendForumPage(stateFlow.value.topics, result.items) { topic -> topic.id }
         slices[tab] = TopicSlice(query, items, result.page, result.hasMore, loaded = true)
         if (stateFlow.value.tab == tab && stateFlow.value.place != ForumPlace.Category) {
@@ -256,7 +266,7 @@ class ForumViewModel @Inject constructor(
         }
     }
 
-    fun openCategory(category: ForumCategory) {
+    override fun openCategory(category: ForumCategory) {
         trail.addLast(stateFlow.value.place)
         stateFlow.update {
             it.copy(
@@ -273,7 +283,7 @@ class ForumViewModel @Inject constructor(
         loadTopics(reset = true)
     }
 
-    fun loadTopics(reset: Boolean) {
+    override fun loadTopics(reset: Boolean) {
         if (topicsInFlight) return
         if (!reset && !stateFlow.value.topicHasMore) return
         val page = if (reset) 1 else stateFlow.value.topicPage + 1
@@ -311,7 +321,7 @@ class ForumViewModel @Inject constructor(
         return true
     }
 
-    fun openTopic(id: String) {
+    override fun openTopic(id: String) {
         if (stateFlow.value.place == ForumPlace.Topic && stateFlow.value.topic?.id == id) {
             loadTopic(id)
             return
@@ -348,7 +358,7 @@ class ForumViewModel @Inject constructor(
         }
     }
 
-    fun loadMoreReplies() {
+    override fun loadMoreReplies() {
         val topicId = stateFlow.value.topic?.id ?: return
         if (repliesInFlight || stateFlow.value.loading || !stateFlow.value.replyHasMore) return
         val page = stateFlow.value.replyPage + 1
@@ -373,7 +383,7 @@ class ForumViewModel @Inject constructor(
         }
     }
 
-    fun toggleFollow(isGuest: Boolean) {
+    override fun toggleFollow(isGuest: Boolean) {
         val topic = stateFlow.value.topic ?: return
         if (topic.status != "visible" || stateFlow.value.followBusy) return
         if (isGuest) {
@@ -410,13 +420,13 @@ class ForumViewModel @Inject constructor(
         }
     }
 
-    fun requestCompose(isGuest: Boolean) {
+    override fun requestCompose(isGuest: Boolean) {
         if (!allow(isGuest, ForumIntent.Compose)) return
         trail.addLast(stateFlow.value.place)
         stateFlow.update { it.copy(place = ForumPlace.Compose, editingTopic = false, fields = ForumFields(), error = null, message = null) }
     }
 
-    fun requestNickname(isGuest: Boolean) {
+    override fun requestNickname(isGuest: Boolean) {
         if (isGuest) {
             stateFlow.update { it.copy(accountPrompt = true) }
             return
@@ -424,7 +434,7 @@ class ForumViewModel @Inject constructor(
         openNickname()
     }
 
-    fun publish(categoryId: String?, title: String, body: String) {
+    override fun publish(categoryId: String?, title: String, body: String) {
         if (stateFlow.value.busy) return
         val fields = ForumFields(
             category = if (categoryId.isNullOrBlank()) "Kategori seç." else null,
@@ -445,7 +455,7 @@ class ForumViewModel @Inject constructor(
         submitTopic(categoryId, title, body)
     }
 
-    fun cancelReward() = stateFlow.update { it.copy(reward = null) }
+    override fun cancelReward() = stateFlow.update { it.copy(reward = null) }
 
     fun completeReward() {
         val reward = stateFlow.value.reward ?: return
@@ -495,17 +505,17 @@ class ForumViewModel @Inject constructor(
         }
     }
 
-    fun startEditTopic(isGuest: Boolean) {
+    override fun startEditTopic(isGuest: Boolean) {
         if (isGuest || stateFlow.value.topic == null) return
         trail.addLast(ForumPlace.Topic)
         stateFlow.update { it.copy(place = ForumPlace.Compose, editingTopic = true, fields = ForumFields(), error = null) }
     }
 
-    fun askDeleteTopic() = stateFlow.update { it.copy(confirmDeleteTopic = true) }
+    override fun askDeleteTopic() = stateFlow.update { it.copy(confirmDeleteTopic = true) }
 
-    fun cancelDelete() = stateFlow.update { it.copy(confirmDeleteTopic = false, confirmDeleteReplyId = null) }
+    override fun cancelDelete() = stateFlow.update { it.copy(confirmDeleteTopic = false, confirmDeleteReplyId = null) }
 
-    fun deleteTopic() {
+    override fun deleteTopic() {
         val id = stateFlow.value.topic?.id ?: return
         if (stateFlow.value.busy) return
         viewModelScope.launch {
@@ -520,7 +530,7 @@ class ForumViewModel @Inject constructor(
         }
     }
 
-    fun sendReply(isGuest: Boolean, body: String) {
+    override fun sendReply(isGuest: Boolean, body: String) {
         if (stateFlow.value.busy) return
         val error = forumBodyError(body)
         if (error != null) {
@@ -537,11 +547,11 @@ class ForumViewModel @Inject constructor(
         postReply(text)
     }
 
-    fun startEditReply(id: String) = stateFlow.update { it.copy(editingReplyId = id, fields = ForumFields(), error = null) }
+    override fun startEditReply(id: String) = stateFlow.update { it.copy(editingReplyId = id, fields = ForumFields(), error = null) }
 
-    fun cancelEditReply() = stateFlow.update { it.copy(editingReplyId = null, fields = ForumFields()) }
+    override fun cancelEditReply() = stateFlow.update { it.copy(editingReplyId = null, fields = ForumFields()) }
 
-    fun saveReply(id: String, body: String) {
+    override fun saveReply(id: String, body: String) {
         if (stateFlow.value.busy) return
         val error = forumBodyError(body)
         if (error != null) {
@@ -561,9 +571,9 @@ class ForumViewModel @Inject constructor(
         }
     }
 
-    fun askDeleteReply(id: String) = stateFlow.update { it.copy(confirmDeleteReplyId = id) }
+    override fun askDeleteReply(id: String) = stateFlow.update { it.copy(confirmDeleteReplyId = id) }
 
-    fun deleteReply() {
+    override fun deleteReply() {
         val id = stateFlow.value.confirmDeleteReplyId ?: return
         if (stateFlow.value.busy) return
         viewModelScope.launch {
@@ -580,20 +590,20 @@ class ForumViewModel @Inject constructor(
         }
     }
 
-    fun toggleLike(isGuest: Boolean, type: String, id: String) {
+    override fun toggleLike(isGuest: Boolean, type: String, id: String) {
         if (stateFlow.value.liking.contains("$type:$id")) return
         if (!allow(isGuest, ForumIntent.Like(type, id))) return
         like(type, id)
     }
 
-    fun requestReport(isGuest: Boolean, type: String, id: String) {
+    override fun requestReport(isGuest: Boolean, type: String, id: String) {
         if (!allow(isGuest, ForumIntent.Report(type, id))) return
         stateFlow.update { it.copy(report = ForumTarget(type, id), fields = ForumFields(), message = null) }
     }
 
-    fun dismissReport() = stateFlow.update { it.copy(report = null, fields = ForumFields()) }
+    override fun dismissReport() = stateFlow.update { it.copy(report = null, fields = ForumFields()) }
 
-    fun submitReport(reason: String, note: String) {
+    override fun submitReport(reason: String, note: String) {
         val target = stateFlow.value.report ?: return
         if (stateFlow.value.busy) return
         val noteError = forumNoteError(note)
@@ -612,7 +622,7 @@ class ForumViewModel @Inject constructor(
         }
     }
 
-    fun saveNickname(value: String) {
+    override fun saveNickname(value: String) {
         if (stateFlow.value.busy) return
         val error = forumNicknameError(value)
         if (error != null) {
@@ -634,7 +644,7 @@ class ForumViewModel @Inject constructor(
         }
     }
 
-    fun dismissAccount() {
+    override fun dismissAccount() {
         pending = null
         stateFlow.update { it.copy(accountPrompt = false) }
     }

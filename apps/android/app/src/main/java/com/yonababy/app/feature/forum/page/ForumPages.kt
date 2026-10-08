@@ -1,6 +1,6 @@
 package com.yonababy.app.feature.forum.page
 
-import com.yonababy.app.feature.forum.viewmodel.ForumViewModel
+import com.yonababy.app.feature.forum.presentation.ForumActions
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -35,7 +35,7 @@ import com.yonababy.core.designsystem.color.FuchsiaWash
 
 
 @Composable
-fun ForumCategoryPage(state: ForumUi, guest: Boolean, model: ForumViewModel, onBack: () -> Unit) {
+fun ForumCategoryPage(state: ForumUi, guest: Boolean, model: ForumActions, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         ScreenToolbar(state.categoryName.ifBlank { "Kategori" }, onBack, inset = false)
         Column(

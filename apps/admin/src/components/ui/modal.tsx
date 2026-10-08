@@ -14,6 +14,8 @@ export function Modal({
   onClose: () => void;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) {
@@ -24,7 +26,7 @@ export function Modal({
     node?.querySelector<HTMLElement>('button, [href], input, select, textarea')?.focus();
     function onKey(event: KeyboardEvent) {
       if (event.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== 'Tab' || !node) {
@@ -49,7 +51,7 @@ export function Modal({
       document.removeEventListener('keydown', onKey);
       previous?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) {
     return null;

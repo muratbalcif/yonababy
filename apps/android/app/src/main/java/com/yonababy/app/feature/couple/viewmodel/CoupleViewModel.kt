@@ -23,11 +23,11 @@ import javax.inject.Inject
 @HiltViewModel
 class CoupleViewModel @Inject constructor(
     private val couples: CoupleRepository,
-) : ViewModel() {
+) : ViewModel(), com.yonababy.app.feature.couple.presentation.CoupleActions {
     private val stateFlow = MutableStateFlow(CoupleUi())
     val state: StateFlow<CoupleUi> = stateFlow
 
-    fun load() {
+    override fun load() {
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = true, error = null, space = null) }
             try {
@@ -40,7 +40,7 @@ class CoupleViewModel @Inject constructor(
         }
     }
 
-    fun invite(email: String, message: String) {
+    override fun invite(email: String, message: String) {
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = true, error = null) }
             try {
@@ -53,7 +53,7 @@ class CoupleViewModel @Inject constructor(
         }
     }
 
-    fun revoke() {
+    override fun revoke() {
         val id = stateFlow.value.status?.invitationId ?: return
         viewModelScope.launch {
             try {
@@ -66,7 +66,7 @@ class CoupleViewModel @Inject constructor(
         }
     }
 
-    fun preview(token: String) {
+    override fun preview(token: String) {
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = true, error = null) }
             try {
@@ -78,7 +78,7 @@ class CoupleViewModel @Inject constructor(
         }
     }
 
-    fun accept() {
+    override fun accept() {
         val preview = stateFlow.value.preview ?: return
         val token = stateFlow.value.tokenOnce ?: return
         viewModelScope.launch {
@@ -93,7 +93,7 @@ class CoupleViewModel @Inject constructor(
         }
     }
 
-    fun decline() {
+    override fun decline() {
         val preview = stateFlow.value.preview ?: return
         val token = stateFlow.value.tokenOnce ?: return
         viewModelScope.launch {
@@ -107,11 +107,11 @@ class CoupleViewModel @Inject constructor(
         }
     }
 
-    fun askEnd(open: Boolean) = stateFlow.update { it.copy(confirmEnd = open) }
+    override fun askEnd(open: Boolean) = stateFlow.update { it.copy(confirmEnd = open) }
 
-    fun askLeave(open: Boolean) = stateFlow.update { it.copy(confirmLeave = open) }
+    override fun askLeave(open: Boolean) = stateFlow.update { it.copy(confirmLeave = open) }
 
-    fun end() {
+    override fun end() {
         viewModelScope.launch {
             try {
                 couples.coupleEnd()
@@ -123,7 +123,7 @@ class CoupleViewModel @Inject constructor(
         }
     }
 
-    fun leave() {
+    override fun leave() {
         viewModelScope.launch {
             try {
                 couples.coupleLeave()
@@ -135,7 +135,7 @@ class CoupleViewModel @Inject constructor(
         }
     }
 
-    fun addMemory(body: String) {
+    override fun addMemory(body: String) {
         viewModelScope.launch {
             try {
                 couples.coupleMemory(body)
@@ -146,7 +146,7 @@ class CoupleViewModel @Inject constructor(
         }
     }
 
-    fun deleteMemory(id: String) {
+    override fun deleteMemory(id: String) {
         viewModelScope.launch {
             try {
                 couples.coupleDeleteMemory(id)
@@ -157,7 +157,7 @@ class CoupleViewModel @Inject constructor(
         }
     }
 
-    fun addReminder(title: String, date: String, time: String) {
+    override fun addReminder(title: String, date: String, time: String) {
         viewModelScope.launch {
             try {
                 couples.coupleReminder(CoupleReminderWrite(title, time, "once", date, "custom", localNowStamp()))

@@ -4,7 +4,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.yonababy.app.YonababyApplication
-import com.yonababy.app.feature.notification.model.ForegroundNotices
+import com.yonababy.app.feature.notification.model.NoticeBoard
 import com.yonababy.app.feature.notification.model.QueuedNotice
 import com.yonababy.app.feature.notification.model.isFcmRegistrationToken
 import com.yonababy.app.feature.notification.model.noticeSurface
@@ -21,6 +21,7 @@ import javax.inject.Inject
 class YonababyMessagingService : FirebaseMessagingService() {
     @Inject lateinit var cache: LocalCache
     @Inject lateinit var notices: NotificationRepository
+    @Inject lateinit var board: NoticeBoard
 
     override fun onMessageReceived(message: RemoteMessage) {
         val data = message.data
@@ -35,7 +36,7 @@ class YonababyMessagingService : FirebaseMessagingService() {
         )
         val foreground = (applicationContext as YonababyApplication).inForeground
         if (noticeSurface(foreground) == "banner") {
-            ForegroundNotices.offer(item)
+            board.offer(item)
         }
         if (shouldPostSystemNotice(foreground, message.notification != null)) {
             postSystemNotice(this, item, data["type"])

@@ -14,6 +14,8 @@ export function Drawer({
   onClose: () => void;
 }) {
   const panel = useRef<HTMLElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) {
@@ -23,12 +25,12 @@ export function Drawer({
     node?.querySelector<HTMLElement>('button')?.focus();
     function onKey(event: KeyboardEvent) {
       if (event.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
       }
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) {
     return null;

@@ -1,9 +1,11 @@
 package com.yonababy.app
 
 import com.yonababy.app.feature.pregnancy.keptDateForKind
+import com.yonababy.app.feature.pregnancy.model.dateInsideBounds
 import com.yonababy.app.feature.pregnancy.model.pregnancyDateBounds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
@@ -22,6 +24,22 @@ class PregnancyDateBoundsTest {
         val bounds = pregnancyDateBounds("due", today)
         assertEquals(LocalDate.of(2026, 9, 21), bounds.start)
         assertEquals(LocalDate.of(2027, 7, 11), bounds.endInclusive)
+    }
+
+    @Test
+    fun lastPeriodIncludesDayZeroAndDay293AndRejectsDay294() {
+        val bounds = pregnancyDateBounds("lastPeriod", today)
+        assertTrue(dateInsideBounds("lastPeriod", today.toString(), today))
+        assertTrue(dateInsideBounds("lastPeriod", today.minusDays(293).toString(), today))
+        assertFalse(dateInsideBounds("lastPeriod", today.minusDays(294).toString(), today))
+        assertTrue(bounds.contains(today))
+        assertFalse(bounds.contains(today.plusDays(1)))
+    }
+
+    @Test
+    fun invalidCalendarDateStaysOutsideTheWindow() {
+        assertFalse(dateInsideBounds("lastPeriod", "2026-02-31", today))
+        assertFalse(dateInsideBounds("due", "bugun", today))
     }
 
     @Test
