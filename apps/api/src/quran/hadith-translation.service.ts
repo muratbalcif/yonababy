@@ -4,16 +4,16 @@ import { ApiError } from '../common/api-error.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { HADITH_PROVIDER } from './hadith-sync.js';
 import {
-  AI_TRANSLATION_SOURCE,
+  translationSourceFor,
   canApproveTranslation,
-  estimateTranslationCost,
-  hashArabic,
+  hashPlain,
   runTranslationBatch,
   selectCandidates,
+  translationInput,
   type TranslationCandidate,
-  type TranslationDraft,
+  type TranslationLanguages,
 } from './hadith-translation.js';
-import { openAiTranslator, readTranslationConfig, translationConfigError } from './hadith-translation-openai.js';
+import { googleTranslator, readTranslationConfig, translationConfigError } from './hadith-translation-google.js';
 import {
   PrismaTranslationJobStore,
   TranslationSyncBusyError,
@@ -51,18 +51,20 @@ export class HadithTranslationService implements OnModuleInit {
     const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
     return {
       enabled: translationConfigError(config) === null,
-      model: config.model || null,
+      sourceLanguage: config.sourceLanguage,
+      targetLanguage: config.targetLanguage,
       running: job?.status === 'QUEUED' || job?.status === 'RUNNING',
       status: job?.status ?? 'IDLE',
       jobId: job?.id ?? null,
       total: job?.total ?? 0,
       processed: job?.processed ?? 0,
       translated: job?.translated ?? 0,
+      fallback: job?.fallback ?? 0,
       skipped: job?.skipped ?? 0,
       failed: job?.failed ?? 0,
       approved: counts.APPROVED ?? 0,
       retryCount: job?.retryCount ?? 0,
-      batchSize: job?.batchSize ?? 25,
+      batchSize: job?.batchSize ?? 50,
       concurrency: job?.concurrency ?? 2,
       totalInputTokens: job?.totalInputTokens ?? 0,
       totalOutputTokens: job?.totalOutputTokens ?? 0,
@@ -87,7 +89,7 @@ export class HadithTranslationService implements OnModuleInit {
     if (problem) {
       throw new ApiError(503, 'translation_not_configured', problem);
     }
-    const batchSize = input.batchSize ?? 25;
+    const batchSize = input.batchSize ?? 50;
     const concurrency = input.concurrency ?? 2;
     const limit = input.limit ?? 500;
     if (!batchSizes.has(batchSize) || (concurrency !== 1 && concurrency !== 2) || !Number.isInteger(limit) || limit < 1 || limit > 500) {
@@ -148,9 +150,15 @@ export class HadithTranslationService implements OnModuleInit {
       throw new ApiError(503, 'translation_not_configured', problem);
     }
     const meta = await this.meta(id);
-    const hash = meta.arabicText ? hashArabic(meta.arabicText) : '';
-    if (meta.turkishTranslationStatus === 'APPROVED' && hash === meta.sourceHash) {
-      throw new ApiError(400, 'validation_error', 'Onaylı çeviri aynı Arapça metin için yeniden çevrilmez.');
+    if (meta.verifiedAt && meta.turkishTranslationStatus === 'APPROVED') {
+      throw new ApiError(400, 'validation_error', 'Doğrulanmış onaylı çeviri yeniden yazılmaz.');
+    }
+    const inputText = translationInput(
+      { englishText: meta.englishText, arabicText: meta.arabicText ?? '' },
+      languagesFrom(readTranslationConfig(process.env)),
+    );
+    if (meta.turkishTranslationStatus === 'APPROVED' && inputText && inputText.hash === meta.sourceHash) {
+      throw new ApiError(400, 'validation_error', 'Onaylı çeviri aynı kaynak metin için yeniden çevrilmez.');
     }
     if (meta.turkishTranslationStatus === 'APPROVED' && !confirm) {
       throw new ApiError(400, 'validation_error', 'Onaylı çeviriyi değiştirmek için onay gerekli.');
@@ -209,12 +217,12 @@ export class HadithTranslationService implements OnModuleInit {
       return;
     }
     const config = readTranslationConfig(process.env);
-    const model = config.model;
+    const languages = languagesFrom(config);
     try {
       const pool = (await this.candidates()).filter((item) => !job.targetId || item.id === job.targetId);
-      const items = selectCandidates(pool, { limit: job.itemLimit, force: options.force, confirm: options.confirm });
+      const items = selectCandidates(pool, { limit: job.itemLimit, force: options.force, confirm: options.confirm, languages });
       await this.jobs.save(jobId, { total: items.length });
-      const provider = openAiTranslator({ apiKey: config.apiKey, model });
+      const provider = googleTranslator({ projectId: config.projectId, location: config.location });
       const stats = await runTranslationBatch({
         items,
         provider,
@@ -222,9 +230,9 @@ export class HadithTranslationService implements OnModuleInit {
         concurrency: job.concurrency,
         shouldStop: async () => (await this.jobs.read(jobId))?.status === 'CANCELLED',
         onItem: (event) => {
-          this.logger.log(`Hadith translation jobId=${jobId} contentId=${event.id} attempt=${event.attempt} provider=openai model=${model} duration=${event.durationMs} status=${event.status} errorType=${event.errorType}`);
+          this.logger.log(`Hadith translation jobId=${jobId} contentId=${event.id} attempt=${event.attempt} provider=google sourceLanguage=${event.sourceLanguage} duration=${event.durationMs} status=${event.status} errorType=${event.errorType}`);
         },
-        save: (item, draft, warnings) => this.storeTranslation(item, draft, warnings, model),
+        save: (item, translation) => this.storeTranslation(item, translation),
         fail: async (item, message) => {
           await this.prisma.spiritMeta.update({
             where: { contentId: item.id },
@@ -232,21 +240,20 @@ export class HadithTranslationService implements OnModuleInit {
           });
         },
         skip: async (item, message) => {
-          await this.prisma.spiritMeta.update({
-            where: { contentId: item.id },
-            data: { turkishTranslationStatus: 'FAILED', turkishTranslationWarnings: message },
-          });
+          if (item.status === 'NONE' || item.status === 'REJECTED' || item.status === 'QUEUED') {
+            await this.prisma.spiritMeta.update({
+              where: { contentId: item.id },
+              data: { turkishTranslationStatus: 'FAILED', turkishTranslationWarnings: message },
+            });
+          }
         },
       });
       const latest = await this.jobs.read(jobId);
       if (latest?.status === 'CANCELLED') {
         return;
       }
-      const inputRate = numberEnv(process.env.AI_TRANSLATION_INPUT_USD_PER_MILLION, 0.15);
-      const outputRate = numberEnv(process.env.AI_TRANSLATION_OUTPUT_USD_PER_MILLION, 0.6);
       await this.jobs.save(jobId, {
         ...stats,
-        estimatedCost: estimateTranslationCost(stats.totalInputTokens, stats.totalOutputTokens, inputRate, outputRate),
         status: stats.failed > 0 ? 'COMPLETED_WITH_ERRORS' : 'COMPLETED',
         finishedAt: new Date(),
       });
@@ -259,46 +266,56 @@ export class HadithTranslationService implements OnModuleInit {
     }
   }
 
-  private async storeTranslation(item: TranslationCandidate, draft: TranslationDraft, warnings: string[], model: string): Promise<void> {
+  private async storeTranslation(item: TranslationCandidate, translation: string): Promise<void> {
     const replacingApproved = item.status === 'APPROVED';
-    await this.prisma.content.update({ where: { id: item.id }, data: { body: draft.translation } });
+    await this.prisma.content.update({ where: { id: item.id }, data: { body: translation } });
     await this.prisma.spiritMeta.update({
       where: { contentId: item.id },
       data: {
         textLanguage: 'tr',
         turkishTranslationStatus: 'REVIEW_REQUIRED',
         turkishTranslatedAt: new Date(),
-        turkishTranslationModel: model,
-        translationSource: AI_TRANSLATION_SOURCE,
+        turkishTranslationModel: null,
+        translationSource: translationSourceFor(item.fallback),
+        translationSourceLanguage: item.sourceLanguage,
+        translationTargetLanguage: item.targetLanguage,
         turkishTranslator: null,
-        sourceHash: hashArabic(item.arabicText),
+        sourceHash: hashPlain(item.sourceText),
         translationVersion: { increment: 1 },
-        turkishTranslationWarnings: warnings.length > 0 ? warnings.join(' ') : null,
+        turkishTranslationWarnings: null,
         previousTurkishText: replacingApproved ? item.body : undefined,
       },
     });
   }
 
-  private async candidates(): Promise<TranslationCandidate[]> {
+  private async candidates(): Promise<Array<Omit<TranslationCandidate, 'sourceText' | 'sourceLanguage' | 'targetLanguage' | 'fallback'>>> {
     const rows = await this.prisma.spiritMeta.findMany({
-      where: { provider: HADITH_PROVIDER, content: { type: 'hadis' }, arabicText: { not: null } },
+      where: {
+        provider: HADITH_PROVIDER,
+        content: { type: 'hadis' },
+        OR: [{ englishText: { not: null } }, { arabicText: { not: null } }],
+      },
       select: {
         contentId: true,
         arabicText: true,
+        englishText: true,
         turkishTranslationStatus: true,
         sourceHash: true,
+        translationSource: true,
         translationVersion: true,
         verifiedAt: true,
         content: { select: { status: true, body: true } },
       },
     });
-    return rows.flatMap((row) => row.arabicText ? [{
+    return rows.flatMap((row) => (row.arabicText || row.englishText) ? [{
       id: row.contentId,
-      arabicText: row.arabicText,
+      arabicText: row.arabicText ?? '',
+      englishText: row.englishText,
       status: row.turkishTranslationStatus,
       contentStatus: row.content.status,
       verified: row.verifiedAt !== null,
       sourceHash: row.sourceHash,
+      translationSource: row.translationSource,
       translationVersion: row.translationVersion,
       body: row.content.body,
     }] : []);
@@ -316,9 +333,12 @@ export class HadithTranslationService implements OnModuleInit {
   }
 }
 
-function numberEnv(value: string | undefined, fallback: number): number {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+function languagesFrom(config: { sourceLanguage: string; targetLanguage: string; fallbackLanguage: string }): TranslationLanguages {
+  return {
+    sourceLanguage: config.sourceLanguage,
+    targetLanguage: config.targetLanguage,
+    fallbackLanguage: config.fallbackLanguage,
+  };
 }
 
 export type { TranslationJobView };

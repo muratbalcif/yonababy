@@ -18,6 +18,7 @@ export type TranslationJobView = {
   total: number;
   processed: number;
   translated: number;
+  fallback: number;
   skipped: number;
   failed: number;
   retryCount: number;
@@ -113,6 +114,7 @@ export class PrismaTranslationJobStore implements TranslationJobStore {
         total: patch.total,
         processed: patch.processed,
         translated: patch.translated,
+        fallback: patch.fallback,
         skipped: patch.skipped,
         failed: patch.failed,
         retryCount: patch.retryCount,
@@ -141,6 +143,7 @@ function toView(row: {
   total: number;
   processed: number;
   translated: number;
+  fallback: number;
   skipped: number;
   failed: number;
   retryCount: number;

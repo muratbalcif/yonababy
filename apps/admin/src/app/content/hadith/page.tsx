@@ -20,6 +20,11 @@ type HadithRow = {
   grade: string | null;
   verified: boolean;
   syncedAt: string | null;
+  englishText?: string | null;
+  turkishText?: string | null;
+  translationSource?: string | null;
+  translationSourceLanguage?: string | null;
+  turkishTranslationStatus?: string;
 };
 
 type HadithDetail = HadithRow & {
@@ -47,6 +52,8 @@ type HadithDetail = HadithRow & {
   verificationNote: string | null;
   turkishTranslator: string | null;
   translationSource: string | null;
+  translationSourceLanguage?: string | null;
+  translationTargetLanguage?: string | null;
   translationNote: string | null;
   turkishTranslationStatus?: string;
   turkishTranslationModel?: string | null;
@@ -314,7 +321,7 @@ export default function HadithPage() {
         <table className="data">
           <thead>
             <tr>
-              <th>Tür</th><th>Hadis</th><th>Kaynak</th><th>Koleksiyon</th><th>Kitap</th><th>Hadis No</th><th>Derece</th><th>İlgili Ayet</th><th>Tema</th><th>Doğrulama</th><th>Yayın Durumu</th><th>Son Sync</th>
+              <th>Tür</th><th>Hadis</th><th>İngilizce</th><th>Türkçe</th><th>Çeviri kaynağı</th><th>Kaynak dil</th><th>Çeviri durumu</th><th>Kaynak</th><th>Koleksiyon</th><th>Kitap</th><th>Hadis No</th><th>Derece</th><th>İlgili Ayet</th><th>Tema</th><th>Doğrulama</th><th>Yayın Durumu</th><th>Son Sync</th>
             </tr>
           </thead>
           <tbody>
@@ -322,6 +329,11 @@ export default function HadithPage() {
               <tr key={row.id} className="is-clickable" onClick={() => void open(row.id)}>
                 <td>Hadis</td>
                 <td>{row.title}</td>
+                <td>{clip(row.englishText)}</td>
+                <td>{clip(row.turkishText)}</td>
+                <td>{sourceLabel(row.translationSource)}</td>
+                <td>{blank(row.translationSourceLanguage ?? null)}</td>
+                <td>{blank(row.turkishTranslationStatus ?? null)}</td>
                 <td>{blank(row.source)}</td>
                 <td>{blank(row.collection)}</td>
                 <td>{blank(row.book)}</td>
@@ -341,7 +353,7 @@ export default function HadithPage() {
         {rows.map((row) => (
           <li key={row.id}>
             <button type="button" onClick={() => void open(row.id)}>{row.title}</button>
-            <p>{blank(row.collection)} · {verse(row.surahNumber, row.ayahNumber)} · {row.status}</p>
+            <p>{blank(row.collection)} · {sourceLabel(row.translationSource)} · {blank(row.turkishTranslationStatus ?? null)} · {row.status}</p>
           </li>
         ))}
       </ul>
@@ -351,10 +363,13 @@ export default function HadithPage() {
       {detail ? (
         <article className="stack">
           <h2>{detail.title}</h2>
-          <p>Arapça metin</p>
+          <h3>Arapça Kaynak</h3>
           <p>{blank(detail.arabicText)}</p>
-          <p>Türkçe metin</p>
+          <h3>İngilizce Kaynak</h3>
+          <p>{blank(detail.englishText)}</p>
+          <h3>Google Türkçe Çeviri</h3>
           <p>{blank(detail.turkishText)}</p>
+          <p>Çeviri kaynağı: {sourceLabel(detail.translationSource)} · Kaynak dil: {blank(detail.translationSourceLanguage ?? null)} · Hedef dil: {blank(detail.translationTargetLanguage ?? null)}</p>
           <p>Çeviri durumu: {detail.turkishTranslationStatus ?? 'NONE'}</p>
           <p>Model: {blank(detail.turkishTranslationModel ?? null)} · Sürüm: {detail.translationVersion ?? 0} · Tarih: {stamp(detail.turkishTranslatedAt ?? null)}</p>
           {detail.previousTurkishText ? <p>Önceki onaylı çeviri: {detail.previousTurkishText}</p> : null}
@@ -536,6 +551,21 @@ function ErrorList({ summary, lastError }: { summary: ErrorSummary; lastError: s
 
 function blank(value: string | null | undefined): string {
   return value && value.trim() ? value : '—';
+}
+
+function clip(value: string | null | undefined): string {
+  const text = blank(value);
+  return text.length > 80 ? `${text.slice(0, 80)}…` : text;
+}
+
+function sourceLabel(value: string | null | undefined): string {
+  if (value === 'GOOGLE_TRANSLATION_FALLBACK') {
+    return 'Google yedek (Arapça)';
+  }
+  if (value === 'GOOGLE_TRANSLATION') {
+    return 'Google (İngilizce)';
+  }
+  return blank(value);
 }
 
 function stamp(value: string | null | undefined): string {

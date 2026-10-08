@@ -127,6 +127,8 @@ export type HadithDetailSource = {
   publishedAt: Date | null;
   updatedAt: Date;
   arabicText: string | null;
+  englishText?: string | null;
+  turkishText?: string | null;
   textLanguage: string | null;
   collection: string | null;
   bookNumber: string | null;
@@ -151,6 +153,8 @@ export type HadithDetailSource = {
   grade?: string | null;
   turkishTranslator?: string | null;
   translationSource?: string | null;
+  translationSourceLanguage?: string | null;
+  translationTargetLanguage?: string | null;
   translationNote?: string | null;
   turkishTranslationStatus?: string | null;
   turkishTranslatedAt?: Date | null;
@@ -173,6 +177,7 @@ export function hadithDetail(row: HadithDetailSource) {
     title: row.title,
     body: row.body,
     arabicText: row.arabicText,
+    englishText: row.englishText ?? null,
     turkishText: turkish,
     textLanguage: row.textLanguage,
     source: row.sourceTitle,
@@ -189,6 +194,8 @@ export function hadithDetail(row: HadithDetailSource) {
     verificationNote: row.verificationNote ?? null,
     turkishTranslator: row.turkishTranslator ?? null,
     translationSource: row.translationSource ?? null,
+    translationSourceLanguage: row.translationSourceLanguage ?? null,
+    translationTargetLanguage: row.translationTargetLanguage ?? null,
     translationNote: row.translationNote ?? null,
     turkishTranslationStatus: row.turkishTranslationStatus ?? 'NONE',
     turkishTranslatedAt: row.turkishTranslatedAt?.toISOString() ?? null,
@@ -232,7 +239,10 @@ export function hadithListItem(row: HadithDetailSource) {
     book: detail.book,
     hadithNumber: detail.hadithNumber,
     arabicText: detail.arabicText,
+    englishText: detail.englishText,
     turkishText: detail.turkishText,
+    translationSource: detail.translationSource,
+    translationSourceLanguage: detail.translationSourceLanguage,
     grade: detail.grade,
     verified: detail.verified,
     turkishTranslationStatus: detail.turkishTranslationStatus,

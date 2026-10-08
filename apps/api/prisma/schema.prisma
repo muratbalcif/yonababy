@@ -339,6 +339,8 @@ model SpiritMeta {
   gradeDetails    Json?
   turkishTranslator String?
   translationSource String?
+  translationSourceLanguage String?
+  translationTargetLanguage String?
   translationNote String?
   turkishTranslationStatus String @default("NONE")
   turkishTranslatedAt DateTime?
@@ -884,8 +886,9 @@ model HadithTranslationJob {
   translated        Int       @default(0)
   skipped           Int       @default(0)
   failed            Int       @default(0)
+  fallback          Int       @default(0)
   retryCount        Int       @default(0)
-  batchSize         Int       @default(25)
+  batchSize         Int       @default(50)
   concurrency       Int       @default(2)
   itemLimit         Int       @default(500)
   totalInputTokens  Int       @default(0)

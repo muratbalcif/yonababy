@@ -5,17 +5,18 @@ import { adminRequest, describeAdminError } from '@/features/content/content-api
 
 type TranslationCard = {
   enabled: boolean;
-  model: string | null;
+  sourceLanguage?: string;
+  targetLanguage?: string;
   running: boolean;
   status: string;
   jobId: string | null;
   total: number;
   processed: number;
   translated: number;
+  fallback?: number;
   skipped: number;
   failed: number;
   approved: number;
-  estimatedCost: number;
   summary?: {
     total: number;
     missing: number;
@@ -59,8 +60,8 @@ export function TranslationPanel({ canEdit }: { canEdit: boolean }) {
       await adminRequest('/admin/quran/hadith/translation/sync', {
         method: 'POST',
         body: JSON.stringify({
-          limit: Number(form.get('limit') ?? 25),
-          batchSize: Number(form.get('batchSize') ?? 25),
+          limit: Number(form.get('limit') ?? 5),
+          batchSize: Number(form.get('batchSize') ?? 50),
           concurrency: 2,
           force: form.get('force') === 'on',
           confirm: form.get('confirm') === 'on',
@@ -93,14 +94,14 @@ export function TranslationPanel({ canEdit }: { canEdit: boolean }) {
     <section className="stack">
       <h2>Türkçe çeviri</h2>
       <p>Toplam hadis: {summary?.total ?? '—'} · Türkçesi yok: {summary?.missing ?? '—'} · Çevriliyor: {summary?.translating ?? '—'} · İnceleme bekliyor: {summary?.review ?? '—'} · Onaylanan: {summary?.approved ?? '—'} · Hatalı: {summary?.failed ?? '—'}</p>
-      <p>İş: {card?.status ?? '—'} · {card?.processed ?? 0} / {card?.total ?? 0} · Çevrildi: {card?.translated ?? 0} · Atlandı: {card?.skipped ?? 0} · Hata: {card?.failed ?? 0}</p>
+      <p>İş: {card?.status ?? '—'} · {card?.processed ?? 0} / {card?.total ?? 0} · Çevrildi: {card?.translated ?? 0} · Yedek: {card?.fallback ?? 0} · Atlandı: {card?.skipped ?? 0} · Hata: {card?.failed ?? 0}</p>
       <div style={{ height: 8, background: '#eee' }}><div style={{ width: `${width}%`, height: 8, background: '#8C306D' }} /></div>
-      <p>Model: {card?.model ?? '—'} · Tahmini maliyet: {card?.estimatedCost ?? 0}</p>
-      {card?.enabled ? null : <p>Hadis çevirisi kapalı. AI_TRANSLATION_ENABLED, AI_TRANSLATION_MODEL ve API anahtarı gerekli.</p>}
+      <p>Kaynak dil: {card?.sourceLanguage ?? '—'} · Hedef dil: {card?.targetLanguage ?? '—'}</p>
+      {card?.enabled ? null : <p>Hadis çevirisi kapalı. Google çeviri ayarı ve servis hesabı gerekli.</p>}
       {canEdit ? (
         <form className="stack" onSubmit={(event) => void start(event)}>
           <label>Adet
-            <select name="limit" defaultValue="25">
+            <select name="limit" defaultValue="5">
               <option value="5">5</option>
               <option value="25">25</option>
               <option value="100">100</option>
@@ -108,7 +109,7 @@ export function TranslationPanel({ canEdit }: { canEdit: boolean }) {
             </select>
           </label>
           <label>Parti
-            <select name="batchSize" defaultValue="25">
+            <select name="batchSize" defaultValue="50">
               <option value="10">10</option>
               <option value="25">25</option>
               <option value="50">50</option>
