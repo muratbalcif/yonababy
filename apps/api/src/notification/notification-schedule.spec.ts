@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { noticeSkipDetail } from '@yonababy/shared';
 import { isPermanentFcmError } from './fcm.service.js';
 import { fillWeek, istanbulClock, parseSchedule, scheduleIsDue, scheduleSlotKey } from './notification-schedule.js';
 import { runNotificationSchedules, type ScheduleRecord } from './notification-schedule.runner.js';
@@ -124,6 +125,34 @@ describe('notification schedules', () => {
     expect(published).toBe(1);
     expect(result.skipped).toBe(1);
     expect(result.sent).toBe(0);
+    expect(result.skipReasons).toEqual([{
+      scheduleId: row.id,
+      reason: 'OTHER',
+      message: 'Sessiz saat; FCM ertelendi',
+    }]);
+  });
+
+  it('names a missing daily item as the skip reason', async () => {
+    const result = await runNotificationSchedules(harness({
+      compose: async () => ({ draft: null, reason: 'NO_DAILY_CONTENT', message: 'Bugün için günlük içerik bulunamadı' }),
+    }), nine);
+    expect(result.skipped).toBe(1);
+    expect(result.sent).toBe(0);
+    expect(result.skipReasons).toEqual([{
+      scheduleId: row.id,
+      reason: 'NO_DAILY_CONTENT',
+      message: 'Bugün için günlük içerik bulunamadı',
+    }]);
+  });
+
+  it('names the publish rule that skipped before FCM', () => {
+    const policy = { systemEnabled: true, typeEnabled: true, pushEnabled: true, quiet: false };
+    expect(noticeSkipDetail(false, 'DAILY_CONTENT', true, policy)).toEqual({
+      reason: 'OTHER',
+      message: 'Günlük içerik daha önce görüntülenmiş',
+    });
+    expect(noticeSkipDetail(true, 'DAILY_CONTENT', false, policy)?.reason).toBe('ALREADY_SENT');
+    expect(noticeSkipDetail(false, 'DAILY_CONTENT', false, { ...policy, typeEnabled: false })?.reason).toBe('NOTIFICATION_DISABLED');
   });
 
   it('pages a thousand users in batches of 100', async () => {
@@ -187,6 +216,7 @@ function harness(overrides: {
   due?: (clock: string) => Promise<ScheduleRecord[]>;
   countEligible?: () => Promise<number>;
   pageEligible?: (type: ScheduleRecord['type'], cursor?: string) => Promise<string[]>;
+  compose?: Parameters<typeof runNotificationSchedules>[0]['compose'];
   publish?: (draft: { userId: string; deduplicationKey?: string }) => Promise<{ outcome: 'created' | 'skipped' | 'duplicate'; id?: string }>;
   status?: (id: string) => Promise<string | null>;
 }): Parameters<typeof runNotificationSchedules>[0] {
@@ -195,16 +225,18 @@ function harness(overrides: {
     schedule: async () => row,
     countEligible: overrides.countEligible ?? (async () => 1),
     pageEligible: overrides.pageEligible ?? (async () => ['user-1']),
-    compose: async (userId, schedule, date, manual) => ({
-      userId,
-      type: schedule.type,
-      title: schedule.title,
-      body: schedule.body,
-      deepLink: 'nur://notifications',
-      referenceId: scheduleSlotKey(schedule.id, date, schedule.time, manual),
-      deduplicationKey: scheduleSlotKey(schedule.id, date, schedule.time, manual),
-      source: 'SYSTEM',
-    }),
+    compose: overrides.compose ?? (async (userId, schedule, date, manual) => ({
+      draft: {
+        userId,
+        type: schedule.type,
+        title: schedule.title,
+        body: schedule.body,
+        deepLink: 'nur://notifications',
+        referenceId: scheduleSlotKey(schedule.id, date, schedule.time, manual),
+        deduplicationKey: scheduleSlotKey(schedule.id, date, schedule.time, manual),
+        source: 'SYSTEM',
+      },
+    })),
     publish: overrides.publish ?? (async () => ({ outcome: 'created', id: 'notice-1' })),
     status: overrides.status ?? (async () => 'sent'),
     log: () => undefined,

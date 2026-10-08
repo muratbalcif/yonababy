@@ -1,12 +1,9 @@
 package com.yonababy.app.viewmodel
 
-import android.content.Context
-import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.ViewModel
 import com.yonababy.app.feature.notification.model.choiceAfterOpeningOsSettings
 import com.yonababy.app.feature.notification.model.registerPushToken
 import com.yonababy.app.feature.notification.model.showNoticeOffer
-import dagger.hilt.android.qualifiers.ApplicationContext
 import androidx.lifecycle.viewModelScope
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.api.UserGlance
@@ -21,7 +18,13 @@ import com.yonababy.app.feature.profile.model.profileNameError
 import com.yonababy.app.feature.auth.model.passwordChangeError
 import com.yonababy.app.feature.auth.model.FieldErrors
 import com.yonababy.app.feature.daily.DailyReminder
-import com.yonababy.app.session.SessionRepository
+import com.yonababy.app.feature.daily.domain.repository.DailyRepository
+import com.yonababy.app.feature.auth.domain.repository.AuthRepository
+import com.yonababy.app.feature.notification.domain.DeviceNotifications
+import com.yonababy.app.feature.notification.domain.repository.NotificationRepository
+import com.yonababy.app.feature.pregnancy.domain.repository.PregnancyRepository
+import com.yonababy.app.feature.profile.domain.repository.UserRepository
+import com.yonababy.app.session.SessionManager
 import com.yonababy.app.feature.pregnancy.model.ContentPreferences
 import com.yonababy.app.feature.pregnancy.model.PregnancySnapshot
 import com.yonababy.app.feature.pregnancy.model.WeekContent
@@ -48,8 +51,13 @@ import javax.inject.Inject
 
 @HiltViewModel
 class AppViewModel @Inject constructor(
-    @ApplicationContext private val appContext: Context,
-    private val session: SessionRepository,
+    private val sessions: SessionManager,
+    private val auth: AuthRepository,
+    private val users: UserRepository,
+    private val pregnancyRepo: PregnancyRepository,
+    private val daily: DailyRepository,
+    private val notices: NotificationRepository,
+    private val deviceNotifications: DeviceNotifications,
     private val dailyReminder: DailyReminder,
 ) : ViewModel() {
     private val stateFlow = MutableStateFlow(UiState())
@@ -82,7 +90,7 @@ class AppViewModel @Inject constructor(
             null
         } else {
             try {
-                session.dailyById(id)
+                daily.dailyById(id)
             } catch (_: ApiException) {
                 null
             }
@@ -183,7 +191,7 @@ class AppViewModel @Inject constructor(
         dailyBack = Route.Readings
         viewModelScope.launch {
             val focus = try {
-                session.dailyById(id)
+                daily.dailyById(id)
             } catch (_: ApiException) {
                 null
             }
@@ -196,7 +204,7 @@ class AppViewModel @Inject constructor(
     fun openBabyName() = move(Route.BabyName)
 
     fun applyBabyName(saved: PregnancySnapshot) {
-        session.saveOnboarding(saved, stateFlow.value.preferences)
+        pregnancyRepo.saveOnboarding(saved, stateFlow.value.preferences)
         stateFlow.update { it.copy(pregnancy = saved, error = null) }
         openHome()
     }
@@ -222,14 +230,14 @@ class AppViewModel @Inject constructor(
     fun openLoginForForum() = openLoginReturning(Route.Forum)
 
     fun saveDailyNotification(enabled: Boolean, time: String) = launchBusy {
-        val saved = session.saveDailyNotification(enabled, time)
-        val notice = if (saved.enabled) session.dailyNotice().item else null
+        val saved = notices.saveDailyNotification(enabled, time)
+        val notice = if (saved.enabled) daily.dailyNotice().item else null
         dailyReminder.sync(saved.enabled, saved.time, notice)
         stateFlow.update { it.copy(dailyNotify = saved.enabled, dailyTime = saved.time ?: time) }
     }
 
     fun saveDailyCategory(category: String, enabled: Boolean) = launchBusy {
-        val saved = session.saveDailyCategories(mapOf(category to enabled))
+        val saved = daily.saveDailyCategories(mapOf(category to enabled))
         stateFlow.update { it.copy(dailyCategories = saved, error = null) }
     }
 
@@ -239,14 +247,14 @@ class AppViewModel @Inject constructor(
     fun openSettings() = move(Route.Settings)
     fun openAccount() {
         move(Route.Account)
-        if (!session.hasSession()) {
+        if (!sessions.hasSession()) {
             return
         }
         viewModelScope.launch {
             try {
-                remember(session.me())
+                remember(users.profile())
             } catch (error: ApiException) {
-                if (error.status == 401 && !session.hasSession()) {
+                if (error.status == 401 && !sessions.hasSession()) {
                     weekSession.invalidate()
                     stateFlow.value = UiState(route = Route.Welcome, error = "Oturum yenilenemedi.")
                 }
@@ -288,7 +296,7 @@ class AppViewModel @Inject constructor(
     }
 
     fun continueAsGuest() = launchBusy {
-        val created = session.continueAsGuest()
+        val created = sessions.continueAsGuest()
         remember(created.toGlance())
         openAfterSession(setupWhenEmpty = true)
     }
@@ -314,17 +322,17 @@ class AppViewModel @Inject constructor(
         launchBusy {
             val current = stateFlow.value
             val sessionUser = if (login) {
-                session.login(email, password)
-            } else if (accountAction(current.role, session.hasSession()) == "upgrade") {
-                session.upgrade(email, password, displayName)
+                sessions.login(email, password)
+            } else if (accountAction(current.role, sessions.hasSession()) == "upgrade") {
+                sessions.upgrade(email, password, displayName)
             } else {
-                session.register(email, password, displayName)
+                sessions.register(email, password, displayName)
             }
             remember(sessionUser.toGlance())
             try {
-                remember(session.me())
+                remember(users.profile())
             } catch (error: ApiException) {
-                if (error.status == 401 && !session.hasSession()) {
+                if (error.status == 401 && !sessions.hasSession()) {
                     throw error
                 }
             }
@@ -339,8 +347,8 @@ class AppViewModel @Inject constructor(
             return
         }
         launchBusy {
-            session.changePassword(current, next)
-            remember(session.me())
+            sessions.changePassword(current, next)
+            remember(users.profile())
             stateFlow.update {
                 it.copy(
                     route = Route.Account,
@@ -361,7 +369,7 @@ class AppViewModel @Inject constructor(
     }
 
     fun requestPasswordReset(email: String) = launchBusy {
-        val result = session.passwordReset(email)
+        val result = auth.requestPasswordReset(email)
         val failed = result.first == 0 || result.first >= 400
         stateFlow.update {
             it.copy(
@@ -378,9 +386,9 @@ class AppViewModel @Inject constructor(
             return
         }
         launchBusy {
-            val saved = session.savePregnancy(kind, date)
-            val stored = session.savePreferences(preferences)
-            session.saveOnboarding(saved, stored)
+            val saved = pregnancyRepo.savePregnancy(kind, date)
+            val stored = pregnancyRepo.savePreferences(preferences)
+            pregnancyRepo.saveOnboarding(saved, stored)
             val note = homeNote(saved, stored)
             stateFlow.update {
                 it.copy(
@@ -401,7 +409,7 @@ class AppViewModel @Inject constructor(
 
     fun closePregnancy() = launchBusy {
         try {
-            session.closePregnancy()
+            pregnancyRepo.closePregnancy()
             val guest = stateFlow.value.role == "guest"
             stateFlow.update {
                 it.copy(
@@ -435,7 +443,7 @@ class AppViewModel @Inject constructor(
             return
         }
         launchBusy {
-            remember(session.updateProfile(joinProfileName(given, family)))
+            remember(users.updateProfile(joinProfileName(given, family)))
             stateFlow.update {
                 it.copy(
                     route = Route.Profile,
@@ -457,7 +465,7 @@ class AppViewModel @Inject constructor(
             return
         }
         launchBusy {
-            val saved = session.savePregnancy(kind, date)
+            val saved = pregnancyRepo.savePregnancy(kind, date)
             val note = homeNote(saved, stateFlow.value.preferences)
             stateFlow.update {
                 it.copy(
@@ -485,17 +493,17 @@ class AppViewModel @Inject constructor(
             "journal" -> current.copy(journal = enabled)
             else -> return@launchBusy
         }
-        val saved = session.savePreferences(next)
+        val saved = pregnancyRepo.savePreferences(next)
         stateFlow.update { it.copy(preferences = saved, error = null) }
     }
 
     fun requestDeletion() = launchBusy {
-        val deletion = session.requestDeletion()
+        val deletion = users.requestDeletion()
         stateFlow.update { it.copy(deletion = deletion) }
     }
 
     fun cancelDeletion() = launchBusy {
-        val deletion = session.cancelDeletion()
+        val deletion = users.cancelDeletion()
         stateFlow.update { it.copy(deletion = deletion) }
     }
 
@@ -529,7 +537,7 @@ class AppViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(busy = true, error = null, notice = null) }
             try {
-                session.logout()
+                sessions.logout()
             } finally {
                 returnRoute = null
                 weekSession.invalidate()
@@ -539,14 +547,14 @@ class AppViewModel @Inject constructor(
     }
 
     private fun restore() {
-        if (!session.hasSession()) {
+        if (!sessions.hasSession()) {
             weekSession.invalidate()
             stateFlow.value = UiState(route = Route.Welcome)
             return
         }
         launchBusy {
             try {
-                remember(session.me())
+                remember(users.profile())
                 openAfterSession(setupWhenEmpty = stateFlow.value.role == "guest")
             } catch (error: ApiException) {
                 if (error.status == null) {
@@ -557,7 +565,7 @@ class AppViewModel @Inject constructor(
                         )
                     }
                 } else {
-                    session.clear()
+                    sessions.clear()
                     weekSession.invalidate()
                     stateFlow.value = UiState(
                         route = Route.Welcome,
@@ -569,34 +577,34 @@ class AppViewModel @Inject constructor(
     }
 
     fun noticeAsked(): Boolean {
-        val choice = session.noticeChoice()
+        val choice = notices.noticeChoice()
         return choice == "asked" || choice == "allow"
     }
 
     fun markNoticeAsked() {
-        session.saveNoticeChoice(choiceAfterOpeningOsSettings(session.noticeChoice()))
+        notices.saveNoticeChoice(choiceAfterOpeningOsSettings(notices.noticeChoice()))
     }
 
     fun skipNotices() {
-        session.saveNoticeChoice("skip")
+        notices.saveNoticeChoice("skip")
         if (stateFlow.value.route == Route.NoticePrompt) {
             openHome()
         }
     }
 
     fun denyNotices() {
-        session.saveNoticeChoice("asked")
+        notices.saveNoticeChoice("asked")
         if (stateFlow.value.route == Route.NoticePrompt) {
             openHome()
         }
     }
 
     fun allowNotices() {
-        session.saveNoticeChoice("allow")
+        notices.saveNoticeChoice("allow")
         syncPushToken(reportFailure = true)
         viewModelScope.launch {
             try {
-                session.saveNotificationTypes(true, null)
+                notices.saveNotificationTypes(true, null)
             } catch (_: Exception) {
             }
         }
@@ -606,35 +614,34 @@ class AppViewModel @Inject constructor(
     }
 
     fun syncNoticeAccess() {
-        val choice = session.noticeChoice()
+        val choice = notices.noticeChoice()
         if (choice != "allow" && choice != "asked") {
             return
         }
         if (!noticesEnabled()) {
             return
         }
-        session.saveNoticeChoice("allow")
+        notices.saveNoticeChoice("allow")
         syncPushToken(reportFailure = false)
     }
 
     private fun nextHomeRoute(): Route {
         val enabled = noticesEnabled()
-        val choice = session.noticeChoice()
+        val choice = notices.noticeChoice()
         if (enabled && choice != "skip" && choice != "allow") {
-            session.saveNoticeChoice("allow")
+            notices.saveNoticeChoice("allow")
             syncPushToken(reportFailure = false)
         }
-        return if (showNoticeOffer(session.noticeChoice(), enabled)) Route.NoticePrompt else Route.Home
+        return if (showNoticeOffer(notices.noticeChoice(), enabled)) Route.NoticePrompt else Route.Home
     }
 
-    private fun noticesEnabled(): Boolean =
-        NotificationManagerCompat.from(appContext).areNotificationsEnabled()
+    private fun noticesEnabled(): Boolean = deviceNotifications.enabled()
 
     private fun syncPushToken(reportFailure: Boolean) {
-        if (session.noticeChoice() != "allow" || !noticesEnabled()) {
+        if (notices.noticeChoice() != "allow" || !noticesEnabled()) {
             return
         }
-        registerPushToken(viewModelScope, session) { message ->
+        registerPushToken(viewModelScope, notices::registerStoredPushToken) { message ->
             if (reportFailure) {
                 stateFlow.update { it.copy(notice = message) }
             }
@@ -674,7 +681,7 @@ class AppViewModel @Inject constructor(
         pendingDailyId = null
         if (route == Route.Daily && !focusId.isNullOrBlank()) {
             val focus = try {
-                session.dailyById(focusId)
+                daily.dailyById(focusId)
             } catch (_: ApiException) {
                 null
             }
@@ -684,10 +691,10 @@ class AppViewModel @Inject constructor(
 
     private suspend fun refreshDaily() {
         try {
-            val page = session.daily()
-            val pref = session.dailyNotification()
-            val categories = session.dailyCategories()
-            val notice = if (pref.enabled) session.dailyNotice().item else null
+            val page = daily.daily()
+            val pref = notices.dailyNotification()
+            val categories = daily.dailyCategories()
+            val notice = if (pref.enabled) daily.dailyNotice().item else null
             dailyReminder.sync(pref.enabled, pref.time, notice)
             stateFlow.update {
                 it.copy(
@@ -723,7 +730,7 @@ class AppViewModel @Inject constructor(
         } catch (error: CancellationException) {
             throw error
         } catch (error: ApiException) {
-            val cached = session.readWeek(week)
+            val cached = pregnancyRepo.readWeek(week)
             val text = if (error.status == null) {
                 if (cached == null) {
                     "Bağlantı yok. Bu haftanın notu için bağlantı gerekir."
@@ -741,15 +748,15 @@ class AppViewModel @Inject constructor(
 
     private suspend fun loadHome(): Pair<PregnancySnapshot?, ContentPreferences> {
         return try {
-            val pregnancy = session.pregnancy()
-            val preferences = session.preferences()
+            val pregnancy = pregnancyRepo.pregnancy()
+            val preferences = pregnancyRepo.preferences()
             if (pregnancy != null) {
-                session.saveOnboarding(pregnancy, preferences)
+                pregnancyRepo.saveOnboarding(pregnancy, preferences)
             }
             pregnancy to preferences
         } catch (error: ApiException) {
             if (error.status != null) throw error
-            session.readOnboarding() ?: (null to ContentPreferences())
+            pregnancyRepo.readOnboarding() ?: (null to ContentPreferences())
         }
     }
 
@@ -780,7 +787,7 @@ class AppViewModel @Inject constructor(
                 return@launch
             } catch (error: ApiException) {
                 val failure = if (error.status == null) WeekFailure.Offline else WeekFailure.Error
-                val cached = session.readWeek(week)
+                val cached = pregnancyRepo.readWeek(week)
                 val payload = cached?.let { offlineWeekPayload(week, it) }
                 WeekUi(
                     week,
@@ -803,14 +810,14 @@ class AppViewModel @Inject constructor(
         }
         val ticket = weekSession.begin(week, force)
         return try {
-            val payload = session.week(week)
+            val payload = pregnancyRepo.week(week)
             if (!weekSession.complete(ticket, payload)) {
                 weekSession.current(week)?.await()
                     ?: weekSession.cached(week)
                     ?: throw CancellationException()
             } else {
                 val content = payload.content
-                if (content == null) session.clearWeek(payload.week) else session.saveWeek(
+                if (content == null) pregnancyRepo.clearWeek(payload.week) else pregnancyRepo.saveWeek(
                     payload.week,
                     content
                 )
@@ -838,7 +845,7 @@ class AppViewModel @Inject constructor(
     }
 
     private fun remember(user: UserGlance) {
-        session.remember(user)
+        sessions.remember(user)
         val storedName = user.displayName?.trim()?.ifBlank { null }
         val name = storedName ?: "Misafir"
         val guest = user.status == "guest"
@@ -876,7 +883,7 @@ class AppViewModel @Inject constructor(
             try {
                 block()
             } catch (error: ApiException) {
-                if (error.status == 401 && !session.hasSession()) {
+                if (error.status == 401 && !sessions.hasSession()) {
                     weekSession.invalidate()
                     stateFlow.value = UiState(route = Route.Welcome, error = "Oturum yenilenemedi.")
                 } else {

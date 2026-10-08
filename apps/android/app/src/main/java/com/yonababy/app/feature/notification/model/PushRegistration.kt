@@ -1,7 +1,6 @@
 package com.yonababy.app.feature.notification.model
 
 import com.google.firebase.messaging.FirebaseMessaging
-import com.yonababy.app.session.SessionRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -12,14 +11,14 @@ fun resumeRegistersDevice(openedSettings: Boolean, enabled: Boolean): Boolean = 
 
 fun registerPushToken(
     scope: CoroutineScope,
-    session: SessionRepository,
+    register: suspend (String?) -> Boolean,
     onSaved: () -> Unit = {},
     onError: (String) -> Unit = {},
 ) {
     readFcmToken(refresh = true, onError = onError) { token ->
         scope.launch {
             try {
-                if (session.registerStoredPushToken(token)) {
+                if (register(token)) {
                     onSaved()
                 } else {
                     onError("Cihaz kaydı yapılamadı.")

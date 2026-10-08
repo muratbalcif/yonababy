@@ -36,7 +36,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class AdsRuntime @Inject constructor(
     @ApplicationContext private val context: Context,
     private val cache: LocalCache,
-) {
+) : AdsController {
     private val consentGate = ConsentGate(context)
     private var age: AgeStatus = AgeStatus.Adult
     private var consent: ConsentStatus = ConsentStatus.Unknown
@@ -51,7 +51,7 @@ class AdsRuntime @Inject constructor(
     private var hostRef: WeakReference<Activity>? = null
     private var interstitial: InterstitialAd? = null
     private var rewarded: RewardedAd? = null
-    val eligibility = MutableStateFlow(AdsEligibility())
+    override val eligibility = MutableStateFlow(AdsEligibility())
 
     fun prepare() {
         age = AgeStatus.Adult
@@ -59,17 +59,17 @@ class AdsRuntime @Inject constructor(
         publish()
     }
 
-    fun attach(activity: Activity?) {
+    override fun attach(activity: Activity?) {
         refreshConsent(activity)
     }
 
-    fun noteAccount(userId: String) {
+    override fun noteAccount(userId: String) {
         accountId = userId
         publish()
         consumeSession()
     }
 
-    fun onNavigationReady() {
+    override fun onNavigationReady() {
         if (navigationReady) {
             return
         }
@@ -95,7 +95,7 @@ class AdsRuntime @Inject constructor(
         cache.writeSessionBackgroundAt(System.currentTimeMillis())
     }
 
-    fun showPrivacyOptions(activity: Activity?) {
+    override fun showPrivacyOptions(activity: Activity?) {
         val host = activity ?: return
         consentGate.showPrivacy(host) { status, allowed, privacy ->
             applyConsent(status, allowed, privacy)
@@ -120,7 +120,7 @@ class AdsRuntime @Inject constructor(
         write("reply", userId, premium, rewarded, AdsConfig.replyRewardedEvery)
     }
 
-    fun showRewarded(activity: Activity?, onReward: () -> Unit, onDismiss: () -> Unit, onUnavailable: () -> Unit) {
+    override fun showRewarded(activity: Activity?, onReward: () -> Unit, onDismiss: () -> Unit, onUnavailable: () -> Unit) {
         if (!allows()) {
             adsLog("REWARDED_FAILED")
             onUnavailable()

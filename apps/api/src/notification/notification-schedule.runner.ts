@@ -4,7 +4,7 @@ import { ContentService } from '../content/content.service.js';
 import { DailyService } from '../content/daily.service.js';
 import { PregnancyService } from '../pregnancy/pregnancy.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { fillWeek, istanbulClock, scheduleBatchSize, scheduleIsDue, scheduleSlotKey } from './notification-schedule.js';
+import { fillWeek, istanbulClock, scheduleBatchSize, scheduleIsDue, scheduleSlotKey, type ScheduleSkip, type SkipReasonCode } from './notification-schedule.js';
 import { NotificationService, type NoticeDraft } from './notification.service.js';
 
 export type ScheduleRecord = {
@@ -25,7 +25,10 @@ export type ScheduleTick = {
   skipped: number;
   duplicate: number;
   batches: number;
+  skipReasons: ScheduleSkip[];
 };
+
+type Composed = { draft: NoticeDraft } | { draft: null; reason: SkipReasonCode; message: string };
 
 type ScheduleRuntime = {
   due(clock: string, date: string): Promise<ScheduleRecord[]>;
@@ -33,8 +36,8 @@ type ScheduleRuntime = {
   schedule(id: string): Promise<ScheduleRecord | null>;
   countEligible(type: NotificationType): Promise<number>;
   pageEligible(type: NotificationType, cursor?: string): Promise<string[]>;
-  compose(userId: string, row: ScheduleRecord, date: string, manual: boolean): Promise<NoticeDraft | null>;
-  publish(draft: NoticeDraft): Promise<{ outcome: 'created' | 'skipped' | 'duplicate'; id?: string }>;
+  compose(userId: string, row: ScheduleRecord, date: string, manual: boolean): Promise<Composed>;
+  publish(draft: NoticeDraft): Promise<{ outcome: 'created' | 'skipped' | 'duplicate'; id?: string; reason?: SkipReasonCode; message?: string }>;
   status(id: string): Promise<string | null>;
   log(line: string): void;
 };
@@ -56,6 +59,7 @@ export async function runNotificationSchedules(runtime: ScheduleRuntime, now: Da
     totals.skipped += part.skipped;
     totals.duplicate += part.duplicate;
     totals.batches += part.batches;
+    totals.skipReasons.push(...part.skipReasons);
   }
   runtime.log(
     `DAILY_NOTIFICATION_COMPLETED clock=${clock} schedules=${totals.schedules} sent=${totals.sent} failed=${totals.failed} skipped=${totals.skipped} duplicate=${totals.duplicate}`,
@@ -103,12 +107,12 @@ async function countUser(
   date: string,
   manual: boolean,
 ) {
-  const draft = await runtime.compose(userId, row, date, manual);
-  if (!draft) {
-    totals.skipped += 1;
+  const composed = await runtime.compose(userId, row, date, manual);
+  if (!composed.draft) {
+    note(runtime, totals, row, composed.reason, composed.message);
     return;
   }
-  const result = await runtime.publish(draft);
+  const result = await runtime.publish(composed.draft);
   if (result.outcome === 'created') {
     runtime.log(`NOTIFICATION_CREATED type=${row.type} id=${result.id ?? ''}`);
   }
@@ -117,7 +121,7 @@ async function countUser(
     return;
   }
   if (result.outcome === 'skipped' || !result.id) {
-    totals.skipped += 1;
+    note(runtime, totals, row, result.reason ?? 'OTHER', result.message ?? 'Yayın kuralı bildirimi yazmadı');
     return;
   }
   const status = await runtime.status(result.id);
@@ -126,8 +130,21 @@ async function countUser(
   } else if (status === 'failed') {
     totals.failed += 1;
   } else {
-    totals.skipped += 1;
+    note(runtime, totals, row, result.reason ?? 'OTHER', result.message ?? heldMessage(status));
   }
+}
+
+function note(runtime: ScheduleRuntime, totals: ScheduleTick, row: ScheduleRecord, reason: SkipReasonCode, message: string) {
+  totals.skipped += 1;
+  totals.skipReasons.push({ scheduleId: row.id, reason, message });
+  runtime.log(`NOTIFICATION_SKIPPED schedule=${row.id} reason=${reason} message=${message}`);
+}
+
+function heldMessage(status: string | null): string {
+  if (status === 'deferred') {
+    return 'Sessiz saat; FCM ertelendi';
+  }
+  return `Bildirim durumu ${status ?? 'yok'}`;
 }
 
 function compact(row: ScheduleRecord | null): ScheduleRecord[] {
@@ -135,7 +152,7 @@ function compact(row: ScheduleRecord | null): ScheduleRecord[] {
 }
 
 function empty(clock: string): ScheduleTick {
-  return { clock, schedules: 0, sent: 0, failed: 0, skipped: 0, duplicate: 0, batches: 0 };
+  return { clock, schedules: 0, sent: 0, failed: 0, skipped: 0, duplicate: 0, batches: 0, skipReasons: [] };
 }
 
 @Injectable()
@@ -233,7 +250,7 @@ export class NotificationScheduleRunner {
     return rows.map((row) => row.userId);
   }
 
-  private async compose(userId: string, row: ScheduleRecord, date: string, manual: boolean): Promise<NoticeDraft | null> {
+  private async compose(userId: string, row: ScheduleRecord, date: string, manual: boolean): Promise<Composed> {
     const draft: NoticeDraft = {
       userId,
       type: row.type,
@@ -252,43 +269,47 @@ export class NotificationScheduleRunner {
     }
     if (row.type === 'SPIRITUAL') {
       const anchor = await this.content.spiritNotificationAnchor(userId);
-      return anchor ? { ...draft, deepLink: `nur://spiritual/${anchor.contentId}` } : null;
+      return anchor
+        ? { draft: { ...draft, deepLink: `nur://spiritual/${anchor.contentId}` } }
+        : { draft: null, reason: 'NO_TARGET_USER', message: 'Manevi içerik bulunamadı' };
     }
     if (row.type === 'CARE') {
-      return { ...draft, deepLink: `nur://care/${date}` };
+      return { draft: { ...draft, deepLink: `nur://care/${date}` } };
     }
-    return draft;
+    return { draft };
   }
 
-  private async dailyDraft(draft: NoticeDraft): Promise<NoticeDraft | null> {
+  private async dailyDraft(draft: NoticeDraft): Promise<Composed> {
     const page = await this.daily.notification(draft.userId);
     const item = page.item;
     if (!item) {
       this.logger.log(`DAILY_NOTIFICATION_SELECTED date=${page.date} item=none`);
-      return null;
+      return { draft: null, reason: 'NO_DAILY_CONTENT', message: 'Bugün için günlük içerik bulunamadı' };
     }
     this.logger.log(`DAILY_NOTIFICATION_SELECTED date=${page.date} item=${item.id}`);
     const slot = await this.prisma.dailyContent.findUnique({ where: { id: item.id }, select: { contentId: true } });
     if (!slot) {
-      return null;
+      return { draft: null, reason: 'NO_DAILY_CONTENT', message: 'Günlük içerik kaydı bulunamadı' };
     }
     const seen = await this.prisma.contentView.findUnique({
       where: { userId_contentId: { userId: draft.userId, contentId: slot.contentId } },
     });
-    return { ...draft, deepLink: `nur://daily-content/${item.id}`, seen: Boolean(seen) };
+    return { draft: { ...draft, deepLink: `nur://daily-content/${item.id}`, seen: Boolean(seen) } };
   }
 
-  private async weekDraft(draft: NoticeDraft): Promise<NoticeDraft | null> {
+  private async weekDraft(draft: NoticeDraft): Promise<Composed> {
     const profile = await this.pregnancy.read(draft.userId);
     const week = profile?.week;
     if (week == null) {
-      return null;
+      return { draft: null, reason: 'NO_TARGET_USER', message: 'Gebelik haftası yok' };
     }
     return {
-      ...draft,
-      title: fillWeek(draft.title, week),
-      body: fillWeek(draft.body, week),
-      deepLink: `nur://pregnancy/week/${week}`,
+      draft: {
+        ...draft,
+        title: fillWeek(draft.title, week),
+        body: fillWeek(draft.body, week),
+        deepLink: `nur://pregnancy/week/${week}`,
+      },
     };
   }
 }

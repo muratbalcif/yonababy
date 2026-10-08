@@ -4,7 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.feature.home.state.HomeDash
-import com.yonababy.app.session.SessionRepository
+import com.yonababy.app.feature.journal.domain.repository.JournalRepository
+import com.yonababy.app.feature.spirit.domain.repository.SpiritRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,7 +15,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val session: SessionRepository,
+    private val journal: JournalRepository,
+    private val spirit: SpiritRepository,
 ) : ViewModel() {
     private val stateFlow = MutableStateFlow(HomeDash())
     val state: StateFlow<HomeDash> = stateFlow
@@ -23,7 +25,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(journalLoading = true, journalError = false) }
             try {
-                val latest = session.journal(1).items.firstOrNull()
+                val latest = journal.journal(1).items.firstOrNull()
                 stateFlow.update {
                     it.copy(
                         journalLoading = false,
@@ -45,7 +47,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(spiritLoading = true, spiritError = false) }
             try {
-                val journey = session.spiritJourney()
+                val journey = spirit.spiritJourney()
                 stateFlow.update { it.copy(spiritLoading = false, spiritError = false, spirit = journey) }
             } catch (_: ApiException) {
                 stateFlow.update { it.copy(spiritLoading = false, spiritError = true) }
@@ -61,7 +63,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(birthLoading = true, birthError = false) }
             try {
-                val journey = session.birthPreparation()
+                val journey = spirit.birthPreparation()
                 stateFlow.update { it.copy(birthLoading = false, birthError = false, birth = journey) }
             } catch (_: ApiException) {
                 stateFlow.update { it.copy(birthLoading = false, birthError = true) }

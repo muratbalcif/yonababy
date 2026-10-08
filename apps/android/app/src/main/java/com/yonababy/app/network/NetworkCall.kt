@@ -2,6 +2,7 @@ package com.yonababy.app.network
 
 import com.google.gson.JsonSyntaxException
 import com.yonababy.app.api.ApiException
+import com.yonababy.app.api.MessageWire
 import com.yonababy.app.api.parseErrorMessage
 import retrofit2.HttpException
 import java.io.IOException
@@ -15,4 +16,15 @@ suspend fun <T> networkCall(block: suspend () -> T): T = try {
     throw ApiException(null, "Bağlantı kurulamadı.")
 } catch (_: JsonSyntaxException) {
     throw ApiException(null, "İşlem tamamlanamadı.")
+}
+
+suspend fun messageOutcome(block: suspend () -> MessageWire): Pair<Int, String> = try {
+    val body = block()
+    200 to (body.message?.ifBlank { null } ?: "İşlem tamamlanamadı.")
+} catch (error: HttpException) {
+    error.code() to parseErrorMessage(error.response()?.errorBody()?.string().orEmpty(), "İşlem tamamlanamadı.")
+} catch (_: IOException) {
+    0 to "Bağlantı kurulamadı."
+} catch (_: JsonSyntaxException) {
+    0 to "İşlem tamamlanamadı."
 }

@@ -26,8 +26,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -38,10 +38,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import android.app.Activity
-import com.yonababy.app.feature.ads.AdsRuntime
-import com.yonababy.app.feature.ads.model.AdsEligibility
+import com.yonababy.app.feature.ads.AdsController
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
 import com.yonababy.app.feature.ads.page.BannerAd
-import kotlinx.coroutines.flow.MutableStateFlow
 import com.yonababy.app.feature.auth.page.CredentialsScreen
 import com.yonababy.app.feature.auth.page.DeletionScreen
 import com.yonababy.app.feature.auth.page.ForgotScreen
@@ -52,16 +54,14 @@ import com.yonababy.app.feature.auth.page.WelcomeScreen
 import com.yonababy.app.feature.couple.page.CoupleScreen
 import com.yonababy.app.feature.couple.viewmodel.CoupleViewModel
 import com.yonababy.app.feature.daily.page.DailyScreen
-import com.yonababy.app.feature.dhikr.page.DhikrScreen
-import com.yonababy.app.feature.dhikr.viewmodel.DhikrViewModel
+import com.yonababy.app.feature.dhikr.presentation.DhikrRoute
 import com.yonababy.app.feature.daily.page.ReadingsScreen
 import com.yonababy.app.feature.forum.page.ForumScreen
 import com.yonababy.app.feature.forum.viewmodel.ForumViewModel
 import com.yonababy.app.feature.babyname.page.BabyNameScreen
 import com.yonababy.app.feature.babyname.viewmodel.BabyNameViewModel
-import com.yonababy.app.feature.home.page.HomeScreen
-import com.yonababy.app.feature.home.viewmodel.HomeViewModel
-import com.yonababy.app.feature.journal.page.JournalScreen
+import com.yonababy.app.feature.home.presentation.HomeRoute
+import com.yonababy.app.feature.journal.presentation.JournalRoute
 import com.yonababy.app.feature.journal.viewmodel.JournalViewModel
 import com.yonababy.app.feature.pregnancy.page.PregnancyDatesScreen
 import com.yonababy.app.feature.pregnancy.page.SetupScreen
@@ -107,20 +107,20 @@ import com.yonababy.app.ui.shellBackTarget
 import com.yonababy.app.ui.showsShellToolbar
 
 @Composable
-fun AppNavHost(
-    state: UiState,
-    model: AppViewModel,
-    journalModel: JournalViewModel,
-    reminderModel: ReminderViewModel,
-    coupleModel: CoupleViewModel,
-    forumModel: ForumViewModel,
-    spiritModel: SpiritViewModel,
-    homeModel: HomeViewModel,
-    babyNameModel: BabyNameViewModel,
-) {
+fun AppNavHost() {
+    val model: AppViewModel = hiltViewModel()
+    val journalModel: JournalViewModel = hiltViewModel()
+    val reminderModel: ReminderViewModel = hiltViewModel()
+    val coupleModel: CoupleViewModel = hiltViewModel()
+    val forumModel: ForumViewModel = hiltViewModel()
+    val spiritModel: SpiritViewModel = hiltViewModel()
+    val babyNameModel: BabyNameViewModel = hiltViewModel()
+    val state by model.state.collectAsStateWithLifecycle()
+    LaunchCoordinator()
     YonababyTheme {
         val notes: NotificationViewModel = hiltViewModel()
         val activity = LocalContext.current as? Activity
+        val ads = rememberAds()
         val imePx = WindowInsets.ime.getBottom(LocalDensity.current)
         val keyboard = imePx > 0
         LaunchedEffect(imePx) {
@@ -128,12 +128,11 @@ fun AppNavHost(
                 AppLogs.current.debug(LogTags.NAVIGATION, if (imePx > 0) "keyboard show height=$imePx" else "keyboard hide")
             }
         }
-        val runtime = AdsRuntime.current
-        val gate by remember(runtime) { runtime?.eligibility ?: MutableStateFlow(AdsEligibility()) }.collectAsState()
-        LaunchedEffect(activity) { runtime?.attach(activity) }
-        LaunchedEffect(state.userId) { runtime?.noteAccount(state.userId) }
+        val gate by ads.eligibility.collectAsStateWithLifecycle()
+        LaunchedEffect(activity) { ads.attach(activity) }
+        LaunchedEffect(state.userId) { ads.noteAccount(state.userId) }
         LaunchedEffect(state.route == Route.Loading) {
-            if (state.route != Route.Loading) runtime?.onNavigationReady()
+            if (state.route != Route.Loading) ads.onNavigationReady()
         }
         val owner = LocalLifecycleOwner.current
         LaunchedEffect(owner, state.route.mainTab() != null) {
@@ -145,8 +144,8 @@ fun AppNavHost(
                 model.syncNoticeAccess()
             }
         }
-        val banner by ForegroundNotices.current.collectAsState()
-        val pending by TrayNotices.current.collectAsState()
+        val banner by ForegroundNotices.current.collectAsStateWithLifecycle()
+        val pending by TrayNotices.current.collectAsStateWithLifecycle()
         LaunchedEffect(pending, state.route) {
             val open = pending ?: return@LaunchedEffect
             if (state.route.mainTab() == null) {
@@ -234,11 +233,13 @@ fun AppNavHost(
                                 coupleModel,
                                 forumModel,
                                 spiritModel,
-                                homeModel,
                                 babyNameModel,
                                 adsOn = gate.allows(premium = false),
+                                onWatchReward = {
+                                    ads.showRewarded(activity, forumModel::completeReward, forumModel::cancelReward, forumModel::rewardFailed)
+                                },
                                 onAdChoices = if (gate.privacyOptions) {
-                                    { runtime?.showPrivacyOptions(activity) }
+                                    { ads.showPrivacyOptions(activity) }
                                 } else {
                                     null
                                 },
@@ -327,15 +328,14 @@ private fun ShellRoutes(
     coupleModel: CoupleViewModel,
     forumModel: ForumViewModel,
     spiritModel: SpiritViewModel,
-    homeModel: HomeViewModel,
     babyNameModel: BabyNameViewModel,
     adsOn: Boolean,
+    onWatchReward: () -> Unit,
     onAdChoices: (() -> Unit)?,
 ) {
     when (state.route) {
-        Route.Home, Route.Pregnancy -> HomeScreen(
+        Route.Home, Route.Pregnancy -> HomeRoute(
             state,
-            homeModel,
             onOpenWeek = model::openWeek,
             onEditDate = model::openDate,
             onRegister = model::openRegister,
@@ -370,13 +370,10 @@ private fun ShellRoutes(
             model::openJournal,
             model::openDhikr,
         )
-        Route.Dhikr -> {
-            val counter: DhikrViewModel = hiltViewModel()
-            DhikrScreen(counter, state.userId, model::backWithinShell)
-        }
+        Route.Dhikr -> DhikrRoute(state.userId, model::backWithinShell)
         Route.Daily -> DailyScreen(state.dailyFocus ?: state.dailyItem, state.dailyNotice)
         Route.Readings -> ReadingsScreen(state.dailyReadings, state.dailyNotice, model::openListedReading)
-        Route.Journal -> JournalScreen(journalModel, state.role == "guest", state.pregnancy?.babyName, model::openContent)
+        Route.Journal -> JournalRoute(state.role == "guest", state.pregnancy?.babyName, model::openContent)
         Route.Reminders -> ReminderScreen(
             reminderModel,
             state.role == "guest",
@@ -401,6 +398,7 @@ private fun ShellRoutes(
             model::openLoginForForum,
             model::openNotifications,
             adsOn = adsOn,
+            onWatchReward = onWatchReward,
         )
         Route.Profile -> ProfileHubScreen(
             state,
@@ -435,7 +433,7 @@ private fun ShellRoutes(
         Route.PasswordReset -> PasswordResetRequestScreen(state, model::requestOwnPasswordReset)
         Route.Notifications -> {
             val notes: NotificationViewModel = hiltViewModel()
-            val noteState by notes.state.collectAsState()
+            val noteState by notes.state.collectAsStateWithLifecycle()
             NotificationSettingsScreen(
                 state,
                 model::saveDailyNotification,
@@ -513,4 +511,18 @@ internal fun openNotice(
         NotificationTarget.Security -> model.openAccount()
     }
     return true
+}
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface AdsEntryPoint {
+    fun ads(): AdsController
+}
+
+@Composable
+private fun rememberAds(): AdsController {
+    val context = LocalContext.current.applicationContext
+    return remember(context) {
+        EntryPointAccessors.fromApplication(context, AdsEntryPoint::class.java).ads()
+    }
 }

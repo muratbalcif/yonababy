@@ -15,8 +15,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,7 +30,7 @@ import com.yonababy.app.feature.home.model.homeJournalLine
 import com.yonababy.app.feature.home.model.homeSpiritPick
 import com.yonababy.app.feature.home.model.homeWeekLine
 import com.yonababy.app.feature.home.model.showBirthOnHome
-import com.yonababy.app.feature.home.viewmodel.HomeViewModel
+import com.yonababy.app.feature.home.state.HomeDash
 import com.yonababy.app.feature.journal.model.JournalEntry
 import com.yonababy.app.feature.pregnancy.model.approachingBirth
 import com.yonababy.app.feature.pregnancy.model.formatIsoDateTr
@@ -50,7 +48,7 @@ import java.time.ZonedDateTime
 @Composable
 fun HomeScreen(
     state: UiState,
-    homeModel: HomeViewModel,
+    dash: HomeDash,
     onOpenWeek: () -> Unit,
     onEditDate: () -> Unit,
     onRegister: () -> Unit,
@@ -68,13 +66,12 @@ fun HomeScreen(
     onRetryDevelopment: () -> Unit,
     onNotifications: () -> Unit,
     onBabyName: () -> Unit,
+    onRetryJournal: () -> Unit,
+    onRetrySpirit: () -> Unit,
+    onRetryBirth: () -> Unit,
 ) {
-    val dash by homeModel.state.collectAsState()
     val spiritOn = state.preferences.spirit
     val birthOn = spiritOn && approachingBirth(state.pregnancy?.trimester)
-    LaunchedEffect(state.userId) { homeModel.loadJournal() }
-    LaunchedEffect(state.userId, spiritOn) { homeModel.loadSpirit(spiritOn) }
-    LaunchedEffect(state.userId, birthOn) { homeModel.loadBirth(birthOn) }
     val hour = ZonedDateTime.now(ZoneId.of("Europe/Istanbul")).hour
     val pregnancy = state.pregnancy
     val weekLine = homeWeekLine(pregnancy?.week, pregnancy?.day)
@@ -132,14 +129,14 @@ fun HomeScreen(
             val picked = homeSpiritPick(dash.spirit)
             when {
                 dash.spiritLoading && picked == null -> CountedCard(cards, "home") { TodaySkeleton(160.dp) }
-                dash.spiritError && picked == null -> CountedCard(cards, "home") { TodayRetry { homeModel.loadSpirit(true) } }
+                dash.spiritError && picked == null -> CountedCard(cards, "home") { TodayRetry { onRetrySpirit() } }
                 picked == null -> CountedCard(cards, "home") { TodayQuiet("Bugün için yayımlanmış bir manevi içerik yok.") }
                 else -> CountedCard(cards, "home") { TodaySpiritCard(picked) { onSpiritItem(picked.id) } }
             }
         }
         when {
             dash.journalLoading && dash.latestJournal == null -> CountedCard(cards, "home") { TodaySkeleton(120.dp) }
-            dash.journalError && dash.latestJournal == null -> CountedCard(cards, "home") { TodayRetry { homeModel.loadJournal() } }
+            dash.journalError && dash.latestJournal == null -> CountedCard(cards, "home") { TodayRetry { onRetryJournal() } }
             else -> CountedCard(cards, "home") {
                 TodayJournalCard(
                     homeJournalLine(dash.latestJournal),
@@ -152,7 +149,7 @@ fun HomeScreen(
             val ready = showBirthOnHome(true, pregnancy?.trimester, birthHasContent(dash.birth))
             when {
                 dash.birthLoading && !ready -> CountedCard(cards, "home") { TodaySkeleton(110.dp) }
-                dash.birthError && !ready -> CountedCard(cards, "home") { TodayRetry { homeModel.loadBirth(true) } }
+                dash.birthError && !ready -> CountedCard(cards, "home") { TodayRetry { onRetryBirth() } }
                 ready -> CountedCard(cards, "home") { TodayBirthCard(onBirth) }
             }
         }

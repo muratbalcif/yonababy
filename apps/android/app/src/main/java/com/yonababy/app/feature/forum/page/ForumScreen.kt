@@ -1,6 +1,5 @@
 package com.yonababy.app.feature.forum.page
 
-import com.yonababy.app.feature.ads.AdsRuntime
 import com.yonababy.app.feature.forum.viewmodel.ForumViewModel
 
 import com.yonababy.app.feature.forum.state.ForumPlace
@@ -16,8 +15,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.ui.platform.LocalContext
-import android.app.Activity
 
 @Composable
 fun ForumScreen(
@@ -29,9 +26,9 @@ fun ForumScreen(
     onLogin: () -> Unit,
     onNotifications: () -> Unit,
     adsOn: Boolean,
+    onWatchReward: () -> Unit,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
-    val activity = LocalContext.current as? Activity
     LaunchedEffect(adsOn) { model.setAdsEnabled(adsOn) }
     LaunchedEffect(guest, userId) { model.sync(guest, userId) }
     val leave = {
@@ -54,10 +51,7 @@ fun ForumScreen(
             title = { Text("Kısa bir reklam") },
             text = { Text("Bu işlemi tamamlamak için kısa bir reklam izleyebilirsiniz.") },
             confirmButton = {
-                TextButton(onClick = {
-                    AdsRuntime.current?.showRewarded(activity, model::completeReward, model::cancelReward, model::rewardFailed)
-                        ?: model.rewardFailed()
-                }) { Text("Reklamı İzle ve Devam Et") }
+                TextButton(onClick = onWatchReward) { Text("Reklamı İzle ve Devam Et") }
             },
             dismissButton = { TextButton(onClick = model::cancelReward) { Text("Vazgeç") } },
         )

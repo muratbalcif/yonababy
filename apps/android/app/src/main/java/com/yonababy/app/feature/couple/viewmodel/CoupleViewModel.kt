@@ -11,7 +11,7 @@ import com.yonababy.app.feature.couple.model.CouplePreview
 import com.yonababy.app.feature.couple.model.CoupleSpace
 import com.yonababy.app.feature.couple.model.CoupleStatus
 import com.yonababy.app.feature.reminder.model.localNowStamp
-import com.yonababy.app.session.SessionRepository
+import com.yonababy.app.feature.couple.domain.repository.CoupleRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,7 +22,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class CoupleViewModel @Inject constructor(
-    private val session: SessionRepository,
+    private val couples: CoupleRepository,
 ) : ViewModel() {
     private val stateFlow = MutableStateFlow(CoupleUi())
     val state: StateFlow<CoupleUi> = stateFlow
@@ -31,8 +31,8 @@ class CoupleViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = true, error = null, space = null) }
             try {
-                val status = session.coupleStatus()
-                val space = if (status.ownedStatus == "active" || status.joined) session.coupleSpace() else null
+                val status = couples.coupleStatus()
+                val space = if (status.ownedStatus == "active" || status.joined) couples.coupleSpace() else null
                 stateFlow.update { it.copy(loading = false, status = status, space = space, preview = null) }
             } catch (error: ApiException) {
                 stateFlow.update { it.copy(loading = false, error = error.message) }
@@ -44,7 +44,7 @@ class CoupleViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = true, error = null) }
             try {
-                val created = session.coupleInvite(email.trim(), message.trim())
+                val created = couples.coupleInvite(email.trim(), message.trim())
                 stateFlow.update { it.copy(tokenOnce = created.token) }
                 load()
             } catch (error: ApiException) {
@@ -57,7 +57,7 @@ class CoupleViewModel @Inject constructor(
         val id = stateFlow.value.status?.invitationId ?: return
         viewModelScope.launch {
             try {
-                session.coupleRevoke(id)
+                couples.coupleRevoke(id)
                 stateFlow.update { it.copy(tokenOnce = null) }
                 load()
             } catch (error: ApiException) {
@@ -70,7 +70,7 @@ class CoupleViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = true, error = null) }
             try {
-                val preview = session.couplePreview(token.trim())
+                val preview = couples.couplePreview(token.trim())
                 stateFlow.update { it.copy(loading = false, preview = preview, tokenOnce = token.trim()) }
             } catch (error: ApiException) {
                 stateFlow.update { it.copy(loading = false, error = error.message) }
@@ -84,7 +84,7 @@ class CoupleViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = true, error = null) }
             try {
-                session.coupleAccept(preview.invitationId, token)
+                couples.coupleAccept(preview.invitationId, token)
                 stateFlow.update { it.copy(tokenOnce = null, preview = null) }
                 load()
             } catch (error: ApiException) {
@@ -98,7 +98,7 @@ class CoupleViewModel @Inject constructor(
         val token = stateFlow.value.tokenOnce ?: return
         viewModelScope.launch {
             try {
-                session.coupleDecline(preview.invitationId, token)
+                couples.coupleDecline(preview.invitationId, token)
                 stateFlow.update { it.copy(tokenOnce = null, preview = null) }
                 load()
             } catch (error: ApiException) {
@@ -114,7 +114,7 @@ class CoupleViewModel @Inject constructor(
     fun end() {
         viewModelScope.launch {
             try {
-                session.coupleEnd()
+                couples.coupleEnd()
                 stateFlow.update { it.copy(confirmEnd = false, space = null, tokenOnce = null) }
                 load()
             } catch (error: ApiException) {
@@ -126,7 +126,7 @@ class CoupleViewModel @Inject constructor(
     fun leave() {
         viewModelScope.launch {
             try {
-                session.coupleLeave()
+                couples.coupleLeave()
                 stateFlow.update { it.copy(confirmLeave = false, space = null, tokenOnce = null) }
                 load()
             } catch (error: ApiException) {
@@ -138,7 +138,7 @@ class CoupleViewModel @Inject constructor(
     fun addMemory(body: String) {
         viewModelScope.launch {
             try {
-                session.coupleMemory(body)
+                couples.coupleMemory(body)
                 load()
             } catch (error: ApiException) {
                 stateFlow.update { it.copy(error = error.message) }
@@ -149,7 +149,7 @@ class CoupleViewModel @Inject constructor(
     fun deleteMemory(id: String) {
         viewModelScope.launch {
             try {
-                session.coupleDeleteMemory(id)
+                couples.coupleDeleteMemory(id)
                 load()
             } catch (error: ApiException) {
                 stateFlow.update { it.copy(error = error.message) }
@@ -160,7 +160,7 @@ class CoupleViewModel @Inject constructor(
     fun addReminder(title: String, date: String, time: String) {
         viewModelScope.launch {
             try {
-                session.coupleReminder(CoupleReminderWrite(title, time, "once", date, "custom", localNowStamp()))
+                couples.coupleReminder(CoupleReminderWrite(title, time, "once", date, "custom", localNowStamp()))
                 load()
             } catch (error: ApiException) {
                 stateFlow.update { it.copy(error = error.message) }

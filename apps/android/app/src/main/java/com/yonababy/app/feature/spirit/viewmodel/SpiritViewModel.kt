@@ -7,7 +7,9 @@ import com.yonababy.app.ui.*
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yonababy.app.api.ApiException
-import com.yonababy.app.session.SessionRepository
+import com.yonababy.app.feature.journal.domain.repository.JournalRepository
+import com.yonababy.app.feature.pregnancy.domain.repository.PregnancyRepository
+import com.yonababy.app.feature.spirit.domain.repository.SpiritRepository
 import com.yonababy.app.feature.journal.model.journalWrite
 import com.yonababy.app.feature.spirit.model.SpiritItem
 import com.yonababy.app.feature.spirit.model.SPIRIT_REFRESH_NOTICE
@@ -32,7 +34,9 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SpiritViewModel @Inject constructor(
-    private val session: SessionRepository,
+    private val spirit: SpiritRepository,
+    private val pregnancy: PregnancyRepository,
+    private val journal: JournalRepository,
 ) : ViewModel() {
     private val stateFlow = MutableStateFlow(SpiritUi())
     val state: StateFlow<SpiritUi> = stateFlow
@@ -47,7 +51,7 @@ class SpiritViewModel @Inject constructor(
     fun openItem(id: String) {
         openedId = id
         viewModelScope.launch {
-            val item = runCatching { session.spiritContent(id) }.getOrNull()
+            val item = runCatching { spirit.spiritContent(id) }.getOrNull()
             if (openedId == id) {
                 stateFlow.update { it.copy(opened = item) }
             }
@@ -68,13 +72,13 @@ class SpiritViewModel @Inject constructor(
         stateFlow.update { it.copy(loading = true, error = null, start = start) }
         loadJob = viewModelScope.launch {
             try {
-                val catalog = session.spiritCatalog()
-                val favorites = session.spiritFavorites()
-                val history = session.spiritHistory()
-                val themes = session.spiritThemes()
-                val journey = session.spiritJourneyCached()
-                val theme = session.preferences().spiritTheme
-                val done = session.journeyDone(journey.date)
+                val catalog = spirit.spiritCatalog()
+                val favorites = spirit.spiritFavorites()
+                val history = spirit.spiritHistory()
+                val themes = spirit.spiritThemes()
+                val journey = spirit.spiritJourneyCached()
+                val theme = pregnancy.preferences().spiritTheme
+                val done = spirit.journeyDone(journey.date)
                 stateFlow.update {
                     it.copy(
                         items = catalog.items,
@@ -103,8 +107,8 @@ class SpiritViewModel @Inject constructor(
         stateFlow.update { it.copy(themeSlug = slug, themeSaving = true, error = null) }
         viewModelScope.launch {
             try {
-                val current = session.preferences()
-                val saved = session.savePreferences(current.copy(spiritTheme = slug))
+                val current = pregnancy.preferences()
+                val saved = pregnancy.savePreferences(current.copy(spiritTheme = slug))
                 stateFlow.update { it.copy(themeSlug = saved.spiritTheme, themeSaving = false, error = null) }
             } catch (error: ApiException) {
                 stateFlow.update {
@@ -127,7 +131,7 @@ class SpiritViewModel @Inject constructor(
         stateFlow.update { it.copy(noteSaving = true, error = null) }
         viewModelScope.launch {
             try {
-                session.createJournal(journalWrite("Bebeğime Not", text, date, null, "letter"))
+                journal.createJournal(journalWrite("Bebeğime Not", text, date, null, "letter"))
                 stateFlow.update { it.copy(journey = it.journey?.copy(babyNote = text), noteSaving = false, error = null) }
             } catch (error: ApiException) {
                 stateFlow.update { it.copy(noteSaving = false, error = spiritLoadMessage(error.status, error.message)) }
@@ -146,7 +150,7 @@ class SpiritViewModel @Inject constructor(
         stateFlow.update { it.copy(refreshing = it.refreshing + role, refreshNotice = null) }
         viewModelScope.launch {
             try {
-                val item = session.refreshSpiritJourney(role, exclude.joinToString(","))
+                val item = spirit.refreshSpiritJourney(role, exclude.joinToString(","))
                 if (item == null || item.id == current.id) {
                     stateFlow.update { it.copy(refreshing = it.refreshing - role, refreshNotice = SPIRIT_REFRESH_NOTICE) }
                     return@launch
@@ -164,7 +168,7 @@ class SpiritViewModel @Inject constructor(
                         )
                     }.journey
                     if (saved != null) {
-                        session.storeSpiritJourney(saved)
+                        spirit.storeSpiritJourney(saved)
                     }
                 }
             } catch (_: ApiException) {
@@ -182,7 +186,7 @@ class SpiritViewModel @Inject constructor(
         }
         val next = stateFlow.value.done + kind
         stateFlow.update { it.copy(done = next) }
-        viewModelScope.launch { session.storeJourneyDone(date, next) }
+        viewModelScope.launch { spirit.storeJourneyDone(date, next) }
     }
 
     fun loadBirth() {
@@ -192,7 +196,7 @@ class SpiritViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(birthLoading = true, birthError = null) }
             try {
-                val birth = session.birthPreparation()
+                val birth = spirit.birthPreparation()
                 stateFlow.update { it.copy(birth = birth, birthLoading = false, birthError = null) }
             } catch (_: ApiException) {
                 stateFlow.update { it.copy(birthLoading = false, birthError = birthPreparationError) }
@@ -204,8 +208,8 @@ class SpiritViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val saved = stateFlow.value.favorites.any { it.id == id }
-                if (saved) session.removeSpiritFavorite(id) else session.addSpiritFavorite(id)
-                stateFlow.update { it.copy(favorites = session.spiritFavorites(), error = null) }
+                if (saved) spirit.removeSpiritFavorite(id) else spirit.addSpiritFavorite(id)
+                stateFlow.update { it.copy(favorites = spirit.spiritFavorites(), error = null) }
             } catch (error: ApiException) {
                 stateFlow.update { it.copy(error = spiritFavoriteMessage(error.status, error.message)) }
             }

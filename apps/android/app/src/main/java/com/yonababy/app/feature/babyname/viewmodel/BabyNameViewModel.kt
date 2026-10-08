@@ -6,7 +6,7 @@ import com.yonababy.app.api.ApiException
 import com.yonababy.app.feature.babyname.model.toggleBabyTrait
 import com.yonababy.app.feature.babyname.state.BabyNameUi
 import com.yonababy.app.feature.pregnancy.model.PregnancySnapshot
-import com.yonababy.app.session.SessionRepository
+import com.yonababy.app.feature.babyname.domain.repository.BabyNameRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +17,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class BabyNameViewModel @Inject constructor(
-    private val session: SessionRepository,
+    private val names: BabyNameRepository,
 ) : ViewModel() {
     private val stateFlow = MutableStateFlow(BabyNameUi())
     val state: StateFlow<BabyNameUi> = stateFlow
@@ -32,7 +32,7 @@ class BabyNameViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = true, error = null) }
             try {
-                val traits = session.babyNameTraits()
+                val traits = names.babyNameTraits()
                 stateFlow.update { it.copy(loading = false, traits = traits) }
             } catch (error: ApiException) {
                 stateFlow.update { it.copy(loading = false, error = error.message) }
@@ -81,7 +81,7 @@ class BabyNameViewModel @Inject constructor(
     fun favorite(id: String, favorite: Boolean) {
         viewModelScope.launch {
             try {
-                session.favoriteBabyName(id, favorite)
+                names.favoriteBabyName(id, favorite)
                 stateFlow.update { state ->
                     state.copy(names = state.names.map { if (it.id == id) it.copy(favorited = favorite) else it })
                 }
@@ -108,7 +108,7 @@ class BabyNameViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { if (reset) it.copy(loading = true, error = null) else it.copy(loadingMore = true, error = null) }
             try {
-                val page = session.babyNames(
+                val page = names.babyNames(
                     seed = current.seed,
                     gender = current.gender,
                     traits = current.selected,
@@ -132,7 +132,7 @@ class BabyNameViewModel @Inject constructor(
     private suspend fun save(raw: String) {
         stateFlow.update { it.copy(loading = true, error = null) }
         try {
-            val profile = session.saveBabyName(raw)
+            val profile = names.saveBabyName(raw)
             saved = profile
             stateFlow.update {
                 it.copy(loading = false, step = "chosen", chosen = profile.babyName, currentName = profile.babyName)

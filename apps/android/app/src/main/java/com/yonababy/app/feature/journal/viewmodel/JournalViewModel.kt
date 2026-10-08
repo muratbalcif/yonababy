@@ -9,7 +9,8 @@ import androidx.lifecycle.viewModelScope
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.feature.journal.model.JournalEntry
 import com.yonababy.app.feature.journal.model.journalErrorCopy
-import com.yonababy.app.session.SessionRepository
+import com.yonababy.app.feature.journal.domain.repository.JournalRepository
+import com.yonababy.app.feature.journal.presentation.JournalEvent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,17 +20,32 @@ import javax.inject.Inject
 
 @HiltViewModel
 class JournalViewModel @Inject constructor(
-    private val session: SessionRepository,
+    private val journal: JournalRepository,
 ) : ViewModel() {
     private val stateFlow = MutableStateFlow(JournalUi())
     val state: StateFlow<JournalUi> = stateFlow
+
+    fun onEvent(event: JournalEvent) {
+        when (event) {
+            is JournalEvent.Load -> load(event.reset)
+            is JournalEvent.Open -> open(event.entry)
+            JournalEvent.StartCreate -> startCreate()
+            JournalEvent.StartEdit -> startEdit()
+            JournalEvent.CloseEditor -> closeEditor()
+            JournalEvent.BackToList -> backToList()
+            is JournalEvent.Save -> save(event.title, event.body, event.entryDate, event.mood, event.entryType)
+            JournalEvent.AskDelete -> askDelete()
+            JournalEvent.CancelDelete -> cancelDelete()
+            JournalEvent.ConfirmDelete -> confirmDelete()
+        }
+    }
 
     fun load(reset: Boolean = true) {
         val page = if (reset) 1 else stateFlow.value.page + 1
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = true, error = null) }
             try {
-                val result = session.journal(page)
+                val result = journal.journal(page)
                 stateFlow.update { current ->
                     current.copy(
                         loading = false,
@@ -60,7 +76,7 @@ class JournalViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = true, error = null) }
             try {
-                val saved = if (current == null) session.createJournal(payload) else session.updateJournal(current.id, payload)
+                val saved = if (current == null) journal.createJournal(payload) else journal.updateJournal(current.id, payload)
                 stateFlow.update { it.copy(loading = false, selected = saved, editing = false) }
                 load()
             } catch (error: ApiException) {
@@ -78,7 +94,7 @@ class JournalViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = true, confirmDelete = false, error = null) }
             try {
-                session.deleteJournal(id)
+                journal.deleteJournal(id)
                 stateFlow.update { it.copy(loading = false, selected = null, editing = false) }
                 load()
             } catch (error: ApiException) {

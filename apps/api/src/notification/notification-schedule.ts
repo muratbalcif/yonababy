@@ -2,6 +2,24 @@ import { isNotificationType, istanbulParts, parseClock, type NotificationType } 
 
 export const scheduleBatchSize = 100;
 
+export type SkipReasonCode =
+  | 'SCHEDULE_DISABLED'
+  | 'OUTSIDE_SCHEDULE_TIME'
+  | 'NO_TARGET_USER'
+  | 'NO_ACTIVE_DEVICE'
+  | 'NO_FCM_TOKEN'
+  | 'NOTIFICATION_DISABLED'
+  | 'NO_DAILY_CONTENT'
+  | 'DUPLICATE'
+  | 'ALREADY_SENT'
+  | 'OTHER';
+
+export type ScheduleSkip = {
+  scheduleId: string;
+  reason: SkipReasonCode;
+  message: string;
+};
+
 export type ScheduleInput = {
   time: string;
   type: string;

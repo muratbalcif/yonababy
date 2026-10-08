@@ -1,6 +1,6 @@
 package com.yonababy.app.feature.journal.page
 
-import com.yonababy.app.feature.journal.viewmodel.JournalViewModel
+import com.yonababy.app.feature.journal.presentation.JournalEvent
 
 import com.yonababy.app.feature.journal.state.JournalUi
 
@@ -31,8 +31,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -59,11 +57,15 @@ import com.yonababy.app.feature.journal.model.journalWeekLabel
 import java.time.LocalDate
 
 @Composable
-fun JournalScreen(model: JournalViewModel, guest: Boolean, babyName: String?, onBack: () -> Unit) {
-    val state by model.state.collectAsState()
-    LaunchedEffect(Unit) { model.load() }
+fun JournalScreen(
+    state: JournalUi,
+    guest: Boolean,
+    babyName: String?,
+    onBack: () -> Unit,
+    onEvent: (JournalEvent) -> Unit,
+) {
     BackHandler(enabled = !state.editing) {
-        if (state.selected != null) model.backToList() else onBack()
+        if (state.selected != null) onEvent(JournalEvent.BackToList) else onBack()
     }
     val pages = rememberSaveableStateHolder()
     val pageKey = when {
@@ -74,22 +76,29 @@ fun JournalScreen(model: JournalViewModel, guest: Boolean, babyName: String?, on
     pages.SaveableStateProvider(pageKey) {
         when {
             state.editing -> key(state.selected?.id ?: "new") {
-                JournalEditor(state.selected, state.loading, state.error, babyName, model::save, model::closeEditor)
+                JournalEditor(
+                    state.selected,
+                    state.loading,
+                    state.error,
+                    babyName,
+                    onSave = { title, body, date, mood, type -> onEvent(JournalEvent.Save(title, body, date, mood, type)) },
+                    onClose = { onEvent(JournalEvent.CloseEditor) },
+                )
             }
-            state.selected != null -> JournalDetail(state, guest, babyName, model, onBack)
-            else -> JournalList(state, guest, model, onBack)
+            state.selected != null -> JournalDetail(state, guest, babyName, onEvent, onBack)
+            else -> JournalList(state, guest, onEvent, onBack)
         }
     }
 }
 
 @Composable
-private fun JournalList(state: JournalUi, guest: Boolean, model: JournalViewModel, onBack: () -> Unit) {
+private fun JournalList(state: JournalUi, guest: Boolean, onEvent: (JournalEvent) -> Unit, onBack: () -> Unit) {
     val empty = !state.loading && state.error == null && state.items.isEmpty()
     Column(Modifier.fillMaxSize().background(JournalPaper)) {
         ScreenToolbar("Anne Günlüğüm", onBack, inset = false)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (!empty) {
-            PrimaryButton("+ Bugününü yaz", enabled = !state.loading, onClick = model::startCreate)
+            PrimaryButton("+ Bugününü yaz", enabled = !state.loading, onClick = { onEvent(JournalEvent.StartCreate) })
         }
         if (guest) {
             Text("Anılar bu misafir hesabında durur. Hesabını oluşturursan aynı kayıtlar kalır. Başka bir hesapla giriş bu anıları taşımaz.", color = JournalMuted, fontSize = 14.sp, lineHeight = 20.sp)
@@ -99,15 +108,15 @@ private fun JournalList(state: JournalUi, guest: Boolean, model: JournalViewMode
         }
         state.error?.let {
             Text(it, color = ErrorRed, fontSize = 16.sp)
-            SecondaryButton("Tekrar dene", onClick = { model.load() })
+            SecondaryButton("Tekrar dene", onClick = { onEvent(JournalEvent.Load()) })
         }
         if (empty) {
             Text("Henüz bir anın yok.", color = JournalInk, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             Text("Bugününü yazmaya ne dersin?", color = JournalMuted, fontSize = 16.sp, lineHeight = 24.sp)
-            PrimaryButton("İlk anımı yaz", enabled = !state.loading, onClick = model::startCreate)
+            PrimaryButton("İlk anımı yaz", enabled = !state.loading, onClick = { onEvent(JournalEvent.StartCreate) })
         }
         state.items.forEach { entry ->
-            Surface(onClick = { model.open(entry) }, shape = RoundedCornerShape(20.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+            Surface(onClick = { onEvent(JournalEvent.Open(entry)) }, shape = RoundedCornerShape(20.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     val week = journalWeekLabel(entry.pregnancyWeek, entry.pregnancyDay, false)
                     Text(listOfNotNull(journalDateLabel(entry.entryDate, false), week).joinToString(" · "), color = JournalMuted, fontSize = 13.sp)
@@ -120,26 +129,26 @@ private fun JournalList(state: JournalUi, guest: Boolean, model: JournalViewMode
             }
         }
         if (state.hasMore) {
-            SecondaryButton("Daha fazla", enabled = !state.loading, onClick = { model.load(reset = false) })
+            SecondaryButton("Daha fazla", enabled = !state.loading, onClick = { onEvent(JournalEvent.Load(false)) })
         }
         }
     }
 }
 
 @Composable
-private fun JournalDetail(state: JournalUi, guest: Boolean, babyName: String?, model: JournalViewModel, onBack: () -> Unit) {
+private fun JournalDetail(state: JournalUi, guest: Boolean, babyName: String?, onEvent: (JournalEvent) -> Unit, onBack: () -> Unit) {
     val entry = state.selected ?: return
     if (state.confirmDelete) {
         AlertDialog(
-            onDismissRequest = model::cancelDelete,
+            onDismissRequest = { onEvent(JournalEvent.CancelDelete) },
             title = { Text("Bu anı silinsin mi?") },
             text = { Text("Bu anıyı silmek istediğine emin misin?") },
-            confirmButton = { TextButton(onClick = model::confirmDelete) { Text("Sil") } },
-            dismissButton = { TextButton(onClick = model::cancelDelete) { Text("Vazgeç") } },
+            confirmButton = { TextButton(onClick = { onEvent(JournalEvent.ConfirmDelete) }) { Text("Sil") } },
+            dismissButton = { TextButton(onClick = { onEvent(JournalEvent.CancelDelete) }) { Text("Vazgeç") } },
         )
     }
     Column(Modifier.fillMaxSize().background(JournalPaper)) {
-        ScreenToolbar(if (entry.entryType == "letter") journalLetterHeading(babyName) else entry.displayTitle, model::backToList, inset = false)
+        ScreenToolbar(if (entry.entryType == "letter") journalLetterHeading(babyName) else entry.displayTitle, { onEvent(JournalEvent.BackToList) }, inset = false)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (entry.entryType == "letter") {
             Text(journalLetterHeading(babyName), color = JournalPlum, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
@@ -162,8 +171,8 @@ private fun JournalDetail(state: JournalUi, guest: Boolean, babyName: String?, m
         if (state.loading) {
             CircularProgressIndicator(color = JournalClay)
         }
-        PrimaryButton("Düzenle", enabled = !state.loading, onClick = model::startEdit)
-        SecondaryButton("Sil", enabled = !state.loading, onClick = model::askDelete)
+        PrimaryButton("Düzenle", enabled = !state.loading, onClick = { onEvent(JournalEvent.StartEdit) })
+        SecondaryButton("Sil", enabled = !state.loading, onClick = { onEvent(JournalEvent.AskDelete) })
         QuietLink("İçeriklere dön", onClick = onBack)
         }
     }

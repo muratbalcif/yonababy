@@ -31,7 +31,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,7 +59,7 @@ import com.yonababy.app.feature.dhikr.dhikrTick
 import com.yonababy.app.feature.dhikr.model.dhikrTargets
 import com.yonababy.app.feature.dhikr.model.todayTotal
 import com.yonababy.app.feature.dhikr.model.weekBars
-import com.yonababy.app.feature.dhikr.viewmodel.DhikrViewModel
+import com.yonababy.app.feature.dhikr.model.DhikrSaved
 import com.yonababy.app.ui.DeepFuchsia
 import com.yonababy.app.ui.FuchsiaWash
 import com.yonababy.app.ui.Page
@@ -72,8 +71,20 @@ import java.time.ZoneId
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DhikrScreen(model: DhikrViewModel, userId: String, onBack: () -> Unit) {
-    val saved by model.state.collectAsState()
+fun DhikrScreen(
+    saved: DhikrSaved,
+    onBack: () -> Unit,
+    onTap: () -> Unit,
+    onTarget: (Int) -> Unit,
+    onAgain: () -> Unit,
+    onHaptic: (Boolean) -> Unit,
+    onChoose: (String) -> Unit,
+    onUseCustom: (String) -> Unit,
+    onSaveCustom: (String, Int, String?) -> String?,
+    onCreatedId: () -> String,
+    onDeleteCustom: (String) -> Unit,
+    onReset: () -> Unit,
+) {
     val session = saved.session
     val context = LocalContext.current
     var sheet by remember { mutableStateOf("") }
@@ -86,7 +97,6 @@ fun DhikrScreen(model: DhikrViewModel, userId: String, onBack: () -> Unit) {
         tween(180),
         label = "ring",
     )
-    LaunchedEffect(userId) { model.bind(userId) }
     LaunchedEffect(session.count) {
         if (session.count == 0) {
             return@LaunchedEffect
@@ -152,7 +162,7 @@ fun DhikrScreen(model: DhikrViewModel, userId: String, onBack: () -> Unit) {
                 .scale(scale.value)
                 .clip(CircleShape)
                 .clickable(enabled = !session.completed) {
-                    model.tap()
+                    onTap()
                     if (session.hapticEnabled) dhikrTick(context)
                 }
                 .semantics {
@@ -200,7 +210,7 @@ fun DhikrScreen(model: DhikrViewModel, userId: String, onBack: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             dhikrTargets.forEach { target ->
                 val chosen = target == session.target
-                TextButton(onClick = { model.target(target) }) {
+                TextButton(onClick = { onTarget(target) }) {
                     Text(
                         if (chosen) "● $target" else "$target",
                         color = if (chosen) DeepFuchsia else TextSecondary,
@@ -218,7 +228,7 @@ fun DhikrScreen(model: DhikrViewModel, userId: String, onBack: () -> Unit) {
                 fontWeight = FontWeight.SemiBold
             )
             Text("Maşallah", color = TextSecondary, fontSize = 16.sp)
-            PrimaryButton("Yeni zikre başla") { model.again() }
+            PrimaryButton("Yeni zikre başla") { onAgain() }
         } else {
             TextButton(onClick = { confirmReset = true }) { Text("Sıfırla") }
         }
@@ -237,7 +247,7 @@ fun DhikrScreen(model: DhikrViewModel, userId: String, onBack: () -> Unit) {
             Text("Titreşim", color = TextPrimary, fontSize = 16.sp)
             Switch(
                 checked = session.hapticEnabled,
-                onCheckedChange = model::haptic,
+                onCheckedChange = onHaptic,
                 modifier = Modifier.semantics { contentDescription = "Titreşim" },
             )
         }
@@ -256,28 +266,28 @@ fun DhikrScreen(model: DhikrViewModel, userId: String, onBack: () -> Unit) {
                 onSelectSuggested = {
                     highlightedId = ""
                     notice = ""
-                    model.choose(it)
+                    onChoose(it)
                     sheet = ""
                 },
                 onUseCustom = {
                     highlightedId = ""
                     notice = ""
-                    model.useCustom(it)
+                    onUseCustom(it)
                     sheet = ""
                 },
                 onSave = { name, target, id ->
-                    val error = model.saveCustom(name, target, id)
+                    val error = onSaveCustom(name, target, id)
                     if (error == null) {
                         notice = if (id == null) "Zikir eklendi." else "Zikir güncellendi."
                         if (id == null) {
-                            highlightedId = model.state.value.customs.firstOrNull()?.id.orEmpty()
+                            highlightedId = onCreatedId()
                         }
                     }
                     error
                 },
                 onDelete = {
                     if (highlightedId == it) highlightedId = ""
-                    model.deleteCustom(it)
+                    onDeleteCustom(it)
                 },
             )
         }
@@ -296,7 +306,7 @@ fun DhikrScreen(model: DhikrViewModel, userId: String, onBack: () -> Unit) {
     }
     if (confirmReset) {
         DhikrResetDialog(onDismiss = { confirmReset = false }) {
-            model.reset()
+            onReset()
             confirmReset = false
         }
     }

@@ -10,7 +10,7 @@ import com.yonababy.app.feature.notification.model.isFcmRegistrationToken
 import com.yonababy.app.feature.notification.model.noticeSurface
 import com.yonababy.app.feature.notification.model.shouldPostSystemNotice
 import com.yonababy.app.session.LocalCache
-import com.yonababy.app.session.SessionRepository
+import com.yonababy.app.feature.notification.domain.repository.NotificationRepository
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +20,7 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class YonababyMessagingService : FirebaseMessagingService() {
     @Inject lateinit var cache: LocalCache
-    @Inject lateinit var session: SessionRepository
+    @Inject lateinit var notices: NotificationRepository
 
     override fun onMessageReceived(message: RemoteMessage) {
         val data = message.data
@@ -47,7 +47,7 @@ class YonababyMessagingService : FirebaseMessagingService() {
             return
         }
         cache.savePushToken(token)
-        if (session.noticeChoice() != "allow") {
+        if (notices.noticeChoice() != "allow") {
             return
         }
         if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) {
@@ -55,7 +55,7 @@ class YonababyMessagingService : FirebaseMessagingService() {
         }
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                session.registerStoredPushToken(token)
+                notices.registerStoredPushToken(token)
             } catch (_: Exception) {
             }
         }

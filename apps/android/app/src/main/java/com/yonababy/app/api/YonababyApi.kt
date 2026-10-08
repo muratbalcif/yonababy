@@ -1,6 +1,5 @@
 package com.yonababy.app.api
 
-import com.google.gson.JsonSyntaxException
 import com.yonababy.app.feature.auth.data.api.AuthApi
 import com.yonababy.app.feature.babyname.data.api.BabyNameApi
 import com.yonababy.app.feature.babyname.model.BabyNamePage
@@ -36,9 +35,8 @@ import com.yonababy.app.feature.reminder.data.api.ReminderApi
 import com.yonababy.app.feature.reminder.model.ReminderPlan
 import com.yonababy.app.feature.reminder.model.ReminderWrite
 import com.yonababy.app.feature.spirit.data.api.SpiritApi
+import com.yonababy.app.network.messageOutcome
 import com.yonababy.app.network.networkCall
-import retrofit2.HttpException
-import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -71,16 +69,8 @@ class YonababyApi @Inject constructor(
     suspend fun changePassword(currentPassword: String, password: String): AuthSession =
         required { auth.changePassword(PasswordChangeBody(currentPassword, password)) }.toSession()
 
-    suspend fun passwordReset(email: String): Pair<Int, String> = try {
-        val body = auth.passwordReset(EmailBody(email.trim().lowercase()))
-        200 to (body.message?.ifBlank { null } ?: "İşlem tamamlanamadı.")
-    } catch (error: HttpException) {
-        error.code() to parseErrorMessage(error.response()?.errorBody()?.string().orEmpty(), "İşlem tamamlanamadı.")
-    } catch (_: IOException) {
-        0 to "Bağlantı kurulamadı."
-    } catch (_: JsonSyntaxException) {
-        0 to "İşlem tamamlanamadı."
-    }
+    suspend fun passwordReset(email: String): Pair<Int, String> =
+        messageOutcome { auth.passwordReset(EmailBody(email.trim().lowercase())) }
 
     suspend fun refresh(refreshToken: String): AuthSession = required { auth.refresh(RefreshBody(refreshToken)) }.toSession()
 

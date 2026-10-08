@@ -140,23 +140,35 @@ function zoneOffsetMs(timeZone: string, date: Date): number {
   return Date.UTC(read('year'), read('month') - 1, read('day'), hour, read('minute'), read('second')) - date.getTime();
 }
 
-export function decideNotice(existing: boolean, type: NotificationType, seen: boolean, policy: NoticePolicy): NoticeDecision {
+export function noticeSkipDetail(
+  existing: boolean,
+  type: NotificationType,
+  seen: boolean,
+  policy: NoticePolicy,
+): { reason: 'NOTIFICATION_DISABLED' | 'ALREADY_SENT' | 'OTHER'; message: string } | null {
   if (policy.systemEnabled === false) {
-    return { action: 'skip' };
+    return { reason: 'NOTIFICATION_DISABLED', message: 'Bildirim türü sistemde kapalı' };
   }
-  const forced = mandatory.has(type);
-  if (!forced && !policy.typeEnabled) {
-    return { action: 'skip' };
+  if (!mandatory.has(type) && !policy.typeEnabled) {
+    return { reason: 'NOTIFICATION_DISABLED', message: 'Kullanıcı bu bildirim türünü kapatmış' };
   }
   if (type === 'DAILY_CONTENT' && seen) {
+    return { reason: 'OTHER', message: 'Günlük içerik daha önce görüntülenmiş' };
+  }
+  if (existing && type !== 'FORUM_LIKE') {
+    return { reason: 'ALREADY_SENT', message: 'Bu bildirim yuvası daha önce yazılmış' };
+  }
+  return null;
+}
+
+export function decideNotice(existing: boolean, type: NotificationType, seen: boolean, policy: NoticePolicy): NoticeDecision {
+  if (noticeSkipDetail(existing, type, seen, policy)) {
     return { action: 'skip' };
   }
   if (existing && type === 'FORUM_LIKE') {
     return { action: 'aggregate' };
   }
-  if (existing) {
-    return { action: 'skip' };
-  }
+  const forced = mandatory.has(type);
   const allowed = forced || policy.pushEnabled;
   const deferPush = allowed && policy.quiet;
   return { action: 'create', push: allowed && !deferPush, deferPush };

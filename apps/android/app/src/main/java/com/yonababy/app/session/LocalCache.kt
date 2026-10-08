@@ -17,7 +17,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class LocalCache @Inject constructor(@ApplicationContext context: Context) {
+class LocalCache @Inject constructor(@ApplicationContext context: Context) : SessionCache {
     private val prefs = EncryptedSharedPreferences.create(
         "yonababy.cache",
         MasterKeys.getOrCreate(MasterKeys.AES256_GCM_SPEC),
@@ -39,7 +39,7 @@ class LocalCache @Inject constructor(@ApplicationContext context: Context) {
         prefs.edit().remove(onboardingKey(userId)).apply()
     }
 
-    fun clearUser(userId: String) {
+    override fun clearUser(userId: String) {
         if (userId.isBlank()) {
             return
         }

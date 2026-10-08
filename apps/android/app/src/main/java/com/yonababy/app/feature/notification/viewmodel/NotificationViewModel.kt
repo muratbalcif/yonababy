@@ -1,10 +1,7 @@
 package com.yonababy.app.feature.notification.viewmodel
 
-import android.content.Context
-import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.qualifiers.ApplicationContext
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.feature.notification.model.InboxNote
 import com.yonababy.app.feature.notification.model.inboxDeleteFailed
@@ -13,7 +10,8 @@ import com.yonababy.app.feature.notification.model.inboxRemovedIds
 import com.yonababy.app.feature.notification.model.noticeOpensLink
 import com.yonababy.app.feature.notification.model.choiceAfterOpeningOsSettings
 import com.yonababy.app.feature.notification.model.registerPushToken
-import com.yonababy.app.session.SessionRepository
+import com.yonababy.app.feature.notification.domain.DeviceNotifications
+import com.yonababy.app.feature.notification.domain.repository.NotificationRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,8 +36,8 @@ data class NotificationCenterState(
 
 @HiltViewModel
 class NotificationViewModel @Inject constructor(
-    @ApplicationContext private val appContext: Context,
-    private val session: SessionRepository,
+    private val notices: NotificationRepository,
+    private val deviceNotifications: DeviceNotifications,
 ) : ViewModel() {
     private val stateFlow = MutableStateFlow(NotificationCenterState())
     val state: StateFlow<NotificationCenterState> = stateFlow
@@ -109,12 +107,12 @@ class NotificationViewModel @Inject constructor(
             return
         }
         try {
-            session.hideNotices(present)
+            notices.hideNotices(present)
         } catch (error: Exception) {
             stateFlow.update { it.copy(error = error.message ?: inboxDeleteFailed) }
             return
         }
-        val removed = inboxRemovedIds(present, session.hiddenNoticeIds())
+        val removed = inboxRemovedIds(present, notices.hiddenNoticeIds())
         if (removed.size != present.size) {
             stateFlow.update { it.copy(error = inboxDeleteFailed) }
             return
@@ -135,7 +133,7 @@ class NotificationViewModel @Inject constructor(
     fun acknowledge(id: String) {
         viewModelScope.launch {
             try {
-                session.readNotification(id)
+                notices.readNotification(id)
                 refreshUnread()
                 stateFlow.update { current ->
                     current.copy(items = current.items.map { if (it.id == id) it.copy(isRead = true) else it })
@@ -148,7 +146,7 @@ class NotificationViewModel @Inject constructor(
     fun markAll() {
         viewModelScope.launch {
             try {
-                session.readAllNotifications()
+                notices.readAllNotifications()
                 refreshUnread()
                 refresh()
             } catch (error: ApiException) {
@@ -158,29 +156,29 @@ class NotificationViewModel @Inject constructor(
     }
 
     fun noticeAsked(): Boolean {
-        val choice = session.noticeChoice()
+        val choice = notices.noticeChoice()
         return choice == "asked" || choice == "allow"
     }
 
     fun markNoticeAsked() {
-        session.saveNoticeChoice(choiceAfterOpeningOsSettings(session.noticeChoice()))
+        notices.saveNoticeChoice(choiceAfterOpeningOsSettings(notices.noticeChoice()))
     }
 
     fun setType(type: String, enabled: Boolean) {
         viewModelScope.launch {
             try {
                 val types = if (type == "push") {
-                    session.saveNotificationTypes(enabled, null)
+                    notices.saveNotificationTypes(enabled, null)
                 } else {
-                    session.saveNotificationTypes(null, mapOf(type to enabled))
+                    notices.saveNotificationTypes(null, mapOf(type to enabled))
                 }
-                val register = type == "push" && enabled && NotificationManagerCompat.from(appContext).areNotificationsEnabled()
+                val register = type == "push" && enabled && deviceNotifications.enabled()
                 if (register) {
-                    session.saveNoticeChoice("allow")
+                    notices.saveNoticeChoice("allow")
                 }
                 stateFlow.update { it.copy(types = it.types + types + (type to enabled), error = null) }
                 if (register) {
-                    registerPushToken(viewModelScope, session) { message ->
+                    registerPushToken(viewModelScope, notices::registerStoredPushToken) { message ->
                         stateFlow.update { it.copy(error = message) }
                     }
                 }
@@ -194,7 +192,7 @@ class NotificationViewModel @Inject constructor(
         stateFlow.update { it.copy(savingToken = true, error = null, tokenNote = null) }
         registerPushToken(
             viewModelScope,
-            session,
+            notices::registerStoredPushToken,
             onSaved = {
                 stateFlow.update { it.copy(savingToken = false, error = null, tokenNote = "Cihaz kaydedildi.") }
             },
@@ -207,7 +205,7 @@ class NotificationViewModel @Inject constructor(
     fun refreshUnread() {
         viewModelScope.launch {
             try {
-                val count = session.unreadNotificationCount()
+                val count = notices.unreadNotificationCount()
                 stateFlow.update { it.copy(unreadCount = count) }
             } catch (_: ApiException) {
             }
@@ -217,9 +215,9 @@ class NotificationViewModel @Inject constructor(
     private suspend fun refresh() {
         stateFlow.update { it.copy(loading = true, error = null) }
         try {
-            val hidden = session.hiddenNoticeIds()
-            val items = session.notifications(stateFlow.value.unreadOnly).filter { it.id !in hidden }
-            val types = session.notificationTypes()
+            val hidden = notices.hiddenNoticeIds()
+            val items = notices.notifications(stateFlow.value.unreadOnly).filter { it.id !in hidden }
+            val types = notices.notificationTypes()
             stateFlow.update { current ->
                 current.copy(
                     items = items,

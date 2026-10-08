@@ -218,6 +218,7 @@ export {
   careNote,
   dailyLink,
   decideNotice,
+  noticeSkipDetail,
   deferUntilQuietEnd,
   expoRouteForNotice,
   fcmPriority,

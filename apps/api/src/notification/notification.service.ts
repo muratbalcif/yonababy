@@ -1,6 +1,7 @@
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import {
   decideNotice,
+  noticeSkipDetail,
   deferUntilQuietEnd,
   isNotificationType,
   likeNotice,
@@ -17,6 +18,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { setPasswordNotice } from './notice-bus.js';
 import { deliveryPolicy, pushGate, type NoticeRuntime, type PushGate } from './notification-config.js';
+import type { SkipReasonCode } from './notification-schedule.js';
 import { NotificationConfigService } from './notification-config.service.js';
 import { retryDueDeliveries, sendNewDeliveries } from './notification.delivery.js';
 import { noticeDedupKey, nurDeepLink, pageWindow, preferenceResponse, devicePlatform, fcmRegistrationToken } from './notification.contract.js';
@@ -66,7 +68,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
     setPasswordNotice(null);
   }
 
-  async publish(draft: NoticeDraft): Promise<{ created: boolean; id?: string; outcome: 'created' | 'skipped' | 'duplicate' }> {
+  async publish(draft: NoticeDraft): Promise<{ created: boolean; id?: string; outcome: 'created' | 'skipped' | 'duplicate'; reason?: SkipReasonCode; message?: string }> {
     const deepLink = nurDeepLink(draft.deepLink);
     const deduplicationKey = noticeDedupKey(draft.type, draft.referenceId, draft.deduplicationKey);
     if (!deepLink || !deduplicationKey) {
@@ -78,7 +80,11 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
     const policy = await this.policy(draft.userId, draft.type);
     const decision = decideNotice(Boolean(existing), draft.type, draft.seen === true, policy);
     if (decision.action === 'skip') {
-      return { created: false, outcome: 'skipped' };
+      const detail = noticeSkipDetail(Boolean(existing), draft.type, draft.seen === true, policy) ?? {
+        reason: 'OTHER' as const,
+        message: 'Yayın kuralı bildirimi yazmadı',
+      };
+      return { created: false, outcome: 'skipped', reason: detail.reason, message: detail.message };
     }
     if (decision.action === 'aggregate' && existing) {
       const count = draft.count ?? 1;
@@ -112,10 +118,14 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
         },
       });
       await this.event(row.id, draft.userId, 'created');
-      if (decision.action === 'create' && decision.push) {
-        await this.push(row.id);
-      }
-      return { created: true, id: row.id, outcome: 'created' };
+      const held = decision.action === 'create' && decision.push
+        ? await this.push(row.id)
+        : decision.action === 'create' && decision.deferPush
+          ? { reason: 'OTHER' as const, message: 'Sessiz saat; FCM sessiz saat bitene ertelendi' }
+          : decision.action === 'create'
+            ? { reason: 'NOTIFICATION_DISABLED' as const, message: 'Push kapalı; FCM çağrılmadı' }
+            : null;
+      return { created: true, id: row.id, outcome: 'created', reason: held?.reason, message: held?.message };
     } catch (error) {
       if (!isUnique(error)) {
         throw error;
@@ -384,16 +394,18 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
     });
   }
 
-  private async push(id: string) {
+  private async push(id: string): Promise<{ reason: SkipReasonCode; message: string } | null> {
     const row = await this.prisma.notification.findUnique({ where: { id } });
     if (!row) {
-      return;
+      return { reason: 'OTHER', message: 'Bildirim kaydı bulunamadı' };
     }
     const runtime = await this.configs.current();
     const gate = await this.deliveryGate(row.userId, row.type, runtime);
     if (gate !== 'send') {
       await this.prisma.notification.update({ where: { id }, data: { status: 'skipped', sentAt: new Date(), deliverAt: null } });
-      return;
+      return gate === 'preference_disabled'
+        ? { reason: 'NOTIFICATION_DISABLED', message: 'Kullanıcı push veya tür tercihini kapatmış' }
+        : { reason: 'NOTIFICATION_DISABLED', message: 'Sistem push veya tür kapalı' };
     }
     const limited = targetedDeviceIds(row.data);
     const devices = await this.prisma.pushDevice.findMany({
@@ -405,7 +417,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
     });
     if (devices.length === 0) {
       await this.prisma.notification.update({ where: { id }, data: { status: 'skipped', sentAt: new Date() } });
-      return;
+      return { reason: 'NO_ACTIVE_DEVICE', message: 'Aktif FCM cihazı bulunamadı' };
     }
     const status = await sendNewDeliveries(this.prisma, this.outbound, row, devices, new Date(), deliveryPolicy(runtime));
     await this.event(id, row.userId, status === 'sent' ? 'sent' : 'failed');
@@ -413,6 +425,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
       where: { id },
       data: { status, sentAt: new Date(), deliverAt: null },
     });
+    return null;
   }
 
   private async event(notificationId: string, userId: string, name: string) {

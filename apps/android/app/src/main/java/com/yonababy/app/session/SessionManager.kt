@@ -1,0 +1,121 @@
+package com.yonababy.app.session
+
+import com.yonababy.app.api.ApiException
+import com.yonababy.app.api.AuthSession
+import com.yonababy.app.api.UserGlance
+import com.yonababy.app.feature.auth.domain.repository.AuthRepository
+import com.yonababy.app.feature.notification.data.DeviceLogout
+import com.yonababy.app.network.SessionEvents
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
+
+@Singleton
+class SessionManager @Inject constructor(
+    private val tokens: TokenStore,
+    private val auth: AuthRepository,
+    private val cache: SessionCache,
+    private val events: SessionEvents,
+    private val devices: DeviceLogout,
+) {
+    private val stateFlow = MutableStateFlow(initialState())
+    val state: StateFlow<SessionState> = stateFlow
+
+    init {
+        events.onExpired = { expire() }
+    }
+
+    fun hasSession(): Boolean = tokens.read() != null
+
+    fun userId(): String = when (val current = stateFlow.value) {
+        is SessionState.Guest -> current.userId
+        is SessionState.Authenticated -> current.userId
+        is SessionState.SignedIn -> current.userId
+        SessionState.LoggedOut -> ""
+    }
+
+    fun remember(user: UserGlance) {
+        if (user.userId.isBlank()) {
+            return
+        }
+        stateFlow.value = when {
+            user.status == "guest" -> SessionState.Guest(user.userId)
+            user.status.isBlank() && stateFlow.value is SessionState.Guest -> SessionState.Guest(user.userId)
+            else -> SessionState.Authenticated(user.userId)
+        }
+    }
+
+    suspend fun continueAsGuest(): AuthSession = accept(auth.continueAsGuest())
+
+    suspend fun login(email: String, password: String): AuthSession = accept(auth.login(email, password))
+
+    suspend fun register(email: String, password: String, displayName: String): AuthSession =
+        accept(auth.register(email, password, displayName))
+
+    suspend fun upgrade(email: String, password: String, displayName: String): AuthSession {
+        if (!hasSession()) {
+            throw ApiException(401, "Oturum yenilenemedi.")
+        }
+        return accept(auth.upgrade(email, password, displayName))
+    }
+
+    suspend fun changePassword(currentPassword: String, password: String): AuthSession {
+        if (!hasSession()) {
+            throw ApiException(401, "Oturum yenilenemedi.")
+        }
+        return accept(auth.changePassword(currentPassword, password))
+    }
+
+    suspend fun logout() {
+        val refresh = tokens.read()?.refreshToken
+        val id = userId()
+        try {
+            devices.remove()
+        } catch (_: Exception) {
+        }
+        try {
+            if (refresh != null) {
+                auth.logout(refresh)
+            }
+        } finally {
+            cache.clearUser(id)
+            tokens.clear()
+            stateFlow.value = SessionState.LoggedOut
+        }
+    }
+
+    fun clear() {
+        cache.clearUser(userId())
+        tokens.clear()
+        stateFlow.value = SessionState.LoggedOut
+    }
+
+    suspend fun <T> requireSession(block: suspend () -> T): T {
+        if (tokens.read() == null) {
+            throw ApiException(401, "Oturum yenilenemedi.")
+        }
+        return withContext(Dispatchers.IO) { block() }
+    }
+
+    private fun accept(session: AuthSession): AuthSession {
+        tokens.save(session.accessToken, session.refreshToken)
+        stateFlow.value = if (session.status == "guest") {
+            SessionState.Guest(session.userId)
+        } else {
+            SessionState.Authenticated(session.userId)
+        }
+        return session
+    }
+
+    private fun expire() {
+        cache.clearUser(userId())
+        tokens.clear()
+        stateFlow.value = SessionState.LoggedOut
+    }
+
+    private fun initialState(): SessionState =
+        if (tokens.read() != null) SessionState.SignedIn("") else SessionState.LoggedOut
+}

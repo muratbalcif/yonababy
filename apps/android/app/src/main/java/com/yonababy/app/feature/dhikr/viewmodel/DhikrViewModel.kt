@@ -16,7 +16,7 @@ import com.yonababy.app.feature.dhikr.model.tickDhikr
 import com.yonababy.app.feature.dhikr.model.updateCustomDhikr
 import com.yonababy.app.feature.dhikr.model.useCustomDhikr
 import java.util.UUID
-import com.yonababy.app.session.LocalCache
+import com.yonababy.app.feature.dhikr.domain.repository.DhikrRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.ZoneId
@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 @HiltViewModel
 class DhikrViewModel @Inject constructor(
-    private val cache: LocalCache,
+    private val store: DhikrRepository,
 ) : ViewModel() {
     private val stateFlow = MutableStateFlow(freshDhikr(System.currentTimeMillis()))
     val state: StateFlow<DhikrSaved> = stateFlow
@@ -37,7 +37,7 @@ class DhikrViewModel @Inject constructor(
             return
         }
         this.userId = userId
-        stateFlow.value = decodeDhikr(cache.readDhikr(userId), System.currentTimeMillis())
+        stateFlow.value = decodeDhikr(store.read(userId), System.currentTimeMillis())
     }
 
     fun tap() = update { tickDhikr(it, istanbulDay(), System.currentTimeMillis()) }
@@ -84,7 +84,7 @@ class DhikrViewModel @Inject constructor(
         }
         stateFlow.value = next
         if (userId.isNotBlank()) {
-            cache.writeDhikr(userId, encodeDhikr(next))
+            store.write(userId, encodeDhikr(next))
         }
     }
 }

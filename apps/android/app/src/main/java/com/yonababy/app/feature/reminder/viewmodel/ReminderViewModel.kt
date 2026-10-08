@@ -4,20 +4,15 @@ import com.yonababy.app.feature.reminder.state.ReminderUi
 
 import com.yonababy.app.ui.*
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.feature.reminder.model.ReminderPlan
-import com.yonababy.app.feature.reminder.clearReminderFired
 import com.yonababy.app.feature.reminder.model.localNowStamp
-import com.yonababy.app.feature.reminder.reminderFiredIds
 import com.yonababy.app.feature.reminder.model.reminderWrite
-import com.yonababy.app.feature.reminder.reminderShowPreview
-import com.yonababy.app.feature.reminder.syncReminderAlarms
-import com.yonababy.app.session.SessionRepository
+import com.yonababy.app.feature.reminder.domain.ReminderScheduler
+import com.yonababy.app.feature.reminder.domain.repository.ReminderRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -26,10 +21,10 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ReminderViewModel @Inject constructor(
-    @ApplicationContext private val context: Context,
-    private val session: SessionRepository,
+    private val reminders: ReminderRepository,
+    private val scheduler: ReminderScheduler,
 ) : ViewModel() {
-    private val stateFlow = MutableStateFlow(ReminderUi(showPreview = reminderShowPreview(context)))
+    private val stateFlow = MutableStateFlow(ReminderUi(showPreview = scheduler.showPreview()))
     val state: StateFlow<ReminderUi> = stateFlow
     private var pendingFocus: String? = null
 
@@ -37,15 +32,15 @@ class ReminderViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = true, error = null) }
             try {
-                var items = session.reminders()
-                reminderFiredIds(context).forEach { id ->
+                var items = reminders.reminders()
+                scheduler.firedIds().forEach { id ->
                     val current = items.find { it.id == id && it.isEnabled } ?: return@forEach
                     items = items.map { item ->
-                        if (item.id != id) item else session.updateReminder(id, reminderWrite(current.title, current.description.orEmpty(), current.type, current.time, current.recurrenceType, current.recurrenceDays, current.onceDate.orEmpty(), current.endDate.orEmpty(), false, localNowStamp()))
+                        if (item.id != id) item else reminders.updateReminder(id, reminderWrite(current.title, current.description.orEmpty(), current.type, current.time, current.recurrenceType, current.recurrenceDays, current.onceDate.orEmpty(), current.endDate.orEmpty(), false, localNowStamp()))
                     }
-                    clearReminderFired(context, id)
+                    scheduler.clearFired(id)
                 }
-                syncReminderAlarms(context, items, stateFlow.value.showPreview)
+                scheduler.sync(items, stateFlow.value.showPreview)
                 val focus = pendingFocus
                 pendingFocus = null
                 stateFlow.update {
@@ -84,7 +79,7 @@ class ReminderViewModel @Inject constructor(
 
     fun setPreview(enabled: Boolean) {
         stateFlow.update { it.copy(showPreview = enabled) }
-        syncReminderAlarms(context, stateFlow.value.items, enabled)
+        scheduler.sync(stateFlow.value.items, enabled)
     }
 
     fun save(title: String, description: String, type: String, time: String, recurrenceType: String, days: List<Int>, onceDate: String, endDate: String, isEnabled: Boolean) {
@@ -93,7 +88,7 @@ class ReminderViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = true, error = null) }
             try {
-                if (current == null) session.createReminder(payload) else session.updateReminder(current.id, payload)
+                if (current == null) reminders.createReminder(payload) else reminders.updateReminder(current.id, payload)
                 stateFlow.update { it.copy(editing = false, selected = null) }
                 load()
             } catch (error: ApiException) {
@@ -111,7 +106,7 @@ class ReminderViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = true, confirmDelete = false, error = null) }
             try {
-                session.deleteReminder(id)
+                reminders.deleteReminder(id)
                 stateFlow.update { it.copy(selected = null, editing = false) }
                 load()
             } catch (error: ApiException) {
