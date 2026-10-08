@@ -56,6 +56,7 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | GET/PATCH | `/api/v1/admin/notifications/config` | Bildirim sistemi ayarı. `notifications.config.view` okur, `notifications.config.manage` yazar. `maxAttempts` 1–5, gecikmeler 1–1440 dakika. Geçersiz jeton ve Firebase hata sınıfı bu uçtan değişmez. Değişiklik `notification.config_updated` denetimine yazılır |
 | GET | `/api/v1/admin/notifications/types` | Tür anahtarları. Kayıt yoksa tür açıktır |
 | PATCH | `/api/v1/admin/notifications/types/{type}` | `{ enabled }`. Kapalı tür kimseye gitmez. Denetim `notification.type_updated` |
+| GET | `/api/v1/admin/analytics` | GA4 toplam raporu. `range` 7, 30 veya 90. `analytics.view`. Kişisel veri dönmez. `GA4_PROPERTY_ID` veya servis hesabı yoksa `configured: false` ve eksik adlar döner; sayı üretilmez. Başarılı rapor 15 dakika önbellekte kalır |
 | GET | `/api/v1/admin/notifications/summary` | Bugünkü gönderim, yeniden deneme, başarısızlık, hata sınıfı ve cihaz sayıları. `notifications.config.view`, `notifications.devices.view` veya `notifications.send` okur. Jeton dönmez |
 | GET | `/api/v1/admin/notifications/devices` | Kayıtlı cihazlar. `page` ve `limit` (varsayılan 20, en fazla 100). Platform, durum, kullanıcı, arama ve son görülme süzülür. `notifications.devices.view`. Jeton dönmez |
 | GET | `/api/v1/admin/notifications/devices/{id}` | Cihaz ayrıntısı. Jeton maskelenir |

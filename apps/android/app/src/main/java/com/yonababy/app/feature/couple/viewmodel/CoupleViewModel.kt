@@ -29,7 +29,9 @@ class CoupleViewModel @Inject constructor(
 
     override fun load() {
         viewModelScope.launch {
-            stateFlow.update { it.copy(loading = true, error = null, space = null) }
+            stateFlow.update {
+                it.copy(loading = true, error = null, status = null, tokenOnce = null, preview = null, space = null)
+            }
             try {
                 val status = couples.coupleStatus()
                 val space = if (status.ownedStatus == "active" || status.joined) couples.coupleSpace() else null

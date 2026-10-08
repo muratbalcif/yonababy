@@ -14,6 +14,7 @@ export function navigation(session: AdminSession): NavItem[] {
     || can('content.publish');
   const items: Array<NavItem & { show: boolean }> = [
     { group: 'Genel', href: '/', label: 'Genel bakış', show: true },
+    { group: 'Genel', href: '/analytics', label: 'Analitik', show: can('analytics.view') },
     { group: 'İçerik', href: '/content', label: 'Haftalık gelişim', show: true },
     { group: 'İçerik', href: '/content/daily', label: 'Günlük içerik', show: true },
     { group: 'İçerik', href: '/content/spirit', label: 'Manevi yolculuk', show: true },
@@ -80,6 +81,7 @@ export function crumbs(pathname: string, search: string): Array<{ href: string; 
     '/content/spirit': 'Manevi yolculuk',
     '/content/hadith': 'Hadisler',
     '/content/baby-names': 'Bebek isimleri',
+    '/analytics': 'Analitik',
     '/forum': 'Forum',
     '/deletion-requests': 'Silme talepleri',
     '/access': 'Roller ve yetkiler',

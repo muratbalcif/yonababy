@@ -2,6 +2,10 @@ package com.yonababy.app.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.yonababy.app.analytics.Analytics
+import com.yonababy.app.analytics.AnalyticsEvent
+import com.yonababy.app.analytics.NoOpAnalytics
+import com.yonababy.app.analytics.analyticsReason
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.api.AuthSession
 import com.yonababy.app.api.UserGlance
@@ -47,6 +51,7 @@ class AppViewModel @Inject constructor(
     private val notices: NotificationRepository,
     private val deviceNotifications: DeviceNotifications,
     private val shell: ShellState,
+    private val analytics: Analytics = NoOpAnalytics,
 ) : ViewModel() {
     private val stateFlow get() = shell.flow
     val state: StateFlow<UiState> = shell.state
@@ -83,7 +88,10 @@ class AppViewModel @Inject constructor(
     fun openIntro() = move(Route.Intro)
     fun openGuest() = move(Route.Guest)
     fun openLogin() = move(Route.Login)
-    fun openRegister() = move(Route.Register)
+    fun openRegister() {
+        analytics.track(AnalyticsEvent.SignUpStarted)
+        move(Route.Register)
+    }
     fun openForgot() = move(Route.Forgot)
     fun openDate() = move(Route.Date)
     fun openHome() {
@@ -138,6 +146,7 @@ class AppViewModel @Inject constructor(
 
     fun openRegisterReturning(route: Route) {
         returnRoute = route
+        analytics.track(AnalyticsEvent.SignUpStarted)
         move(Route.Register)
     }
 
@@ -190,9 +199,15 @@ class AppViewModel @Inject constructor(
     }
 
     fun continueAsGuest() = launchOnShell(shell, sessions) {
-        val created = sessions.continueAsGuest()
-        rememberUser(shell, sessions, created.toGlance())
-        openAfterSession(setupWhenEmpty = true)
+        try {
+            val created = sessions.continueAsGuest()
+            rememberUser(shell, sessions, created.toGlance())
+            analytics.track(AnalyticsEvent.GuestContinued)
+            openAfterSession(setupWhenEmpty = true)
+        } catch (error: ApiException) {
+            analytics.track(AnalyticsEvent.FlowFailed("guest", analyticsReason(error.status)))
+            throw error
+        }
     }
 
     fun submitCredentials(
@@ -215,22 +230,34 @@ class AppViewModel @Inject constructor(
         val displayName = joinProfileName(given, family)
         launchOnShell(shell, sessions) {
             val current = stateFlow.value
-            val sessionUser = if (login) {
-                sessions.login(email, password)
-            } else if (accountAction(current.role, sessions.hasSession()) == "upgrade") {
-                sessions.upgrade(email, password, displayName)
-            } else {
-                sessions.register(email, password, displayName)
-            }
-            rememberUser(shell, sessions, sessionUser.toGlance())
+            val upgrading = !login && accountAction(current.role, sessions.hasSession()) == "upgrade"
             try {
-                rememberUser(shell, sessions, users.profile())
-            } catch (error: ApiException) {
-                if (error.status == 401 && !sessions.hasSession()) {
-                    throw error
+                val sessionUser = if (login) {
+                    sessions.login(email, password)
+                } else if (upgrading) {
+                    sessions.upgrade(email, password, displayName)
+                } else {
+                    sessions.register(email, password, displayName)
                 }
+                rememberUser(shell, sessions, sessionUser.toGlance())
+                try {
+                    rememberUser(shell, sessions, users.profile())
+                } catch (error: ApiException) {
+                    if (error.status == 401 && !sessions.hasSession()) {
+                        throw error
+                    }
+                }
+                if (login) {
+                    analytics.track(AnalyticsEvent.LoginCompleted)
+                } else {
+                    analytics.track(AnalyticsEvent.SignUpCompleted(if (upgrading) "upgrade" else "register"))
+                }
+                openAfterSession(setupWhenEmpty = !login)
+            } catch (error: ApiException) {
+                val flow = if (login) "login" else "sign_up"
+                analytics.track(AnalyticsEvent.FlowFailed(flow, analyticsReason(error.status)))
+                throw error
             }
-            openAfterSession(setupWhenEmpty = !login)
         }
     }
 

@@ -30,7 +30,9 @@ class ReminderViewModel @Inject constructor(
 
     override fun load() {
         viewModelScope.launch {
-            stateFlow.update { it.copy(loading = true, error = null) }
+            stateFlow.update {
+                it.copy(loading = true, error = null, items = emptyList(), selected = null, editing = false, confirmDelete = false)
+            }
             try {
                 var items = reminders.reminders()
                 scheduler.firedIds().forEach { id ->

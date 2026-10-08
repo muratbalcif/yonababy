@@ -1,5 +1,11 @@
 package com.yonababy.app.di
 
+import com.yonababy.app.analytics.Analytics
+import com.yonababy.app.analytics.AnalyticsConsent
+import com.yonababy.app.analytics.AnalyticsManager
+import com.yonababy.app.analytics.AnalyticsSink
+import com.yonababy.app.analytics.data.FirebaseAnalyticsSink
+import com.yonababy.app.analytics.data.PreferencesAnalyticsConsent
 import com.yonababy.app.feature.ads.AdsController
 import com.yonababy.app.feature.ads.AdsForumRewardGate
 import com.yonababy.app.feature.ads.AdsRuntime
@@ -65,5 +71,8 @@ abstract class Bindings {
     @Binds @Singleton abstract fun babyNameRepository(impl: BabyNameRepositoryImpl): BabyNameRepository
     @Binds @Singleton abstract fun spiritRepository(impl: SpiritRepositoryImpl): SpiritRepository
     @Binds @Singleton abstract fun sessionCache(impl: LocalCache): SessionCache
+    @Binds @Singleton abstract fun analytics(impl: AnalyticsManager): Analytics
+    @Binds @Singleton abstract fun analyticsSink(impl: FirebaseAnalyticsSink): AnalyticsSink
+    @Binds @Singleton abstract fun analyticsConsent(impl: PreferencesAnalyticsConsent): AnalyticsConsent
     @Binds @Singleton abstract fun deviceLogout(impl: PushDeviceRegistration): DeviceLogout
 }

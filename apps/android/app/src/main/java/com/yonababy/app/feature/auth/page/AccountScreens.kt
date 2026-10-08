@@ -238,7 +238,7 @@ fun CredentialsScreen(
                 visualTransformation = PasswordVisualTransformation(),
                 isError = state.fields.passwordAgain != null,
                 supportingText = { state.fields.passwordAgain?.let { Text(it) } })
-            Text("En az 12 karakter; harf ve rakam birlikte.", color = MutedInk, fontSize = 14.sp)
+            Text("En az 8 karakter; harf ve rakam birlikte.", color = MutedInk, fontSize = 14.sp)
         }
         if (login) QuietLink("Parolamı unuttum", enabled = !state.busy, onClick = onForgot)
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }

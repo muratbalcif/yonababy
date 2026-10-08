@@ -16,6 +16,7 @@ export const NOTIFICATION_PERMISSIONS = [
 export const ACCESS_PERMISSIONS = [
   ...FORUM_PERMISSIONS,
   'permissions.manage',
+  'analytics.view',
   ...NOTIFICATION_PERMISSIONS,
   ...STAFF_PERMISSIONS,
 ] as const;

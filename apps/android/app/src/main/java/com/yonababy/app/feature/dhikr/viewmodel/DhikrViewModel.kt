@@ -16,6 +16,9 @@ import com.yonababy.app.feature.dhikr.model.tickDhikr
 import com.yonababy.app.feature.dhikr.model.updateCustomDhikr
 import com.yonababy.app.feature.dhikr.model.useCustomDhikr
 import java.util.UUID
+import com.yonababy.app.analytics.Analytics
+import com.yonababy.app.analytics.AnalyticsEvent
+import com.yonababy.app.analytics.NoOpAnalytics
 import com.yonababy.app.feature.dhikr.domain.repository.DhikrRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
@@ -27,6 +30,7 @@ import kotlinx.coroutines.flow.StateFlow
 @HiltViewModel
 class DhikrViewModel @Inject constructor(
     private val store: DhikrRepository,
+    private val analytics: Analytics = NoOpAnalytics,
 ) : ViewModel() {
     private val stateFlow = MutableStateFlow(freshDhikr(System.currentTimeMillis()))
     val state: StateFlow<DhikrSaved> = stateFlow
@@ -40,7 +44,17 @@ class DhikrViewModel @Inject constructor(
         stateFlow.value = decodeDhikr(store.read(userId), System.currentTimeMillis())
     }
 
-    fun tap() = update { tickDhikr(it, istanbulDay(), System.currentTimeMillis()) }
+    fun tap() {
+        val before = stateFlow.value.session
+        update { tickDhikr(it, istanbulDay(), System.currentTimeMillis()) }
+        val after = stateFlow.value.session
+        if (before.count == 0 && after.count > 0) {
+            analytics.track(AnalyticsEvent.DhikrSessionStarted)
+        }
+        if (!before.completed && after.completed) {
+            analytics.track(AnalyticsEvent.DhikrSessionCompleted)
+        }
+    }
 
     fun choose(name: String) = update { chooseDhikr(it, name, System.currentTimeMillis()) }
 

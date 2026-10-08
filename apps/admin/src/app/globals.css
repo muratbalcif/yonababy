@@ -240,6 +240,10 @@ p, li { line-height: 1.5; }
 .bar-track, .progress { height: 8px; border-radius: 99px; background: #e9edf7; overflow: hidden; }
 .bar, .progress > span { display: block; height: 100%; border-radius: 99px; }
 .progress > span { background: linear-gradient(90deg, #4318ff, #868cff); }
+.bars.wide .bar-row { grid-template-columns: minmax(140px, 220px) 1fr auto; }
+.chart-scroll { overflow-x: auto; }
+.column-chart { display: flex; align-items: flex-end; gap: 3px; height: 140px; min-width: 280px; }
+.column-chart span { display: block; flex: 1; min-width: 3px; border-radius: 4px 4px 0 0; background: #4318ff; }
 .bar-ok { background: var(--nur-success); }
 .bar-warn { background: var(--nur-warning); }
 .bar-bad { background: var(--nur-danger); }

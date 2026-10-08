@@ -1,7 +1,6 @@
 package com.yonababy.app.feature.dhikr.presentation
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -11,8 +10,8 @@ import com.yonababy.app.feature.dhikr.viewmodel.DhikrViewModel
 @Composable
 fun DhikrRoute(userId: String, onBack: () -> Unit) {
     val model: DhikrViewModel = hiltViewModel()
+    model.bind(userId)
     val saved by model.state.collectAsStateWithLifecycle()
-    LaunchedEffect(userId) { model.bind(userId) }
     DhikrScreen(
         saved = saved,
         onBack = onBack,

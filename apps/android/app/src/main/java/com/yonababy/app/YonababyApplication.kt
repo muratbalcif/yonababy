@@ -8,6 +8,7 @@ import android.os.Bundle
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.ui.platform.LocalDensity
+import com.yonababy.app.analytics.Analytics
 import com.yonababy.app.feature.ads.AdsRuntime
 import com.yonababy.app.logging.CrashLogger
 import dagger.hilt.android.HiltAndroidApp
@@ -17,6 +18,7 @@ import javax.inject.Inject
 class YonababyApplication : Application() {
     @Inject lateinit var ads: AdsRuntime
     @Inject lateinit var crashes: CrashLogger
+    @Inject lateinit var analytics: Analytics
 
     var resumedActivities: Int = 0
         private set
@@ -29,6 +31,7 @@ class YonababyApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         crashes.install()
+        analytics.collectionEnabled.value
         runCatching { ads.prepare() }
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityResumed(activity: Activity) {

@@ -6,6 +6,10 @@ import com.yonababy.app.ui.*
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.yonababy.app.analytics.Analytics
+import com.yonababy.app.analytics.AnalyticsEvent
+import com.yonababy.app.analytics.NoOpAnalytics
+import com.yonababy.app.analytics.analyticsReason
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.feature.journal.domain.repository.JournalRepository
 import com.yonababy.app.feature.pregnancy.domain.repository.PregnancyRepository
@@ -38,6 +42,7 @@ class SpiritViewModel @Inject constructor(
     private val spirit: SpiritRepository,
     private val pregnancy: PregnancyRepository,
     private val journal: JournalRepository,
+    private val analytics: Analytics = NoOpAnalytics,
 ) : ViewModel(), com.yonababy.app.feature.spirit.presentation.SpiritActions {
     private val stateFlow = MutableStateFlow(SpiritUi())
     val state: StateFlow<SpiritUi> = stateFlow
@@ -76,7 +81,7 @@ class SpiritViewModel @Inject constructor(
             return
         }
         val start = stateFlow.value.start
-        stateFlow.update { it.copy(loading = true, error = null, start = start) }
+        stateFlow.value = SpiritUi(loading = true, start = start)
         loadJob = viewModelScope.launch {
             try {
                 val catalog = spirit.spiritCatalog()
@@ -216,8 +221,12 @@ class SpiritViewModel @Inject constructor(
             try {
                 val saved = stateFlow.value.favorites.any { it.id == id }
                 if (saved) spirit.removeSpiritFavorite(id) else spirit.addSpiritFavorite(id)
+                if (!saved) {
+                    analytics.track(AnalyticsEvent.ContentFavorited)
+                }
                 stateFlow.update { it.copy(favorites = spirit.spiritFavorites(), error = null) }
             } catch (error: ApiException) {
+                analytics.track(AnalyticsEvent.FlowFailed("spirit_favorite", analyticsReason(error.status)))
                 stateFlow.update { it.copy(error = spiritFavoriteMessage(error.status, error.message)) }
             }
         }

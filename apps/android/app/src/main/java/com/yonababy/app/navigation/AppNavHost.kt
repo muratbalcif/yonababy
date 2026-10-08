@@ -37,6 +37,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import android.app.Activity
+import com.yonababy.app.analytics.Analytics
+import com.yonababy.app.analytics.AnalyticsEvent
+import com.yonababy.app.analytics.RouteAnalytics
+import com.yonababy.app.analytics.accountKind
+import com.yonababy.app.analytics.notificationTargetName
 import com.yonababy.app.feature.ads.AdsController
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.EntryPoint
@@ -105,6 +110,9 @@ fun AppNavHost() {
         val activity = LocalContext.current as? Activity
         val ads = rememberAds()
         val logger = rememberAppLogger()
+        val analytics = rememberAnalytics()
+        val routes = rememberRouteAnalytics()
+        val measurement by analytics.collectionEnabled.collectAsStateWithLifecycle()
         val imePx = WindowInsets.ime.getBottom(LocalDensity.current)
         val keyboard = imePx > 0
         LaunchedEffect(imePx) {
@@ -119,12 +127,14 @@ fun AppNavHost() {
         LaunchedEffect(state.route == Route.Loading) {
             if (state.route != Route.Loading) ads.onNavigationReady()
         }
+        LaunchedEffect(state.route) { routes.onRoute(state.route) }
+        LaunchedEffect(state.role) { analytics.setAccountKind(accountKind(state.role)) }
         CompositionLocalProvider(LocalAdsOpen provides adsOpen) {
         NotificationChrome(
             route = state.route,
             adsOpen = adsOpen,
             keyboard = keyboard,
-            onOpenLink = { openNotice(it, model, logger) },
+            onOpenLink = { openNotice(it, model, logger, analytics) },
             onShellVisible = model::syncNoticeAccess,
         ) {
         Surface(modifier = Modifier.fillMaxSize(), color = Cream) {
@@ -195,6 +205,9 @@ fun AppNavHost() {
                                 model,
                                 logger,
                                 adsOn = adsOpen,
+                                measurement = measurement,
+                                onMeasurement = analytics::setCollectionEnabled,
+                                analytics = analytics,
                                 playReward = { onReward, onDismiss, onUnavailable ->
                                     ads.showRewarded(activity, onReward, onDismiss, onUnavailable)
                                 },
@@ -269,6 +282,9 @@ private fun ShellRoutes(
     model: AppViewModel,
     logger: AppLogger,
     adsOn: Boolean,
+    measurement: Boolean,
+    onMeasurement: (Boolean) -> Unit,
+    analytics: Analytics,
     playReward: (onReward: () -> Unit, onDismiss: () -> Unit, onUnavailable: () -> Unit) -> Unit,
     onAdChoices: (() -> Unit)?,
 ) {
@@ -366,9 +382,15 @@ private fun ShellRoutes(
             model::openInbox,
             model::allowNotices,
         )
-        Route.Inbox -> InboxRoute { link -> openNotice(link, model, logger) }
+        Route.Inbox -> InboxRoute { link -> openNotice(link, model, logger, analytics) }
         Route.AppPreferences -> ContentPreferencesRoute(state)
-        Route.Privacy -> PrivacyScreen(state.role == "guest", model::openDeletion, onAdChoices)
+        Route.Privacy -> PrivacyScreen(
+            state.role == "guest",
+            model::openDeletion,
+            onAdChoices,
+            measurement,
+            onMeasurement,
+        )
         Route.Support -> SupportScreen()
         Route.About -> AboutScreen()
         Route.Deletion -> DeletionRoute(state)
@@ -382,11 +404,14 @@ internal fun openNotice(
     link: String,
     model: AppViewModel,
     logger: AppLogger,
+    analytics: Analytics,
 ): Boolean {
     if (model.state.value.route.mainTab() == null) {
         return false
     }
-    when (val target = parseNotificationLink(link)) {
+    val target = parseNotificationLink(link)
+    analytics.track(AnalyticsEvent.NotificationOpened(notificationTargetName(target)))
+    when (target) {
         null -> {
             if (BuildConfig.DEBUG) {
                 logger.warn(LogTags.NAVIGATION, "invalid deeplink")
@@ -419,6 +444,30 @@ internal fun openNotice(
 @InstallIn(SingletonComponent::class)
 interface AdsEntryPoint {
     fun ads(): AdsController
+}
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface AnalyticsEntryPoint {
+    fun analytics(): Analytics
+
+    fun routeAnalytics(): RouteAnalytics
+}
+
+@Composable
+private fun rememberAnalytics(): Analytics {
+    val context = LocalContext.current.applicationContext
+    return remember(context) {
+        EntryPointAccessors.fromApplication(context, AnalyticsEntryPoint::class.java).analytics()
+    }
+}
+
+@Composable
+private fun rememberRouteAnalytics(): RouteAnalytics {
+    val context = LocalContext.current.applicationContext
+    return remember(context) {
+        EntryPointAccessors.fromApplication(context, AnalyticsEntryPoint::class.java).routeAnalytics()
+    }
 }
 
 @Composable

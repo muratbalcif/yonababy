@@ -106,6 +106,7 @@ dependencies {
     implementation(libs.gson)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
+    implementation(libs.firebase.analytics)
     implementation(libs.play.services.ads)
     implementation(libs.user.messaging.platform)
     implementation(libs.hilt.android)

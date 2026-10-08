@@ -15,6 +15,10 @@ import com.yonababy.app.ui.*
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.yonababy.app.analytics.Analytics
+import com.yonababy.app.analytics.AnalyticsEvent
+import com.yonababy.app.analytics.NoOpAnalytics
+import com.yonababy.app.analytics.analyticsReason
 import com.yonababy.app.feature.forum.model.ForumCategory
 import com.yonababy.app.feature.forum.model.ForumReply
 import com.yonababy.app.feature.forum.model.ForumTopic
@@ -55,6 +59,7 @@ private sealed interface ForumIntent {
 class ForumViewModel @Inject constructor(
     private val forum: ForumRepository,
     private val rewards: ForumRewardGate,
+    private val analytics: Analytics = NoOpAnalytics,
 ) : ViewModel(), ForumActions {
     private val stateFlow = MutableStateFlow(ForumUi())
     val state: StateFlow<ForumUi> = stateFlow
@@ -171,7 +176,11 @@ class ForumViewModel @Inject constructor(
 
     override fun setQuery(value: String) {
         val query = value.trim()
-        if (stateFlow.value.query == query) return
+        val previous = stateFlow.value.query
+        if (previous == query) return
+        if (previous.isBlank() && query.length >= 2) {
+            analytics.track(AnalyticsEvent.SearchPerformed("forum"))
+        }
         stateFlow.update { it.copy(query = query, error = null) }
         if (stateFlow.value.place != ForumPlace.Home) return
         showTab(stateFlow.value.tab)
@@ -267,6 +276,7 @@ class ForumViewModel @Inject constructor(
     }
 
     override fun openCategory(category: ForumCategory) {
+        analytics.track(AnalyticsEvent.ForumCategorySelected)
         trail.addLast(stateFlow.value.place)
         stateFlow.update {
             it.copy(
@@ -498,8 +508,12 @@ class ForumViewModel @Inject constructor(
                         ownTopicIds = it.ownTopicIds + saved.id,
                     )
                 }
+                if (!editing) {
+                    analytics.track(AnalyticsEvent.ForumTopicCreated)
+                }
                 loadTopic(saved.id)
             } catch (error: ForumFailure) {
+                analytics.track(AnalyticsEvent.FlowFailed("forum_topic", analyticsReason(error.error.status)))
                 fail(error.error)
             }
         }
@@ -705,7 +719,9 @@ class ForumViewModel @Inject constructor(
                         replyStamp = it.replyStamp + 1,
                     )
                 }
+                analytics.track(AnalyticsEvent.ForumReplyCreated)
             } catch (error: ForumFailure) {
+                analytics.track(AnalyticsEvent.FlowFailed("forum_reply", analyticsReason(error.error.status)))
                 fail(error.error)
             }
         }

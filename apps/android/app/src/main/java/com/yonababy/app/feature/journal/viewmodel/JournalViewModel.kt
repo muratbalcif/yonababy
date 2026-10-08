@@ -6,6 +6,10 @@ import com.yonababy.app.ui.*
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.yonababy.app.analytics.Analytics
+import com.yonababy.app.analytics.AnalyticsEvent
+import com.yonababy.app.analytics.NoOpAnalytics
+import com.yonababy.app.analytics.analyticsReason
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.feature.journal.model.JournalEntry
 import com.yonababy.app.feature.journal.model.journalErrorCopy
@@ -21,6 +25,7 @@ import javax.inject.Inject
 @HiltViewModel
 class JournalViewModel @Inject constructor(
     private val journal: JournalRepository,
+    private val analytics: Analytics = NoOpAnalytics,
 ) : ViewModel() {
     private val stateFlow = MutableStateFlow(JournalUi())
     val state: StateFlow<JournalUi> = stateFlow
@@ -43,7 +48,16 @@ class JournalViewModel @Inject constructor(
     fun load(reset: Boolean = true) {
         val page = if (reset) 1 else stateFlow.value.page + 1
         viewModelScope.launch {
-            stateFlow.update { it.copy(loading = true, error = null) }
+            stateFlow.update {
+                it.copy(
+                    loading = true,
+                    error = null,
+                    items = if (reset) emptyList() else it.items,
+                    selected = if (reset) null else it.selected,
+                    editing = if (reset) false else it.editing,
+                    confirmDelete = if (reset) false else it.confirmDelete,
+                )
+            }
             try {
                 val result = journal.journal(page)
                 stateFlow.update { current ->
@@ -77,9 +91,15 @@ class JournalViewModel @Inject constructor(
             stateFlow.update { it.copy(loading = true, error = null) }
             try {
                 val saved = if (current == null) journal.createJournal(payload) else journal.updateJournal(current.id, payload)
+                if (current == null) {
+                    analytics.track(AnalyticsEvent.JournalEntryCreated(entryType))
+                }
                 stateFlow.update { it.copy(loading = false, selected = saved, editing = false) }
                 load()
             } catch (error: ApiException) {
+                if (current == null) {
+                    analytics.track(AnalyticsEvent.FlowFailed("journal", analyticsReason(error.status)))
+                }
                 stateFlow.update { it.copy(loading = false, error = journalErrorCopy(error.status, error.message)) }
             }
         }

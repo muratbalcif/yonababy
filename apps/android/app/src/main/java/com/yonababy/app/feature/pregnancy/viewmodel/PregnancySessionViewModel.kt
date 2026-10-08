@@ -2,6 +2,11 @@ package com.yonababy.app.feature.pregnancy.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.yonababy.app.analytics.Analytics
+import com.yonababy.app.analytics.AnalyticsEvent
+import com.yonababy.app.analytics.NoOpAnalytics
+import com.yonababy.app.analytics.analyticsReason
+import com.yonababy.app.analytics.pregnancyDateSource
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.feature.auth.model.closeFailureMessage
 import com.yonababy.app.feature.pregnancy.WeekSession
@@ -34,6 +39,7 @@ class PregnancyViewModel @Inject constructor(
     private val sessions: SessionManager,
     private val pregnancyRepo: PregnancyRepository,
     private val weekSession: WeekSession,
+    private val analytics: Analytics = NoOpAnalytics,
 ) : ViewModel() {
     private val homeLock = Mutex()
 
@@ -70,11 +76,20 @@ class PregnancyViewModel @Inject constructor(
             return
         }
         launchOnShell(shell, sessions) {
-            val saved = pregnancyRepo.savePregnancy(kind, date)
-            val stored = pregnancyRepo.savePreferences(preferences)
-            pregnancyRepo.saveOnboarding(saved, stored)
-            writeHome(saved, stored)
-            shell.signal(ShellSignal.ArriveHome)
+            try {
+                val saved = pregnancyRepo.savePregnancy(kind, date)
+                val stored = pregnancyRepo.savePreferences(preferences)
+                pregnancyRepo.saveOnboarding(saved, stored)
+                writeHome(saved, stored)
+                pregnancyDateSource(kind)?.let {
+                    analytics.track(AnalyticsEvent.PregnancySetupCompleted(it))
+                }
+                analytics.track(AnalyticsEvent.OnboardingCompleted)
+                shell.signal(ShellSignal.ArriveHome)
+            } catch (error: ApiException) {
+                analytics.track(AnalyticsEvent.FlowFailed("pregnancy_setup", analyticsReason(error.status)))
+                throw error
+            }
         }
     }
 

@@ -201,7 +201,7 @@ class NotificationViewModel @Inject constructor(
     }
 
     private suspend fun refresh() {
-        stateFlow.update { it.copy(loading = true, error = null) }
+        stateFlow.update { it.copy(loading = true, error = null, items = emptyList(), detailId = null) }
         try {
             val hidden = notices.hiddenNoticeIds()
             val items = notices.notifications(stateFlow.value.unreadOnly).filter { it.id !in hidden }

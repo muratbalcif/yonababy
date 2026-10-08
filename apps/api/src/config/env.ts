@@ -24,6 +24,8 @@ export type ApiEnv = {
   fcmProjectId: string;
   fcmClientEmail: string;
   fcmPrivateKey: string;
+  ga4PropertyId: string;
+  googleApplicationCredentials: string;
 };
 
 export function readApiEnv(source: Record<string, unknown>): ApiEnv {
@@ -113,6 +115,8 @@ export function readApiEnv(source: Record<string, unknown>): ApiEnv {
     fcmProjectId: readOptionalString(source.FIREBASE_PROJECT_ID) || readOptionalString(source.FCM_PROJECT_ID),
     fcmClientEmail: readOptionalString(source.FIREBASE_CLIENT_EMAIL) || readOptionalString(source.FCM_CLIENT_EMAIL),
     fcmPrivateKey: (readOptionalString(source.FIREBASE_PRIVATE_KEY) || readOptionalString(source.FCM_PRIVATE_KEY)).replace(/\\n/g, '\n'),
+    ga4PropertyId: readGa4PropertyId(source.GA4_PROPERTY_ID),
+    googleApplicationCredentials: readOptionalString(source.GOOGLE_APPLICATION_CREDENTIALS),
   };
 }
 
@@ -144,6 +148,8 @@ export function validateApiEnv(
     FCM_PROJECT_ID: env.fcmProjectId,
     FCM_CLIENT_EMAIL: env.fcmClientEmail,
     FCM_PRIVATE_KEY: env.fcmPrivateKey,
+    GA4_PROPERTY_ID: env.ga4PropertyId,
+    GOOGLE_APPLICATION_CREDENTIALS: env.googleApplicationCredentials,
   };
 }
 
@@ -165,6 +171,17 @@ function requireProductionQuranCredentials(nodeEnv: NodeEnv, source: Record<stri
   if (!readOptionalString(source.QF_CLIENT_SECRET)) {
     throw new Error('QF_CLIENT_SECRET is required in production');
   }
+}
+
+function readGa4PropertyId(value: unknown): string {
+  const id = readOptionalString(value);
+  if (!id) {
+    return '';
+  }
+  if (!/^\d{4,20}$/.test(id)) {
+    throw new Error('GA4_PROPERTY_ID must be a numeric property id');
+  }
+  return id;
 }
 
 function readOptionalString(value: unknown): string {
