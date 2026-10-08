@@ -20,7 +20,7 @@ export class QuranController {
   }
 
   @Post('hadith/sync')
-  @HttpCode(200)
+  @HttpCode(202)
   syncHadith(@CurrentAuth() principal: AccessPrincipal) {
     return this.hadith.sync(principal.userId);
   }

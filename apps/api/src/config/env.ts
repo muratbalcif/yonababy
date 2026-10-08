@@ -203,6 +203,10 @@ export function readCorsOrigins(value: unknown, nodeEnv: NodeEnv = 'production')
   if (origins.length === 0 || origins.includes('*')) {
     throw new Error('CORS_ORIGINS must list explicit origins');
   }
+  const adminOrigin = 'https://admin.yonababy.com';
+  if (!origins.includes(adminOrigin)) {
+    origins.push(adminOrigin);
+  }
   return origins;
 }
 

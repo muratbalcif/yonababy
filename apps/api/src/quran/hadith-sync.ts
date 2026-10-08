@@ -55,13 +55,36 @@ export type HadithClient = {
   hadithPages(ayahKey: string, language: string): Promise<unknown[]>;
 };
 
+export type HadithErrorSummary = {
+  invalid_access_token: number;
+  rate_limited: number;
+  provider_error: number;
+  parse_error: number;
+  database_error: number;
+};
+
 export type HadithSyncStats = {
   created: number;
   updated: number;
   unchanged: number;
   failed: number;
   ayahs: number;
+  processed: number;
+  lastError: string | null;
+  errorSummary: HadithErrorSummary;
 };
+
+export type HadithSyncProgress = HadithSyncStats & { currentAyah: string };
+
+export type HadithSyncOptions = {
+  concurrency?: number;
+  chunkSize?: number;
+  onProgress?: (progress: HadithSyncProgress) => Promise<void>;
+  log?: (line: string) => void;
+};
+
+export const HADITH_SYNC_CONCURRENCY = 4;
+export const HADITH_SYNC_CHUNK = 50;
 
 export class HadithSyncError extends Error {
   constructor(message: string) {
@@ -90,7 +113,7 @@ export function parseHadithPage(payload: unknown): HadithPage | null {
     rejected,
     page: integer(record.page),
     limit: integer(record.limit),
-    hasMore: record.has_more === true,
+    hasMore: record.has_more === true || record.hasMore === true,
     language,
   };
 }
@@ -153,16 +176,40 @@ export function sameProvider(current: HadithRecord, write: HadithWrite): boolean
     && current.name === write.name;
 }
 
-export async function syncHadiths(client: HadithClient, store: HadithStore, language: string): Promise<HadithSyncStats> {
+export async function syncHadiths(
+  client: HadithClient,
+  store: HadithStore,
+  language: string,
+  options: HadithSyncOptions = {},
+): Promise<HadithSyncStats> {
   const stats = emptyStats();
-  const seen = new Set<string>();
-  for (const ayahKey of await store.verseKeys()) {
-    if (seen.has(ayahKey)) {
-      continue;
+  const keys = [...new Set(await store.verseKeys())];
+  stats.ayahs = keys.length;
+  const concurrency = options.concurrency ?? HADITH_SYNC_CONCURRENCY;
+  const chunkSize = options.chunkSize ?? HADITH_SYNC_CHUNK;
+  const logged = new Set<string>();
+  let stopped = false;
+  await options.onProgress?.(snapshot(stats, ''));
+  for (let offset = 0; offset < keys.length && !stopped; offset += chunkSize) {
+    const chunk = keys.slice(offset, offset + chunkSize);
+    const currentAyah = chunk[chunk.length - 1] ?? '';
+    try {
+      await mapPool(chunk, concurrency, async (ayahKey) => {
+        if (stopped) {
+          return;
+        }
+        try {
+          await syncAyah(client, store, ayahKey, language, stats, options.log, logged);
+        } catch (error) {
+          stopped = true;
+          throw error;
+        }
+      });
+    } catch (error) {
+      await options.onProgress?.(snapshot(stats, currentAyah));
+      throw error;
     }
-    seen.add(ayahKey);
-    stats.ayahs += 1;
-    await syncAyah(client, store, ayahKey, language, stats);
+    await options.onProgress?.(snapshot(stats, currentAyah));
   }
   return stats;
 }
@@ -182,7 +229,10 @@ export async function syncOneHadith(
   let pages: unknown[];
   try {
     pages = await client.hadithPages(ayahKey, language);
-  } catch {
+  } catch (error) {
+    if (error instanceof QuranFoundationError) {
+      throw error;
+    }
     throw new HadithSyncError('Quran Foundation isteği tamamlanamadı.');
   }
   const match = findProvider(pages, current.providerId, ayahKey);
@@ -199,37 +249,43 @@ async function syncAyah(
   ayahKey: string,
   language: string,
   stats: HadithSyncStats,
+  log: ((line: string) => void) | undefined,
+  logged: Set<string>,
 ): Promise<void> {
   let pages: unknown[];
   try {
     pages = await client.hadithPages(ayahKey, language);
   } catch (error) {
-    if (error instanceof QuranFoundationError) {
+    noteFailure(stats, ayahKey, error, log, logged);
+    stats.processed += 1;
+    if (isAuthFailure(error)) {
       throw error;
     }
-    stats.failed += 1;
     return;
   }
   for (const payload of pages) {
     const page = parseHadithPage(payload);
     if (!page) {
-      stats.failed += 1;
+      noteFailure(stats, ayahKey, parseFailure(payload), log, logged);
       continue;
     }
-    stats.failed += page.rejected;
+    if (page.rejected > 0) {
+      noteFailure(stats, ayahKey, parseFailure(payload), log, logged, page.rejected);
+    }
     for (const parsed of page.hadiths) {
       const write = hadithWrite(parsed, ayahKey);
       if (!write) {
-        stats.failed += 1;
+        noteFailure(stats, ayahKey, parseFailure(payload), log, logged);
         continue;
       }
       try {
         await applyWrite(store, write, stats);
       } catch {
-        stats.failed += 1;
+        noteFailure(stats, ayahKey, databaseFailure(), log, logged);
       }
     }
   }
+  stats.processed += 1;
 }
 
 async function applyWrite(store: HadithStore, write: HadithWrite, stats: HadithSyncStats): Promise<void> {
@@ -260,7 +316,7 @@ function findProvider(pages: unknown[], providerId: string, ayahKey: string): Ha
 
 function parseHadith(raw: unknown, responseLanguage: string | null): ParsedHadith | null {
   const record = asRecord(raw);
-  const urn = integer(record?.urn);
+  const urn = record ? identifier(record.urn) : null;
   if (!record || urn === null) {
     return null;
   }
@@ -269,7 +325,8 @@ function parseHadith(raw: unknown, responseLanguage: string | null): ParsedHadit
     const row = asRecord(part);
     const body = text(row?.body);
     const lang = text(row?.lang);
-    return body ? [{ body, lang, chapterTitle: text(row?.chapterTitle) }] : [];
+    const chapterTitle = text(row?.chapterTitle) ?? text(row?.chapter_title);
+    return body ? [{ body, lang, chapterTitle }] : [];
   });
   const arabic = texts.find((part) => part.lang === 'ar') ?? null;
   const preferred = texts.find((part) => responseLanguage !== null && part.lang === responseLanguage)
@@ -281,12 +338,12 @@ function parseHadith(raw: unknown, responseLanguage: string | null): ParsedHadit
   }
   const chapterTitle = preferred.chapterTitle || texts.find((part) => part.chapterTitle)?.chapterTitle || null;
   return {
-    providerId: String(urn),
+    providerId: urn,
     collection: text(record.collection),
-    bookNumber: text(record.bookNumber),
-    chapterId: text(record.chapterId),
+    bookNumber: text(record.bookNumber ?? record.book_number),
+    chapterId: text(record.chapterId ?? record.chapter_id),
     chapterTitle,
-    hadithNumber: text(record.hadithNumber),
+    hadithNumber: text(record.hadithNumber ?? record.hadith_number),
     name: text(record.name),
     arabicText: arabic?.body ?? null,
     body: preferred.body,
@@ -295,7 +352,132 @@ function parseHadith(raw: unknown, responseLanguage: string | null): ParsedHadit
 }
 
 function emptyStats(): HadithSyncStats {
-  return { created: 0, updated: 0, unchanged: 0, failed: 0, ayahs: 0 };
+  return {
+    created: 0,
+    updated: 0,
+    unchanged: 0,
+    failed: 0,
+    ayahs: 0,
+    processed: 0,
+    lastError: null,
+    errorSummary: emptyErrorSummary(),
+  };
+}
+
+export function emptyErrorSummary(): HadithErrorSummary {
+  return {
+    invalid_access_token: 0,
+    rate_limited: 0,
+    provider_error: 0,
+    parse_error: 0,
+    database_error: 0,
+  };
+}
+
+function snapshot(stats: HadithSyncStats, currentAyah: string): HadithSyncProgress {
+  return { ...stats, errorSummary: { ...stats.errorSummary }, currentAyah };
+}
+
+async function mapPool<T>(items: T[], limit: number, worker: (item: T) => Promise<void>): Promise<void> {
+  if (items.length === 0) {
+    return;
+  }
+  let index = 0;
+  const workers = Array.from({ length: Math.min(Math.max(limit, 1), items.length) }, async () => {
+    while (index < items.length) {
+      const current = index;
+      index += 1;
+      const item = items[current];
+      if (item !== undefined) {
+        await worker(item);
+      }
+    }
+  });
+  await Promise.all(workers);
+}
+
+function noteFailure(
+  stats: HadithSyncStats,
+  ayahKey: string,
+  error: unknown,
+  log: ((line: string) => void) | undefined,
+  logged: Set<string>,
+  count = 1,
+): void {
+  const kind = failureKind(error);
+  stats.failed += count;
+  stats.errorSummary[kind] += count;
+  stats.lastError = failureMessage(error);
+  const status = error instanceof QuranFoundationError ? error.status : error instanceof HadithParseError ? 200 : 0;
+  const code = error instanceof QuranFoundationError ? error.code || kind : kind;
+  const requestId = error instanceof QuranFoundationError ? error.requestId : '';
+  const key = `${kind}:${status}:${code}`;
+  if (!log || logged.has(key)) {
+    return;
+  }
+  logged.add(key);
+  const keys = error instanceof HadithParseError && error.keys ? ` keys=${error.keys}` : '';
+  log(`[HadithSync] ayah=${ayahKey} provider=${HADITH_PROVIDER} status=${status || '-'} code=${code} requestId=${requestId || '-'} message=${stats.lastError ?? '-'}${keys}`);
+}
+
+function failureKind(error: unknown): keyof HadithErrorSummary {
+  if (error instanceof HadithParseError) {
+    return 'parse_error';
+  }
+  if (error instanceof HadithDatabaseError) {
+    return 'database_error';
+  }
+  if (error instanceof QuranFoundationError) {
+    if (error.status === 401 || error.code === 'invalid_access_token' || error.code === 'invalid_token') {
+      return 'invalid_access_token';
+    }
+    if (error.status === 429 || error.code === 'rate_limit_exceeded') {
+      return 'rate_limited';
+    }
+  }
+  return 'provider_error';
+}
+
+function isAuthFailure(error: unknown): boolean {
+  return error instanceof QuranFoundationError && failureKind(error) === 'invalid_access_token';
+}
+
+function failureMessage(error: unknown): string {
+  if (error instanceof HadithDatabaseError || error instanceof HadithParseError || error instanceof QuranFoundationError) {
+    return error.message;
+  }
+  if (error instanceof Error && error.message && !/bearer|access_token|client_secret|authorization/i.test(error.message)) {
+    return error.message.slice(0, 180);
+  }
+  return 'Quran Foundation isteği başarısız oldu.';
+}
+
+function parseFailure(payload: unknown): HadithParseError {
+  return new HadithParseError(payloadKeys(payload));
+}
+
+function databaseFailure(): HadithDatabaseError {
+  return new HadithDatabaseError();
+}
+
+class HadithParseError extends Error {
+  constructor(readonly keys: string) {
+    super('Hadis cevabı okunamadı.');
+  }
+}
+
+class HadithDatabaseError extends Error {
+  constructor() {
+    super('Hadis kaydı yazılamadı.');
+  }
+}
+
+function payloadKeys(payload: unknown): string {
+  const record = asRecord(payload);
+  if (!record) {
+    return Array.isArray(payload) ? 'array' : typeof payload;
+  }
+  return Object.keys(record).filter((key) => /^[A-Za-z0-9_]{1,40}$/.test(key)).slice(0, 8).join(',');
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -312,4 +494,11 @@ function text(value: unknown): string | null {
 
 function integer(value: unknown): number | null {
   return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : null;
+}
+
+function identifier(value: unknown): string | null {
+  if (typeof value === 'number' && Number.isInteger(value) && value > 0) {
+    return String(value);
+  }
+  return typeof value === 'string' && /^[1-9]\d{0,17}$/.test(value) ? value : null;
 }

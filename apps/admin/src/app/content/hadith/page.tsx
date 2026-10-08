@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
-import { adminRequest, fetchAccess } from '@/features/content/content-api';
+import { adminRequest, describeAdminError, fetchAccess } from '@/features/content/content-api';
 
 type HadithRow = {
   id: string;
@@ -39,20 +39,34 @@ type HadithDetail = HadithRow & {
   providerId: string | null;
 };
 
+type ErrorSummary = {
+  invalid_access_token: number;
+  rate_limited: number;
+  provider_error: number;
+  parse_error: number;
+  database_error: number;
+};
+
 type SyncCard = {
+  status: string;
   state: string;
+  jobId: string | null;
   lastSuccessAt: string | null;
   lastAttemptAt: string | null;
+  startedAt: string | null;
+  updatedAt: string | null;
   total: number;
+  processed: number;
+  inserted: number;
   created: number | null;
   updated: number | null;
   unchanged: number | null;
   failed: number | null;
+  lastError: string | null;
+  errorSummary?: ErrorSummary;
 };
 
 type Theme = { id: string; label: string };
-
-const states: Record<string, string> = { idle: 'Henüz çalışmadı', ok: 'Başarılı', failed: 'Hatalı' };
 
 export default function HadithPage() {
   const [rows, setRows] = useState<HadithRow[]>([]);
@@ -63,6 +77,8 @@ export default function HadithPage() {
   const [detail, setDetail] = useState<HadithDetail | null>(null);
   const [themes, setThemes] = useState<Theme[]>([]);
   const [message, setMessage] = useState('Yükleniyor…');
+  const [watching, setWatching] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
   const [canEdit, setCanEdit] = useState(false);
   const [canPublish, setCanPublish] = useState(false);
 
@@ -77,8 +93,23 @@ export default function HadithPage() {
   }, []);
 
   useEffect(() => {
-    void load(page, query, setRows, setTotal, setCard, setMessage);
+    void load(page, query, setRows, setTotal, setCard, setMessage).then((status) => {
+      if (status === 'QUEUED' || status === 'RUNNING') {
+        setWatching(true);
+        setMessage('Senkronizasyon çalışıyor');
+      }
+    });
   }, [page, query]);
+
+  useEffect(() => {
+    if (!watching) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      void pullStatus(setCard, setMessage, setWatching, page, query, setRows, setTotal);
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [watching, page, query]);
 
   async function open(id: string) {
     const row = await adminRequest<HadithDetail>(`/admin/quran/hadith/${id}`);
@@ -86,13 +117,14 @@ export default function HadithPage() {
   }
 
   async function syncAll() {
-    setMessage('Eşitleniyor…');
+    setMessage('Senkronizasyon başlatılıyor...');
+    setShowErrors(false);
     try {
-      await adminRequest('/admin/quran/hadith/sync', { method: 'POST' });
-      setMessage('Eşitleme bitti.');
-      await load(page, query, setRows, setTotal, setCard, setMessage);
+      await adminRequest<{ jobId: string; status: string }>('/admin/quran/hadith/sync', { method: 'POST' });
+      setMessage('Senkronizasyon çalışıyor');
+      setWatching(true);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Eşitleme tamamlanamadı.');
+      setMessage(describeAdminError(error));
     }
   }
 
@@ -150,12 +182,14 @@ export default function HadithPage() {
       <section className="stack">
         <h2>Kaynaklar / Senkronizasyon</h2>
         <h3>Quran Foundation — Hadiths by Ayah</h3>
-        <p>Durum: {states[card?.state ?? 'idle'] ?? card?.state}</p>
+        <p>Durum: {jobLabel(card)}</p>
         <p>Son başarılı sync: {stamp(card?.lastSuccessAt)}</p>
         <p>Son deneme: {stamp(card?.lastAttemptAt)}</p>
-        <p>Toplam hadis: {card?.total ?? '—'}</p>
-        <p>Yeni: {count(card?.created)} · Güncellenen: {count(card?.updated)} · Değişmeyen: {count(card?.unchanged)} · Hatalı: {count(card?.failed)}</p>
-        {canEdit ? <button type="button" onClick={() => void syncAll()}>Şimdi Senkronize Et</button> : null}
+        <p>Toplam: {card?.total ?? '—'} · İşlenen: {card?.processed ?? 0}</p>
+        <p>Yeni: {count(card?.inserted ?? card?.created)} · Güncellenen: {count(card?.updated)} · Değişmeyen: {count(card?.unchanged)} · Hatalı: {count(card?.failed)}</p>
+        {canEdit ? <button type="button" onClick={() => void syncAll()} disabled={watching}>Şimdi Senkronize Et</button> : null}
+        {(card?.failed ?? 0) > 0 ? <button type="button" onClick={() => setShowErrors((open) => !open)}>Hataları Gör</button> : null}
+        {showErrors && card?.errorSummary ? <ErrorList summary={card.errorSummary} lastError={card.lastError} /> : null}
       </section>
       <form className="stack" onSubmit={(event) => { event.preventDefault(); setPage(1); setQuery(String(new FormData(event.currentTarget).get('q') ?? '')); }}>
         <input name="q" defaultValue={query} placeholder="Metin, numara, koleksiyon veya kaynak kimliği" />
@@ -255,7 +289,7 @@ async function load(
   setTotal: (total: number) => void,
   setCard: (card: SyncCard) => void,
   setMessage: (message: string) => void,
-) {
+): Promise<string> {
   try {
     const params = new URLSearchParams({ page: String(page), limit: '20' });
     if (query) {
@@ -268,10 +302,77 @@ async function load(
     setRows(list.items);
     setTotal(list.total);
     setCard(status);
-    setMessage(list.items.length === 0 ? 'Hadis yok.' : '');
+    if (status.status !== 'QUEUED' && status.status !== 'RUNNING') {
+      setMessage(list.items.length === 0 ? 'Hadis yok.' : '');
+    }
+    return status.status;
   } catch (error) {
     setMessage(error instanceof Error ? error.message : 'Liste alınamadı.');
+    return 'IDLE';
   }
+}
+
+async function pullStatus(
+  setCard: (card: SyncCard) => void,
+  setMessage: (message: string) => void,
+  setWatching: (watching: boolean) => void,
+  page: number,
+  query: string,
+  setRows: (rows: HadithRow[]) => void,
+  setTotal: (total: number) => void,
+) {
+  try {
+    const status = await adminRequest<SyncCard>('/admin/quran/hadith/status');
+    setCard(status);
+    if (status.status === 'QUEUED' || status.status === 'RUNNING') {
+      setMessage('Senkronizasyon çalışıyor');
+      return;
+    }
+    setWatching(false);
+    if (status.status === 'COMPLETED') {
+      setMessage('Senkronizasyon tamamlandı.');
+      await load(page, query, setRows, setTotal, setCard, () => undefined);
+      return;
+    }
+    setMessage(status.lastError || 'Eşitleme tamamlanamadı.');
+  } catch (error) {
+    setMessage(describeAdminError(error));
+  }
+}
+
+function jobLabel(card: SyncCard | null): string {
+  if (!card) {
+    return 'Henüz çalışmadı';
+  }
+  if (card.status === 'QUEUED') {
+    return 'Sırada';
+  }
+  if (card.status === 'RUNNING') {
+    return 'Senkronizasyon çalışıyor';
+  }
+  if (card.status === 'COMPLETED' || card.state === 'ok') {
+    return 'Tamamlandı';
+  }
+  if (card.status === 'FAILED' || card.state === 'failed') {
+    return 'Hatalı';
+  }
+  return 'Henüz çalışmadı';
+}
+
+function ErrorList({ summary, lastError }: { summary: ErrorSummary; lastError: string | null }) {
+  const rows: Array<[string, number]> = [
+    ['Geçersiz erişim belirteci', summary.invalid_access_token],
+    ['Hız sınırı', summary.rate_limited],
+    ['Kaynak hatası', summary.provider_error],
+    ['Okuma hatası', summary.parse_error],
+    ['Kayıt hatası', summary.database_error],
+  ];
+  return (
+    <div>
+      {rows.map(([label, value]) => <p key={label}>{label}: {value}</p>)}
+      {lastError ? <p>{lastError}</p> : null}
+    </div>
+  );
 }
 
 function blank(value: string | null | undefined): string {

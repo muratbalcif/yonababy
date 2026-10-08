@@ -817,3 +817,24 @@ model NotificationSchedule {
   @@unique([time, type])
   @@index([enabled, time])
 }
+
+model HadithSyncJob {
+  id           String    @id @default(uuid()) @db.Uuid
+  status       String
+  startedAt    DateTime?
+  finishedAt   DateTime?
+  total        Int       @default(0)
+  processed    Int       @default(0)
+  inserted     Int       @default(0)
+  updated      Int       @default(0)
+  unchanged    Int       @default(0)
+  failed       Int       @default(0)
+  currentAyah  String?
+  lastError    String?
+  errorSummary Json?
+  createdBy    String    @db.Uuid
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt @default(now())
+
+  @@index([status, updatedAt])
+}

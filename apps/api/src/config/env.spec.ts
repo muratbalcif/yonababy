@@ -23,12 +23,17 @@ describe('cors origins', () => {
     expect(development.corsOrigins).toContain('http://127.0.0.1:3000');
     expect(development.corsOrigins).toContain('http://localhost:3000');
     expect(production.corsOrigins).not.toContain('http://127.0.0.1:3000');
-    expect(production.corsOrigins).toEqual(['http://localhost:3000', 'http://localhost:8081']);
+    expect(production.corsOrigins).toEqual([
+      'http://localhost:3000',
+      'http://localhost:8081',
+      'https://admin.yonababy.com',
+    ]);
   });
 
   it('keeps an explicit list and rejects a wildcard', () => {
     const listed = env({ NODE_ENV: 'production', CORS_ORIGINS: 'https://admin.yonababy.app' });
-    expect(listed.corsOrigins).toEqual(['https://admin.yonababy.app']);
+    expect(listed.corsOrigins).toEqual(['https://admin.yonababy.app', 'https://admin.yonababy.com']);
+    expect(isAllowedOrigin('https://admin.yonababy.com', listed.corsOrigins)).toBe(true);
     expect(() => env({ NODE_ENV: 'development', CORS_ORIGINS: '*' })).toThrow('CORS_ORIGINS must list explicit origins');
     expect(isAllowedOrigin('http://127.0.0.1:3000', listed.corsOrigins)).toBe(false);
     expect(isAllowedOrigin('http://127.0.0.1:3000', ['http://127.0.0.1:3000'])).toBe(true);

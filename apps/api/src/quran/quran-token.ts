@@ -13,8 +13,16 @@ export type QuranHttpResponse = {
 export type QuranHttp = (request: QuranHttpRequest) => Promise<QuranHttpResponse>;
 
 export class QuranFoundationError extends Error {
-  constructor(readonly status: number) {
-    super(`Quran Foundation isteği başarısız oldu (${status}).`);
+  readonly code: string;
+  readonly requestId: string;
+
+  constructor(
+    readonly status: number,
+    info?: { code?: string; requestId?: string; message?: string },
+  ) {
+    super(safeProviderMessage(info?.message ?? '') || `Quran Foundation isteği başarısız oldu (${status}).`);
+    this.code = info?.code ?? '';
+    this.requestId = info?.requestId ?? '';
   }
 }
 
@@ -30,12 +38,33 @@ export function isInvalidQuranAccessToken(response: QuranHttpResponse): boolean 
   if (response.status === 401) {
     return true;
   }
-  return asRecord(response.body)?.code === 'invalid_access_token';
+  const code = quranErrorInfo(response.body).code;
+  return code === 'invalid_access_token' || code === 'invalid_token';
 }
 
 export function quranRequestId(body: unknown): string {
   const value = asRecord(body)?.requestId;
+  return requestIdOf(value);
+}
+
+export function quranErrorInfo(body: unknown): { code: string; requestId: string; message: string } {
+  const record = asRecord(body);
+  const nested = asRecord(record?.error);
+  const code = textOf(record?.code) || textOf(nested?.code) || textOf(record?.type);
+  const requestId = requestIdOf(record?.requestId) || requestIdOf(nested?.requestId);
+  const message = safeProviderMessage(textOf(record?.message) || textOf(nested?.message));
+  return { code, requestId, message };
+}
+
+function requestIdOf(value: unknown): string {
   return typeof value === 'string' && /^[A-Za-z0-9-]{8,80}$/.test(value) ? value : '';
+}
+
+function safeProviderMessage(value: string): string {
+  if (!value || /bearer|access_token|client_secret|authorization/i.test(value)) {
+    return '';
+  }
+  return value.slice(0, 180);
 }
 
 export class QuranTokenManager {

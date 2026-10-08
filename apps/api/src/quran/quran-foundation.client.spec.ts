@@ -173,8 +173,21 @@ describe('Quran Foundation access token', () => {
 
   it('stops after the retried request is unauthorized again', async () => {
     const { api, tokens } = authClient(() => ({ status: 401, body: { code: 'invalid_access_token', requestId } }));
-    await expect(api.chapters()).rejects.toMatchObject({ status: 401 });
+    await expect(api.chapters()).rejects.toMatchObject({ status: 401, code: 'invalid_access_token' });
     expect(tokens()).toHaveLength(2);
+  });
+
+  it('refreshes a gateway invalid_token once and stops if the retry is still unauthorized', async () => {
+    const gateway = { message: 'The access token is not a valid JWT', type: 'invalid_token', success: false };
+    const refreshed = authClient((request, attempt) => (
+      attempt === 1 ? { status: 401, body: gateway } : { status: 200, body: { chapters: [] } }
+    ));
+    await refreshed.api.chapters();
+    expect(refreshed.tokens()).toHaveLength(2);
+
+    const stopped = authClient(() => ({ status: 401, body: gateway }));
+    await expect(stopped.api.chapters()).rejects.toMatchObject({ status: 401, code: 'invalid_token' });
+    expect(stopped.tokens()).toHaveLength(2);
   });
 
   it('uses one token refresh for ten concurrent unauthorized requests', async () => {

@@ -3,7 +3,16 @@ import { publicSpiritItem, type SpiritCatalogRow } from '@yonababy/shared';
 import { editorialPatch, hadithDetail, hadithListWhere, hadithPage, type HadithDetailSource } from './hadith-admin.js';
 import { QuranFoundationError } from './quran-foundation.client.js';
 import {
+  HADITH_SYNC_STALE_MS,
+  HadithSyncBusyError,
+  enqueueHadithSync,
+  runHadithSyncJob,
+  type HadithJobStore,
+  type HadithJobView,
+} from './hadith-sync-job.js';
+import {
   contentProviderUpdate,
+  emptyErrorSummary,
   hadithWrite,
   metaProviderUpdate,
   parseHadithPage,
@@ -130,6 +139,19 @@ describe('Hadiths by Ayah', () => {
     });
     expect(parseHadithPage({ hadiths: [] })?.hadiths).toEqual([]);
     expect(parseHadithPage({ page: 1 })).toBeNull();
+    const snake = parseHadithPage({
+      hadiths: [{
+        urn: '201',
+        collection: 'bukhari',
+        book_number: '1',
+        chapter_id: '1',
+        hadith_number: '1',
+        name: 'Sahih al-Bukhari',
+        hadith: [{ lang: 'en', chapter_title: 'Revelation', body: 'Narrated Umar bin Al-Khattab:...' }],
+      }],
+      has_more: false,
+    });
+    expect(snake?.hadiths[0]).toMatchObject({ providerId: '201', bookNumber: '1', chapterTitle: 'Revelation' });
   });
 
   it('stores the ayah that returned the hadith and keeps a second sync from duplicating it', async () => {
@@ -268,7 +290,141 @@ describe('Hadiths by Ayah', () => {
     expect(box.rows.get('201')).toEqual(kept);
     expect(box.updates).toEqual([]);
   });
+
+  it('logs one line for the same provider failure and keeps the other ayahs', async () => {
+    const logs: string[] = [];
+    const stats = await syncHadiths({
+      hadithPages: async (ayahKey) => {
+        if (ayahKey === '1:2') {
+          return [documented];
+        }
+        throw new QuranFoundationError(404, { code: 'NOT_FOUND', message: 'Verse not found' });
+      },
+    }, memory(['1:1', '1:2', '1:3']).store, 'tr', { log: (line) => logs.push(line) });
+    expect(stats.failed).toBe(2);
+    expect(stats.created).toBe(1);
+    expect(stats.errorSummary).toMatchObject({ provider_error: 2, invalid_access_token: 0 });
+    expect(logs.filter((line) => line.includes('status=404'))).toHaveLength(1);
+    expect(logs.join('\n')).not.toContain('access_token');
+  });
+
+  it('queues 1373 ayahs and completes them outside the request', async () => {
+    const keys = Array.from({ length: 1373 }, (_, index) => `${(index % 114) + 1}:${Math.floor(index / 114) + 1}`);
+    const box = memory(keys);
+    const book = jobBook();
+    const logs: string[] = [];
+    const progress: number[] = [];
+    const queued = await enqueueHadithSync(book.store, 'actor-1', () => undefined);
+    expect(queued).toEqual({ jobId: 'job-1', status: 'QUEUED' });
+    await runHadithSyncJob({
+      jobs: {
+        ...book.store,
+        save: async (id, patch) => {
+          if (typeof patch.processed === 'number') {
+            progress.push(patch.processed);
+          }
+          await book.store.save(id, patch);
+        },
+      },
+      jobId: queued.jobId,
+      store: box.store,
+      client: client({}),
+      language: 'tr',
+      log: (line) => logs.push(line),
+    });
+    expect(book.rows[0]).toMatchObject({ status: 'COMPLETED', total: 1373, processed: 1373, failed: 0, inserted: 0 });
+    expect(progress[0]).toBe(0);
+    expect(progress.at(-1)).toBe(1373);
+    expect(logs[0]).toBe('Hadith sync job started total=1373');
+    expect(logs.some((line) => line.startsWith('Hadith sync completed'))).toBe(true);
+    expect(logs.some((line) => line.startsWith('[HadithSync] ayah='))).toBe(false);
+  });
+
+  it('rejects a second sync while the first job is running', async () => {
+    const book = jobBook();
+    const first = await enqueueHadithSync(book.store, 'actor-1', () => undefined);
+    await book.store.claim(first.jobId, new Date());
+    await expect(enqueueHadithSync(book.store, 'actor-1', () => undefined)).rejects.toThrow('Yeni sync zaten çalışıyor.');
+    expect(book.rows).toHaveLength(1);
+  });
+
+  it('releases a stale running job so another sync can start', async () => {
+    const book = jobBook();
+    const first = await enqueueHadithSync(book.store, 'actor-1', () => undefined);
+    const stale = new Date(Date.now() - HADITH_SYNC_STALE_MS - 1000);
+    await book.store.claim(first.jobId, stale);
+    book.rows[0]!.updatedAt = stale;
+    await book.store.failStale(new Date());
+    expect(book.rows[0]?.status).toBe('FAILED');
+    const next = await enqueueHadithSync(book.store, 'actor-1', () => undefined);
+    expect(next.status).toBe('QUEUED');
+    expect(next.jobId).not.toBe(first.jobId);
+  });
 });
+
+function jobBook() {
+  const rows: HadithJobView[] = [];
+  const store: HadithJobStore = {
+    create: async (actorId) => {
+      if (rows.some((row) => row.status === 'QUEUED' || row.status === 'RUNNING')) {
+        throw new HadithSyncBusyError();
+      }
+      const now = new Date();
+      const row: HadithJobView = {
+        id: `job-${rows.length + 1}`,
+        status: 'QUEUED',
+        startedAt: null,
+        finishedAt: null,
+        total: 0,
+        processed: 0,
+        inserted: 0,
+        updated: 0,
+        unchanged: 0,
+        failed: 0,
+        currentAyah: null,
+        lastError: null,
+        errorSummary: emptyErrorSummary(),
+        createdBy: actorId,
+        createdAt: now,
+        updatedAt: now,
+      };
+      rows.push(row);
+      return row;
+    },
+    read: async (id) => rows.find((row) => row.id === id) ?? null,
+    findActive: async () => rows.find((row) => row.status === 'QUEUED' || row.status === 'RUNNING') ?? null,
+    findLatest: async () => rows[rows.length - 1] ?? null,
+    findCompleted: async () => [...rows].reverse().find((row) => row.status === 'COMPLETED') ?? null,
+    claim: async (id, now) => {
+      const row = rows.find((item) => item.id === id && item.status === 'QUEUED');
+      if (!row) {
+        return false;
+      }
+      row.status = 'RUNNING';
+      row.startedAt = now;
+      row.updatedAt = now;
+      return true;
+    },
+    save: async (id, patch) => {
+      const row = rows.find((item) => item.id === id);
+      if (!row) {
+        throw new Error('missing job');
+      }
+      Object.assign(row, patch, { updatedAt: new Date() });
+    },
+    failStale: async (now) => {
+      for (const row of rows) {
+        if (row.status === 'RUNNING' && now.getTime() - row.updatedAt.getTime() > HADITH_SYNC_STALE_MS) {
+          row.status = 'FAILED';
+          row.finishedAt = now;
+          row.lastError = 'Eşitleme yarıda kaldı.';
+          row.updatedAt = now;
+        }
+      }
+    },
+  };
+  return { rows, store };
+}
 
 function source(write: HadithWrite): HadithDetailSource {
   return {

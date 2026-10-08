@@ -49,7 +49,9 @@ Yeni kayıt `draft` olur. Eşitleme tema, hafta, öncelik, amaç, yayın durumu 
 
 Yönetim: `GET/PATCH /api/v1/admin/quran/hadith`, `GET /api/v1/admin/quran/hadith/status`, `POST /api/v1/admin/quran/hadith/sync`, `POST /api/v1/admin/quran/hadith/:id/sync`. Liste `content.view`, eşitleme `content.edit` ister. Yayın mevcut manevi durum geçişiyle yapılır.
 
-`20261008120000_hadith_provider` migration’ı bu turda veritabanına uygulanmadı.
+Toplu eşitleme HTTP isteğinin içinde bitmez. `POST /api/v1/admin/quran/hadith/sync` bir `HadithSyncJob` açar ve `202` ile `{ jobId, status: "QUEUED" }` döner. Aynı anda ikinci `QUEUED` veya `RUNNING` iş `409` ve “Yeni sync zaten çalışıyor.” döner. İş, ayetleri 50’lik parçalar ve 4 eşzamanlı istek ile okur; her başarılı hadis kendi satırına yazılır. `429` için bekleme 500 ms ve 1 s, `5xx` için 200 ms ve 400 ms’dir; kalıcı `4xx` tekrarlanmaz. İkinci yetki hatası işi `FAILED` yapar. Üç dakikadan eski `RUNNING` iş, süreç yeniden açılınca `FAILED` olur. İlerleme `GET /api/v1/admin/quran/hadith/status` yanıtındadır. Tek hadis eşitlemesi istek içinde kalır ve aynı belirteç yöneticisini kullanır.
+
+`20261008120000_hadith_provider` ve `20261008140000_hadith_sync_job` migration’ları bu turda veritabanına uygulanmadı.
 
 ## Güvenlik
 

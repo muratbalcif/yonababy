@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import { assertStaffPermission } from '../access/assert-staff.js';
 import { ApiError } from '../common/api-error.js';
@@ -13,13 +13,21 @@ import {
   type HadithDetailSource,
   type HadithEditorialInput,
 } from './hadith-admin.js';
+import {
+  HadithSyncBusyError,
+  PrismaHadithJobStore,
+  enqueueHadithSync,
+  runHadithSyncJob,
+  safeJobMessage,
+  summaryOf,
+  type HadithJobView,
+} from './hadith-sync-job.js';
 import { QuranConfigError, QuranFoundationClient, QuranFoundationError } from './quran-foundation.client.js';
 import {
   HADITH_PROVIDER,
   HadithSyncError,
   contentProviderUpdate,
   metaProviderUpdate,
-  syncHadiths,
   syncOneHadith,
   type HadithRecord,
   type HadithStore,
@@ -30,10 +38,80 @@ import {
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 @Injectable()
-export class HadithService {
+export class HadithService implements OnModuleInit {
   private readonly logger = new Logger(HadithService.name);
+  private readonly jobs: PrismaHadithJobStore;
+  private running = false;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {
+    this.jobs = new PrismaHadithJobStore(prisma);
+  }
+
+  onModuleInit(): void {
+    void this.recover();
+  }
+
+  private async recover(): Promise<void> {
+    try {
+      await this.jobs.failStale(new Date());
+      const active = await this.jobs.findActive();
+      if (active?.status === 'QUEUED') {
+        this.execute(active.id);
+      }
+    } catch {
+      this.logger.error('Hadith sync recovery skipped');
+    }
+  }
+
+  private execute(jobId: string): void {
+    if (this.running) {
+      return;
+    }
+    this.running = true;
+    void this.finish(jobId).finally(() => {
+      this.running = false;
+    });
+  }
+
+  private async finish(jobId: string): Promise<void> {
+    const job = await this.jobs.read(jobId);
+    const actorId = job?.createdBy ?? '';
+    try {
+      const client = QuranFoundationClient.fromEnv(process.env, fetchTransport);
+      const language = process.env.QF_TRANSLATION_LANGUAGE?.trim() || 'tr';
+      await runHadithSyncJob({
+        jobs: this.jobs,
+        jobId,
+        store: new PrismaHadithStore(this.prisma, actorId),
+        client,
+        language,
+        log: (line) => this.logger.log(line),
+      });
+      const done = await this.jobs.read(jobId);
+      if (actorId && done?.status === 'COMPLETED') {
+        await this.audit(actorId, 'quran.hadith_sync', {
+          created: done.inserted,
+          updated: done.updated,
+          unchanged: done.unchanged,
+          failed: done.failed,
+          ayahs: done.total,
+          processed: done.processed,
+          lastError: done.lastError,
+          errorSummary: done.errorSummary,
+        });
+      }
+    } catch (error) {
+      const message = safeJobMessage(error);
+      const current = await this.jobs.read(jobId).catch(() => null);
+      if (current?.status !== 'COMPLETED') {
+        await this.jobs.save(jobId, { status: 'FAILED', finishedAt: new Date(), lastError: message }).catch(() => undefined);
+        if (actorId) {
+          await this.audit(actorId, 'quran.hadith_sync_failed', null).catch(() => undefined);
+        }
+      }
+      this.logger.error(`Hadith sync failed ${message}`);
+    }
+  }
 
   async list(actorId: string, page?: number, limit?: number, query = '') {
     await assertStaffPermission(this.prisma, actorId, 'content.view');
@@ -83,35 +161,24 @@ export class HadithService {
 
   async status(actorId: string) {
     await assertStaffPermission(this.prisma, actorId, 'content.view');
-    const [total, latest, success] = await Promise.all([
-      this.prisma.content.count({ where: hadithListWhere('') }),
-      this.prisma.auditLog.findFirst({
-        where: { action: { in: ['quran.hadith_sync', 'quran.hadith_sync_failed'] } },
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.auditLog.findFirst({
-        where: { action: 'quran.hadith_sync' },
-        orderBy: { createdAt: 'desc' },
-      }),
+    const contentTotal = await this.prisma.content.count({ where: hadithListWhere('') });
+    const [job, success] = await Promise.all([
+      this.jobs.findLatest().catch(() => null),
+      this.jobs.findCompleted().catch(() => null),
     ]);
-    const counts = parseStats(latest?.note);
-    return {
-      provider: HADITH_PROVIDER,
-      source: 'Hadiths by Ayah',
-      state: latest ? (latest.action === 'quran.hadith_sync' ? 'ok' : 'failed') : 'idle',
-      lastSuccessAt: success?.createdAt.toISOString() ?? null,
-      lastAttemptAt: latest?.createdAt.toISOString() ?? null,
-      total,
-      created: counts?.created ?? null,
-      updated: counts?.updated ?? null,
-      unchanged: counts?.unchanged ?? null,
-      failed: counts?.failed ?? null,
-    };
+    return jobStatus(job, success, contentTotal);
   }
 
   async sync(actorId: string) {
     await assertStaffPermission(this.prisma, actorId, 'content.edit');
-    return this.run(actorId, (client, store, language) => syncHadiths(client, store, language));
+    try {
+      return await enqueueHadithSync(this.jobs, actorId, (jobId) => this.execute(jobId));
+    } catch (error) {
+      if (error instanceof HadithSyncBusyError) {
+        throw new ApiError(409, 'sync_already_running', 'Yeni sync zaten çalışıyor.');
+      }
+      throw error;
+    }
   }
 
   async syncOne(actorId: string, id: string) {
@@ -369,25 +436,31 @@ class PrismaHadithStore implements HadithStore {
   }
 }
 
-function parseStats(note: string | null | undefined): HadithSyncStats | null {
-  if (!note) {
-    return null;
-  }
-  try {
-    const parsed = JSON.parse(note) as Partial<HadithSyncStats>;
-    if (typeof parsed.created !== 'number' || typeof parsed.failed !== 'number') {
-      return null;
-    }
-    return {
-      created: parsed.created,
-      updated: parsed.updated ?? 0,
-      unchanged: parsed.unchanged ?? 0,
-      failed: parsed.failed,
-      ayahs: parsed.ayahs ?? 0,
-    };
-  } catch {
-    return null;
-  }
+function jobStatus(job: HadithJobView | null, success: HadithJobView | null, contentTotal: number) {
+  const summary = summaryOf(job?.errorSummary ?? null);
+  return {
+    provider: HADITH_PROVIDER,
+    source: 'Hadiths by Ayah',
+    status: job?.status ?? 'IDLE',
+    jobId: job?.id ?? null,
+    state: job?.status === 'COMPLETED' ? 'ok' : job?.status === 'FAILED' ? 'failed' : job ? job.status.toLowerCase() : 'idle',
+    lastSuccessAt: success?.finishedAt?.toISOString() ?? null,
+    lastAttemptAt: job?.updatedAt.toISOString() ?? null,
+    total: job ? job.total : contentTotal,
+    contentTotal,
+    processed: job?.processed ?? 0,
+    inserted: job?.inserted ?? 0,
+    created: job ? job.inserted : null,
+    updated: job ? job.updated : null,
+    unchanged: job ? job.unchanged : null,
+    failed: job ? job.failed : null,
+    startedAt: job?.startedAt?.toISOString() ?? null,
+    finishedAt: job?.finishedAt?.toISOString() ?? null,
+    updatedAt: job?.updatedAt.toISOString() ?? null,
+    currentAyah: job?.currentAyah ?? null,
+    lastError: job?.lastError ?? null,
+    errorSummary: summary,
+  };
 }
 
 async function fetchTransport(request: { url: string; method: 'GET' | 'POST'; headers: Record<string, string>; body?: string }) {

@@ -3,6 +3,7 @@ import {
   QuranFoundationError,
   QuranTokenManager,
   isInvalidQuranAccessToken,
+  quranErrorInfo,
   quranRequestId,
   sharedQuranTokenManager,
 } from './quran-token.js';
@@ -190,11 +191,12 @@ export class QuranFoundationClient {
       return this.get(path, true, transientAttempt);
     }
     if (transientStatuses.has(response.status) && transientAttempt < 2) {
-      await this.sleep(200 * (transientAttempt + 1));
+      const delay = response.status === 429 ? 500 * (2 ** transientAttempt) : 200 * (2 ** transientAttempt);
+      await this.sleep(delay);
       return this.get(path, authRetry, transientAttempt + 1);
     }
     if (response.status < 200 || response.status >= 300) {
-      throw new QuranFoundationError(response.status);
+      throw new QuranFoundationError(response.status, quranErrorInfo(response.body));
     }
     return response.body;
   }
