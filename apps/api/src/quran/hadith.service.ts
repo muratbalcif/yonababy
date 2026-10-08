@@ -100,6 +100,9 @@ export class HadithService implements OnModuleInit {
           processed: done.processed,
           lastError: done.lastError,
           errorSummary: done.errorSummary,
+          arabicSuccess: done.arabicSuccess ?? 0,
+          translationSuccess: done.translationSuccess ?? 0,
+          translationMissing: done.translationMissing ?? 0,
         });
       }
     } catch (error) {
@@ -307,6 +310,7 @@ export class HadithService implements OnModuleInit {
       turkishTranslator: meta.turkishTranslator,
       translationSource: meta.translationSource,
       translationNote: meta.translationNote,
+      providerTurkish: meta.textLanguage === 'tr' && meta.translationSource === HADITH_TRANSLATION_SOURCE,
     };
   }
 
@@ -429,6 +433,7 @@ class PrismaHadithStore implements HadithStore {
       turkishTranslator: meta.turkishTranslator,
       translationSource: meta.translationSource,
       translationNote: meta.translationNote,
+      providerTurkish: meta.textLanguage === 'tr' && meta.translationSource === HADITH_TRANSLATION_SOURCE,
     };
   }
 
