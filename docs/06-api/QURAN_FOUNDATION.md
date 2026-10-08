@@ -8,7 +8,8 @@ Değerler yalnız API sürecindedir. Repoya, `NEXT_PUBLIC_*` alanına ve mobil p
 
 - `QF_CLIENT_ID`
 - `QF_CLIENT_SECRET`
-- `QF_ENV` — `prelive` veya `production`. Boşsa `prelive`.
+- `QF_ACCESS_TOKEN` — isteğe bağlı başlangıç access token. Boşsa istemci `client_credentials` ile alır. Süre dolunca veya `401` / `invalid_access_token` sonrası yeni access token istenir. Refresh token kullanılmaz.
+- `QF_ENV` — `prelive` veya `production`. Boşsa `prelive`. Prelive ve production tokenları ayrı önbellektedir.
 - `QF_TRANSLATION_ID` — seçilen mealin Quran Foundation kimliği. Birden fazla Türkçe meal varsa zorunlu.
 - `QF_TRANSLATION_LANGUAGE` — varsayılan `tr`.
 
@@ -52,4 +53,4 @@ Yönetim: `GET/PATCH /api/v1/admin/quran/hadith`, `GET /api/v1/admin/quran/hadit
 
 ## Güvenlik
 
-İstemci parolası ve erişim belirteci loglanmaz, API yanıtına konmaz. Belirteç bellekte tutulur, süresi dolmadan yenilenir ve `401` sonrası bir kez istenir.
+İstemci parolası ve erişim belirteci loglanmaz, API yanıtına konmaz. Belirteç süreç belleğinde tutulur. Süresi dolmadan yenilenir. `401` veya `code=invalid_access_token` aynı isteği bir kez yeniden dener; ikinci yetki hatasında durur. `403`, `429` ve `500` token yenilemez. Aynı anda gelen istekler tek token çağrısını bekler. Eski isteğin önbelleği silmesi, o sırada alınmış yeni belirteci silmez. Token yenilemesi başarısız olursa eşitleme hata ile biter; yazılmış ayet ve hadis satırları silinmez.

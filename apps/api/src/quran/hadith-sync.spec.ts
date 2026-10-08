@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { publicSpiritItem, type SpiritCatalogRow } from '@yonababy/shared';
 import { editorialPatch, hadithDetail, hadithListWhere, hadithPage, type HadithDetailSource } from './hadith-admin.js';
+import { QuranFoundationError } from './quran-foundation.client.js';
 import {
   contentProviderUpdate,
   hadithWrite,
@@ -253,6 +254,19 @@ describe('Hadiths by Ayah', () => {
     });
     expect(editorialPatch({ priority: 3 })).toEqual({ priority: 3 });
     expect(() => editorialPatch({ weekStart: 8 })).toThrow('Hafta');
+  });
+
+  it('stops a failed token renewal and keeps the hadiths already stored', async () => {
+    const box = memory(['2:286']);
+    await syncHadiths(client({ '2:286': [documented] }), box.store, 'en');
+    const kept = box.rows.get('201');
+    await expect(syncHadiths({
+      hadithPages: async () => {
+        throw new QuranFoundationError(401);
+      },
+    }, box.store, 'en')).rejects.toBeInstanceOf(QuranFoundationError);
+    expect(box.rows.get('201')).toEqual(kept);
+    expect(box.updates).toEqual([]);
   });
 });
 

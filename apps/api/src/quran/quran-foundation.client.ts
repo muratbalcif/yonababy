@@ -1,3 +1,12 @@
+import { Logger } from '@nestjs/common';
+import {
+  QuranFoundationError,
+  QuranTokenManager,
+  isInvalidQuranAccessToken,
+  quranRequestId,
+  sharedQuranTokenManager,
+} from './quran-token.js';
+
 const hosts = {
   prelive: {
     auth: 'https://prelive-oauth2.quran.foundation',
@@ -11,6 +20,9 @@ const hosts = {
 
 const transientStatuses = new Set([429, 500, 502, 503, 504]);
 const sourceVersion = 'content-api-v4';
+const quranLog = new Logger('QuranFoundation');
+
+export { QuranFoundationError };
 
 export type QuranEnvName = keyof typeof hosts;
 
@@ -45,24 +57,24 @@ export class QuranConfigError extends Error {
   }
 }
 
-export class QuranFoundationError extends Error {
-  constructor(readonly status: number) {
-    super(`Quran Foundation isteği başarısız oldu (${status}).`);
-  }
-}
-
 export class QuranFoundationClient {
-  private cached: { value: string; expiresAt: number } | null = null;
-  private pending: Promise<string> | null = null;
+  private readonly tokens: QuranTokenManager;
+  private readonly log: (message: string) => void;
 
   constructor(
     private readonly clientId: string,
-    private readonly clientSecret: string,
+    clientSecret: string,
     private readonly envName: QuranEnvName,
     private readonly transport: QuranTransport,
     private readonly now: () => number = () => Date.now(),
     private readonly sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-  ) {}
+    tokens?: QuranTokenManager,
+    log?: (message: string) => void,
+    seed = '',
+  ) {
+    this.tokens = tokens ?? new QuranTokenManager(clientId, clientSecret, hosts[envName].auth, transport, now, seed);
+    this.log = log ?? (() => undefined);
+  }
 
   static fromEnv(
     source: Record<string, string | undefined>,
@@ -70,11 +82,29 @@ export class QuranFoundationClient {
   ): QuranFoundationClient {
     const clientId = source.QF_CLIENT_ID?.trim() ?? '';
     const clientSecret = source.QF_CLIENT_SECRET?.trim() ?? '';
+    const seed = source.QF_ACCESS_TOKEN?.trim() ?? '';
     const envName = (source.QF_ENV?.trim() || 'prelive') as QuranEnvName;
     if (!clientId || !clientSecret || (envName !== 'prelive' && envName !== 'production')) {
       throw new QuranConfigError();
     }
-    return new QuranFoundationClient(clientId, clientSecret, envName, transport);
+    const tokens = sharedQuranTokenManager(envName, clientId, () => new QuranTokenManager(
+      clientId,
+      clientSecret,
+      hosts[envName].auth,
+      transport,
+      () => Date.now(),
+      seed,
+    ));
+    return new QuranFoundationClient(
+      clientId,
+      clientSecret,
+      envName,
+      transport,
+      () => Date.now(),
+      undefined,
+      tokens,
+      (message) => quranLog.log(message),
+    );
   }
 
   async chapters(): Promise<QuranChapter[]> {
@@ -139,8 +169,8 @@ export class QuranFoundationClient {
     return sourceVersion;
   }
 
-  private async get(path: string, refreshed = false, transientAttempt = 0): Promise<unknown> {
-    const token = await this.accessToken();
+  private async get(path: string, authRetry = false, transientAttempt = 0): Promise<unknown> {
+    const token = await this.tokens.getValidToken();
     const response = await this.transport({
       url: `${hosts[this.envName].api}${path}`,
       method: 'GET',
@@ -150,50 +180,23 @@ export class QuranFoundationClient {
         'x-client-id': this.clientId,
       },
     });
-    if (response.status === 401 && !refreshed) {
-      this.cached = null;
+    if (!authRetry && isInvalidQuranAccessToken(response)) {
+      const requestId = quranRequestId(response.body);
+      this.log(`Quran Foundation authentication failed${requestId ? ` requestId=${requestId}` : ''}`);
+      this.tokens.invalidateIfCurrent(token);
+      await this.tokens.getAccessToken(true, token);
+      this.log('token refreshed');
+      this.log('request retried');
       return this.get(path, true, transientAttempt);
     }
     if (transientStatuses.has(response.status) && transientAttempt < 2) {
       await this.sleep(200 * (transientAttempt + 1));
-      return this.get(path, refreshed, transientAttempt + 1);
+      return this.get(path, authRetry, transientAttempt + 1);
     }
     if (response.status < 200 || response.status >= 300) {
       throw new QuranFoundationError(response.status);
     }
     return response.body;
-  }
-
-  private accessToken(): Promise<string> {
-    if (this.cached && this.cached.expiresAt > this.now()) {
-      return Promise.resolve(this.cached.value);
-    }
-    this.pending ??= this.requestToken().finally(() => {
-      this.pending = null;
-    });
-    return this.pending;
-  }
-
-  private async requestToken(): Promise<string> {
-    const response = await this.transport({
-      url: `${hosts[this.envName].auth}/oauth2/token`,
-      method: 'POST',
-      headers: {
-        Authorization: `Basic ${Buffer.from(`${this.clientId}:${this.clientSecret}`).toString('base64')}`,
-        'Content-Type': 'application/x-www-form-urlencoded',
-        Accept: 'application/json',
-      },
-      body: 'grant_type=client_credentials&scope=content',
-    });
-    const record = asRecord(response.body);
-    const token = textOf(record?.access_token);
-    const expiresIn = numberOf(record?.expires_in) ?? 3600;
-    if (response.status < 200 || response.status >= 300 || !token) {
-      throw new QuranFoundationError(response.status || 401);
-    }
-    const skew = Math.min(60, Math.max(5, Math.floor(expiresIn / 10)));
-    this.cached = { value: token, expiresAt: this.now() + Math.max(1, expiresIn - skew) * 1000 };
-    return token;
   }
 }
 

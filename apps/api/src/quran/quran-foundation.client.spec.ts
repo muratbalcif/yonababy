@@ -5,6 +5,7 @@ import {
   type QuranRequest,
   type QuranResponse,
 } from './quran-foundation.client.js';
+import { QuranTokenManager, resetQuranTokenManagers } from './quran-token.js';
 
 const secret = 'test-secret';
 
@@ -80,10 +81,11 @@ describe('Quran Foundation client', () => {
         return token();
       }
       forbidden += 1;
-      return { status: 403, body: {} };
+      return { status: 403, body: { code: 'invalid_access_token' } };
     });
     await expect(forbiddenClient.api.chapters()).rejects.toMatchObject({ status: 403 });
     expect(forbidden).toBe(1);
+    expect(forbiddenClient.calls.filter((call) => call.url.endsWith('/oauth2/token'))).toHaveLength(1);
   });
 
   it('reads hadiths by ayah with the documented path and stops when has_more is false', async () => {
@@ -106,5 +108,136 @@ describe('Quran Foundation client', () => {
     expect(reads[1]?.url).toContain('page=2');
     expect(reads.every((call) => !JSON.stringify(call).includes(secret))).toBe(true);
     await expect(api.hadithPages('2-286', 'tr')).rejects.toBeInstanceOf(QuranFoundationError);
+  });
+});
+
+const requestId = 'dd332803-9f0a-49ae-b53c-62bf2066d5af';
+
+function authClient(content: (request: QuranRequest, attempt: number) => QuranResponse) {
+  const calls: QuranRequest[] = [];
+  const logs: string[] = [];
+  let contentAttempts = 0;
+  let tokenAttempts = 0;
+  const transport = async (request: QuranRequest) => {
+    calls.push(request);
+    if (request.url.endsWith('/oauth2/token')) {
+      tokenAttempts += 1;
+      const accessToken = tokenAttempts === 1 ? 'expired-token' : `fresh-token-${tokenAttempts}`;
+      return { status: 200, body: { access_token: accessToken, expires_in: 3600, token_type: 'bearer' } };
+    }
+    contentAttempts += 1;
+    return content(request, contentAttempts);
+  };
+  return {
+    calls,
+    logs,
+    api: new QuranFoundationClient('client-id', secret, 'prelive', transport, () => 0, async () => undefined, undefined, (message) => logs.push(message)),
+    tokens: () => calls.filter((call) => call.url.endsWith('/oauth2/token')),
+  };
+}
+
+describe('Quran Foundation access token', () => {
+  it('reuses a valid token without another token request', async () => {
+    const { api, tokens } = authClient(() => ({ status: 200, body: { chapters: [] } }));
+    await api.chapters();
+    await api.chapters();
+    expect(tokens()).toHaveLength(1);
+    expect(tokens()[0]?.body).toBe('grant_type=client_credentials&scope=content');
+    expect(tokens()[0]?.body).not.toContain('refresh_token');
+  });
+
+  it('refreshes once after 401 and retries the request', async () => {
+    const { api, calls, tokens } = authClient((request, attempt) => (
+      attempt === 1 ? { status: 401, body: { message: 'unauthorized' } } : { status: 200, body: { chapters: [] } }
+    ));
+    await api.chapters();
+    expect(tokens()).toHaveLength(2);
+    expect(calls.filter((call) => call.method === 'GET')).toHaveLength(2);
+    expect(calls.filter((call) => call.method === 'GET')[1]?.headers['x-auth-token']).toBe('fresh-token-2');
+  });
+
+  it('refreshes once when the body code is invalid_access_token', async () => {
+    const { api, logs, tokens } = authClient((request, attempt) => (
+      attempt === 1
+        ? { status: 401, body: { code: 'invalid_access_token', message: 'Oturum doğrulanamadı.', requestId } }
+        : { status: 200, body: { chapters: [] } }
+    ));
+    await api.chapters();
+    expect(tokens()).toHaveLength(2);
+    expect(logs.join('\n')).toContain(`requestId=${requestId}`);
+    expect(logs.join('\n')).toContain('token refreshed');
+    expect(logs.join('\n')).toContain('request retried');
+    expect(logs.join('\n')).not.toContain('expired-token');
+    expect(logs.join('\n')).not.toContain(secret);
+  });
+
+  it('stops after the retried request is unauthorized again', async () => {
+    const { api, tokens } = authClient(() => ({ status: 401, body: { code: 'invalid_access_token', requestId } }));
+    await expect(api.chapters()).rejects.toMatchObject({ status: 401 });
+    expect(tokens()).toHaveLength(2);
+  });
+
+  it('uses one token refresh for ten concurrent unauthorized requests', async () => {
+    const { api, tokens } = authClient((request, attempt) => (
+      request.headers['x-auth-token'] === 'expired-token'
+        ? { status: 401, body: { code: 'invalid_access_token', requestId } }
+        : { status: 200, body: { chapters: [] } }
+    ));
+    await Promise.all(Array.from({ length: 10 }, () => api.chapters()));
+    expect(tokens()).toHaveLength(2);
+  });
+
+  it('does not treat 500 as an access token failure', async () => {
+    const { api, tokens } = authClient(() => ({ status: 500, body: { code: 'invalid_access_token', requestId } }));
+    await expect(api.chapters()).rejects.toMatchObject({ status: 500 });
+    expect(tokens()).toHaveLength(1);
+  });
+
+  it('keeps a newer token when an older request is invalidated', async () => {
+    const calls: QuranRequest[] = [];
+    let issued = 0;
+    const manager = new QuranTokenManager('client-id', secret, 'https://oauth2.quran.foundation', async (request) => {
+      calls.push(request);
+      issued += 1;
+      return { status: 200, body: { access_token: issued === 1 ? 'newer-token' : 'should-not-issue', expires_in: 3600 } };
+    }, () => 0);
+    await manager.getValidToken();
+    manager.invalidateIfCurrent('expired-token');
+    await expect(manager.getValidToken()).resolves.toBe('newer-token');
+    await expect(manager.getAccessToken(true, 'expired-token')).resolves.toBe('newer-token');
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.url).toBe('https://oauth2.quran.foundation/oauth2/token');
+  });
+
+  it('keeps prelive and production tokens apart and can start from QF_ACCESS_TOKEN', async () => {
+    resetQuranTokenManagers();
+    const calls: QuranRequest[] = [];
+    const transport = async (request: QuranRequest): Promise<QuranResponse> => {
+      calls.push(request);
+      if (request.url.endsWith('/oauth2/token')) {
+        return { status: 200, body: { access_token: request.url.includes('prelive') ? 'prelive-issued' : 'production-issued', expires_in: 3600 } };
+      }
+      return { status: 200, body: { chapters: [] } };
+    };
+    const prelive = QuranFoundationClient.fromEnv({
+      QF_CLIENT_ID: 'prelive-client',
+      QF_CLIENT_SECRET: secret,
+      QF_ENV: 'prelive',
+      QF_ACCESS_TOKEN: 'prelive-seed',
+    }, transport);
+    const production = QuranFoundationClient.fromEnv({
+      QF_CLIENT_ID: 'production-client',
+      QF_CLIENT_SECRET: secret,
+      QF_ENV: 'production',
+    }, transport);
+    await prelive.chapters();
+    await production.chapters();
+    const reads = calls.filter((call) => call.method === 'GET');
+    expect(reads[0]?.headers['x-auth-token']).toBe('prelive-seed');
+    expect(reads[0]?.url.startsWith('https://apis-prelive.quran.foundation')).toBe(true);
+    expect(reads[1]?.headers['x-auth-token']).toBe('production-issued');
+    expect(calls.some((call) => call.url === 'https://oauth2.quran.foundation/oauth2/token')).toBe(true);
+    expect(calls.some((call) => call.url.includes('prelive') && call.url.endsWith('/oauth2/token'))).toBe(false);
+    resetQuranTokenManagers();
   });
 });

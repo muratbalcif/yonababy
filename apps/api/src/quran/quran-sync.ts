@@ -1,6 +1,7 @@
 import { arabicScriptIssues } from '@yonababy/shared';
 import {
   QuranFoundationClient,
+  QuranFoundationError,
   type QuranTranslationResource,
 } from './quran-foundation.client.js';
 
@@ -126,7 +127,10 @@ export async function importQuran(
           log(error instanceof QuranSyncError ? error.message : `Ayet yazılamadı: ${chapter.number}`);
         }
       }
-    } catch {
+    } catch (error) {
+      if (error instanceof QuranFoundationError) {
+        throw error;
+      }
       stats.failed += 1;
       log(`Chapter failed ${chapter.number}`);
     }

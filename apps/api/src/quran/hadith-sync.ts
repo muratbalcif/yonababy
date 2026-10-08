@@ -1,3 +1,5 @@
+import { QuranFoundationError } from './quran-foundation.client.js';
+
 export const HADITH_PROVIDER = 'QURAN_FOUNDATION';
 
 export type ParsedHadith = {
@@ -201,7 +203,10 @@ async function syncAyah(
   let pages: unknown[];
   try {
     pages = await client.hadithPages(ayahKey, language);
-  } catch {
+  } catch (error) {
+    if (error instanceof QuranFoundationError) {
+      throw error;
+    }
     stats.failed += 1;
     return;
   }

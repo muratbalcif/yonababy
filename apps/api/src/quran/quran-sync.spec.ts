@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { QuranFoundationClient } from './quran-foundation.client.js';
+import { QuranFoundationError } from './quran-foundation.client.js';
 import { importQuran, parseVerse, type QuranVerseRecord, type QuranVerseStore } from './quran-sync.js';
 
 const translation = { id: 52, name: 'Elmalılı Hamdi Yazır', languageName: 'turkish' };
@@ -72,6 +73,22 @@ describe('Quran sync', () => {
     const failed = await importQuran(source([], true), store, { translationId: null, language: 'tr' }, () => undefined);
     expect(failed.failed).toBe(1);
     expect(failed.created).toBe(0);
+    expect(rows.get('94:5')?.arabicText).toBe(arabic);
+  });
+
+  it('stops when access token renewal fails and keeps the saved verse', async () => {
+    const { rows, store } = memoryStore();
+    await importQuran(source([verse('94:5')]), store, { translationId: null, language: 'tr' }, () => undefined);
+    const failing = {
+      chapters: async () => {
+        throw new QuranFoundationError(401);
+      },
+      translations: async () => [translation],
+      versesByChapter: async () => [],
+      sourceVersion: () => 'content-api-v4',
+    } as unknown as QuranFoundationClient;
+    await expect(importQuran(failing, store, { translationId: null, language: 'tr' }, () => undefined)).rejects.toBeInstanceOf(QuranFoundationError);
+    expect(rows.size).toBe(1);
     expect(rows.get('94:5')?.arabicText).toBe(arabic);
   });
 });
