@@ -47,6 +47,7 @@ export type TranslationJobStore = {
   claim(id: string, now: Date): Promise<boolean>;
   save(id: string, patch: TranslationJobPatch): Promise<void>;
   failStale(now: Date): Promise<void>;
+  abandonRunning(now: Date): Promise<void>;
 };
 
 export class PrismaTranslationJobStore implements TranslationJobStore {
@@ -132,6 +133,13 @@ export class PrismaTranslationJobStore implements TranslationJobStore {
     const cutoff = new Date(now.getTime() - TRANSLATION_STALE_MS);
     await this.prisma.hadithTranslationJob.updateMany({
       where: { status: 'RUNNING', updatedAt: { lt: cutoff } },
+      data: { status: 'FAILED', finishedAt: now, lastError: 'Çeviri yarıda kaldı.' },
+    });
+  }
+
+  async abandonRunning(now: Date): Promise<void> {
+    await this.prisma.hadithTranslationJob.updateMany({
+      where: { status: 'RUNNING' },
       data: { status: 'FAILED', finishedAt: now, lastError: 'Çeviri yarıda kaldı.' },
     });
   }

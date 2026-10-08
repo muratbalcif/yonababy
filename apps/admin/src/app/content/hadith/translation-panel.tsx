@@ -16,6 +16,8 @@ type TranslationCard = {
   fallback?: number;
   skipped: number;
   failed: number;
+  remaining?: number;
+  pending?: number;
   approved: number;
   summary?: {
     total: number;
@@ -93,6 +95,7 @@ export function TranslationPanel({ canEdit }: { canEdit: boolean }) {
   return (
     <section className="stack">
       <h2>Türkçe çeviri</h2>
+      <p>Toplam bekleyen: {card?.pending ?? summary?.missing ?? '—'} · İşlenen: {card?.processed ?? 0} · Çevrilen: {card?.translated ?? 0} · Hatalı: {card?.failed ?? 0} · Kalan: {card?.remaining ?? 0} · İş: {card?.status ?? '—'}</p>
       <p>Toplam hadis: {summary?.total ?? '—'} · Türkçesi yok: {summary?.missing ?? '—'} · Çevriliyor: {summary?.translating ?? '—'} · İnceleme bekliyor: {summary?.review ?? '—'} · Onaylanan: {summary?.approved ?? '—'} · Hatalı: {summary?.failed ?? '—'}</p>
       <p>İş: {card?.status ?? '—'} · {card?.processed ?? 0} / {card?.total ?? 0} · Çevrildi: {card?.translated ?? 0} · Yedek: {card?.fallback ?? 0} · Atlandı: {card?.skipped ?? 0} · Hata: {card?.failed ?? 0}</p>
       <div style={{ height: 8, background: '#eee' }}><div style={{ width: `${width}%`, height: 8, background: '#8C306D' }} /></div>

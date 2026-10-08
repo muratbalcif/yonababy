@@ -9,7 +9,6 @@ import {
   hashPlain,
   runTranslationBatch,
   selectCandidates,
-  translationInput,
   type TranslationCandidate,
   type TranslationLanguages,
 } from './hadith-translation.js';
@@ -62,6 +61,8 @@ export class HadithTranslationService implements OnModuleInit {
       fallback: job?.fallback ?? 0,
       skipped: job?.skipped ?? 0,
       failed: job?.failed ?? 0,
+      remaining: Math.max(0, (job?.total ?? 0) - (job?.processed ?? 0)),
+      pending: counts.NONE ?? 0,
       approved: counts.APPROVED ?? 0,
       retryCount: job?.retryCount ?? 0,
       batchSize: job?.batchSize ?? 50,
@@ -74,7 +75,7 @@ export class HadithTranslationService implements OnModuleInit {
       lastError: job?.lastError ?? null,
       summary: {
         total,
-        missing: (counts.NONE ?? 0) + (counts.REJECTED ?? 0),
+        missing: counts.NONE ?? 0,
         translating: (counts.QUEUED ?? 0) + (counts.TRANSLATING ?? 0),
         review: (counts.REVIEW_REQUIRED ?? 0) + (counts.TRANSLATED ?? 0),
         approved: counts.APPROVED ?? 0,
@@ -97,7 +98,7 @@ export class HadithTranslationService implements OnModuleInit {
     }
     try {
       const job = await this.jobs.create({ actorId, batchSize, concurrency, itemLimit: limit });
-      this.execute(job.id, { force: input.force === true, confirm: input.confirm === true });
+      this.execute(job.id, { retranslate: false });
       return { success: true as const, jobId: job.id, status: 'QUEUED' as const };
     } catch (error) {
       if (error instanceof TranslationSyncBusyError) {
@@ -150,18 +151,13 @@ export class HadithTranslationService implements OnModuleInit {
       throw new ApiError(503, 'translation_not_configured', problem);
     }
     const meta = await this.meta(id);
-    if (meta.verifiedAt && meta.turkishTranslationStatus === 'APPROVED') {
-      throw new ApiError(400, 'validation_error', 'Doğrulanmış onaylı çeviri yeniden yazılmaz.');
+    void confirm;
+    if (meta.turkishTranslationStatus === 'APPROVED') {
+      throw new ApiError(400, 'validation_error', 'Onaylı çeviri yeniden yazılmaz.');
     }
-    const inputText = translationInput(
-      { englishText: meta.englishText, arabicText: meta.arabicText ?? '' },
-      languagesFrom(readTranslationConfig(process.env)),
-    );
-    if (meta.turkishTranslationStatus === 'APPROVED' && inputText && inputText.hash === meta.sourceHash) {
-      throw new ApiError(400, 'validation_error', 'Onaylı çeviri aynı kaynak metin için yeniden çevrilmez.');
-    }
-    if (meta.turkishTranslationStatus === 'APPROVED' && !confirm) {
-      throw new ApiError(400, 'validation_error', 'Onaylı çeviriyi değiştirmek için onay gerekli.');
+    const retranslatable = new Set(['NONE', 'QUEUED', 'FAILED', 'REJECTED', 'REVIEW_REQUIRED', 'TRANSLATED']);
+    if (!retranslatable.has(meta.turkishTranslationStatus)) {
+      throw new ApiError(400, 'validation_error', 'Bu çeviri yeniden kuyruğa alınamaz.');
     }
     const active = await this.jobs.findActive();
     if (active) {
@@ -181,23 +177,36 @@ export class HadithTranslationService implements OnModuleInit {
       itemLimit: 1,
       targetId: id,
     });
-    this.execute(job.id, { force: true, confirm });
+    this.execute(job.id, { retranslate: true });
     return { success: true as const, jobId: job.id, status: 'QUEUED' as const };
   }
 
   private async recover(): Promise<void> {
     try {
       await this.jobs.failStale(new Date());
+      await this.jobs.abandonRunning(new Date());
       const active = await this.jobs.findActive();
+      await this.releaseClaims(active?.status === 'QUEUED' ? active.targetId : null);
       if (active?.status === 'QUEUED') {
-        this.execute(active.id, { force: false, confirm: false });
+        this.execute(active.id, { retranslate: active.targetId !== null });
       }
     } catch {
       this.logger.error('Hadith translation recovery skipped');
     }
   }
 
-  private execute(jobId: string, options: { force: boolean; confirm: boolean }): void {
+  private async releaseClaims(exceptId: string | null): Promise<void> {
+    await this.prisma.spiritMeta.updateMany({
+      where: {
+        provider: HADITH_PROVIDER,
+        turkishTranslationStatus: { in: ['TRANSLATING', 'QUEUED'] },
+        ...(exceptId ? { contentId: { not: exceptId } } : {}),
+      },
+      data: { turkishTranslationStatus: 'NONE' },
+    });
+  }
+
+  private execute(jobId: string, options: { retranslate: boolean }): void {
     if (this.running) {
       return;
     }
@@ -207,7 +216,7 @@ export class HadithTranslationService implements OnModuleInit {
     });
   }
 
-  private async finish(jobId: string, options: { force: boolean; confirm: boolean }): Promise<void> {
+  private async finish(jobId: string, options: { retranslate: boolean }): Promise<void> {
     const job = await this.jobs.read(jobId);
     if (!job) {
       return;
@@ -219,34 +228,38 @@ export class HadithTranslationService implements OnModuleInit {
     const config = readTranslationConfig(process.env);
     const languages = languagesFrom(config);
     try {
-      const pool = (await this.candidates()).filter((item) => !job.targetId || item.id === job.targetId);
-      const items = selectCandidates(pool, { limit: job.itemLimit, force: options.force, confirm: options.confirm, languages });
+      const pool = (await this.candidates(options.retranslate)).filter((item) => !job.targetId || item.id === job.targetId);
+      const items = selectCandidates(pool, { limit: job.itemLimit, retranslate: options.retranslate, languages });
       await this.jobs.save(jobId, { total: items.length });
       const provider = googleTranslator({ projectId: config.projectId, location: config.location });
+      const claimFrom = options.retranslate
+        ? ['QUEUED', 'NONE', 'FAILED', 'REJECTED', 'REVIEW_REQUIRED', 'TRANSLATED']
+        : ['NONE'];
       const stats = await runTranslationBatch({
         items,
         provider,
         batchSize: job.batchSize,
         concurrency: job.concurrency,
         shouldStop: async () => (await this.jobs.read(jobId))?.status === 'CANCELLED',
+        claim: (item) => this.claimRow(item.id, claimFrom),
+        onProgress: (progress) => this.jobs.save(jobId, progress),
         onItem: (event) => {
-          this.logger.log(`Hadith translation jobId=${jobId} contentId=${event.id} attempt=${event.attempt} provider=google sourceLanguage=${event.sourceLanguage} duration=${event.durationMs} status=${event.status} errorType=${event.errorType}`);
+          if (event.status === 'translating') {
+            this.logger.log(`[HadithTranslation] ${event.index}/${event.total} translating id=${event.id}`);
+          } else if (event.status === 'translated') {
+            this.logger.log(`[HadithTranslation] ${event.index}/${event.total} translated id=${event.id}`);
+          } else if (event.status === 'failed') {
+            this.logger.log(`[HadithTranslation] FAILED id=${event.id} reason=${event.errorType}`);
+          }
         },
         save: (item, translation) => this.storeTranslation(item, translation),
         fail: async (item, message) => {
-          await this.prisma.spiritMeta.update({
-            where: { contentId: item.id },
+          await this.prisma.spiritMeta.updateMany({
+            where: { contentId: item.id, turkishTranslationStatus: 'TRANSLATING' },
             data: { turkishTranslationStatus: 'FAILED', turkishTranslationWarnings: message },
           });
         },
-        skip: async (item, message) => {
-          if (item.status === 'NONE' || item.status === 'REJECTED' || item.status === 'QUEUED') {
-            await this.prisma.spiritMeta.update({
-              where: { contentId: item.id },
-              data: { turkishTranslationStatus: 'FAILED', turkishTranslationWarnings: message },
-            });
-          }
-        },
+        skip: async () => undefined,
       });
       const latest = await this.jobs.read(jobId);
       if (latest?.status === 'CANCELLED') {
@@ -257,7 +270,7 @@ export class HadithTranslationService implements OnModuleInit {
         status: stats.failed > 0 ? 'COMPLETED_WITH_ERRORS' : 'COMPLETED',
         finishedAt: new Date(),
       });
-    } catch (error) {
+    } catch {
       const current = await this.jobs.read(jobId);
       if (current?.status !== 'CANCELLED') {
         await this.jobs.save(jobId, { status: 'FAILED', finishedAt: new Date(), lastError: 'Çeviri işi tamamlanamadı.' });
@@ -266,35 +279,50 @@ export class HadithTranslationService implements OnModuleInit {
     }
   }
 
+  private async claimRow(id: string, from: string[]): Promise<boolean> {
+    const claimed = await this.prisma.spiritMeta.updateMany({
+      where: { contentId: id, turkishTranslationStatus: { in: from } },
+      data: { turkishTranslationStatus: 'TRANSLATING' },
+    });
+    return claimed.count === 1;
+  }
+
   private async storeTranslation(item: TranslationCandidate, translation: string): Promise<void> {
     const replacingApproved = item.status === 'APPROVED';
-    await this.prisma.content.update({ where: { id: item.id }, data: { body: translation } });
-    await this.prisma.spiritMeta.update({
-      where: { contentId: item.id },
-      data: {
-        textLanguage: 'tr',
-        turkishTranslationStatus: 'REVIEW_REQUIRED',
-        turkishTranslatedAt: new Date(),
-        turkishTranslationModel: null,
-        translationSource: translationSourceFor(item.fallback),
-        translationSourceLanguage: item.sourceLanguage,
-        translationTargetLanguage: item.targetLanguage,
-        turkishTranslator: null,
-        sourceHash: hashPlain(item.sourceText),
-        translationVersion: { increment: 1 },
-        turkishTranslationWarnings: null,
-        previousTurkishText: replacingApproved ? item.body : undefined,
-      },
+    await this.prisma.$transaction(async (tx) => {
+      const saved = await tx.spiritMeta.updateMany({
+        where: { contentId: item.id, turkishTranslationStatus: 'TRANSLATING' },
+        data: {
+          textLanguage: 'tr',
+          turkishTranslationStatus: 'REVIEW_REQUIRED',
+          turkishTranslatedAt: new Date(),
+          turkishTranslationModel: null,
+          translationSource: translationSourceFor(item.fallback),
+          translationSourceLanguage: item.sourceLanguage,
+          translationTargetLanguage: item.targetLanguage,
+          turkishTranslator: null,
+          sourceHash: hashPlain(item.sourceText),
+          translationVersion: { increment: 1 },
+          turkishTranslationWarnings: null,
+          previousTurkishText: replacingApproved ? item.body : undefined,
+        },
+      });
+      if (saved.count !== 1) {
+        return;
+      }
+      await tx.content.update({ where: { id: item.id }, data: { body: translation } });
     });
   }
 
-  private async candidates(): Promise<Array<Omit<TranslationCandidate, 'sourceText' | 'sourceLanguage' | 'targetLanguage' | 'fallback'>>> {
+  private async candidates(retranslate: boolean): Promise<Array<Omit<TranslationCandidate, 'sourceText' | 'sourceLanguage' | 'targetLanguage' | 'fallback'>>> {
     const rows = await this.prisma.spiritMeta.findMany({
       where: {
         provider: HADITH_PROVIDER,
         content: { type: 'hadis' },
+        turkishTranslationStatus: { in: retranslate ? ['QUEUED', 'FAILED', 'REJECTED', 'REVIEW_REQUIRED', 'TRANSLATED'] : ['NONE'] },
         OR: [{ englishText: { not: null } }, { arabicText: { not: null } }],
       },
+      orderBy: [{ surahNumber: 'asc' }, { ayahNumber: 'asc' }, { contentId: 'asc' }],
       select: {
         contentId: true,
         arabicText: true,
@@ -303,6 +331,8 @@ export class HadithTranslationService implements OnModuleInit {
         sourceHash: true,
         translationSource: true,
         translationVersion: true,
+        surahNumber: true,
+        ayahNumber: true,
         verifiedAt: true,
         content: { select: { status: true, body: true } },
       },
@@ -317,6 +347,8 @@ export class HadithTranslationService implements OnModuleInit {
       sourceHash: row.sourceHash,
       translationSource: row.translationSource,
       translationVersion: row.translationVersion,
+      surahNumber: row.surahNumber,
+      ayahNumber: row.ayahNumber,
       body: row.content.body,
     }] : []);
   }

@@ -19,8 +19,8 @@ export const MANUAL_TRANSLATION_SOURCE = 'MANUAL';
 export const MANUAL_TRANSLATOR = 'Admin';
 
 const protectedManual = new Set(['MANUAL', 'Manual review']);
-const defaultSelectable = new Set<TranslationStatus>(['NONE', 'REJECTED', 'QUEUED']);
-const forceSelectable = new Set<TranslationStatus>(['FAILED', 'TRANSLATED', 'REVIEW_REQUIRED']);
+const syncSelectable = new Set<TranslationStatus>(['NONE']);
+const retranslateSelectable = new Set<TranslationStatus>(['QUEUED', 'FAILED', 'REJECTED', 'REVIEW_REQUIRED', 'TRANSLATED']);
 
 export type TranslationLanguages = {
   sourceLanguage: string;
@@ -38,6 +38,8 @@ export type TranslationCandidate = {
   sourceHash: string | null;
   translationSource: string | null;
   translationVersion: number;
+  surahNumber: number | null;
+  ayahNumber: number | null;
   body: string;
   sourceText: string;
   sourceLanguage: string;
@@ -114,35 +116,25 @@ export function translationInput(
 
 export function selectCandidates(
   rows: Array<Omit<TranslationCandidate, 'sourceText' | 'sourceLanguage' | 'targetLanguage' | 'fallback'>>,
-  options: { limit: number; force?: boolean; confirm?: boolean; languages: TranslationLanguages },
+  options: { limit: number; retranslate?: boolean; languages: TranslationLanguages },
 ): TranslationCandidate[] {
-  const force = options.force === true;
-  const confirm = options.confirm === true;
-  const allowed = new Set<string>(defaultSelectable);
-  if (force) {
-    for (const status of forceSelectable) {
-      allowed.add(status);
-    }
-    if (confirm) {
-      allowed.add('APPROVED');
-    }
-  }
+  const allowed = options.retranslate === true ? retranslateSelectable : syncSelectable;
   const prepared: TranslationCandidate[] = [];
   for (const row of rows) {
-    if (row.verified && row.status === 'APPROVED') {
+    if (row.status === 'APPROVED') {
       continue;
     }
-    if (protectedManual.has(row.translationSource ?? '') && !(force && confirm)) {
+    if (!options.retranslate && protectedManual.has(row.translationSource ?? '')) {
       continue;
     }
-    if (!allowed.has(row.status)) {
+    if (!allowed.has(row.status as TranslationStatus)) {
       continue;
     }
     const input = translationInput(row, options.languages);
     if (!input) {
       continue;
     }
-    if (row.status === 'APPROVED' && row.sourceHash === input.hash) {
+    if (!options.retranslate && row.sourceHash && row.sourceHash === input.hash && row.status !== 'NONE') {
       continue;
     }
     prepared.push({
@@ -206,7 +198,9 @@ export async function runTranslationBatch(input: {
   concurrency: number;
   sleep?: (ms: number) => Promise<void>;
   shouldStop?: () => boolean | Promise<boolean>;
-  onItem?: (event: { id: string; attempt: number; status: string; errorType: string; durationMs: number; sourceLanguage: string }) => void;
+  claim?: (item: TranslationCandidate) => Promise<boolean>;
+  onProgress?: (stats: TranslationBatchStats) => Promise<void>;
+  onItem?: (event: { id: string; index: number; total: number; attempt: number; status: string; errorType: string; durationMs: number; sourceLanguage: string }) => void;
   save: (item: TranslationCandidate, translation: string) => Promise<void>;
   fail: (item: TranslationCandidate, message: string) => Promise<void>;
   skip: (item: TranslationCandidate, message: string) => Promise<void>;
@@ -239,14 +233,26 @@ export async function runTranslationBatch(input: {
         stopped = true;
         return;
       }
-      const pending = group.filter((item) => !sameSource(item));
+      const pending: TranslationCandidate[] = [];
       for (const item of group) {
         if (sameSource(item)) {
           await input.skip(item, 'Aynı kaynak çevirisi duruyor.');
           stats.skipped += 1;
           stats.processed += 1;
-          input.onItem?.({ id: item.id, attempt: 0, status: 'skipped', errorType: 'unchanged', durationMs: 0, sourceLanguage: item.sourceLanguage });
+          input.onItem?.({ id: item.id, index: stats.processed, total: stats.total, attempt: 0, status: 'skipped', errorType: 'unchanged', durationMs: 0, sourceLanguage: item.sourceLanguage });
+          await input.onProgress?.(stats);
+          continue;
         }
+        input.onItem?.({ id: item.id, index: stats.processed + pending.length + 1, total: stats.total, attempt: 1, status: 'translating', errorType: '-', durationMs: 0, sourceLanguage: item.sourceLanguage });
+        const claimed = input.claim ? await input.claim(item) : true;
+        if (!claimed) {
+          stats.skipped += 1;
+          stats.processed += 1;
+          input.onItem?.({ id: item.id, index: stats.processed, total: stats.total, attempt: 0, status: 'skipped', errorType: 'claimed', durationMs: 0, sourceLanguage: item.sourceLanguage });
+          await input.onProgress?.(stats);
+          continue;
+        }
+        pending.push(item);
       }
       if (pending.length === 0) {
         return;
@@ -270,16 +276,18 @@ export async function runTranslationBatch(input: {
           if (!translation || translation.startsWith('{') || /<[^>]+>/.test(translation)) {
             await input.fail(item, 'Çeviri boş veya sağlayıcı çıktısı.');
             stats.failed += 1;
-            input.onItem?.({ id: item.id, attempt: result.attempts, status: 'failed', errorType: 'empty_translation', durationMs: Date.now() - started, sourceLanguage: item.sourceLanguage });
+            stats.processed += 1;
+            input.onItem?.({ id: item.id, index: stats.processed, total: stats.total, attempt: result.attempts, status: 'failed', errorType: 'empty_translation', durationMs: Date.now() - started, sourceLanguage: item.sourceLanguage });
           } else {
             await input.save(item, translation);
             stats.translated += 1;
             if (item.fallback) {
               stats.fallback += 1;
             }
-            input.onItem?.({ id: item.id, attempt: result.attempts, status: 'translated', errorType: '-', durationMs: Date.now() - started, sourceLanguage: item.sourceLanguage });
+            stats.processed += 1;
+            input.onItem?.({ id: item.id, index: stats.processed, total: stats.total, attempt: result.attempts, status: 'translated', errorType: '-', durationMs: Date.now() - started, sourceLanguage: item.sourceLanguage });
           }
-          stats.processed += 1;
+          await input.onProgress?.(stats);
         }
       } catch (error) {
         const errorType = error instanceof TranslationProviderError ? error.errorType || `http_${error.status}` : 'provider_error';
@@ -287,7 +295,8 @@ export async function runTranslationBatch(input: {
           await input.fail(item, 'Çeviri isteği tamamlanamadı.');
           stats.failed += 1;
           stats.processed += 1;
-          input.onItem?.({ id: item.id, attempt: 3, status: 'failed', errorType, durationMs: Date.now() - started, sourceLanguage: item.sourceLanguage });
+          input.onItem?.({ id: item.id, index: stats.processed, total: stats.total, attempt: 3, status: 'failed', errorType, durationMs: Date.now() - started, sourceLanguage: item.sourceLanguage });
+          await input.onProgress?.(stats);
         }
       }
     });
@@ -309,22 +318,20 @@ async function translateSequentially(
 }
 
 function sameSource(item: TranslationCandidate): boolean {
-  return Boolean(item.sourceHash) && item.sourceHash === hashPlain(item.sourceText) && !defaultSelectable.has(item.status as TranslationStatus);
+  return Boolean(item.sourceHash)
+    && item.sourceHash === hashPlain(item.sourceText)
+    && item.status !== 'NONE'
+    && !retranslateSelectable.has(item.status as TranslationStatus);
 }
 
 function compareCandidates(left: TranslationCandidate, right: TranslationCandidate): number {
-  const rank = (row: TranslationCandidate) => [
-    row.fallback ? 1 : 0,
-    row.verified ? 0 : 1,
-    row.contentStatus === 'published' ? 1 : 0,
-    row.status === 'NONE' || row.status === 'QUEUED' ? 0 : 1,
-  ];
-  const a = rank(left);
-  const b = rank(right);
-  for (let index = 0; index < a.length; index += 1) {
-    if (a[index] !== b[index]) {
-      return (a[index] ?? 0) - (b[index] ?? 0);
-    }
+  const surah = (left.surahNumber ?? Number.MAX_SAFE_INTEGER) - (right.surahNumber ?? Number.MAX_SAFE_INTEGER);
+  if (surah !== 0) {
+    return surah;
+  }
+  const ayah = (left.ayahNumber ?? Number.MAX_SAFE_INTEGER) - (right.ayahNumber ?? Number.MAX_SAFE_INTEGER);
+  if (ayah !== 0) {
+    return ayah;
   }
   return left.id.localeCompare(right.id);
 }
