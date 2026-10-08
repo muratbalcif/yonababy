@@ -19,6 +19,8 @@ object GsonLogger {
         "authorization",
         "cookie",
         "setcookie",
+        "xapikey",
+        "xauthtoken",
         "fcmtoken",
         "secret",
         "apikey",

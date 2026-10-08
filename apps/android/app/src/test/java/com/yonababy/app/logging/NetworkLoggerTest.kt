@@ -21,6 +21,17 @@ class NetworkLoggerTest {
     }
 
     @Test
+    fun redactsAuthHeaders() {
+        assertTrue(GsonLogger.isSecretKey("Authorization"))
+        assertTrue(GsonLogger.isSecretKey("Cookie"))
+        assertTrue(GsonLogger.isSecretKey("Set-Cookie"))
+        assertTrue(GsonLogger.isSecretKey("X-Api-Key"))
+        assertTrue(GsonLogger.isSecretKey("X-Auth-Token"))
+        assertTrue(GsonLogger.isSecretKey("Refresh-Token"))
+        assertTrue(GsonLogger.isSecretKey("access-token"))
+    }
+
+    @Test
     fun requestIdUsesLocalPrefix() {
         val id = newRequestId()
         assertTrue(id.matches(Regex("NUR-[0-9A-F]{6}")))

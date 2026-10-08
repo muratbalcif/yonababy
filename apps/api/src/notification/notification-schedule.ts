@@ -27,6 +27,10 @@ export function istanbulClock(now: Date): string {
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }
 
+export function scheduleIsDue(time: string, clock: string): boolean {
+  return time <= clock;
+}
+
 export function scheduleSlotKey(scheduleId: string, date: string, time: string, manual = false): string {
   return `schedule:${scheduleId}:${date}:${time}${manual ? ':test' : ''}`;
 }

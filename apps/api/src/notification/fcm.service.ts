@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { fcmPriority } from '@yonababy/shared';
 import { cert, getApps, initializeApp, type App } from 'firebase-admin/app';
@@ -27,6 +27,8 @@ export function tokenBatches(tokens: string[], size = fcmMulticastLimit): string
 
 @Injectable()
 export class FcmService {
+  private readonly logger = new Logger('FcmService');
+
   constructor(private readonly config: ConfigService) {}
 
   async sendToToken(token: string, message: PushMessage): Promise<PushDelivery> {
@@ -38,12 +40,16 @@ export class FcmService {
     if (tokens.length === 0) {
       return [];
     }
+    this.logger.log(`FCM_SEND_STARTED type=${message.type} notificationId=${message.notificationId} tokens=${tokens.length}`);
     const messaging = this.messaging();
     if (!messaging) {
+      this.logger.error('FCM_SEND_ERROR errorCode=fcm_unconfigured message=fcm_unconfigured');
+      this.logger.log(`FCM_SEND_RESULT accepted=0 failed=${tokens.length} invalidTokens=0 temporaryErrors=0 permanentErrors=${tokens.length}`);
       return tokens.map((token) => ({ token, ok: false, invalid: false, id: null, errorCode: 'fcm_unconfigured', error: 'fcm_unconfigured' }));
     }
     const priority = fcmPriority(message.type);
     const results: PushDelivery[] = [];
+    const tally = { accepted: 0, failed: 0, invalidTokens: 0, temporaryErrors: 0, permanentErrors: 0 };
     for (const slice of tokenBatches(tokens)) {
       try {
         const response = await messaging.sendEachForMulticast({
@@ -66,27 +72,54 @@ export class FcmService {
         response.responses.forEach((item, index) => {
           const token = slice[index] ?? '';
           if (item.success) {
+            tally.accepted += 1;
             results.push({ token, ok: true, invalid: false, id: item.messageId ?? null, errorCode: null, error: null });
             return;
           }
           const code = item.error?.code ?? '';
+          const text = item.error?.message ?? (code || 'fcm_failed');
+          const invalid = isPermanentFcmError(code, text);
+          this.recordFcmFailure(tally, code || 'fcm_failed', text, invalid);
           results.push({
             token,
             ok: false,
-            invalid: isPermanentFcmError(code, item.error?.message ?? null),
+            invalid,
             id: null,
             errorCode: code || 'fcm_failed',
-            error: item.error?.message ?? (code || 'fcm_failed'),
+            error: text,
           });
         });
       } catch (error) {
         const reason = error instanceof Error ? error.message : 'fcm_failed';
         for (const token of slice) {
+          this.recordFcmFailure(tally, 'fcm_failed', reason, false);
           results.push({ token, ok: false, invalid: false, id: null, errorCode: 'fcm_failed', error: reason });
         }
       }
     }
+    this.logger.log(
+      `FCM_SEND_RESULT accepted=${tally.accepted} failed=${tally.failed} invalidTokens=${tally.invalidTokens} temporaryErrors=${tally.temporaryErrors} permanentErrors=${tally.permanentErrors}`,
+    );
     return results;
+  }
+
+  private recordFcmFailure(
+    tally: { failed: number; invalidTokens: number; temporaryErrors: number; permanentErrors: number },
+    code: string,
+    message: string,
+    invalid: boolean,
+  ): void {
+    const safe = message.replace(/[A-Za-z0-9_:-]{20,}/g, '***');
+    tally.failed += 1;
+    if (invalid) {
+      tally.invalidTokens += 1;
+      this.logger.error(`INVALID_TOKEN errorCode=${code} message=${safe}`);
+    } else if (mapFcmError(code, message).class === 'TEMPORARY' || mapFcmError(code, message).class === 'UNKNOWN') {
+      tally.temporaryErrors += 1;
+    } else {
+      tally.permanentErrors += 1;
+    }
+    this.logger.error(`FCM_SEND_ERROR errorCode=${code} message=${safe}`);
   }
 
   private messaging(): Messaging | null {

@@ -34,8 +34,13 @@ export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit(): void {
     if (this.config.get<string>('NOTIFICATION_JOBS') !== 'true') {
+      this.logger.warn('SCHEDULER_STARTED skipped reason=NOTIFICATION_JOBS');
       return;
     }
+    this.logger.log('SCHEDULER_STARTED');
+    void this.run().catch((error: unknown) => {
+      this.logger.error(error instanceof Error ? error.message : 'notification_job_failed');
+    });
     this.timer = setInterval(() => {
       void this.run().catch((error: unknown) => {
         this.logger.error(error instanceof Error ? error.message : 'notification_job_failed');

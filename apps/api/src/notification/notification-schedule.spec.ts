@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isPermanentFcmError } from './fcm.service.js';
-import { fillWeek, istanbulClock, parseSchedule, scheduleSlotKey } from './notification-schedule.js';
+import { fillWeek, istanbulClock, parseSchedule, scheduleIsDue, scheduleSlotKey } from './notification-schedule.js';
 import { runNotificationSchedules, type ScheduleRecord } from './notification-schedule.runner.js';
 import { seedDevelopmentSchedules } from './notification-schedule.seed.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
@@ -19,6 +19,8 @@ const row: ScheduleRecord = {
 describe('notification schedules', () => {
   it('reads 09:00 as Europe/Istanbul when the server clock is UTC', () => {
     expect(istanbulClock(nine)).toBe('09:00');
+    expect(scheduleIsDue('09:00', '09:05')).toBe(true);
+    expect(scheduleIsDue('09:06', '09:05')).toBe(false);
     expect(istanbulClock(new Date('2026-10-07T21:00:00.000Z'))).toBe('00:00');
     expect(parseSchedule({ time: '09:00', type: 'DAILY_CONTENT', title: 'Bugün', body: 'Merhaba' }).ok).toBe(true);
     expect(parseSchedule({ time: '9:00', type: 'DAILY_CONTENT', title: 'Bugün', body: 'Merhaba' }).ok).toBe(false);
@@ -39,6 +41,16 @@ describe('notification schedules', () => {
     expect(result.schedules).toBe(1);
     expect(result.sent).toBe(1);
     expect(sent).toEqual([scheduleSlotKey(row.id, '2026-10-07', '09:00')]);
+  });
+
+  it('sends the 09:00 schedule after that Istanbul minute has passed', async () => {
+    const later = new Date('2026-10-07T06:05:00.000Z');
+    expect(istanbulClock(later)).toBe('09:05');
+    const result = await runNotificationSchedules(harness({
+      due: async (clock) => (scheduleIsDue(row.time, clock) ? [row] : []),
+    }), later);
+    expect(result.sent).toBe(1);
+    expect(result.duplicate).toBe(0);
   });
 
   it('skips a disabled schedule at 09:00', async () => {

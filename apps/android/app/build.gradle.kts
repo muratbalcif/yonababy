@@ -82,6 +82,7 @@ dependencies {
     ksp(libs.hilt.compiler)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp.mockwebserver)
 }
 
 fun optionalAdId(name: String): String = providers.gradleProperty(name).orNull?.trim().orEmpty()

@@ -26,11 +26,11 @@ class ForumRepositoryImpl @Inject constructor(
     private val logger: AppLogger,
 ) : ForumRepository {
     override suspend fun categories(): AppResult<ForumCatalog> = call("categories") {
-        session.withAccess { api.forumCategories(it) }
+        session.withAccess { api.forumCategories() }
     }
 
     override suspend fun topics(categoryId: String?, page: Int, sort: String?, query: String?): AppResult<ForumTopicPage> =
-        call("topics") { session.withAccess { api.forumTopics(it, categoryId, page, sort, query) } }.also { result ->
+        call("topics") { session.withAccess { api.forumTopics(categoryId, page, sort, query) } }.also { result ->
             if (result is AppResult.Success) {
                 logger.info(
                     LogTags.FORUM,
@@ -40,67 +40,67 @@ class ForumRepositoryImpl @Inject constructor(
         }
 
     override suspend fun following(page: Int, query: String): AppResult<ForumTopicPage> = call("following") {
-        session.withAccess { api.forumFollowing(it, page, query.takeIf { it.isNotBlank() }) }
+        session.withAccess { api.forumFollowing(page, query.takeIf { it.isNotBlank() }) }
     }
 
     override suspend fun topic(id: String): AppResult<ForumTopicDetail> = call("topic") {
-        session.withAccess { api.forumTopic(it, id) }
+        session.withAccess { api.forumTopic(id) }
     }
 
     override suspend fun replies(topicId: String, page: Int): AppResult<ForumReplyPage> = call("replies") {
-        session.withAccess { api.forumReplies(it, topicId, page) }
+        session.withAccess { api.forumReplies(topicId, page) }
     }
 
     override suspend fun createTopic(categoryId: String, title: String, body: String): AppResult<ForumTopic> = call("create_topic") {
-        session.withAccess { api.createForumTopic(it, categoryId, title, body) }
+        session.withAccess { api.createForumTopic(categoryId, title, body) }
     }
 
     override suspend fun updateTopic(id: String, title: String, body: String): AppResult<ForumTopic> = call("update_topic") {
-        session.withAccess { api.updateForumTopic(it, id, title, body) }
+        session.withAccess { api.updateForumTopic(id, title, body) }
     }
 
     override suspend fun deleteTopic(id: String): AppResult<Unit> = call("delete_topic") {
-        session.withAccess { api.deleteForumTopic(it, id) }
+        session.withAccess { api.deleteForumTopic(id) }
     }
 
     override suspend fun createReply(topicId: String, body: String): AppResult<ForumReply> = call("create_reply") {
-        session.withAccess { api.createForumReply(it, topicId, body) }
+        session.withAccess { api.createForumReply(topicId, body) }
     }
 
     override suspend fun updateReply(id: String, body: String): AppResult<ForumReply> = call("update_reply") {
-        session.withAccess { api.updateForumReply(it, id, body) }
+        session.withAccess { api.updateForumReply(id, body) }
     }
 
     override suspend fun deleteReply(id: String): AppResult<Unit> = call("delete_reply") {
-        session.withAccess { api.deleteForumReply(it, id) }
+        session.withAccess { api.deleteForumReply(id) }
     }
 
     override suspend fun like(targetType: String, targetId: String, liked: Boolean): AppResult<ForumLikeResult> = call("like") {
-        session.withAccess { token ->
-            if (liked) api.unlikeForum(token, targetType, targetId) else api.likeForum(token, targetType, targetId)
+        session.withAccess {
+            if (liked) api.unlikeForum(targetType, targetId) else api.likeForum(targetType, targetId)
         }
     }
 
     override suspend fun report(targetType: String, targetId: String, reason: String, note: String): AppResult<Unit> = call("report") {
-        session.withAccess { api.reportForum(it, targetType, targetId, reason, note) }
+        session.withAccess { api.reportForum(targetType, targetId, reason, note) }
     }
 
     override suspend fun follow(id: String): AppResult<Boolean> = call("follow") {
-        session.withAccess { api.followForumTopic(it, id) }
+        session.withAccess { api.followForumTopic(id) }
     }
 
     override suspend fun unfollow(id: String): AppResult<Boolean> = call("unfollow") {
-        session.withAccess { api.unfollowForumTopic(it, id) }
+        session.withAccess { api.unfollowForumTopic(id) }
     }
 
     override suspend fun me(): AppResult<ForumSelf> = call("me") {
-        session.withAccess { token ->
+        session.withAccess {
             val topics = linkedMapOf<String, ForumTopic>()
             val replies = linkedMapOf<String, ForumReply>()
             var nickname: String? = null
             var page = 1
             while (page <= 10) {
-                val part = api.forumMe(token, page)
+                val part = api.forumMe(page)
                 nickname = part.nickname
                 val topicCount = topics.size
                 val replyCount = replies.size
@@ -116,7 +116,7 @@ class ForumRepositoryImpl @Inject constructor(
     }
 
     override suspend fun saveNickname(nickname: String): AppResult<String> = call("nickname") {
-        session.withAccess { api.saveForumNickname(it, nickname) }
+        session.withAccess { api.saveForumNickname(nickname) }
     }
 
     private suspend fun <T> call(event: String, block: suspend () -> T): AppResult<T> = try {

@@ -61,7 +61,7 @@ fun dailyItemOrNull(
 }
 
 fun dailyNoticeDue(enabled: Boolean, title: String?, contentDate: String?, shownDate: String?, today: String): Boolean {
-    return enabled && !title.isNullOrBlank() && contentDate == today && shownDate != today
+    return enabled && !title.isNullOrBlank() && !contentDate.isNullOrBlank() && contentDate <= today && shownDate != today
 }
 
 fun nextIstanbulDelayMillis(nowMillis: Long, hour: Int, minute: Int): Long {

@@ -96,7 +96,7 @@ export function deferUntilQuietEnd(now: Date, startMin: number, endMin: number):
   }
   const [year, month, day] = clock.date.split('-').map(Number);
   const endDay = startMin > endMin && clock.minutes >= startMin ? day + 1 : day;
-  return new Date(Date.UTC(year, month - 1, endDay, 0, endMin - 180, 0));
+  return istanbulWallToUtc(calendarDate(year, month, endDay), endMin);
 }
 
 export function quietDeliverAt(now: Date): Date | null {
@@ -105,10 +105,39 @@ export function quietDeliverAt(now: Date): Date | null {
     return null;
   }
   const [year, month, day] = clock.date.split('-').map(Number);
-  const next = clock.minutes >= 22 * 60
-    ? new Date(Date.UTC(year, month - 1, day + 1, 5, 0, 0))
-    : new Date(Date.UTC(year, month - 1, day, 5, 0, 0));
-  return next;
+  const endDay = clock.minutes >= 22 * 60 ? day + 1 : day;
+  return istanbulWallToUtc(calendarDate(year, month, endDay), 8 * 60);
+}
+
+function calendarDate(year: number, month: number, day: number): string {
+  const stamp = new Date(Date.UTC(year, month - 1, day));
+  const textMonth = String(stamp.getUTCMonth() + 1).padStart(2, '0');
+  const textDay = String(stamp.getUTCDate()).padStart(2, '0');
+  return `${stamp.getUTCFullYear()}-${textMonth}-${textDay}`;
+}
+
+function istanbulWallToUtc(date: string, minutes: number): Date {
+  const [year, month, day] = date.split('-').map(Number);
+  const normalized = ((minutes % 1440) + 1440) % 1440;
+  const guess = Date.UTC(year, month - 1, day, Math.floor(normalized / 60), normalized % 60, 0);
+  const first = guess - zoneOffsetMs('Europe/Istanbul', new Date(guess));
+  return new Date(guess - zoneOffsetMs('Europe/Istanbul', new Date(first)));
+}
+
+function zoneOffsetMs(timeZone: string, date: Date): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(date);
+  const read = (name: string) => Number(parts.find((part) => part.type === name)?.value ?? '0');
+  const hour = read('hour') === 24 ? 0 : read('hour');
+  return Date.UTC(read('year'), read('month') - 1, read('day'), hour, read('minute'), read('second')) - date.getTime();
 }
 
 export function decideNotice(existing: boolean, type: NotificationType, seen: boolean, policy: NoticePolicy): NoticeDecision {

@@ -1,14 +1,18 @@
 package com.yonababy.app.api
 
 import com.google.gson.JsonSyntaxException
+import com.yonababy.app.feature.auth.data.api.AuthApi
+import com.yonababy.app.feature.babyname.data.api.BabyNameApi
 import com.yonababy.app.feature.babyname.model.BabyNamePage
 import com.yonababy.app.feature.babyname.model.BabyTrait
 import com.yonababy.app.feature.babyname.model.babyNamePageSize
+import com.yonababy.app.feature.couple.data.api.CoupleApi
 import com.yonababy.app.feature.couple.model.CoupleInviteResult
 import com.yonababy.app.feature.couple.model.CouplePreview
 import com.yonababy.app.feature.couple.model.CoupleReminderWrite
 import com.yonababy.app.feature.couple.model.CoupleSpace
 import com.yonababy.app.feature.couple.model.CoupleStatus
+import com.yonababy.app.feature.daily.data.api.DailyApi
 import com.yonababy.app.feature.forum.data.remote.ForumApi
 import com.yonababy.app.feature.forum.model.ForumCatalog
 import com.yonababy.app.feature.forum.model.ForumLikeResult
@@ -18,163 +22,148 @@ import com.yonababy.app.feature.forum.model.ForumSelf
 import com.yonababy.app.feature.forum.model.ForumTopic
 import com.yonababy.app.feature.forum.model.ForumTopicDetail
 import com.yonababy.app.feature.forum.model.ForumTopicPage
+import com.yonababy.app.feature.journal.data.api.JournalApi
 import com.yonababy.app.feature.journal.model.JournalEntry
 import com.yonababy.app.feature.journal.model.JournalPage
 import com.yonababy.app.feature.journal.model.JournalWrite
-import com.yonababy.app.feature.reminder.model.ReminderPlan
-import com.yonababy.app.feature.reminder.model.ReminderWrite
+import com.yonababy.app.feature.notification.data.api.NotificationApi
 import com.yonababy.app.feature.notification.model.InboxNote
+import com.yonababy.app.feature.pregnancy.data.api.PregnancyApi
 import com.yonababy.app.feature.pregnancy.model.ContentPreferences
 import com.yonababy.app.feature.pregnancy.model.PregnancySnapshot
 import com.yonababy.app.feature.pregnancy.model.WeekPayload
-import okhttp3.Interceptor
-import okhttp3.OkHttpClient
-import okhttp3.ResponseBody
-import retrofit2.Call
-import retrofit2.Converter
-import retrofit2.Response
-import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
+import com.yonababy.app.feature.reminder.data.api.ReminderApi
+import com.yonababy.app.feature.reminder.model.ReminderPlan
+import com.yonababy.app.feature.reminder.model.ReminderWrite
+import com.yonababy.app.feature.spirit.data.api.SpiritApi
+import com.yonababy.app.network.networkCall
+import retrofit2.HttpException
 import java.io.IOException
-import java.lang.reflect.Type
-import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class YonababyApi(
-    baseUrl: String,
-    traffic: Interceptor? = null,
-    client: OkHttpClient = OkHttpClient.Builder()
-        .callTimeout(20, TimeUnit.SECONDS)
-        .apply { if (traffic != null) addInterceptor(traffic) }
-        .build(),
+@Singleton
+class YonababyApi @Inject constructor(
+    private val auth: AuthApi,
+    private val pregnancyApi: PregnancyApi,
+    private val dailyApi: DailyApi,
+    private val notificationApi: NotificationApi,
+    private val journalApi: JournalApi,
+    private val reminderApi: ReminderApi,
+    private val coupleApi: CoupleApi,
+    private val babyNameApi: BabyNameApi,
+    private val spiritApi: SpiritApi,
+    private val forumApi: ForumApi,
 ) {
-    private val retrofit = Retrofit.Builder()
-        .baseUrl(baseUrl.trimEnd('/') + "/")
-        .client(client)
-        .addConverterFactory(EmptyBodyFactory())
-        .addConverterFactory(GsonConverterFactory.create(apiGson))
-        .build()
-    private val service = retrofit.create(YonababyService::class.java)
-    private val forumApi = retrofit.create(ForumApi::class.java)
-
     private val empty = EmptyBody()
 
-    fun guest(): AuthSession = ok(service.guest(empty)).toSession()
+    suspend fun guest(): AuthSession = required { auth.guest(empty) }.toSession()
 
-    fun login(email: String, password: String): AuthSession = ok(service.login(credentials(email, password))).toSession()
+    suspend fun login(email: String, password: String): AuthSession =
+        required { auth.login(credentials(email, password)) }.toSession()
 
-    fun register(email: String, password: String, displayName: String): AuthSession =
-        ok(service.register(RegisterBody(email.trim().lowercase(), password, displayName.trim()))).toSession()
+    suspend fun register(email: String, password: String, displayName: String): AuthSession =
+        required { auth.register(RegisterBody(email.trim().lowercase(), password, displayName.trim())) }.toSession()
 
-    fun upgradeGuest(accessToken: String, email: String, password: String, displayName: String): AuthSession =
-        ok(
-            service.upgradeGuest(
-                bearer(accessToken),
-                UpgradeBody("password", email.trim().lowercase(), password, displayName.trim()),
-            ),
-        ).toSession()
+    suspend fun upgradeGuest(email: String, password: String, displayName: String): AuthSession =
+        required { auth.upgradeGuest(UpgradeBody("password", email.trim().lowercase(), password, displayName.trim())) }.toSession()
 
-    fun changePassword(accessToken: String, currentPassword: String, password: String): AuthSession =
-        ok(service.changePassword(bearer(accessToken), PasswordChangeBody(currentPassword, password))).toSession()
+    suspend fun changePassword(currentPassword: String, password: String): AuthSession =
+        required { auth.changePassword(PasswordChangeBody(currentPassword, password)) }.toSession()
 
-    fun passwordReset(email: String): Pair<Int, String> {
-        val response = try {
-            service.passwordReset(EmailBody(email.trim().lowercase())).execute()
-        } catch (_: IOException) {
-            return 0 to "Bağlantı kurulamadı."
-        } catch (_: JsonSyntaxException) {
-            return 0 to "İşlem tamamlanamadı."
-        }
-        val message = if (response.isSuccessful) {
-            response.body()?.message?.ifBlank { null } ?: "İşlem tamamlanamadı."
-        } else {
-            parseErrorMessage(response.errorBody()?.string().orEmpty(), "İşlem tamamlanamadı.")
-        }
-        return response.code() to message
+    suspend fun passwordReset(email: String): Pair<Int, String> = try {
+        val body = auth.passwordReset(EmailBody(email.trim().lowercase()))
+        200 to (body.message?.ifBlank { null } ?: "İşlem tamamlanamadı.")
+    } catch (error: HttpException) {
+        error.code() to parseErrorMessage(error.response()?.errorBody()?.string().orEmpty(), "İşlem tamamlanamadı.")
+    } catch (_: IOException) {
+        0 to "Bağlantı kurulamadı."
+    } catch (_: JsonSyntaxException) {
+        0 to "İşlem tamamlanamadı."
     }
 
-    fun refresh(refreshToken: String): AuthSession = ok(service.refresh(RefreshBody(refreshToken))).toSession()
+    suspend fun refresh(refreshToken: String): AuthSession = required { auth.refresh(RefreshBody(refreshToken)) }.toSession()
 
-    fun logout(refreshToken: String) {
-        done(service.logout(RefreshBody(refreshToken)))
+    suspend fun logout(refreshToken: String) {
+        skip { auth.logout(RefreshBody(refreshToken)) }
     }
 
-    fun me(accessToken: String): UserGlance = ok(service.me(bearer(accessToken))).toGlance()
+    suspend fun me(): UserGlance = required { auth.me() }.toGlance()
 
-    fun pregnancy(accessToken: String): PregnancySnapshot? = maybe(service.pregnancy(bearer(accessToken)))?.toSnapshot()
+    suspend fun pregnancy(): PregnancySnapshot? = networkCall { pregnancyApi.pregnancy() }?.toSnapshot()
 
-    fun closePregnancy(accessToken: String) {
-        done(service.closePregnancy(bearer(accessToken), empty))
+    suspend fun closePregnancy() {
+        skip { pregnancyApi.closePregnancy(empty) }
     }
 
-    fun preferences(accessToken: String): ContentPreferences = ok(service.preferences(bearer(accessToken))).toPreferences()
+    suspend fun preferences(): ContentPreferences = required { pregnancyApi.preferences() }.toPreferences()
 
-    fun savePreferences(accessToken: String, preferences: ContentPreferences): ContentPreferences {
+    suspend fun savePreferences(preferences: ContentPreferences): ContentPreferences {
         val body = PreferencesWire(preferences.growth, preferences.spirit, preferences.care, preferences.journal, preferences.spiritTheme)
-        return ok(service.savePreferences(bearer(accessToken), body)).toPreferences()
+        return required { pregnancyApi.savePreferences(body) }.toPreferences()
     }
 
-    fun updateProfile(accessToken: String, displayName: String): UserGlance =
-        ok(service.updateProfile(bearer(accessToken), ProfileBody(displayName))).toGlance()
+    suspend fun updateProfile(displayName: String): UserGlance =
+        required { auth.updateProfile(ProfileBody(displayName)) }.toGlance()
 
-    fun requestDeletion(accessToken: String): DeletionGlance = ok(service.deleteMe(bearer(accessToken))).toGlance()
+    suspend fun requestDeletion(): DeletionGlance = required { auth.deleteMe() }.toGlance()
 
-    fun cancelDeletion(accessToken: String): DeletionGlance = ok(service.cancelDeletion(bearer(accessToken), empty)).toGlance()
+    suspend fun cancelDeletion(): DeletionGlance = required { auth.cancelDeletion(empty) }.toGlance()
 
-    fun savePregnancy(accessToken: String, kind: String, date: String): PregnancySnapshot =
-        ok(service.savePregnancy(bearer(accessToken), PregnancyBody(kind, date))).toSnapshot()
+    suspend fun savePregnancy(kind: String, date: String): PregnancySnapshot =
+        required { pregnancyApi.savePregnancy(PregnancyBody(kind, date)) }.toSnapshot()
 
-    fun saveBabyName(accessToken: String, babyName: String): PregnancySnapshot {
+    suspend fun saveBabyName(babyName: String): PregnancySnapshot {
         val clean = babyName.trim().ifBlank { null }
-        return ok(service.saveBabyName(bearer(accessToken), BabyNameBody(clean))).toSnapshot()
+        return required { pregnancyApi.saveBabyName(BabyNameBody(clean)) }.toSnapshot()
     }
 
-    fun babyNameTraits(accessToken: String): List<BabyTrait> =
-        ok(service.babyNameTraits(bearer(accessToken))).toTraits()
+    suspend fun babyNameTraits(): List<BabyTrait> = required { babyNameApi.babyNameTraits() }.toTraits()
 
-    fun babyNames(accessToken: String, seed: String, gender: String, traits: List<String>, cursor: String?): BabyNamePage {
+    suspend fun babyNames(seed: String, gender: String, traits: List<String>, cursor: String?): BabyNamePage {
         val genderQuery = gender.takeIf { it == "female" || it == "male" || it == "unisex" }
         val traitQuery = traits.take(3).joinToString(",").ifBlank { null }
-        return ok(service.babyNames(bearer(accessToken), babyNamePageSize, seed, genderQuery, traitQuery, cursor)).toPage()
+        return required { babyNameApi.babyNames(babyNamePageSize, seed, genderQuery, traitQuery, cursor) }.toPage()
     }
 
-    fun favoriteBabyName(accessToken: String, id: String, favorite: Boolean) {
-        ok(service.favoriteBabyName(bearer(accessToken), id, FavoriteBody(favorite)))
+    suspend fun favoriteBabyName(id: String, favorite: Boolean) {
+        skip { babyNameApi.favoriteBabyName(id, FavoriteBody(favorite)) }
     }
 
-    fun daily(accessToken: String) = ok(service.daily(bearer(accessToken))).toPage()
+    suspend fun daily() = required { dailyApi.daily() }.toPage()
 
-    fun dailyNotice(accessToken: String) = ok(service.dailyNotice(bearer(accessToken))).toPage()
+    suspend fun dailyNotice() = required { dailyApi.dailyNotice() }.toPage()
 
-    fun dailyById(accessToken: String, id: String) = ok(service.dailyById(bearer(accessToken), id)).toItem()
+    suspend fun dailyById(id: String) = required { dailyApi.dailyById(id) }.toItem()
 
-    fun dailyNotification(accessToken: String) = ok(service.notificationPreferences(bearer(accessToken))).toPref()
+    suspend fun dailyNotification() = required { notificationApi.notificationPreferences() }.toPref()
 
-    fun dailyCategories(accessToken: String): Map<String, Boolean> = ok(service.dailyCategories(bearer(accessToken))).toMap()
+    suspend fun dailyCategories(): Map<String, Boolean> = required { dailyApi.dailyCategories() }.toMap()
 
-    fun saveDailyCategories(accessToken: String, categories: Map<String, Boolean>): Map<String, Boolean> =
-        ok(service.saveDailyCategories(bearer(accessToken), CategoriesBody(categories))).toMap()
+    suspend fun saveDailyCategories(categories: Map<String, Boolean>): Map<String, Boolean> =
+        required { dailyApi.saveDailyCategories(CategoriesBody(categories)) }.toMap()
 
-    fun saveDailyNotification(accessToken: String, enabled: Boolean, time: String?) =
-        ok(service.saveNotificationPreferences(bearer(accessToken), NotificationBody(enabled, time))).toPref()
+    suspend fun saveDailyNotification(enabled: Boolean, time: String?) =
+        required { notificationApi.saveNotificationPreferences(NotificationBody(enabled, time)) }.toPref()
 
-    fun notificationTypes(accessToken: String): Map<String, Boolean> {
-        val wire = ok(service.notificationPreferences(bearer(accessToken)))
+    suspend fun notificationTypes(): Map<String, Boolean> {
+        val wire = required { notificationApi.notificationPreferences() }
         val types = wire.types?.toMutableMap() ?: mutableMapOf()
         types["DAILY_CONTENT"] = wire.enabled == true
         types["push"] = wire.pushEnabled == true
         return types
     }
 
-    fun saveNotificationTypes(accessToken: String, pushEnabled: Boolean?, types: Map<String, Boolean>?): Map<String, Boolean> {
-        val wire = ok(service.saveNotificationTypes(bearer(accessToken), NotificationTypesBody(pushEnabled, types)))
+    suspend fun saveNotificationTypes(pushEnabled: Boolean?, types: Map<String, Boolean>?): Map<String, Boolean> {
+        val wire = required { notificationApi.saveNotificationTypes(NotificationTypesBody(pushEnabled, types)) }
         val saved = wire.types?.toMutableMap() ?: mutableMapOf()
         saved["DAILY_CONTENT"] = wire.enabled == true
         saved["push"] = wire.pushEnabled == true
         return saved
     }
 
-    fun notifications(accessToken: String, unread: Boolean): List<InboxNote> =
-        ok(service.notifications(bearer(accessToken), if (unread) "true" else null)).items.orEmpty().mapNotNull { item ->
+    suspend fun notifications(unread: Boolean): List<InboxNote> =
+        required { notificationApi.notifications(if (unread) "true" else null) }.items.orEmpty().mapNotNull { item ->
             val id = item.id ?: return@mapNotNull null
             InboxNote(
                 id,
@@ -187,212 +176,175 @@ class YonababyApi(
             )
         }
 
-    fun readNotification(accessToken: String, id: String) {
-        done(service.readNotification(bearer(accessToken), id))
+    suspend fun readNotification(id: String) {
+        skip { notificationApi.readNotification(id) }
     }
 
-    fun unreadNotificationCount(accessToken: String): Int =
-        ok(service.notificationUnread(bearer(accessToken))).count ?: 0
+    suspend fun unreadNotificationCount(): Int = required { notificationApi.notificationUnread() }.count ?: 0
 
-    fun readAllNotifications(accessToken: String) {
-        done(service.readAllNotifications(bearer(accessToken)))
+    suspend fun readAllNotifications() {
+        skip { notificationApi.readAllNotifications() }
     }
 
-    fun registerDevice(accessToken: String, installationId: String, token: String): String? =
-        ok(service.registerDevice(bearer(accessToken), DeviceBody(installationId, token, "ANDROID"))).id
+    suspend fun registerDevice(installationId: String, token: String): String? =
+        required { notificationApi.registerDevice(DeviceBody(installationId, token, "ANDROID")) }.id
 
-    fun removeDevice(accessToken: String, id: String) {
-        done(service.removeDevice(bearer(accessToken), id))
+    suspend fun removeDevice(id: String) {
+        skip { notificationApi.removeDevice(id) }
     }
 
-    fun journal(accessToken: String, page: Int): JournalPage = ok(service.journal(bearer(accessToken), page, 20)).toPage()
+    suspend fun journal(page: Int): JournalPage = required { journalApi.journal(page, 20) }.toPage()
 
-    fun createJournal(accessToken: String, body: JournalWrite): JournalEntry =
-        ok(service.createJournal(bearer(accessToken), body)).toEntry()
+    suspend fun createJournal(body: JournalWrite): JournalEntry = required { journalApi.createJournal(body) }.toEntry()
 
-    fun updateJournal(accessToken: String, id: String, body: JournalWrite): JournalEntry =
-        ok(service.updateJournal(bearer(accessToken), id, body)).toEntry()
+    suspend fun updateJournal(id: String, body: JournalWrite): JournalEntry =
+        required { journalApi.updateJournal(id, body) }.toEntry()
 
-    fun deleteJournal(accessToken: String, id: String) {
-        done(service.deleteJournal(bearer(accessToken), id))
+    suspend fun deleteJournal(id: String) {
+        skip { journalApi.deleteJournal(id) }
     }
 
-    fun reminders(accessToken: String): List<ReminderPlan> = ok(service.reminders(bearer(accessToken))).toPlans()
+    suspend fun reminders(): List<ReminderPlan> = required { reminderApi.reminders() }.toPlans()
 
-    fun createReminder(accessToken: String, body: ReminderWrite): ReminderPlan =
-        ok(service.createReminder(bearer(accessToken), body)).toPlan()
+    suspend fun createReminder(body: ReminderWrite): ReminderPlan = required { reminderApi.createReminder(body) }.toPlan()
 
-    fun updateReminder(accessToken: String, id: String, body: ReminderWrite): ReminderPlan =
-        ok(service.updateReminder(bearer(accessToken), id, body)).toPlan()
+    suspend fun updateReminder(id: String, body: ReminderWrite): ReminderPlan =
+        required { reminderApi.updateReminder(id, body) }.toPlan()
 
-    fun deleteReminder(accessToken: String, id: String) {
-        done(service.deleteReminder(bearer(accessToken), id))
+    suspend fun deleteReminder(id: String) {
+        skip { reminderApi.deleteReminder(id) }
     }
 
-    fun coupleStatus(accessToken: String): CoupleStatus = ok(service.coupleStatus(bearer(accessToken))).toStatus()
+    suspend fun coupleStatus(): CoupleStatus = required { coupleApi.coupleStatus() }.toStatus()
 
-    fun coupleInvite(accessToken: String, email: String, message: String): CoupleInviteResult =
-        ok(service.coupleInvite(bearer(accessToken), CoupleInviteBody(email, message))).toResult()
+    suspend fun coupleInvite(email: String, message: String): CoupleInviteResult =
+        required { coupleApi.coupleInvite(CoupleInviteBody(email, message)) }.toResult()
 
-    fun couplePreview(accessToken: String, token: String): CouplePreview =
-        ok(service.couplePreview(bearer(accessToken), CoupleTokenBody(token))).toPreview()
+    suspend fun couplePreview(token: String): CouplePreview =
+        required { coupleApi.couplePreview(CoupleTokenBody(token)) }.toPreview()
 
-    fun coupleAccept(accessToken: String, id: String, token: String) {
-        done(service.coupleAccept(bearer(accessToken), id, CoupleAcceptBody(token, true)))
+    suspend fun coupleAccept(id: String, token: String) {
+        skip { coupleApi.coupleAccept(id, CoupleAcceptBody(token, true)) }
     }
 
-    fun coupleDecline(accessToken: String, id: String, token: String) {
-        done(service.coupleDecline(bearer(accessToken), id, CoupleTokenBody(token)))
+    suspend fun coupleDecline(id: String, token: String) {
+        skip { coupleApi.coupleDecline(id, CoupleTokenBody(token)) }
     }
 
-    fun coupleRevoke(accessToken: String, id: String) {
-        done(service.coupleRevoke(bearer(accessToken), id, empty))
+    suspend fun coupleRevoke(id: String) {
+        skip { coupleApi.coupleRevoke(id, empty) }
     }
 
-    fun coupleEnd(accessToken: String) {
-        done(service.coupleEnd(bearer(accessToken), empty))
+    suspend fun coupleEnd() {
+        skip { coupleApi.coupleEnd(empty) }
     }
 
-    fun coupleLeave(accessToken: String) {
-        done(service.coupleLeave(bearer(accessToken), empty))
+    suspend fun coupleLeave() {
+        skip { coupleApi.coupleLeave(empty) }
     }
 
-    fun coupleSpace(accessToken: String): CoupleSpace = ok(service.coupleSpace(bearer(accessToken))).toSpace()
+    suspend fun coupleSpace(): CoupleSpace = required { coupleApi.coupleSpace() }.toSpace()
 
-    fun coupleMemory(accessToken: String, body: String) {
-        done(service.coupleMemory(bearer(accessToken), CoupleMemoryBody(body)))
+    suspend fun coupleMemory(body: String) {
+        skip { coupleApi.coupleMemory(CoupleMemoryBody(body)) }
     }
 
-    fun coupleDeleteMemory(accessToken: String, id: String) {
-        done(service.coupleDeleteMemory(bearer(accessToken), id))
+    suspend fun coupleDeleteMemory(id: String) {
+        skip { coupleApi.coupleDeleteMemory(id) }
     }
 
-    fun coupleReminder(accessToken: String, body: CoupleReminderWrite) {
-        done(service.coupleReminder(bearer(accessToken), body))
+    suspend fun coupleReminder(body: CoupleReminderWrite) {
+        skip { coupleApi.coupleReminder(body) }
     }
 
-    fun forumCategories(accessToken: String): ForumCatalog = ok(forumApi.categories(bearer(accessToken))).toCatalog()
+    suspend fun forumCategories(): ForumCatalog = required { forumApi.categories() }.toCatalog()
 
-    fun forumTopics(accessToken: String, categoryId: String?, page: Int, sort: String? = null, query: String? = null): ForumTopicPage =
-        ok(forumApi.topics(bearer(accessToken), page, 20, categoryId?.takeIf { it.isNotBlank() }, query?.takeIf { it.isNotBlank() }, sort?.takeIf { it.isNotBlank() })).toPage()
+    suspend fun forumTopics(categoryId: String?, page: Int, sort: String? = null, query: String? = null): ForumTopicPage =
+        required {
+            forumApi.topics(page, 20, categoryId?.takeIf { it.isNotBlank() }, query?.takeIf { it.isNotBlank() }, sort?.takeIf { it.isNotBlank() })
+        }.toPage()
 
-    fun followForumTopic(accessToken: String, id: String): Boolean =
-        ok(forumApi.follow(bearer(accessToken), id, empty)).following == true
+    suspend fun followForumTopic(id: String): Boolean = required { forumApi.follow(id, empty) }.following == true
 
-    fun unfollowForumTopic(accessToken: String, id: String): Boolean =
-        ok(forumApi.unfollow(bearer(accessToken), id)).following == true
+    suspend fun unfollowForumTopic(id: String): Boolean = required { forumApi.unfollow(id) }.following == true
 
-    fun forumFollowing(accessToken: String, page: Int, query: String?): ForumTopicPage =
-        ok(forumApi.following(bearer(accessToken), page, 20, query?.takeIf { it.isNotBlank() })).toPage()
+    suspend fun forumFollowing(page: Int, query: String?): ForumTopicPage =
+        required { forumApi.following(page, 20, query?.takeIf { it.isNotBlank() }) }.toPage()
 
-    fun forumTopic(accessToken: String, id: String): ForumTopicDetail = ok(forumApi.topic(bearer(accessToken), id)).toDetail()
+    suspend fun forumTopic(id: String): ForumTopicDetail = required { forumApi.topic(id) }.toDetail()
 
-    fun forumReplies(accessToken: String, topicId: String, page: Int): ForumReplyPage =
-        ok(forumApi.replies(bearer(accessToken), topicId, page, 20)).toPage()
+    suspend fun forumReplies(topicId: String, page: Int): ForumReplyPage =
+        required { forumApi.replies(topicId, page, 20) }.toPage()
 
-    fun createForumTopic(accessToken: String, categoryId: String, title: String, body: String): ForumTopic =
-        ok(forumApi.createTopic(bearer(accessToken), ForumTopicBody(categoryId, title, body))).toTopic()
+    suspend fun createForumTopic(categoryId: String, title: String, body: String): ForumTopic =
+        required { forumApi.createTopic(ForumTopicBody(categoryId, title, body)) }.toTopic()
 
-    fun updateForumTopic(accessToken: String, id: String, title: String, body: String): ForumTopic =
-        ok(forumApi.updateTopic(bearer(accessToken), id, ForumTopicEditBody(title, body))).toTopic()
+    suspend fun updateForumTopic(id: String, title: String, body: String): ForumTopic =
+        required { forumApi.updateTopic(id, ForumTopicEditBody(title, body)) }.toTopic()
 
-    fun deleteForumTopic(accessToken: String, id: String) {
-        done(forumApi.deleteTopic(bearer(accessToken), id))
+    suspend fun deleteForumTopic(id: String) {
+        skip { forumApi.deleteTopic(id) }
     }
 
-    fun createForumReply(accessToken: String, topicId: String, body: String): ForumReply =
-        ok(forumApi.createReply(bearer(accessToken), topicId, ForumReplyBody(body))).toReply()
+    suspend fun createForumReply(topicId: String, body: String): ForumReply =
+        required { forumApi.createReply(topicId, ForumReplyBody(body)) }.toReply()
 
-    fun updateForumReply(accessToken: String, id: String, body: String): ForumReply =
-        ok(forumApi.updateReply(bearer(accessToken), id, ForumReplyBody(body))).toReply()
+    suspend fun updateForumReply(id: String, body: String): ForumReply =
+        required { forumApi.updateReply(id, ForumReplyBody(body)) }.toReply()
 
-    fun deleteForumReply(accessToken: String, id: String) {
-        done(forumApi.deleteReply(bearer(accessToken), id))
+    suspend fun deleteForumReply(id: String) {
+        skip { forumApi.deleteReply(id) }
     }
 
-    fun likeForum(accessToken: String, targetType: String, targetId: String): ForumLikeResult =
-        ok(forumApi.like(bearer(accessToken), ForumTargetBody(targetType, targetId))).toResult()
+    suspend fun likeForum(targetType: String, targetId: String): ForumLikeResult =
+        required { forumApi.like(ForumTargetBody(targetType, targetId)) }.toResult()
 
-    fun unlikeForum(accessToken: String, targetType: String, targetId: String): ForumLikeResult =
-        ok(forumApi.unlike(bearer(accessToken), ForumTargetBody(targetType, targetId))).toResult()
+    suspend fun unlikeForum(targetType: String, targetId: String): ForumLikeResult =
+        required { forumApi.unlike(ForumTargetBody(targetType, targetId)) }.toResult()
 
-    fun reportForum(accessToken: String, targetType: String, targetId: String, reason: String, note: String) {
-        done(forumApi.report(bearer(accessToken), ForumReportBody(targetType, targetId, reason, note.ifBlank { null })))
+    suspend fun reportForum(targetType: String, targetId: String, reason: String, note: String) {
+        skip { forumApi.report(ForumReportBody(targetType, targetId, reason, note.ifBlank { null })) }
     }
 
-    fun forumMe(accessToken: String, page: Int = 1): ForumSelf = ok(forumApi.me(bearer(accessToken), page, 20)).toSelf()
+    suspend fun forumMe(page: Int = 1): ForumSelf = required { forumApi.me(page, 20) }.toSelf()
 
-    fun saveForumNickname(accessToken: String, nickname: String): String =
-        ok(forumApi.saveNickname(bearer(accessToken), ForumNicknameBody(nickname))).toSelf().nickname.orEmpty()
+    suspend fun saveForumNickname(nickname: String): String =
+        required { forumApi.saveNickname(ForumNicknameBody(nickname)) }.toSelf().nickname.orEmpty()
 
-    fun spiritCatalog(accessToken: String) = ok(service.spiritCatalog(bearer(accessToken))).toCatalog()
+    suspend fun spiritCatalog() = required { spiritApi.spiritCatalog() }.toCatalog()
 
-    fun spiritContent(accessToken: String, id: String) = ok(service.spiritContent(bearer(accessToken), id)).toSpiritItem()
+    suspend fun spiritContent(id: String) = required { spiritApi.spiritContent(id) }.toSpiritItem()
 
-    fun spiritJourney(accessToken: String) = ok(service.spiritJourney(bearer(accessToken))).toJourney()
+    suspend fun spiritJourney() = required { spiritApi.spiritJourney() }.toJourney()
 
-    fun refreshSpiritJourney(accessToken: String, role: String, exclude: String): com.yonababy.app.feature.spirit.model.SpiritItem? =
-        ok(service.refreshSpiritJourney(bearer(accessToken), role, exclude)).toRefreshedItem()
+    suspend fun refreshSpiritJourney(role: String, exclude: String): com.yonababy.app.feature.spirit.model.SpiritItem? =
+        required { spiritApi.refreshSpiritJourney(role, exclude) }.toRefreshedItem()
 
-    fun birthPreparation(accessToken: String) = ok(service.birthPreparation(bearer(accessToken))).toJourney()
+    suspend fun birthPreparation() = required { spiritApi.birthPreparation() }.toJourney()
 
-    fun spiritThemes(accessToken: String) = ok(service.spiritThemes(bearer(accessToken))).toThemes()
+    suspend fun spiritThemes() = required { spiritApi.spiritThemes() }.toThemes()
 
-    fun spiritFavorites(accessToken: String) = ok(service.spiritFavorites(bearer(accessToken))).toItems()
+    suspend fun spiritFavorites() = required { spiritApi.spiritFavorites() }.toItems()
 
-    fun spiritHistory(accessToken: String) = ok(service.spiritHistory(bearer(accessToken))).toItems()
+    suspend fun spiritHistory() = required { spiritApi.spiritHistory() }.toItems()
 
-    fun addSpiritFavorite(accessToken: String, id: String) {
-        done(service.addSpiritFavorite(bearer(accessToken), id, empty))
+    suspend fun addSpiritFavorite(id: String) {
+        skip { spiritApi.addSpiritFavorite(id, empty) }
     }
 
-    fun removeSpiritFavorite(accessToken: String, id: String) {
-        done(service.removeSpiritFavorite(bearer(accessToken), id))
+    suspend fun removeSpiritFavorite(id: String) {
+        skip { spiritApi.removeSpiritFavorite(id) }
     }
 
-    fun week(accessToken: String, week: Int): WeekPayload {
-        return maybe(service.week(bearer(accessToken), week))?.toPayload(week)
-            ?: WeekPayload(week, null, "unknown", null, null)
-    }
+    suspend fun week(week: Int): WeekPayload =
+        networkCall { pregnancyApi.week(week) }?.toPayload(week) ?: WeekPayload(week, null, "unknown", null, null)
 
     private fun credentials(email: String, password: String) = CredentialsBody(email.trim().lowercase(), password)
 
-    private fun bearer(accessToken: String) = "Bearer $accessToken"
+    private suspend fun <T : Any> required(block: suspend () -> T?): T =
+        networkCall(block) ?: throw ApiException(null, "İşlem tamamlanamadı.")
 
-    private fun <T> ok(call: Call<T>): T = maybe(call) ?: throw ApiException(null, "İşlem tamamlanamadı.")
-
-    private fun <T> maybe(call: Call<T>): T? = execute(call).body()
-
-    private fun done(call: Call<*>) {
-        execute(call)
-    }
-
-    private fun <T> execute(call: Call<T>): Response<T> {
-        val response = try {
-            call.execute()
-        } catch (_: IOException) {
-            throw ApiException(null, "Bağlantı kurulamadı.")
-        } catch (_: JsonSyntaxException) {
-            throw ApiException(null, "İşlem tamamlanamadı.")
-        }
-        if (!response.isSuccessful) {
-            throw ApiException(response.code(), parseErrorMessage(response.errorBody()?.string().orEmpty(), "İşlem tamamlanamadı."))
-        }
-        return response
-    }
-}
-
-private class EmptyBodyFactory : Converter.Factory() {
-    override fun responseBodyConverter(
-        type: Type,
-        annotations: Array<out Annotation>,
-        retrofit: Retrofit,
-    ): Converter<ResponseBody, *> {
-        val delegate = retrofit.nextResponseBodyConverter<Any>(this, type, annotations)
-        return Converter { body ->
-            val source = body.source()
-            source.request(Long.MAX_VALUE)
-            if (source.buffer.size == 0L) null else delegate.convert(body)
-        }
+    private suspend fun skip(block: suspend () -> Any?) {
+        networkCall(block)
     }
 }

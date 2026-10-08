@@ -15,6 +15,7 @@ import com.yonababy.app.api.UserGlance
 import com.yonababy.app.api.YonababyApi
 import com.yonababy.app.logging.AppLogger
 import com.yonababy.app.logging.LogTags
+import com.yonababy.app.network.SessionEvents
 import com.yonababy.app.feature.daily.model.DailyItem
 import com.yonababy.app.feature.daily.model.DailyNotificationPref
 import com.yonababy.app.feature.daily.model.DailyPage
@@ -29,8 +30,6 @@ import com.yonababy.app.feature.pregnancy.model.WeekPayload
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -41,10 +40,17 @@ class SessionRepository @Inject constructor(
     private val api: YonababyApi,
     private val cache: LocalCache,
     private val logger: AppLogger,
+    private val events: SessionEvents,
 ) {
-    private val refreshMutex = Mutex()
     var userId: String = ""
         private set
+
+    init {
+        events.onExpired = {
+            cache.clearUser(userId)
+            userId = ""
+        }
+    }
 
     fun hasSession(): Boolean = tokens.read() != null
 
@@ -57,49 +63,49 @@ class SessionRepository @Inject constructor(
         store(withContext(Dispatchers.IO) { api.register(email, password, displayName) })
 
     suspend fun upgrade(email: String, password: String, displayName: String): AuthSession =
-        store(authorized { api.upgradeGuest(it, email, password, displayName) })
+        store(authorized { api.upgradeGuest(email, password, displayName) })
 
     suspend fun passwordReset(email: String): Pair<Int, String> = withContext(Dispatchers.IO) { api.passwordReset(email) }
 
-    suspend fun me(): UserGlance = authorized { api.me(it) }
+    suspend fun me(): UserGlance = authorized { api.me() }
 
-    suspend fun pregnancy(): PregnancySnapshot? = authorized { api.pregnancy(it) }
+    suspend fun pregnancy(): PregnancySnapshot? = authorized { api.pregnancy() }
 
     suspend fun savePregnancy(kind: String, date: String): PregnancySnapshot =
-        authorized { api.savePregnancy(it, kind, date) }
+        authorized { api.savePregnancy(kind, date) }
 
-    suspend fun saveBabyName(name: String): PregnancySnapshot = authorized { api.saveBabyName(it, name) }
+    suspend fun saveBabyName(name: String): PregnancySnapshot = authorized { api.saveBabyName(name) }
 
-    suspend fun babyNameTraits() = authorized { api.babyNameTraits(it) }
+    suspend fun babyNameTraits() = authorized { api.babyNameTraits() }
 
     suspend fun babyNames(seed: String, gender: String, traits: List<String>, cursor: String?) =
-        authorized { api.babyNames(it, seed, gender, traits, cursor) }
+        authorized { api.babyNames(seed, gender, traits, cursor) }
 
-    suspend fun favoriteBabyName(id: String, favorite: Boolean) = authorized { api.favoriteBabyName(it, id, favorite) }
+    suspend fun favoriteBabyName(id: String, favorite: Boolean) = authorized { api.favoriteBabyName(id, favorite) }
 
-    suspend fun preferences(): ContentPreferences = authorized { api.preferences(it) }
+    suspend fun preferences(): ContentPreferences = authorized { api.preferences() }
 
     suspend fun savePreferences(preferences: ContentPreferences): ContentPreferences =
-        authorized { api.savePreferences(it, preferences) }
+        authorized { api.savePreferences(preferences) }
 
     suspend fun closePregnancy() {
-        authorized { api.closePregnancy(it) }
+        authorized { api.closePregnancy() }
         cache.clearOnboarding(userId)
     }
 
-    suspend fun updateProfile(displayName: String): UserGlance = authorized { api.updateProfile(it, displayName) }
+    suspend fun updateProfile(displayName: String): UserGlance = authorized { api.updateProfile(displayName) }
 
-    suspend fun requestDeletion(): DeletionGlance = authorized { api.requestDeletion(it) }
+    suspend fun requestDeletion(): DeletionGlance = authorized { api.requestDeletion() }
 
-    suspend fun cancelDeletion(): DeletionGlance = authorized { api.cancelDeletion(it) }
+    suspend fun cancelDeletion(): DeletionGlance = authorized { api.cancelDeletion() }
 
-    suspend fun week(week: Int): WeekPayload = authorized { api.week(it, week) }
+    suspend fun week(week: Int): WeekPayload = authorized { api.week(week) }
 
-    suspend fun spiritCatalog(): SpiritCatalog = authorized { api.spiritCatalog(it) }
+    suspend fun spiritCatalog(): SpiritCatalog = authorized { api.spiritCatalog() }
 
-    suspend fun spiritContent(id: String): SpiritItem? = authorized { api.spiritContent(it, id) }
+    suspend fun spiritContent(id: String): SpiritItem? = authorized { api.spiritContent(id) }
 
-    suspend fun spiritJourney(): SpiritJourney = authorized { api.spiritJourney(it) }
+    suspend fun spiritJourney(): SpiritJourney = authorized { api.spiritJourney() }
 
     suspend fun spiritJourneyCached(): SpiritJourney {
         val today = LocalDate.now(ZoneId.of("Europe/Istanbul")).toString()
@@ -127,7 +133,7 @@ class SessionRepository @Inject constructor(
     }
 
     suspend fun refreshSpiritJourney(role: String, exclude: String): SpiritItem? =
-        authorized { api.refreshSpiritJourney(it, role, exclude) }
+        authorized { api.refreshSpiritJourney(role, exclude) }
 
     suspend fun journeyDone(date: String): Set<String> {
         val id = userId
@@ -156,38 +162,38 @@ class SessionRepository @Inject constructor(
         }
     }
 
-    suspend fun birthPreparation(): com.yonababy.app.feature.spirit.model.SpiritJourney = authorized { api.birthPreparation(it) }
+    suspend fun birthPreparation(): com.yonababy.app.feature.spirit.model.SpiritJourney = authorized { api.birthPreparation() }
 
-    suspend fun spiritThemes(): List<SpiritTheme> = authorized { api.spiritThemes(it) }
+    suspend fun spiritThemes(): List<SpiritTheme> = authorized { api.spiritThemes() }
 
-    suspend fun spiritFavorites(): List<SpiritItem> = authorized { api.spiritFavorites(it) }
+    suspend fun spiritFavorites(): List<SpiritItem> = authorized { api.spiritFavorites() }
 
-    suspend fun spiritHistory(): List<SpiritItem> = authorized { api.spiritHistory(it) }
+    suspend fun spiritHistory(): List<SpiritItem> = authorized { api.spiritHistory() }
 
-    suspend fun addSpiritFavorite(id: String) = authorized { api.addSpiritFavorite(it, id) }
+    suspend fun addSpiritFavorite(id: String) = authorized { api.addSpiritFavorite(id) }
 
-    suspend fun removeSpiritFavorite(id: String) = authorized { api.removeSpiritFavorite(it, id) }
+    suspend fun removeSpiritFavorite(id: String) = authorized { api.removeSpiritFavorite(id) }
 
-    suspend fun daily(): DailyPage = authorized { api.daily(it) }
+    suspend fun daily(): DailyPage = authorized { api.daily() }
 
-    suspend fun dailyNotice(): DailyPage = authorized { api.dailyNotice(it) }
+    suspend fun dailyNotice(): DailyPage = authorized { api.dailyNotice() }
 
-    suspend fun dailyById(id: String): DailyItem? = authorized { api.dailyById(it, id) }
+    suspend fun dailyById(id: String): DailyItem? = authorized { api.dailyById(id) }
 
-    suspend fun dailyCategories(): Map<String, Boolean> = authorized { api.dailyCategories(it) }
+    suspend fun dailyCategories(): Map<String, Boolean> = authorized { api.dailyCategories() }
 
     suspend fun saveDailyCategories(categories: Map<String, Boolean>): Map<String, Boolean> =
-        authorized { api.saveDailyCategories(it, categories) }
+        authorized { api.saveDailyCategories(categories) }
 
-    suspend fun dailyNotification(): DailyNotificationPref = authorized { api.dailyNotification(it) }
+    suspend fun dailyNotification(): DailyNotificationPref = authorized { api.dailyNotification() }
 
     suspend fun saveDailyNotification(enabled: Boolean, time: String?): DailyNotificationPref =
-        authorized { api.saveDailyNotification(it, enabled, time) }
+        authorized { api.saveDailyNotification(enabled, time) }
 
-    suspend fun notificationTypes(): Map<String, Boolean> = authorized { api.notificationTypes(it) }
+    suspend fun notificationTypes(): Map<String, Boolean> = authorized { api.notificationTypes() }
 
     suspend fun saveNotificationTypes(pushEnabled: Boolean?, types: Map<String, Boolean>?): Map<String, Boolean> =
-        authorized { api.saveNotificationTypes(it, pushEnabled, types) }
+        authorized { api.saveNotificationTypes(pushEnabled, types) }
 
     fun hiddenNoticeIds(): Set<String> = cache.readHiddenNotices(userId)
 
@@ -199,13 +205,13 @@ class SessionRepository @Inject constructor(
     }
 
     suspend fun notifications(unread: Boolean): List<com.yonababy.app.feature.notification.model.InboxNote> =
-        authorized { api.notifications(it, unread) }
+        authorized { api.notifications(unread) }
 
-    suspend fun unreadNotificationCount(): Int = authorized { api.unreadNotificationCount(it) }
+    suspend fun unreadNotificationCount(): Int = authorized { api.unreadNotificationCount() }
 
-    suspend fun readNotification(id: String) = authorized { api.readNotification(it, id) }
+    suspend fun readNotification(id: String) = authorized { api.readNotification(id) }
 
-    suspend fun readAllNotifications() = authorized { api.readAllNotifications(it) }
+    suspend fun readAllNotifications() = authorized { api.readAllNotifications() }
 
     fun storePushToken(token: String) {
         cache.savePushToken(token)
@@ -223,7 +229,7 @@ class SessionRepository @Inject constructor(
             return false
         }
         cache.savePushToken(token)
-        val id = authorized { api.registerDevice(it, cache.readInstallationId(), token) }
+        val id = authorized { api.registerDevice(cache.readInstallationId(), token) }
         if (id.isNullOrBlank()) {
             return false
         }
@@ -234,52 +240,52 @@ class SessionRepository @Inject constructor(
     suspend fun removeStoredPushDevice() {
         val id = cache.readPushDeviceId() ?: return
         val access = tokens.read()?.accessToken ?: return
-        withContext(Dispatchers.IO) { api.removeDevice(access, id) }
+        withContext(Dispatchers.IO) { api.removeDevice(id) }
         cache.clearPushDeviceId()
     }
 
-    suspend fun journal(page: Int): JournalPage = authorized { api.journal(it, page) }
+    suspend fun journal(page: Int): JournalPage = authorized { api.journal(page) }
 
-    suspend fun createJournal(body: com.yonababy.app.feature.journal.model.JournalWrite): JournalEntry = authorized { api.createJournal(it, body) }
+    suspend fun createJournal(body: com.yonababy.app.feature.journal.model.JournalWrite): JournalEntry = authorized { api.createJournal(body) }
 
-    suspend fun updateJournal(id: String, body: com.yonababy.app.feature.journal.model.JournalWrite): JournalEntry = authorized { api.updateJournal(it, id, body) }
+    suspend fun updateJournal(id: String, body: com.yonababy.app.feature.journal.model.JournalWrite): JournalEntry = authorized { api.updateJournal(id, body) }
 
-    suspend fun deleteJournal(id: String) = authorized { api.deleteJournal(it, id) }
+    suspend fun deleteJournal(id: String) = authorized { api.deleteJournal(id) }
 
-    suspend fun reminders(): List<ReminderPlan> = authorized { api.reminders(it) }
+    suspend fun reminders(): List<ReminderPlan> = authorized { api.reminders() }
 
-    suspend fun createReminder(body: com.yonababy.app.feature.reminder.model.ReminderWrite): ReminderPlan = authorized { api.createReminder(it, body) }
+    suspend fun createReminder(body: com.yonababy.app.feature.reminder.model.ReminderWrite): ReminderPlan = authorized { api.createReminder(body) }
 
-    suspend fun updateReminder(id: String, body: com.yonababy.app.feature.reminder.model.ReminderWrite): ReminderPlan = authorized { api.updateReminder(it, id, body) }
+    suspend fun updateReminder(id: String, body: com.yonababy.app.feature.reminder.model.ReminderWrite): ReminderPlan = authorized { api.updateReminder(id, body) }
 
-    suspend fun deleteReminder(id: String) = authorized { api.deleteReminder(it, id) }
+    suspend fun deleteReminder(id: String) = authorized { api.deleteReminder(id) }
 
-    suspend fun coupleStatus(): CoupleStatus = authorized { api.coupleStatus(it) }
+    suspend fun coupleStatus(): CoupleStatus = authorized { api.coupleStatus() }
 
     suspend fun coupleInvite(email: String, message: String): CoupleInviteResult =
-        authorized { api.coupleInvite(it, email, message) }
+        authorized { api.coupleInvite(email, message) }
 
-    suspend fun couplePreview(token: String): CouplePreview = authorized { api.couplePreview(it, token) }
+    suspend fun couplePreview(token: String): CouplePreview = authorized { api.couplePreview(token) }
 
-    suspend fun coupleAccept(id: String, token: String) = authorized { api.coupleAccept(it, id, token) }
+    suspend fun coupleAccept(id: String, token: String) = authorized { api.coupleAccept(id, token) }
 
-    suspend fun coupleDecline(id: String, token: String) = authorized { api.coupleDecline(it, id, token) }
+    suspend fun coupleDecline(id: String, token: String) = authorized { api.coupleDecline(id, token) }
 
-    suspend fun coupleRevoke(id: String) = authorized { api.coupleRevoke(it, id) }
+    suspend fun coupleRevoke(id: String) = authorized { api.coupleRevoke(id) }
 
-    suspend fun coupleEnd() = authorized { api.coupleEnd(it) }
+    suspend fun coupleEnd() = authorized { api.coupleEnd() }
 
-    suspend fun coupleLeave() = authorized { api.coupleLeave(it) }
+    suspend fun coupleLeave() = authorized { api.coupleLeave() }
 
-    suspend fun coupleSpace(): CoupleSpace = authorized { api.coupleSpace(it) }
+    suspend fun coupleSpace(): CoupleSpace = authorized { api.coupleSpace() }
 
-    suspend fun coupleMemory(body: String) = authorized { api.coupleMemory(it, body) }
+    suspend fun coupleMemory(body: String) = authorized { api.coupleMemory(body) }
 
-    suspend fun coupleDeleteMemory(id: String) = authorized { api.coupleDeleteMemory(it, id) }
+    suspend fun coupleDeleteMemory(id: String) = authorized { api.coupleDeleteMemory(id) }
 
-    suspend fun coupleReminder(body: com.yonababy.app.feature.couple.model.CoupleReminderWrite) = authorized { api.coupleReminder(it, body) }
+    suspend fun coupleReminder(body: com.yonababy.app.feature.couple.model.CoupleReminderWrite) = authorized { api.coupleReminder(body) }
 
-    suspend fun <T> withAccess(block: (String) -> T): T = authorized(block)
+    suspend fun <T> withAccess(block: suspend () -> T): T = authorized(block)
 
     fun remember(user: UserGlance) {
         if (user.userId.isNotBlank()) {
@@ -329,17 +335,8 @@ class SessionRepository @Inject constructor(
     }
 
     suspend fun changePassword(currentPassword: String, password: String): AuthSession {
-        val stored = tokens.read() ?: throw ApiException(401, "Oturum yenilenemedi.")
-        val access = stored.accessToken ?: refresh(stored.refreshToken)
-        return try {
-            store(withContext(Dispatchers.IO) { api.changePassword(access, currentPassword, password) })
-        } catch (error: ApiException) {
-            if (error.status != 401 || error.message == "Mevcut parola hatalı.") {
-                throw error
-            }
-            val renewed = refresh(tokens.read()?.refreshToken ?: stored.refreshToken)
-            store(withContext(Dispatchers.IO) { api.changePassword(renewed, currentPassword, password) })
-        }
+        if (tokens.read() == null) throw ApiException(401, "Oturum yenilenemedi.")
+        return store(withContext(Dispatchers.IO) { api.changePassword(currentPassword, password) })
     }
 
     fun clear() {
@@ -352,42 +349,14 @@ class SessionRepository @Inject constructor(
         logger.debug(LogTags.SPIRIT, message)
     }
 
-    private suspend fun <T> authorized(block: (String) -> T): T {
-        val stored = tokens.read() ?: throw ApiException(401, "Oturum yenilenemedi.")
-        val access = stored.accessToken ?: refresh(stored.refreshToken)
-        return try {
-            withContext(Dispatchers.IO) { block(access) }
-        } catch (error: ApiException) {
-            if (error.status != 401) {
-                throw error
-            }
-            val renewed = refresh(tokens.read()?.refreshToken ?: stored.refreshToken)
-            withContext(Dispatchers.IO) { block(renewed) }
-        }
+    private suspend fun <T> authorized(block: suspend () -> T): T {
+        if (tokens.read() == null) throw ApiException(401, "Oturum yenilenemedi.")
+        return withContext(Dispatchers.IO) { block() }
     }
 
     private fun store(session: AuthSession): AuthSession {
         tokens.save(session.accessToken, session.refreshToken)
         userId = session.userId
         return session
-    }
-
-    private suspend fun refresh(refreshToken: String): String = refreshMutex.withLock {
-        val current = tokens.read()
-        if (current != null && current.refreshToken != refreshToken && !current.accessToken.isNullOrBlank()) {
-            return@withLock current.accessToken
-        }
-        try {
-            val session = withContext(Dispatchers.IO) { api.refresh(refreshToken) }
-            tokens.save(session.accessToken, session.refreshToken)
-            session.accessToken
-        } catch (error: ApiException) {
-            if (error.status == 401) {
-                cache.clearUser(userId)
-                tokens.clear()
-                userId = ""
-            }
-            throw error
-        }
     }
 }

@@ -4,7 +4,7 @@ import { ContentService } from '../content/content.service.js';
 import { DailyService } from '../content/daily.service.js';
 import { PregnancyService } from '../pregnancy/pregnancy.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { fillWeek, istanbulClock, scheduleBatchSize, scheduleSlotKey } from './notification-schedule.js';
+import { fillWeek, istanbulClock, scheduleBatchSize, scheduleIsDue, scheduleSlotKey } from './notification-schedule.js';
 import { NotificationService, type NoticeDraft } from './notification.service.js';
 
 export type ScheduleRecord = {
@@ -28,7 +28,8 @@ export type ScheduleTick = {
 };
 
 type ScheduleRuntime = {
-  due(clock: string): Promise<ScheduleRecord[]>;
+  due(clock: string, date: string): Promise<ScheduleRecord[]>;
+  finish?(row: ScheduleRecord, date: string): void;
   schedule(id: string): Promise<ScheduleRecord | null>;
   countEligible(type: NotificationType): Promise<number>;
   pageEligible(type: NotificationType, cursor?: string): Promise<string[]>;
@@ -41,7 +42,7 @@ type ScheduleRuntime = {
 export async function runNotificationSchedules(runtime: ScheduleRuntime, now: Date, onlyId?: string): Promise<ScheduleTick> {
   const clock = istanbulClock(now);
   const date = istanbulParts(now).date;
-  const rows = onlyId ? compact(await runtime.schedule(onlyId)) : await runtime.due(clock);
+  const rows = onlyId ? compact(await runtime.schedule(onlyId)) : await runtime.due(clock, date);
   const totals = empty(clock);
   if (rows.length === 0) {
     return totals;
@@ -56,6 +57,9 @@ export async function runNotificationSchedules(runtime: ScheduleRuntime, now: Da
     totals.duplicate += part.duplicate;
     totals.batches += part.batches;
   }
+  runtime.log(
+    `DAILY_NOTIFICATION_COMPLETED clock=${clock} schedules=${totals.schedules} sent=${totals.sent} failed=${totals.failed} skipped=${totals.skipped} duplicate=${totals.duplicate}`,
+  );
   return totals;
 }
 
@@ -85,6 +89,9 @@ async function runSchedule(runtime: ScheduleRuntime, row: ScheduleRecord, date: 
   runtime.log(`Failed: ${totals.failed}`);
   runtime.log(`Skipped: ${totals.skipped}`);
   runtime.log(`Duplicate: ${totals.duplicate}`);
+  if (!manual) {
+    runtime.finish?.(row, date);
+  }
   return totals;
 }
 
@@ -102,6 +109,9 @@ async function countUser(
     return;
   }
   const result = await runtime.publish(draft);
+  if (result.outcome === 'created') {
+    runtime.log(`NOTIFICATION_CREATED type=${row.type} id=${result.id ?? ''}`);
+  }
   if (result.outcome === 'duplicate') {
     totals.duplicate += 1;
     return;
@@ -131,6 +141,7 @@ function empty(clock: string): ScheduleTick {
 @Injectable()
 export class NotificationScheduleRunner {
   private readonly logger = new Logger('NotificationScheduler');
+  private readonly finished = new Set<string>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -150,7 +161,10 @@ export class NotificationScheduleRunner {
 
   private runtime(): ScheduleRuntime {
     return {
-      due: (clock) => this.due(clock),
+      due: (clock, date) => this.due(clock, date),
+      finish: (row, date) => {
+        this.finished.add(`${date}:${row.id}:${row.time}`);
+      },
       schedule: (id) => this.one(id),
       countEligible: (type) => this.countEligible(type),
       pageEligible: (type, cursor) => this.pageEligible(type, cursor),
@@ -164,12 +178,17 @@ export class NotificationScheduleRunner {
     };
   }
 
-  private async due(clock: string): Promise<ScheduleRecord[]> {
+  private async due(clock: string, date: string): Promise<ScheduleRecord[]> {
     const rows = await this.prisma.notificationSchedule.findMany({
-      where: { enabled: true, time: clock },
+      where: { enabled: true, time: { lte: clock } },
       orderBy: [{ priority: 'desc' }, { id: 'asc' }],
     });
-    return rows.flatMap((row) => this.record(row));
+    return rows.flatMap((row) => {
+      if (!scheduleIsDue(row.time, clock) || this.finished.has(`${date}:${row.id}:${row.time}`)) {
+        return [];
+      }
+      return this.record(row);
+    });
   }
 
   private async one(id: string): Promise<ScheduleRecord | null> {
@@ -245,8 +264,10 @@ export class NotificationScheduleRunner {
     const page = await this.daily.notification(draft.userId);
     const item = page.item;
     if (!item) {
+      this.logger.log(`DAILY_NOTIFICATION_SELECTED date=${page.date} item=none`);
       return null;
     }
+    this.logger.log(`DAILY_NOTIFICATION_SELECTED date=${page.date} item=${item.id}`);
     const slot = await this.prisma.dailyContent.findUnique({ where: { id: item.id }, select: { contentId: true } });
     if (!slot) {
       return null;

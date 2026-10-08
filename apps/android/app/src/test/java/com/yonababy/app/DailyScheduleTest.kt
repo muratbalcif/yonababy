@@ -44,5 +44,7 @@ class DailyScheduleTest {
         assertFalse(dailyNoticeDue(true, "Başlık", "2026-10-03", "2026-10-03", "2026-10-03"))
         assertFalse(dailyNoticeDue(false, "Başlık", "2026-10-03", null, "2026-10-03"))
         assertTrue(dailyNoticeDue(true, "Başlık", "2026-10-04", "2026-10-03", "2026-10-04"))
+        assertTrue(dailyNoticeDue(true, "Başlık", "2026-10-03", "2026-10-03", "2026-10-04"))
+        assertFalse(dailyNoticeDue(true, "Başlık", "2026-10-05", "2026-10-03", "2026-10-04"))
     }
 }
