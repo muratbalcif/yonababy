@@ -4,7 +4,6 @@ import {
   QuranTokenManager,
   isInvalidQuranAccessToken,
   quranErrorInfo,
-  quranRequestId,
   sharedQuranTokenManager,
 } from './quran-token.js';
 
@@ -83,8 +82,9 @@ export class QuranFoundationClient {
   ): QuranFoundationClient {
     const clientId = source.QF_CLIENT_ID?.trim() ?? '';
     const clientSecret = source.QF_CLIENT_SECRET?.trim() ?? '';
-    const seed = source.QF_ACCESS_TOKEN?.trim() ?? '';
     const envName = (source.QF_ENV?.trim() || 'prelive') as QuranEnvName;
+    const production = envName === 'production' || source.NODE_ENV === 'production';
+    const seed = production ? '' : (source.QF_ACCESS_TOKEN?.trim() ?? '');
     if (!clientId || !clientSecret || (envName !== 'prelive' && envName !== 'production')) {
       throw new QuranConfigError();
     }
@@ -182,8 +182,9 @@ export class QuranFoundationClient {
       },
     });
     if (!authRetry && isInvalidQuranAccessToken(response)) {
-      const requestId = quranRequestId(response.body);
-      this.log(`Quran Foundation authentication failed${requestId ? ` requestId=${requestId}` : ''}`);
+      const info = quranErrorInfo(response.body);
+      const endpoint = path.split('?')[0] ?? path;
+      this.log(`Quran Foundation authentication failed status=${response.status} code=${info.code || 'none'} requestId=${info.requestId || 'none'} endpoint=${endpoint}${info.message ? ` message=${info.message}` : ''}`);
       this.tokens.invalidateIfCurrent(token);
       await this.tokens.getAccessToken(true, token);
       this.log('token refreshed');

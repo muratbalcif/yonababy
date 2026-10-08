@@ -12,6 +12,9 @@ function env(overrides: Record<string, string>) {
     AUTH_ACCESS_TOKEN_SECRET: nodeEnv === 'production'
       ? 'production-test-secret-at-least-32-chars'
       : secret,
+    ...(nodeEnv === 'production'
+      ? { QF_CLIENT_ID: 'qf-client', QF_CLIENT_SECRET: 'qf-secret' }
+      : {}),
     ...overrides,
   });
 }
@@ -38,5 +41,12 @@ describe('cors origins', () => {
     expect(isAllowedOrigin('http://127.0.0.1:3000', listed.corsOrigins)).toBe(false);
     expect(isAllowedOrigin('http://127.0.0.1:3000', ['http://127.0.0.1:3000'])).toBe(true);
     expect(isAllowedOrigin(undefined, ['http://localhost:3000'])).toBe(true);
+  });
+
+  it('requires Quran Foundation client credentials only in production', () => {
+    expect(env({ NODE_ENV: 'development' }).nodeEnv).toBe('development');
+    expect(() => env({ NODE_ENV: 'production', QF_CLIENT_ID: '' })).toThrow('QF_CLIENT_ID is required in production');
+    expect(() => env({ NODE_ENV: 'production', QF_CLIENT_SECRET: '' })).toThrow('QF_CLIENT_SECRET is required in production');
+    expect(env({ NODE_ENV: 'production', QF_ACCESS_TOKEN: '' }).nodeEnv).toBe('production');
   });
 });

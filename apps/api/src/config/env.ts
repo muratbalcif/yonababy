@@ -87,6 +87,7 @@ export function readApiEnv(source: Record<string, unknown>): ApiEnv {
     1_800,
     'PASSWORD_RESET_TTL_SECONDS',
   );
+  requireProductionQuranCredentials(nodeEnv, source);
 
   return {
     nodeEnv,
@@ -152,6 +153,18 @@ function readRetentionDays(value: unknown): number {
     throw new Error('NOTIFICATION_RETENTION_DAYS must be at most 3650');
   }
   return days;
+}
+
+function requireProductionQuranCredentials(nodeEnv: NodeEnv, source: Record<string, unknown>): void {
+  if (nodeEnv !== 'production') {
+    return;
+  }
+  if (!readOptionalString(source.QF_CLIENT_ID)) {
+    throw new Error('QF_CLIENT_ID is required in production');
+  }
+  if (!readOptionalString(source.QF_CLIENT_SECRET)) {
+    throw new Error('QF_CLIENT_SECRET is required in production');
+  }
 }
 
 function readOptionalString(value: unknown): string {

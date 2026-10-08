@@ -67,9 +67,12 @@ function safeProviderMessage(value: string): string {
   return value.slice(0, 180);
 }
 
+const tokenSkewMs = 60_000;
+
 export class QuranTokenManager {
-  private cached: { value: string; expiresAt: number } | null = null;
-  private flight: Promise<string> | null = null;
+  private accessToken?: string;
+  private expiresAt = 0;
+  private refreshPromise?: Promise<string>;
 
   constructor(
     private readonly clientId: string,
@@ -80,7 +83,8 @@ export class QuranTokenManager {
     seed = '',
   ) {
     if (seed) {
-      this.cached = { value: seed, expiresAt: Number.MAX_SAFE_INTEGER };
+      this.accessToken = seed;
+      this.expiresAt = Number.MAX_SAFE_INTEGER;
     }
   }
 
@@ -89,29 +93,35 @@ export class QuranTokenManager {
   }
 
   getAccessToken(force: boolean, failedToken?: string): Promise<string> {
-    const cached = this.cached;
-    if (cached && cached.expiresAt > this.now()) {
-      if (!force || (failedToken !== undefined && cached.value !== failedToken)) {
-        return Promise.resolve(cached.value);
+    if (this.accessToken && this.expiresAt > this.now()) {
+      if (!force || (failedToken !== undefined && this.accessToken !== failedToken)) {
+        return Promise.resolve(this.accessToken);
       }
     }
     return this.refresh();
   }
 
   invalidateIfCurrent(expected: string): void {
-    if (this.cached?.value === expected) {
-      this.cached = null;
+    if (this.accessToken === expected) {
+      this.accessToken = undefined;
+      this.expiresAt = 0;
     }
   }
 
   private refresh(): Promise<string> {
-    this.flight ??= this.requestToken().finally(() => {
-      this.flight = null;
+    if (this.refreshPromise) {
+      return this.refreshPromise;
+    }
+    const pending = this.requestNewToken().finally(() => {
+      if (this.refreshPromise === pending) {
+        this.refreshPromise = undefined;
+      }
     });
-    return this.flight;
+    this.refreshPromise = pending;
+    return pending;
   }
 
-  private async requestToken(): Promise<string> {
+  private async requestNewToken(): Promise<string> {
     const response = await this.transport({
       url: `${this.authUrl}/oauth2/token`,
       method: 'POST',
@@ -126,10 +136,10 @@ export class QuranTokenManager {
     const token = textOf(record?.access_token);
     const expiresIn = numberOf(record?.expires_in) ?? 3600;
     if (response.status < 200 || response.status >= 300 || !token) {
-      throw new QuranFoundationError(response.status || 401);
+      throw new QuranFoundationError(response.status || 401, quranErrorInfo(response.body));
     }
-    const skew = Math.min(60, Math.max(5, Math.floor(expiresIn / 10)));
-    this.cached = { value: token, expiresAt: this.now() + Math.max(1, expiresIn - skew) * 1000 };
+    this.accessToken = token;
+    this.expiresAt = this.now() + expiresIn * 1000 - tokenSkewMs;
     return token;
   }
 }

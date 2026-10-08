@@ -6,10 +6,9 @@ Quran Foundation yalnız içe aktarma kaynağıdır. Mobil uygulama ve admin ara
 
 Değerler yalnız API sürecindedir. Repoya, `NEXT_PUBLIC_*` alanına ve mobil pakete yazılmaz.
 
-- `QF_CLIENT_ID`
-- `QF_CLIENT_SECRET`
-- `QF_ACCESS_TOKEN` — isteğe bağlı başlangıç access token. Boşsa istemci `client_credentials` ile alır. Süre dolunca veya `401` / `invalid_access_token` sonrası yeni access token istenir. Refresh token kullanılmaz.
-- `QF_ENV` — `prelive` veya `production`. Boşsa `prelive`. Prelive ve production tokenları ayrı önbellektedir.
+- `QF_CLIENT_ID` — production başlangıcında zorunlu.
+- `QF_CLIENT_SECRET` — production başlangıcında zorunlu.
+- `QF_ENV` — `prelive` veya `production`. Boşsa `prelive`. Prelive ve production tokenları ayrı önbellektedir. Production `QF_ACCESS_TOKEN` okumaz; access token `client_credentials` ile alınır ve yalnız süreç belleğinde durur.
 - `QF_TRANSLATION_ID` — seçilen mealin Quran Foundation kimliği. Birden fazla Türkçe meal varsa zorunlu.
 - `QF_TRANSLATION_LANGUAGE` — varsayılan `tr`.
 
@@ -55,4 +54,4 @@ Toplu eşitleme HTTP isteğinin içinde bitmez. `POST /api/v1/admin/quran/hadith
 
 ## Güvenlik
 
-İstemci parolası ve erişim belirteci loglanmaz, API yanıtına konmaz. Belirteç süreç belleğinde tutulur. Süresi dolmadan yenilenir. `401` veya `code=invalid_access_token` aynı isteği bir kez yeniden dener; ikinci yetki hatasında durur. `403`, `429` ve `500` token yenilemez. Aynı anda gelen istekler tek token çağrısını bekler. Eski isteğin önbelleği silmesi, o sırada alınmış yeni belirteci silmez. Token yenilemesi başarısız olursa eşitleme hata ile biter; yazılmış ayet ve hadis satırları silinmez.
+İstemci parolası, access token, `Authorization` başlığı ve kimlik yanıtındaki gizli alanlar loglanmaz. Hata satırı HTTP durumu, sağlayıcı kodu, `requestId`, uç ve güvenli mesajı içerir. Belirteç süreç belleğinde durur; PostgreSQL’e yazılmaz. Süre bitiminden 60 saniye önce yenilenir. `401`, `invalid_access_token` veya `invalid_token` aynı isteği bir kez yeniden dener; ikinci yetki hatasında durur. `403`, `429` ve `500` token yenilemez. Aynı anda gelen istekler tek token çağrısını bekler. Eski isteğin önbelleği silmesi, o sırada alınmış yeni belirteci silmez. Token yenilemesi başarısız olursa eşitleme hata ile biter; yazılmış ayet ve hadis satırları silinmez.
