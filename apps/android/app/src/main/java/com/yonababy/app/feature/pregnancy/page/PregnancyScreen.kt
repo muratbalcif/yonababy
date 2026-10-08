@@ -7,6 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.yonababy.app.feature.ads.page.BannerAd
 import com.yonababy.app.feature.pregnancy.components.WeekDetail
 import com.yonababy.app.feature.pregnancy.model.PregnancyUiAction
 import com.yonababy.app.feature.pregnancy.model.PregnancyUiEffect
@@ -22,5 +23,6 @@ fun PregnancyScreen(
 ) {
     Column(Modifier.fillMaxSize().background(Page).verticalScroll(rememberScrollState())) {
         WeekDetail(state, onBack, onAction, onEffect)
+        BannerAd()
     }
 }

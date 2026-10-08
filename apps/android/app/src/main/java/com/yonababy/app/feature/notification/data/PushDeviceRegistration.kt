@@ -21,10 +21,13 @@ class PushDeviceRegistration @Inject constructor(
     private val cache: LocalCache,
     private val tokens: TokenStore,
 ) : DeviceLogout {
-    suspend fun register(fresh: String? = null): Boolean {
+    suspend fun register(fresh: String? = null, userId: String = ""): Boolean {
         val token = (fresh ?: cache.readPushToken())?.trim()?.takeIf { isFcmRegistrationToken(it) } ?: return false
         if (tokens.read() == null) {
             return false
+        }
+        if (!shouldSendPushRegistration(cache.readPushToken(), cache.readPushOwner(), cache.readPushDeviceId(), token, userId)) {
+            return true
         }
         cache.savePushToken(token)
         val id = withContext(Dispatchers.IO) {
@@ -34,6 +37,9 @@ class PushDeviceRegistration @Inject constructor(
             return false
         }
         cache.savePushDeviceId(id)
+        if (userId.isNotBlank()) {
+            cache.savePushOwner(userId)
+        }
         return true
     }
 
@@ -46,9 +52,23 @@ class PushDeviceRegistration @Inject constructor(
             networkCall { api.removeDevice(id) }
         }
         cache.clearPushDeviceId()
+        cache.clearPushOwner()
     }
 
     fun storeToken(token: String) {
         cache.savePushToken(token)
     }
+}
+
+fun shouldSendPushRegistration(
+    savedToken: String?,
+    ownerId: String?,
+    deviceId: String?,
+    token: String,
+    userId: String,
+): Boolean {
+    if (deviceId.isNullOrBlank() || userId.isBlank()) {
+        return true
+    }
+    return savedToken != token || ownerId != userId
 }

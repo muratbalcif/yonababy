@@ -23,6 +23,7 @@ import com.yonababy.app.feature.ads.model.previewAction
 import com.yonababy.app.feature.ads.model.recordAppSession
 import com.yonababy.app.feature.ads.model.isNewAppSession
 import com.yonababy.app.feature.ads.model.interstitialReadyToShow
+import com.yonababy.app.feature.ads.model.adHostUsable
 import com.yonababy.app.feature.ads.model.AdGate
 import com.yonababy.app.feature.ads.model.AdsConfig
 import com.yonababy.app.logging.AppLogger
@@ -132,7 +133,7 @@ class AdsRuntime @Inject constructor(
         }
         val ad = rewarded
         val host = activity
-        if (ad == null || host == null || host.isFinishing) {
+        if (ad == null || host == null || !adHostUsable(host.isFinishing, host.isDestroyed)) {
             log("REWARDED_FAILED")
             preloadRewarded()
             onUnavailable()
@@ -182,7 +183,7 @@ class AdsRuntime @Inject constructor(
     private fun showInterstitial(activity: Activity?) {
         val ad = interstitial
         val host = activity
-        if (ad == null || host == null || host.isFinishing) {
+        if (ad == null || host == null || !adHostUsable(host.isFinishing, host.isDestroyed)) {
             log("INTERSTITIAL_FAILED")
             preloadInterstitial()
             return
@@ -287,7 +288,7 @@ class AdsRuntime @Inject constructor(
         }
         log("[INTERSTITIAL] eligible")
         val host = hostRef?.get()
-        val ready = interstitial != null && host != null && !host.isFinishing
+        val ready = interstitial != null && host != null && adHostUsable(host.isFinishing, host.isDestroyed)
         if (interstitialReadyToShow(step.show, allows(), ready)) {
             showInterstitial(host)
         }

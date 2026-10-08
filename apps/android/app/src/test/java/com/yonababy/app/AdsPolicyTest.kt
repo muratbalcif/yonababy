@@ -4,6 +4,7 @@ import com.yonababy.app.feature.ads.model.AdGate
 import com.yonababy.app.feature.ads.model.AdsConfig
 import com.yonababy.app.feature.ads.model.AgeStatus
 import com.yonababy.app.feature.ads.model.ConsentStatus
+import com.yonababy.app.feature.ads.model.adHostUsable
 import com.yonababy.app.feature.ads.model.advanceAction
 import com.yonababy.app.feature.ads.model.canShowAds
 import com.yonababy.app.feature.ads.model.interstitialReadyToShow
@@ -107,6 +108,13 @@ class AdsPolicyTest {
         assertTrue(canShowAds(false, AgeStatus.Adult, ConsentStatus.NotRequired, permitted = true))
         assertFalse(canShowAds(true, AgeStatus.Adult, ConsentStatus.Obtained, permitted = true))
         assertEquals(4, advanceAction(4, AdsConfig.interstitialEvery, adsOn = false, rewarded = false))
+    }
+
+    @Test
+    fun destroyedHostDoesNotPresentAnAd() {
+        assertTrue(adHostUsable(finishing = false, destroyed = false))
+        assertFalse(adHostUsable(finishing = true, destroyed = false))
+        assertFalse(adHostUsable(finishing = false, destroyed = true))
     }
 
     @Test

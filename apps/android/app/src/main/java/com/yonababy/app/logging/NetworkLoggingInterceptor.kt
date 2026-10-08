@@ -41,7 +41,7 @@ class NetworkLoggingInterceptor(
     private fun logRequest(requestId: String, request: Request) {
         val query = request.url.query?.let { "?$it" }.orEmpty()
         logger.info(LogTags.NETWORK, "→ requestId=$requestId ${request.method} ${pathOf(request)}$query")
-        if (!verboseBodies) return
+        if (!verboseBodies || GsonLogger.omitsHttpBody(pathOf(request))) return
         val headers = request.headers.joinToString("\n") { (name, value) ->
             "$name=${if (GsonLogger.isSecretKey(name)) GsonLogger.REDACTED else value}"
         }
@@ -59,7 +59,7 @@ class NetworkLoggingInterceptor(
         } else {
             logger.info(LogTags.NETWORK, line)
         }
-        if (!verboseBodies) return
+        if (!verboseBodies || GsonLogger.omitsHttpBody(pathOf(request))) return
         val type = response.body?.contentType()?.toString().orEmpty()
         if (isBinary(type)) {
             logger.debug(LogTags.NETWORK, "requestId=$requestId body omitted: binary")

@@ -111,6 +111,8 @@ fun isNewAppSession(
     return now - backgroundAt >= timeoutMs
 }
 
+fun adHostUsable(finishing: Boolean, destroyed: Boolean): Boolean = !finishing && !destroyed
+
 fun interstitialReadyToShow(due: Boolean, adsOn: Boolean, adReady: Boolean): Boolean {
     return due && adsOn && adReady
 }

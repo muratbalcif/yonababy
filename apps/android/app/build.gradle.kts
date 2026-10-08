@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -5,6 +7,18 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.google.services)
+}
+
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
+}
+
+fun releaseSecret(property: String, env: String): String? {
+    val fromEnv = System.getenv(env)?.trim()?.takeIf { it.isNotEmpty() }
+    val fromFile = keystoreProperties.getProperty(property)?.trim()?.takeIf { it.isNotEmpty() }
+    return fromEnv ?: fromFile
 }
 
 android {
@@ -28,12 +42,29 @@ android {
         buildConfigField("boolean", "ADMOB_TEST", "false")
     }
 
+    signingConfigs {
+        create("release") {
+            val storePath = releaseSecret("storeFile", "YONABABY_STORE_FILE")
+            if (!storePath.isNullOrBlank()) {
+                storeFile = file(storePath)
+                storePassword = releaseSecret("storePassword", "YONABABY_STORE_PASSWORD")
+                keyAlias = releaseSecret("keyAlias", "YONABABY_KEY_ALIAS")
+                keyPassword = releaseSecret("keyPassword", "YONABABY_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             buildConfigField("boolean", "ADMOB_TEST", "true")
         }
         release {
+            val configured = signingConfigs.getByName("release")
+            if (configured.storeFile != null) {
+                signingConfig = configured
+            }
             isMinifyEnabled = false
+            isShrinkResources = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

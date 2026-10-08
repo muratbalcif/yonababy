@@ -18,6 +18,7 @@ apps/api/src/generated/
 apps/android/.gradle/
 apps/android/**/build/
 apps/android/local.properties
+apps/android/keystore.properties
 apps/android/.idea/
 apps/android/.cxx/
 apps/android/.externalNativeBuild/

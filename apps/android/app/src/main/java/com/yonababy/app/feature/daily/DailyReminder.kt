@@ -43,6 +43,11 @@ class DailyReminder @Inject constructor(@ApplicationContext private val context:
     }
 }
 
+internal fun clearStoredDaily(context: Context) {
+    context.getSharedPreferences("yonababy.daily", Context.MODE_PRIVATE).edit().clear().apply()
+    armDaily(context, false, null)
+}
+
 fun restoreDailyReminder(context: Context) {
     val prefs = context.getSharedPreferences("yonababy.daily", Context.MODE_PRIVATE)
     armDaily(context, prefs.getBoolean("enabled", false), prefs.getString("time", null))

@@ -5,6 +5,9 @@ import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Bundle
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.ui.platform.LocalDensity
 import com.yonababy.app.feature.ads.AdsRuntime
 import com.yonababy.app.logging.CrashLogger
 import dagger.hilt.android.HiltAndroidApp

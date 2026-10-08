@@ -63,6 +63,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yonababy.app.feature.ads.page.BannerAd
 import com.yonababy.app.feature.notification.model.InboxNote
 import com.yonababy.app.feature.notification.model.inboxClearPrompt
 import com.yonababy.app.feature.notification.model.inboxMatchesType
@@ -161,6 +162,7 @@ fun NotificationInboxScreen(
                 }
             }
         }
+        BannerAd()
     }
     SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
     }

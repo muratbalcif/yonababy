@@ -28,7 +28,32 @@ object GsonLogger {
         "idtoken",
         "devicetoken",
         "installationtoken",
+        "email",
+        "displayname",
+        "userid",
+        "startdate",
+        "duedate",
+        "babyname",
     )
+
+    private val personalPaths = listOf(
+        "/api/v1/auth",
+        "/api/v1/me",
+        "/api/v1/users",
+        "/api/v1/pregnancy",
+        "/api/v1/journal",
+        "/api/v1/notifications",
+        "/api/v1/account-deletion-requests",
+        "/api/v1/couple-sharing",
+        "/api/v1/reminders",
+        "/api/v1/preferences",
+        "/api/v1/forum",
+    )
+
+    fun omitsHttpBody(path: String): Boolean {
+        val normalized = path.substringBefore('?')
+        return personalPaths.any { normalized == it || normalized.startsWith("$it/") }
+    }
 
     private val pretty = GsonBuilder().setPrettyPrinting().create()
 

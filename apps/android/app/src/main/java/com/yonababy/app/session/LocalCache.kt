@@ -11,13 +11,16 @@ import com.yonababy.app.feature.spirit.model.SpiritJourney
 import com.yonababy.app.api.PreferencesWire
 import com.yonababy.app.api.apiGson
 import com.yonababy.app.api.toPreferences
+import com.yonababy.app.feature.daily.clearStoredDaily
 import com.yonababy.app.feature.pregnancy.model.sourcedNote
+import com.yonababy.app.feature.reminder.clearStoredReminders
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class LocalCache @Inject constructor(@ApplicationContext context: Context) : SessionCache {
+    private val appContext = context.applicationContext
     private val prefs = EncryptedSharedPreferences.create(
         "yonababy.cache",
         MasterKeys.getOrCreate(MasterKeys.AES256_GCM_SPEC),
@@ -48,6 +51,9 @@ class LocalCache @Inject constructor(@ApplicationContext context: Context) : Ses
             .filter { key -> userScopedKey(key, userId) }
             .forEach { key -> editor.remove(key) }
         editor.apply()
+        clearPushOwner()
+        clearStoredReminders(appContext)
+        clearStoredDaily(appContext)
     }
 
     fun saveWeek(userId: String, week: Int, content: WeekContent) {
@@ -163,6 +169,19 @@ class LocalCache @Inject constructor(@ApplicationContext context: Context) : Ses
 
     fun clearPushDeviceId() {
         prefs.edit().remove("push.device").apply()
+    }
+
+    fun savePushOwner(userId: String) {
+        if (userId.isBlank()) {
+            return
+        }
+        prefs.edit().putString("push.owner", userId).apply()
+    }
+
+    fun readPushOwner(): String? = prefs.getString("push.owner", null)?.takeIf { it.isNotBlank() }
+
+    fun clearPushOwner() {
+        prefs.edit().remove("push.owner").apply()
     }
 
     fun saveNoticeChoice(userId: String, choice: String) {

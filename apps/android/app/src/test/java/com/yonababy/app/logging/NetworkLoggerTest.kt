@@ -12,12 +12,31 @@ import javax.net.ssl.SSLException
 class NetworkLoggerTest {
     @Test
     fun redactsTokensAndKeepsOtherFields() {
-        val raw = """{"email":"test@example.com","accessToken":"secret-token","password":"hunter2"}"""
+        val raw = """{"title":"Hafta","email":"test@example.com","accessToken":"secret-token","password":"hunter2","startDate":"2026-01-01","dueDate":"2026-10-08","userId":"u1","babyName":"Ada"}"""
         val pretty = GsonLogger.redact(raw)
-        assertTrue(pretty.contains("test@example.com"))
+        assertTrue(pretty.contains("Hafta"))
         assertTrue(pretty.contains("***REDACTED***"))
+        assertFalse(pretty.contains("test@example.com"))
         assertFalse(pretty.contains("secret-token"))
         assertFalse(pretty.contains("hunter2"))
+        assertFalse(pretty.contains("2026-01-01"))
+        assertFalse(pretty.contains("2026-10-08"))
+        assertFalse(pretty.contains("u1"))
+        assertFalse(pretty.contains("Ada"))
+    }
+
+    @Test
+    fun omitsPersonalHttpBodies() {
+        assertTrue(GsonLogger.omitsHttpBody("/api/v1/pregnancy"))
+        assertTrue(GsonLogger.omitsHttpBody("/api/v1/journal/entry-1"))
+        assertTrue(GsonLogger.omitsHttpBody("/api/v1/auth/login"))
+        assertTrue(GsonLogger.omitsHttpBody("/api/v1/me"))
+        assertTrue(GsonLogger.omitsHttpBody("/api/v1/notifications/devices"))
+        assertTrue(GsonLogger.omitsHttpBody("/api/v1/users/me"))
+        assertTrue(GsonLogger.omitsHttpBody("/api/v1/forum/topics/topic-1"))
+        assertTrue(GsonLogger.omitsHttpBody("/api/v1/forum/topics/topic-1/replies"))
+        assertFalse(GsonLogger.omitsHttpBody("/api/v1/content"))
+        assertFalse(GsonLogger.omitsHttpBody("/api/v1/daily"))
     }
 
     @Test

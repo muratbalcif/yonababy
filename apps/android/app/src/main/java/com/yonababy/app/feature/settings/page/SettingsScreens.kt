@@ -15,9 +15,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -43,6 +45,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.yonababy.app.feature.notification.model.nextNoticeStep
 import com.yonababy.app.feature.notification.page.NoticeOsNote
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,6 +53,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.yonababy.app.BuildConfig
+import com.yonababy.app.feature.ads.page.BannerAd
 import com.yonababy.app.feature.daily.model.dailyCategoryLabel
 import com.yonababy.app.feature.daily.model.dailyUserCategories
 
@@ -72,9 +76,17 @@ fun SettingsHomeScreen(
         MenuRow("Gizlilik", onClick = onPrivacy)
         MenuRow("Yardım ve destek", onClick = onSupport)
         MenuRow("Hakkında", onClick = onAbout)
+        if (!isKeyboardVisible()) BannerAd()
+
     }
 }
 
+@Composable
+fun isKeyboardVisible(): Boolean {
+    val imePx = WindowInsets.ime.getBottom(LocalDensity.current)
+    val keyboard = imePx > 0
+    return keyboard
+}
 @Composable
 fun AccountScreen(
     state: UiState,
@@ -195,13 +207,13 @@ fun NotificationSettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Uygulama izni ile kayıtlı tercih ayrıdır. Sessiz saat 22:00–08:00 arasındadır.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
-        SecondaryButton(
+       /* SecondaryButton(
             if (savingToken) "Kaydediliyor…" else "Cihaz jetonunu kaydet",
             enabled = !savingToken,
             onClick = onSaveToken,
         )
         tokenNote?.let { Text(it, color = Ink, fontSize = 16.sp) }
-        tokenError?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
+        tokenError?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }*/
         NoticeOsNote(asked)
         SecondaryButton(if (unreadCount > 0) "Gelen bildirimler ($unreadCount)" else "Gelen bildirimler", onClick = onInbox)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -244,6 +256,9 @@ fun NotificationSettingsScreen(
         types()
         SecondaryButton("Kişisel hatırlatmalar", onClick = onReminders)
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
+        if (!isKeyboardVisible()) BannerAd()
+
+
     }
 }
 
@@ -262,6 +277,7 @@ fun AppPreferencesScreen(
         preferenceRow("Bakım", state.preferences.care, state.busy) { onPreference("care", it) }
         preferenceRow("Anı defteri", state.preferences.journal, state.busy) { onPreference("journal", it) }
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
+        if (!isKeyboardVisible()) BannerAd()
     }
 }
 
@@ -382,6 +398,8 @@ fun SupportScreen() {
         }
 
         Spacer(Modifier.height(12.dp))
+        if (!isKeyboardVisible()) BannerAd()
+
     }
 }
 

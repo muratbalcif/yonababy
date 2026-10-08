@@ -116,6 +116,18 @@ class ReminderRestoreReceiver : BroadcastReceiver() {
     }
 }
 
+internal fun clearStoredReminders(context: Context) {
+    val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    val alarm = context.getSystemService(AlarmManager::class.java)
+    cachedPlans(prefs.getString("plans", null)).forEach { plan ->
+        val code = prefs.getInt("code.${plan.id}", 0)
+        if (code != 0) {
+            alarm.cancel(alarmIntent(context, plan.id, code, 0L))
+        }
+    }
+    prefs.edit().clear().apply()
+}
+
 private fun restoreReminderAlarms(context: Context) {
     val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     syncReminderAlarms(context, cachedPlans(prefs.getString("plans", null)), prefs.getBoolean("showPreview", false))

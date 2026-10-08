@@ -55,5 +55,5 @@ class NotificationRepositoryImpl @Inject constructor(
         cache.saveNoticeChoice(session.userId(), choice)
     }
 
-    override suspend fun registerStoredPushToken(fresh: String?): Boolean = devices.register(fresh)
+    override suspend fun registerStoredPushToken(fresh: String?): Boolean = devices.register(fresh, session.userId())
 }
