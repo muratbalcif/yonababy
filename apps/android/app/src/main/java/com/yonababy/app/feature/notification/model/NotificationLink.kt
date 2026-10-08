@@ -83,3 +83,12 @@ fun parseNotificationLink(value: String): NotificationTarget? {
 }
 
 fun guestCanOpen(target: NotificationTarget): Boolean = target !is NotificationTarget.Security
+
+const val inboxDeletedMessage = "Bildirim silindi"
+
+const val inboxDeleteFailed = "Bildirim silinemedi."
+
+fun inboxClearPrompt(count: Int): String = "$count bildirim silinecek."
+
+fun inboxRemovedIds(requested: Collection<String>, hiddenAfter: Set<String>): List<String> =
+    requested.filter { it.isNotBlank() && it in hiddenAfter }

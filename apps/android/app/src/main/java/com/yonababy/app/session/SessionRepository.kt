@@ -1,20 +1,10 @@
 package com.yonababy.app.session
 
-import android.util.Log
-import com.yonababy.app.BuildConfig
 import com.yonababy.app.feature.couple.model.CoupleInviteResult
 import com.yonababy.app.feature.couple.model.CouplePreview
 import com.yonababy.app.feature.couple.model.CoupleSpace
 import com.yonababy.app.feature.couple.model.CoupleStatus
 import com.yonababy.app.feature.reminder.model.ReminderPlan
-import com.yonababy.app.feature.forum.model.ForumCatalog
-import com.yonababy.app.feature.forum.model.ForumLikeResult
-import com.yonababy.app.feature.forum.model.ForumReply
-import com.yonababy.app.feature.forum.model.ForumReplyPage
-import com.yonababy.app.feature.forum.model.ForumSelf
-import com.yonababy.app.feature.forum.model.ForumTopic
-import com.yonababy.app.feature.forum.model.ForumTopicDetail
-import com.yonababy.app.feature.forum.model.ForumTopicPage
 import com.yonababy.app.feature.journal.model.JournalEntry
 import com.yonababy.app.feature.journal.model.JournalPage
 import com.yonababy.app.feature.notification.model.isFcmRegistrationToken
@@ -23,6 +13,8 @@ import com.yonababy.app.api.AuthSession
 import com.yonababy.app.api.DeletionGlance
 import com.yonababy.app.api.UserGlance
 import com.yonababy.app.api.YonababyApi
+import com.yonababy.app.logging.AppLogger
+import com.yonababy.app.logging.LogTags
 import com.yonababy.app.feature.daily.model.DailyItem
 import com.yonababy.app.feature.daily.model.DailyNotificationPref
 import com.yonababy.app.feature.daily.model.DailyPage
@@ -48,6 +40,7 @@ class SessionRepository @Inject constructor(
     private val tokens: TokenStore,
     private val api: YonababyApi,
     private val cache: LocalCache,
+    private val logger: AppLogger,
 ) {
     private val refreshMutex = Mutex()
     var userId: String = ""
@@ -286,63 +279,7 @@ class SessionRepository @Inject constructor(
 
     suspend fun coupleReminder(body: com.yonababy.app.feature.couple.model.CoupleReminderWrite) = authorized { api.coupleReminder(it, body) }
 
-    suspend fun forumCategories(): ForumCatalog = authorized { api.forumCategories(it) }
-
-    suspend fun forumTopics(categoryId: String?, page: Int, sort: String? = null, query: String? = null): ForumTopicPage =
-        authorized { api.forumTopics(it, categoryId, page, sort, query) }
-
-    suspend fun followForumTopic(id: String): Boolean = authorized { api.followForumTopic(it, id) }
-
-    suspend fun unfollowForumTopic(id: String): Boolean = authorized { api.unfollowForumTopic(it, id) }
-
-    suspend fun forumFollowing(page: Int, query: String): ForumTopicPage =
-        authorized { api.forumFollowing(it, page, query.takeIf { it.isNotBlank() }) }
-
-    suspend fun forumTopic(id: String): ForumTopicDetail = authorized { api.forumTopic(it, id) }
-
-    suspend fun forumReplies(topicId: String, page: Int): ForumReplyPage = authorized { api.forumReplies(it, topicId, page) }
-
-    suspend fun createForumTopic(categoryId: String, title: String, body: String): ForumTopic =
-        authorized { api.createForumTopic(it, categoryId, title, body) }
-
-    suspend fun updateForumTopic(id: String, title: String, body: String): ForumTopic =
-        authorized { api.updateForumTopic(it, id, title, body) }
-
-    suspend fun deleteForumTopic(id: String) = authorized { api.deleteForumTopic(it, id) }
-
-    suspend fun createForumReply(topicId: String, body: String): ForumReply = authorized { api.createForumReply(it, topicId, body) }
-
-    suspend fun updateForumReply(id: String, body: String): ForumReply = authorized { api.updateForumReply(it, id, body) }
-
-    suspend fun deleteForumReply(id: String) = authorized { api.deleteForumReply(it, id) }
-
-    suspend fun likeForum(targetType: String, targetId: String, liked: Boolean): ForumLikeResult =
-        authorized { if (liked) api.unlikeForum(it, targetType, targetId) else api.likeForum(it, targetType, targetId) }
-
-    suspend fun reportForum(targetType: String, targetId: String, reason: String, note: String) =
-        authorized { api.reportForum(it, targetType, targetId, reason, note) }
-
-    suspend fun forumMe(): ForumSelf = authorized { token ->
-        val topics = linkedMapOf<String, com.yonababy.app.feature.forum.model.ForumTopic>()
-        val replies = linkedMapOf<String, com.yonababy.app.feature.forum.model.ForumReply>()
-        var nickname: String? = null
-        var page = 1
-        while (page <= 10) {
-            val part = api.forumMe(token, page)
-            nickname = part.nickname
-            val topicCount = topics.size
-            val replyCount = replies.size
-            part.topics.forEach { topics[it.id] = it }
-            part.replies.forEach { replies[it.id] = it }
-            val topicsDone = part.topics.size < 20
-            val repliesDone = part.replies.size < 20
-            if ((topicsDone && repliesDone) || (topics.size == topicCount && replies.size == replyCount)) break
-            page += 1
-        }
-        ForumSelf(nickname, topics.values.toList(), replies.values.toList())
-    }
-
-    suspend fun saveForumNickname(nickname: String): String = authorized { api.saveForumNickname(it, nickname) }
+    suspend fun <T> withAccess(block: (String) -> T): T = authorized(block)
 
     fun remember(user: UserGlance) {
         if (user.userId.isNotBlank()) {
@@ -412,9 +349,7 @@ class SessionRepository @Inject constructor(
     }
 
     private fun spiritCacheLog(message: String) {
-        if (BuildConfig.DEBUG) {
-            Log.d("SpiritJourney", message)
-        }
+        logger.debug(LogTags.SPIRIT, message)
     }
 
     private suspend fun <T> authorized(block: (String) -> T): T {

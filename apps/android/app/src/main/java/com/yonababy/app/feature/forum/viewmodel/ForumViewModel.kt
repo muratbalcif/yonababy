@@ -4,8 +4,9 @@ import com.yonababy.app.feature.forum.state.ForumFields
 import com.yonababy.app.feature.forum.state.ForumPlace
 import com.yonababy.app.feature.forum.state.ForumTab
 import com.yonababy.app.feature.forum.state.ForumTarget
-import com.yonababy.app.feature.ads.AdsRuntime
-import com.yonababy.app.feature.ads.model.AdGate
+import com.yonababy.app.feature.forum.presentation.ForumEvent
+import com.yonababy.app.feature.forum.domain.ForumRepository
+import com.yonababy.app.feature.forum.domain.ForumRewardGate
 import com.yonababy.app.feature.forum.state.ForumReward
 import com.yonababy.app.feature.forum.state.ForumUi
 
@@ -13,7 +14,6 @@ import com.yonababy.app.ui.*
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.yonababy.app.api.ApiException
 import com.yonababy.app.feature.forum.model.ForumCategory
 import com.yonababy.app.feature.forum.model.ForumReply
 import com.yonababy.app.feature.forum.model.ForumTopic
@@ -25,7 +25,9 @@ import com.yonababy.app.feature.forum.model.forumNoteError
 import com.yonababy.app.feature.forum.model.forumShouldLoad
 import com.yonababy.app.feature.forum.model.forumTitleError
 import com.yonababy.app.feature.forum.model.appendForumPage
-import com.yonababy.app.session.SessionRepository
+import com.yonababy.app.logging.AppError
+import com.yonababy.app.logging.AppErrorType
+import com.yonababy.app.logging.AppResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -50,8 +52,8 @@ private sealed interface ForumIntent {
 
 @HiltViewModel
 class ForumViewModel @Inject constructor(
-    private val session: SessionRepository,
-    private val ads: AdsRuntime,
+    private val forum: ForumRepository,
+    private val rewards: ForumRewardGate,
 ) : ViewModel() {
     private val stateFlow = MutableStateFlow(ForumUi())
     val state: StateFlow<ForumUi> = stateFlow
@@ -63,7 +65,28 @@ class ForumViewModel @Inject constructor(
     private var pending: ForumIntent? = null
     private var requestedTopicId: String? = null
     private var topicsInFlight = false
+    private var repliesInFlight = false
+    private var topicGeneration = 0
     private val slices = mutableMapOf<ForumTab, TopicSlice>()
+
+    fun onEvent(event: ForumEvent) {
+        when (event) {
+            ForumEvent.Refresh -> if (stateFlow.value.place == ForumPlace.Home) loadHome() else stateFlow.value.topic?.id?.let { loadTopic(it) }
+            is ForumEvent.OpenTopic -> openTopic(event.id)
+            is ForumEvent.CreateTopic -> publish(event.categoryId, event.title, event.body)
+            is ForumEvent.CreateReply -> sendReply(event.guest, event.body)
+            is ForumEvent.DeleteReply -> {
+                askDeleteReply(event.id)
+                deleteReply()
+            }
+            ForumEvent.DeleteTopic -> deleteTopic()
+            is ForumEvent.Like -> toggleLike(event.guest, event.type, event.id)
+            is ForumEvent.Report -> {
+                requestReport(event.guest, event.type, event.id)
+                submitReport(event.reason, event.note)
+            }
+        }
+    }
 
     fun setAdsEnabled(enabled: Boolean) {
         adsOn = enabled
@@ -160,7 +183,7 @@ class ForumViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = it.categories.isEmpty(), error = null, categoryId = null) }
             try {
-                val catalog = session.forumCategories()
+                val catalog = take { forum.categories() }
                 stateFlow.update { it.copy(notice = catalog.notice, categories = catalog.categories) }
                 val tab = stateFlow.value.tab
                 if (tab == ForumTab.Categories || (tab == ForumTab.Following && guest)) {
@@ -169,8 +192,8 @@ class ForumViewModel @Inject constructor(
                     fetchFeed(reset = true)
                 }
                 refreshSelf()
-            } catch (error: ApiException) {
-                fail(error)
+            } catch (error: ForumFailure) {
+                fail(error.error)
             }
         }
     }
@@ -206,8 +229,8 @@ class ForumViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 fetchFeed(reset)
-            } catch (error: ApiException) {
-                fail(error)
+            } catch (error: ForumFailure) {
+                fail(error.error)
             } finally {
                 topicsInFlight = false
             }
@@ -220,9 +243,9 @@ class ForumViewModel @Inject constructor(
         val page = if (reset) 1 else stateFlow.value.topicPage + 1
         stateFlow.update { it.copy(loading = reset && it.topics.isEmpty(), error = null) }
         val result = if (tab == ForumTab.Following) {
-            session.forumFollowing(page, query)
+            take { forum.following(page, query) }
         } else {
-            session.forumTopics(null, page, if (tab == ForumTab.Popular) "popular" else "latest", query)
+            take { forum.topics(null, page, if (tab == ForumTab.Popular) "popular" else "latest", query) }
         }
         val items = if (reset) result.items else appendForumPage(stateFlow.value.topics, result.items) { topic -> topic.id }
         slices[tab] = TopicSlice(query, items, result.page, result.hasMore, loaded = true)
@@ -261,7 +284,7 @@ class ForumViewModel @Inject constructor(
                 it.copy(loading = reset && it.topics.isEmpty(), error = null, topicHasMore = if (reset) false else it.topicHasMore)
             }
             try {
-                val result = session.forumTopics(categoryId, page)
+                val result = take { forum.topics(categoryId, page) }
                 stateFlow.update {
                     it.copy(
                         loading = false,
@@ -270,8 +293,8 @@ class ForumViewModel @Inject constructor(
                         topicHasMore = result.hasMore,
                     )
                 }
-            } catch (error: ApiException) {
-                fail(error)
+            } catch (error: ForumFailure) {
+                fail(error.error)
             } finally {
                 topicsInFlight = false
             }
@@ -301,10 +324,12 @@ class ForumViewModel @Inject constructor(
     }
 
     fun loadTopic(id: String) {
+        val generation = ++topicGeneration
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = it.topic?.id != id, error = null, topicMissing = false) }
             try {
-                val detail = session.forumTopic(id)
+                val detail = take { forum.topic(id) }
+                if (generation != topicGeneration) return@launch
                 stateFlow.update {
                     it.copy(
                         loading = false,
@@ -316,20 +341,22 @@ class ForumViewModel @Inject constructor(
                         topicMissing = false,
                     )
                 }
-            } catch (error: ApiException) {
-                fail(error, missingTopic = error.status == 404)
+            } catch (error: ForumFailure) {
+                if (generation != topicGeneration) return@launch
+                fail(error.error, missingTopic = error.error.type == AppErrorType.NotFound)
             }
         }
     }
 
     fun loadMoreReplies() {
         val topicId = stateFlow.value.topic?.id ?: return
-        if (stateFlow.value.loading || !stateFlow.value.replyHasMore) return
+        if (repliesInFlight || stateFlow.value.loading || !stateFlow.value.replyHasMore) return
         val page = stateFlow.value.replyPage + 1
+        repliesInFlight = true
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = true, error = null) }
             try {
-                val result = session.forumReplies(topicId, page)
+                val result = take { forum.replies(topicId, page) }
                 stateFlow.update {
                     it.copy(
                         loading = false,
@@ -338,8 +365,10 @@ class ForumViewModel @Inject constructor(
                         replyHasMore = result.hasMore,
                     )
                 }
-            } catch (error: ApiException) {
-                fail(error, missingTopic = error.status == 404)
+            } catch (error: ForumFailure) {
+                fail(error.error, missingTopic = error.error.type == AppErrorType.NotFound)
+            } finally {
+                repliesInFlight = false
             }
         }
     }
@@ -354,7 +383,7 @@ class ForumViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(followBusy = true, error = null) }
             try {
-                val following = if (topic.followed) session.unfollowForumTopic(topic.id) else session.followForumTopic(topic.id)
+                val following = if (topic.followed) take { forum.unfollow(topic.id) } else take { forum.follow(topic.id) }
                 val slice = slices[ForumTab.Following]
                 if (slice != null) {
                     slices[ForumTab.Following] = if (following) {
@@ -374,9 +403,9 @@ class ForumViewModel @Inject constructor(
                         },
                     )
                 }
-            } catch (error: ApiException) {
+            } catch (error: ForumFailure) {
                 stateFlow.update { it.copy(followBusy = false) }
-                fail(error)
+                fail(error.error)
             }
         }
     }
@@ -406,12 +435,12 @@ class ForumViewModel @Inject constructor(
             stateFlow.update { it.copy(fields = fields, error = null) }
             return
         }
-        if (!stateFlow.value.editingTopic && ads.topicGate(userId, premium = !adsOn) == AdGate.Rewarded) {
+        if (!stateFlow.value.editingTopic && rewards.topicNeedsReward(userId, adsOn)) {
             stateFlow.update { it.copy(reward = ForumReward.Topic(categoryId, title.trim(), body.trim()), error = null) }
             return
         }
         if (!stateFlow.value.editingTopic) {
-            ads.commitTopic(userId, premium = !adsOn, rewarded = false)
+            rewards.commitTopic(userId, adsOn, rewarded = false)
         }
         submitTopic(categoryId, title, body)
     }
@@ -423,11 +452,11 @@ class ForumViewModel @Inject constructor(
         stateFlow.update { it.copy(reward = null) }
         when (reward) {
             is ForumReward.Topic -> {
-                ads.commitTopic(userId, premium = !adsOn, rewarded = true)
+                rewards.commitTopic(userId, adsOn, rewarded = true)
                 submitTopic(reward.categoryId, reward.title, reward.body)
             }
             is ForumReward.Reply -> {
-                ads.commitReply(userId, premium = !adsOn, rewarded = true)
+                rewards.commitReply(userId, adsOn, rewarded = true)
                 postReply(reward.body)
             }
         }
@@ -445,9 +474,9 @@ class ForumViewModel @Inject constructor(
                 val editing = stateFlow.value.editingTopic
                 val current = stateFlow.value.topic
                 val saved = if (editing && current != null) {
-                    session.updateForumTopic(current.id, title.trim(), body.trim())
+                    take { forum.updateTopic(current.id, title.trim(), body.trim()) }
                 } else {
-                    session.createForumTopic(categoryId.orEmpty(), title.trim(), body.trim())
+                    take { forum.createTopic(categoryId.orEmpty(), title.trim(), body.trim()) }
                 }
                 if (editing && trail.lastOrNull() == ForumPlace.Topic) trail.removeLast()
                 stateFlow.update {
@@ -460,8 +489,8 @@ class ForumViewModel @Inject constructor(
                     )
                 }
                 loadTopic(saved.id)
-            } catch (error: ApiException) {
-                fail(error)
+            } catch (error: ForumFailure) {
+                fail(error.error)
             }
         }
     }
@@ -482,11 +511,11 @@ class ForumViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(busy = true, confirmDeleteTopic = false) }
             try {
-                session.deleteForumTopic(id)
+                take { forum.deleteTopic(id) }
                 if (!back()) loadHome()
                 stateFlow.update { it.copy(busy = false, topic = null, message = "Konu silindi.") }
-            } catch (error: ApiException) {
-                fail(error, missingTopic = error.status == 404)
+            } catch (error: ForumFailure) {
+                fail(error.error, missingTopic = error.error.type == AppErrorType.NotFound)
             }
         }
     }
@@ -500,11 +529,11 @@ class ForumViewModel @Inject constructor(
         }
         if (!allow(isGuest, ForumIntent.Reply(body.trim()))) return
         val text = body.trim()
-        if (ads.replyGate(userId, premium = !adsOn) == AdGate.Rewarded) {
+        if (rewards.replyNeedsReward(userId, adsOn)) {
             stateFlow.update { it.copy(reward = ForumReward.Reply(text), error = null) }
             return
         }
-        ads.commitReply(userId, premium = !adsOn, rewarded = false)
+        rewards.commitReply(userId, adsOn, rewarded = false)
         postReply(text)
     }
 
@@ -522,12 +551,12 @@ class ForumViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(busy = true, error = null) }
             try {
-                val saved = session.updateForumReply(id, body.trim())
+                val saved = take { forum.updateReply(id, body.trim()) }
                 stateFlow.update {
                     it.copy(busy = false, editingReplyId = null, replies = it.replies.map { reply -> if (reply.id == id) saved else reply })
                 }
-            } catch (error: ApiException) {
-                fail(error)
+            } catch (error: ForumFailure) {
+                fail(error.error)
             }
         }
     }
@@ -540,13 +569,13 @@ class ForumViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(busy = true, confirmDeleteReplyId = null) }
             try {
-                session.deleteForumReply(id)
+                take { forum.deleteReply(id) }
                 stateFlow.update {
                     val topic = it.topic?.copy(replyCount = (it.topic.replyCount - 1).coerceAtLeast(0))
                     it.copy(busy = false, topic = topic, replies = it.replies.filter { reply -> reply.id != id }, message = "Yanıt silindi.")
                 }
-            } catch (error: ApiException) {
-                fail(error)
+            } catch (error: ForumFailure) {
+                fail(error.error)
             }
         }
     }
@@ -575,10 +604,10 @@ class ForumViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(busy = true, error = null) }
             try {
-                session.reportForum(target.type, target.id, reason, note.trim())
+                take { forum.report(target.type, target.id, reason, note.trim()) }
                 stateFlow.update { it.copy(busy = false, report = null, message = "Şikâyetin alındı.") }
-            } catch (error: ApiException) {
-                fail(error)
+            } catch (error: ForumFailure) {
+                fail(error.error)
             }
         }
     }
@@ -593,14 +622,14 @@ class ForumViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(busy = true, fields = ForumFields(), error = null) }
             try {
-                val saved = session.saveForumNickname(value.trim())
+                val saved = take { forum.saveNickname(value.trim()) }
                 val intent = pending
                 pending = null
                 val previous = trail.removeLastOrNull() ?: ForumPlace.Home
                 stateFlow.update { it.copy(busy = false, nickname = saved, place = previous, message = "Rumuzun kaydedildi.") }
                 if (intent != null) resume(intent)
-            } catch (error: ApiException) {
-                fail(error)
+            } catch (error: ForumFailure) {
+                fail(error.error)
             }
         }
     }
@@ -653,7 +682,7 @@ class ForumViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(busy = true, fields = ForumFields(), error = null) }
             try {
-                val saved = session.createForumReply(topic.id, body)
+                val saved = take { forum.createReply(topic.id, body) }
                 stateFlow.update {
                     val updated = it.topic?.copy(replyCount = it.topic.replyCount + 1)
                     val known = it.replies.any { reply -> reply.id == saved.id }
@@ -666,8 +695,8 @@ class ForumViewModel @Inject constructor(
                         replyStamp = it.replyStamp + 1,
                     )
                 }
-            } catch (error: ApiException) {
-                fail(error)
+            } catch (error: ForumFailure) {
+                fail(error.error)
             }
         }
     }
@@ -682,7 +711,7 @@ class ForumViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(liking = it.liking + key) }
             try {
-                val result = session.likeForum(type, id, liked)
+                val result = take { forum.like(type, id, liked) }
                 stateFlow.update {
                     it.copy(
                         liking = it.liking - key,
@@ -691,9 +720,9 @@ class ForumViewModel @Inject constructor(
                         replies = it.replies.map { reply -> if (type == "reply" && reply.id == id) reply.copy(liked = result.liked, likeCount = result.likeCount) else reply },
                     )
                 }
-            } catch (error: ApiException) {
+            } catch (error: ForumFailure) {
                 stateFlow.update { it.copy(liking = it.liking - key) }
-                fail(error)
+                fail(error.error)
             }
         }
     }
@@ -706,7 +735,7 @@ class ForumViewModel @Inject constructor(
             return
         }
         try {
-            val self = session.forumMe()
+            val self = take { forum.me() }
             stateFlow.update {
                 it.copy(
                     nickname = self.nickname,
@@ -715,15 +744,24 @@ class ForumViewModel @Inject constructor(
                     ownTopics = self.topics,
                 )
             }
-        } catch (error: ApiException) {
-            if (error.status == null) {
-                stateFlow.update { it.copy(error = "Bağlantı kurulamadı.") }
+        } catch (error: ForumFailure) {
+            if (error.error.type == AppErrorType.Network) {
+                stateFlow.update { it.copy(error = error.error.userMessage) }
             }
         }
     }
 
-    private fun fail(error: ApiException, missingTopic: Boolean = false) {
-        val message = forumPublicError(error.status, error.message)
+    private suspend fun <T> take(block: suspend () -> AppResult<T>): T = when (val result = block()) {
+        is AppResult.Success -> result.data
+        is AppResult.Error -> throw ForumFailure(result.error)
+    }
+
+    private fun fail(error: AppError, missingTopic: Boolean = false) {
+        val message = if (error.type == AppErrorType.Server || error.type == AppErrorType.Network) {
+            error.userMessage
+        } else {
+            forumPublicError(error.status, error.userMessage)
+        }
         if (error.status == 403 && message.contains("hesap", ignoreCase = true)) {
             stateFlow.update { it.copy(loading = false, busy = false, accountPrompt = true) }
             return
@@ -755,3 +793,5 @@ class ForumViewModel @Inject constructor(
         }
     }
 }
+
+private class ForumFailure(val error: AppError) : RuntimeException()

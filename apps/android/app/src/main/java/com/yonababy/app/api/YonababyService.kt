@@ -7,7 +7,6 @@ import retrofit2.Call
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
-import retrofit2.http.HTTP
 import retrofit2.http.Header
 import retrofit2.http.PATCH
 import retrofit2.http.POST
@@ -218,97 +217,6 @@ interface YonababyService {
 
     @POST("/api/v1/couple-sharing/reminders")
     fun coupleReminder(@Header("authorization") authorization: String, @Body body: CoupleReminderWrite): Call<EmptyBody>
-
-    @GET("/api/v1/forum/categories")
-    fun forumCategories(@Header("authorization") authorization: String): Call<ForumCatalogWire>
-
-    @GET("/api/v1/forum/topics")
-    fun forumTopics(
-        @Header("authorization") authorization: String,
-        @Query("page") page: Int,
-        @Query("limit") limit: Int,
-        @Query("categoryId") categoryId: String?,
-        @Query("q") query: String?,
-        @Query("sort") sort: String?,
-    ): Call<ForumTopicPageWire>
-
-    @GET("/api/v1/forum/topics/{id}")
-    fun forumTopic(@Header("authorization") authorization: String, @Path("id") id: String): Call<ForumTopicDetailWire>
-
-    @POST("/api/v1/forum/topics")
-    fun createForumTopic(@Header("authorization") authorization: String, @Body body: ForumTopicBody): Call<ForumTopicWire>
-
-    @PATCH("/api/v1/forum/topics/{id}")
-    fun updateForumTopic(
-        @Header("authorization") authorization: String,
-        @Path("id") id: String,
-        @Body body: ForumTopicEditBody,
-    ): Call<ForumTopicWire>
-
-    @DELETE("/api/v1/forum/topics/{id}")
-    fun deleteForumTopic(@Header("authorization") authorization: String, @Path("id") id: String): Call<EmptyBody>
-
-    @GET("/api/v1/forum/topics/{id}/replies")
-    fun forumReplies(
-        @Header("authorization") authorization: String,
-        @Path("id") id: String,
-        @Query("page") page: Int,
-        @Query("limit") limit: Int,
-    ): Call<ForumReplyPageWire>
-
-    @POST("/api/v1/forum/topics/{id}/replies")
-    fun createForumReply(
-        @Header("authorization") authorization: String,
-        @Path("id") id: String,
-        @Body body: ForumReplyBody,
-    ): Call<ForumReplyWire>
-
-    @PATCH("/api/v1/forum/replies/{id}")
-    fun updateForumReply(
-        @Header("authorization") authorization: String,
-        @Path("id") id: String,
-        @Body body: ForumReplyBody,
-    ): Call<ForumReplyWire>
-
-    @DELETE("/api/v1/forum/replies/{id}")
-    fun deleteForumReply(@Header("authorization") authorization: String, @Path("id") id: String): Call<EmptyBody>
-
-    @POST("/api/v1/forum/likes")
-    fun likeForum(@Header("authorization") authorization: String, @Body body: ForumTargetBody): Call<ForumLikeWire>
-
-    @HTTP(method = "DELETE", path = "/api/v1/forum/likes", hasBody = true)
-    fun unlikeForum(@Header("authorization") authorization: String, @Body body: ForumTargetBody): Call<ForumLikeWire>
-
-    @POST("/api/v1/forum/reports")
-    fun reportForum(@Header("authorization") authorization: String, @Body body: ForumReportBody): Call<EmptyBody>
-
-    @POST("/api/v1/forum/topics/{id}/follow")
-    fun followForumTopic(
-        @Header("authorization") authorization: String,
-        @Path("id") id: String,
-        @Body body: EmptyBody,
-    ): Call<ForumFollowWire>
-
-    @DELETE("/api/v1/forum/topics/{id}/follow")
-    fun unfollowForumTopic(@Header("authorization") authorization: String, @Path("id") id: String): Call<ForumFollowWire>
-
-    @GET("/api/v1/forum/following")
-    fun forumFollowing(
-        @Header("authorization") authorization: String,
-        @Query("page") page: Int,
-        @Query("limit") limit: Int,
-        @Query("q") query: String?,
-    ): Call<ForumTopicPageWire>
-
-    @GET("/api/v1/forum/me")
-    fun forumMe(
-        @Header("authorization") authorization: String,
-        @Query("page") page: Int,
-        @Query("limit") limit: Int,
-    ): Call<ForumSelfWire>
-
-    @PUT("/api/v1/forum/me/profile")
-    fun saveForumNickname(@Header("authorization") authorization: String, @Body body: ForumNicknameBody): Call<ForumSelfWire>
 
     @GET("/api/v1/content/{id}")
     fun spiritContent(@Header("authorization") authorization: String, @Path("id") id: String): Call<SpiritItemWire>

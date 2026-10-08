@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
@@ -30,8 +31,13 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -44,6 +50,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +66,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.notification.model.InboxNote
+import com.yonababy.app.feature.notification.model.inboxClearPrompt
 import com.yonababy.app.feature.notification.model.inboxMatchesType
 import com.yonababy.app.feature.notification.model.noticeClock
 import com.yonababy.app.feature.notification.model.noticeKindLabel
@@ -94,12 +102,20 @@ fun NotificationInboxScreen(model: NotificationViewModel, onOpen: (String) -> Bo
     val detail = state.items.find { it.id == state.detailId }
     var pendingDelete by remember { mutableStateOf<String?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
+    var deleteBusy by remember { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { model.open() }
+    LaunchedEffect(state.deletedSeq) {
+        val message = state.deletedNote ?: return@LaunchedEffect
+        snackbar.showSnackbar(message)
+        model.clearDeletedNote()
+    }
     if (detail != null) {
         BackHandler(onBack = model::closeDetail)
         NoticeDetail(detail, model::closeDetail)
         return
     }
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             QuietLink("Tümünü okundu işaretle", enabled = state.items.any { !it.isRead } && !state.loading, onClick = model::markAll)
@@ -139,7 +155,7 @@ fun NotificationInboxScreen(model: NotificationViewModel, onOpen: (String) -> Bo
                 contentPadding = PaddingValues(bottom = 24.dp),
             ) {
                 items(visible, key = { it.id }) { item ->
-                    SwipeNotice(item, onDismiss = { model.dismiss(item.id) }) {
+                    SwipeNotice(onAskDelete = { pendingDelete = item.id }) {
                         NoticeCard(
                             item,
                             onOpen = { model.openItem(item.id, onOpen) },
@@ -150,32 +166,54 @@ fun NotificationInboxScreen(model: NotificationViewModel, onOpen: (String) -> Bo
             }
         }
     }
+    SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
+    }
     pendingDelete?.let { id ->
         AlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            title = { Text("Bildirimi sil") },
-            text = { Text("Bu bildirim listeden kalkar.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    model.dismiss(id)
-                    pendingDelete = null
-                }) { Text("Sil") }
+            onDismissRequest = {
+                if (!deleteBusy) pendingDelete = null
             },
-            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Vazgeç") } },
+            title = { Text("Bildirimi sil?") },
+            text = { Text("Bu bildirimi silmek istediğine emin misin?") },
+            confirmButton = {
+                TextButton(
+                    enabled = !deleteBusy,
+                    onClick = {
+                        if (deleteBusy) return@TextButton
+                        deleteBusy = true
+                        model.dismiss(id)
+                        deleteBusy = false
+                        pendingDelete = null
+                    },
+                ) { Text("Sil") }
+            },
+            dismissButton = {
+                TextButton(enabled = !deleteBusy, onClick = { pendingDelete = null }) { Text("Vazgeç") }
+            },
         )
     }
     if (confirmClear) {
         AlertDialog(
-            onDismissRequest = { confirmClear = false },
-            title = { Text("Tümünü temizle") },
-            text = { Text("Görünen bildirimler listeden kalkar.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    model.dismissShown(visible.map { it.id })
-                    confirmClear = false
-                }) { Text("Temizle") }
+            onDismissRequest = {
+                if (!deleteBusy) confirmClear = false
             },
-            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Vazgeç") } },
+            title = { Text("Tüm bildirimler silinsin mi?") },
+            text = { Text(inboxClearPrompt(visible.size)) },
+            confirmButton = {
+                TextButton(
+                    enabled = !deleteBusy,
+                    onClick = {
+                        if (deleteBusy) return@TextButton
+                        deleteBusy = true
+                        model.dismissShown(visible.map { it.id })
+                        deleteBusy = false
+                        confirmClear = false
+                    },
+                ) { Text("Sil") }
+            },
+            dismissButton = {
+                TextButton(enabled = !deleteBusy, onClick = { confirmClear = false }) { Text("Vazgeç") }
+            },
         )
     }
 }
@@ -219,15 +257,14 @@ private fun EmptyInbox(filtered: Boolean) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SwipeNotice(item: InboxNote, onDismiss: () -> Unit, content: @Composable () -> Unit) {
+private fun SwipeNotice(onAskDelete: () -> Unit, content: @Composable () -> Unit) {
+    val askDelete = rememberUpdatedState(onAskDelete)
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
             if (value == SwipeToDismissBoxValue.EndToStart) {
-                onDismiss()
-                true
-            } else {
-                false
+                askDelete.value()
             }
+            false
         },
     )
     SwipeToDismissBox(
@@ -249,6 +286,7 @@ private fun SwipeNotice(item: InboxNote, onDismiss: () -> Unit, content: @Compos
 @Composable
 private fun NoticeCard(item: InboxNote, onOpen: () -> Unit, onDelete: () -> Unit) {
     val whenLabel = noticeClock(item.createdAt)
+    var menu by remember { mutableStateOf(false) }
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -282,6 +320,20 @@ private fun NoticeCard(item: InboxNote, onOpen: () -> Unit, onDelete: () -> Unit
                                 .background(Fuchsia)
                                 .semantics { contentDescription = "Okunmamış" },
                         )
+                    }
+                    Box {
+                        IconButton(onClick = { menu = true }) {
+                            Icon(Icons.Filled.MoreVert, contentDescription = "Bildirim işlemleri", tint = MutedInk)
+                        }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Sil") },
+                                onClick = {
+                                    menu = false
+                                    onDelete()
+                                },
+                            )
+                        }
                     }
                 }
                 if (item.body.isNotBlank()) {

@@ -13,7 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.platform.LocalContext
@@ -30,7 +30,7 @@ fun ForumScreen(
     onNotifications: () -> Unit,
     adsOn: Boolean,
 ) {
-    val state by model.state.collectAsState()
+    val state by model.state.collectAsStateWithLifecycle()
     val activity = LocalContext.current as? Activity
     LaunchedEffect(adsOn) { model.setAdsEnabled(adsOn) }
     LaunchedEffect(guest, userId) { model.sync(guest, userId) }

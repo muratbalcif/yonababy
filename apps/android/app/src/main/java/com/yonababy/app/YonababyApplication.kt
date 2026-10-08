@@ -6,12 +6,14 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Bundle
 import com.yonababy.app.feature.ads.AdsRuntime
+import com.yonababy.app.logging.CrashLogger
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
 @HiltAndroidApp
 class YonababyApplication : Application() {
     @Inject lateinit var ads: AdsRuntime
+    @Inject lateinit var crashes: CrashLogger
 
     var resumedActivities: Int = 0
         private set
@@ -23,6 +25,7 @@ class YonababyApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        crashes.install()
         runCatching { ads.prepare() }
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityResumed(activity: Activity) {

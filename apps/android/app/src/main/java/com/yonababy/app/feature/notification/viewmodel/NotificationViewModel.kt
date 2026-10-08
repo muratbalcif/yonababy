@@ -7,6 +7,9 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.feature.notification.model.InboxNote
+import com.yonababy.app.feature.notification.model.inboxDeleteFailed
+import com.yonababy.app.feature.notification.model.inboxDeletedMessage
+import com.yonababy.app.feature.notification.model.inboxRemovedIds
 import com.yonababy.app.feature.notification.model.noticeOpensLink
 import com.yonababy.app.feature.notification.model.choiceAfterOpeningOsSettings
 import com.yonababy.app.feature.notification.model.registerPushToken
@@ -29,6 +32,8 @@ data class NotificationCenterState(
     val detailId: String? = null,
     val savingToken: Boolean = false,
     val tokenNote: String? = null,
+    val deletedNote: String? = null,
+    val deletedSeq: Int = 0,
 )
 
 @HiltViewModel
@@ -68,30 +73,60 @@ class NotificationViewModel @Inject constructor(
         stateFlow.update { it.copy(detailId = null) }
     }
 
+    private val deletingIds = mutableSetOf<String>()
+    private var clearing = false
+
     fun dismiss(id: String) {
-        val item = stateFlow.value.items.find { it.id == id }
-        session.hideNotices(listOf(id))
-        stateFlow.update { current ->
-            current.copy(
-                items = current.items.filterNot { it.id == id },
-                detailId = if (current.detailId == id) null else current.detailId,
-            )
+        if (id.isBlank() || !deletingIds.add(id)) {
+            return
         }
-        if (item != null && !item.isRead) {
-            acknowledge(id)
+        try {
+            removeHidden(listOf(id))
+        } finally {
+            deletingIds.remove(id)
         }
     }
 
     fun dismissShown(ids: List<String>) {
-        if (ids.isEmpty()) {
+        if (clearing || ids.isEmpty()) {
             return
         }
-        val unread = stateFlow.value.items.filter { it.id in ids && !it.isRead }.map { it.id }
-        session.hideNotices(ids)
+        clearing = true
+        try {
+            removeHidden(ids)
+        } finally {
+            clearing = false
+        }
+    }
+
+    fun clearDeletedNote() {
+        stateFlow.update { it.copy(deletedNote = null) }
+    }
+
+    private fun removeHidden(ids: List<String>) {
+        val present = ids.distinct().filter { id -> stateFlow.value.items.any { it.id == id } }
+        if (present.isEmpty()) {
+            return
+        }
+        try {
+            session.hideNotices(present)
+        } catch (error: Exception) {
+            stateFlow.update { it.copy(error = error.message ?: inboxDeleteFailed) }
+            return
+        }
+        val removed = inboxRemovedIds(present, session.hiddenNoticeIds())
+        if (removed.size != present.size) {
+            stateFlow.update { it.copy(error = inboxDeleteFailed) }
+            return
+        }
+        val unread = stateFlow.value.items.filter { it.id in removed && !it.isRead }.map { it.id }
         stateFlow.update { current ->
             current.copy(
-                items = current.items.filterNot { it.id in ids },
-                detailId = current.detailId?.takeIf { it !in ids },
+                items = current.items.filterNot { it.id in removed },
+                detailId = current.detailId?.takeIf { it !in removed },
+                error = null,
+                deletedNote = if (removed.size == 1) inboxDeletedMessage else "${removed.size} bildirim silindi",
+                deletedSeq = current.deletedSeq + 1,
             )
         }
         unread.forEach { acknowledge(it) }

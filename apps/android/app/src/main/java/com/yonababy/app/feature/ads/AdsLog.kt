@@ -1,10 +1,8 @@
 package com.yonababy.app.feature.ads
 
-import android.util.Log
-import com.yonababy.app.BuildConfig
+import com.yonababy.app.logging.AppLogs
+import com.yonababy.app.logging.LogTags
 
 fun adsLog(event: String) {
-    if (BuildConfig.DEBUG) {
-        Log.i("ADS", event)
-    }
+    AppLogs.current.debug(LogTags.ADS, event)
 }

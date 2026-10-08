@@ -7,7 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import android.util.Log
+import com.yonababy.app.logging.AppLogs
+import com.yonababy.app.logging.LogTags
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
@@ -124,7 +125,7 @@ fun AppNavHost(
         val keyboard = imePx > 0
         LaunchedEffect(imePx) {
             if (BuildConfig.DEBUG) {
-                Log.i("KEYBOARD", if (imePx > 0) "show height=$imePx" else "hide")
+                AppLogs.current.debug(LogTags.NAVIGATION, if (imePx > 0) "keyboard show height=$imePx" else "keyboard hide")
             }
         }
         val runtime = AdsRuntime.current
@@ -490,7 +491,7 @@ internal fun openNotice(
     when (val target = parseNotificationLink(link)) {
         null -> {
             if (BuildConfig.DEBUG) {
-                android.util.Log.w("DeepLink", "invalid $link")
+                AppLogs.current.warn(LogTags.NAVIGATION, "invalid deeplink")
             }
             model.openHome()
         }

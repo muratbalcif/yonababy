@@ -9,6 +9,7 @@ import com.yonababy.app.feature.couple.model.CouplePreview
 import com.yonababy.app.feature.couple.model.CoupleReminderWrite
 import com.yonababy.app.feature.couple.model.CoupleSpace
 import com.yonababy.app.feature.couple.model.CoupleStatus
+import com.yonababy.app.feature.forum.data.remote.ForumApi
 import com.yonababy.app.feature.forum.model.ForumCatalog
 import com.yonababy.app.feature.forum.model.ForumLikeResult
 import com.yonababy.app.feature.forum.model.ForumReply
@@ -26,6 +27,7 @@ import com.yonababy.app.feature.notification.model.InboxNote
 import com.yonababy.app.feature.pregnancy.model.ContentPreferences
 import com.yonababy.app.feature.pregnancy.model.PregnancySnapshot
 import com.yonababy.app.feature.pregnancy.model.WeekPayload
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.ResponseBody
 import retrofit2.Call
@@ -39,19 +41,20 @@ import java.util.concurrent.TimeUnit
 
 class YonababyApi(
     baseUrl: String,
-    logTraffic: Boolean = false,
+    traffic: Interceptor? = null,
     client: OkHttpClient = OkHttpClient.Builder()
         .callTimeout(20, TimeUnit.SECONDS)
-        .apply { if (logTraffic) addInterceptor(ApiTrafficLog()) }
+        .apply { if (traffic != null) addInterceptor(traffic) }
         .build(),
 ) {
-    private val service = Retrofit.Builder()
+    private val retrofit = Retrofit.Builder()
         .baseUrl(baseUrl.trimEnd('/') + "/")
         .client(client)
         .addConverterFactory(EmptyBodyFactory())
         .addConverterFactory(GsonConverterFactory.create(apiGson))
         .build()
-        .create(YonababyService::class.java)
+    private val service = retrofit.create(YonababyService::class.java)
+    private val forumApi = retrofit.create(ForumApi::class.java)
 
     private val empty = EmptyBody()
 
@@ -268,59 +271,59 @@ class YonababyApi(
         done(service.coupleReminder(bearer(accessToken), body))
     }
 
-    fun forumCategories(accessToken: String): ForumCatalog = ok(service.forumCategories(bearer(accessToken))).toCatalog()
+    fun forumCategories(accessToken: String): ForumCatalog = ok(forumApi.categories(bearer(accessToken))).toCatalog()
 
     fun forumTopics(accessToken: String, categoryId: String?, page: Int, sort: String? = null, query: String? = null): ForumTopicPage =
-        ok(service.forumTopics(bearer(accessToken), page, 20, categoryId?.takeIf { it.isNotBlank() }, query?.takeIf { it.isNotBlank() }, sort?.takeIf { it.isNotBlank() })).toPage()
+        ok(forumApi.topics(bearer(accessToken), page, 20, categoryId?.takeIf { it.isNotBlank() }, query?.takeIf { it.isNotBlank() }, sort?.takeIf { it.isNotBlank() })).toPage()
 
     fun followForumTopic(accessToken: String, id: String): Boolean =
-        ok(service.followForumTopic(bearer(accessToken), id, empty)).following == true
+        ok(forumApi.follow(bearer(accessToken), id, empty)).following == true
 
     fun unfollowForumTopic(accessToken: String, id: String): Boolean =
-        ok(service.unfollowForumTopic(bearer(accessToken), id)).following == true
+        ok(forumApi.unfollow(bearer(accessToken), id)).following == true
 
     fun forumFollowing(accessToken: String, page: Int, query: String?): ForumTopicPage =
-        ok(service.forumFollowing(bearer(accessToken), page, 20, query?.takeIf { it.isNotBlank() })).toPage()
+        ok(forumApi.following(bearer(accessToken), page, 20, query?.takeIf { it.isNotBlank() })).toPage()
 
-    fun forumTopic(accessToken: String, id: String): ForumTopicDetail = ok(service.forumTopic(bearer(accessToken), id)).toDetail()
+    fun forumTopic(accessToken: String, id: String): ForumTopicDetail = ok(forumApi.topic(bearer(accessToken), id)).toDetail()
 
     fun forumReplies(accessToken: String, topicId: String, page: Int): ForumReplyPage =
-        ok(service.forumReplies(bearer(accessToken), topicId, page, 20)).toPage()
+        ok(forumApi.replies(bearer(accessToken), topicId, page, 20)).toPage()
 
     fun createForumTopic(accessToken: String, categoryId: String, title: String, body: String): ForumTopic =
-        ok(service.createForumTopic(bearer(accessToken), ForumTopicBody(categoryId, title, body))).toTopic()
+        ok(forumApi.createTopic(bearer(accessToken), ForumTopicBody(categoryId, title, body))).toTopic()
 
     fun updateForumTopic(accessToken: String, id: String, title: String, body: String): ForumTopic =
-        ok(service.updateForumTopic(bearer(accessToken), id, ForumTopicEditBody(title, body))).toTopic()
+        ok(forumApi.updateTopic(bearer(accessToken), id, ForumTopicEditBody(title, body))).toTopic()
 
     fun deleteForumTopic(accessToken: String, id: String) {
-        done(service.deleteForumTopic(bearer(accessToken), id))
+        done(forumApi.deleteTopic(bearer(accessToken), id))
     }
 
     fun createForumReply(accessToken: String, topicId: String, body: String): ForumReply =
-        ok(service.createForumReply(bearer(accessToken), topicId, ForumReplyBody(body))).toReply()
+        ok(forumApi.createReply(bearer(accessToken), topicId, ForumReplyBody(body))).toReply()
 
     fun updateForumReply(accessToken: String, id: String, body: String): ForumReply =
-        ok(service.updateForumReply(bearer(accessToken), id, ForumReplyBody(body))).toReply()
+        ok(forumApi.updateReply(bearer(accessToken), id, ForumReplyBody(body))).toReply()
 
     fun deleteForumReply(accessToken: String, id: String) {
-        done(service.deleteForumReply(bearer(accessToken), id))
+        done(forumApi.deleteReply(bearer(accessToken), id))
     }
 
     fun likeForum(accessToken: String, targetType: String, targetId: String): ForumLikeResult =
-        ok(service.likeForum(bearer(accessToken), ForumTargetBody(targetType, targetId))).toResult()
+        ok(forumApi.like(bearer(accessToken), ForumTargetBody(targetType, targetId))).toResult()
 
     fun unlikeForum(accessToken: String, targetType: String, targetId: String): ForumLikeResult =
-        ok(service.unlikeForum(bearer(accessToken), ForumTargetBody(targetType, targetId))).toResult()
+        ok(forumApi.unlike(bearer(accessToken), ForumTargetBody(targetType, targetId))).toResult()
 
     fun reportForum(accessToken: String, targetType: String, targetId: String, reason: String, note: String) {
-        done(service.reportForum(bearer(accessToken), ForumReportBody(targetType, targetId, reason, note.ifBlank { null })))
+        done(forumApi.report(bearer(accessToken), ForumReportBody(targetType, targetId, reason, note.ifBlank { null })))
     }
 
-    fun forumMe(accessToken: String, page: Int = 1): ForumSelf = ok(service.forumMe(bearer(accessToken), page, 20)).toSelf()
+    fun forumMe(accessToken: String, page: Int = 1): ForumSelf = ok(forumApi.me(bearer(accessToken), page, 20)).toSelf()
 
     fun saveForumNickname(accessToken: String, nickname: String): String =
-        ok(service.saveForumNickname(bearer(accessToken), ForumNicknameBody(nickname))).toSelf().nickname.orEmpty()
+        ok(forumApi.saveNickname(bearer(accessToken), ForumNicknameBody(nickname))).toSelf().nickname.orEmpty()
 
     fun spiritCatalog(accessToken: String) = ok(service.spiritCatalog(bearer(accessToken))).toCatalog()
 
