@@ -93,8 +93,8 @@ export class HadithTranslationService implements OnModuleInit {
     const batchSize = input.batchSize ?? 50;
     const concurrency = input.concurrency ?? 1;
     const limit = input.limit ?? 500;
-    if (!batchSizes.has(batchSize) || (concurrency !== 1 && concurrency !== 2) || !Number.isInteger(limit) || limit < 1 || limit > 500) {
-      throw new ApiError(400, 'validation_error', 'Parti boyutu 10, 25, 50 veya 100; eşzamanlılık 1 veya 2; limit 1 ile 500 olmalı.');
+    if (!batchSizes.has(batchSize) || (concurrency !== 1 && concurrency !== 2) || !Number.isInteger(limit) || limit < 1 || limit > 1000) {
+      throw new ApiError(400, 'validation_error', 'Parti boyutu 10, 25, 50 veya 100; eşzamanlılık 1 veya 2; limit 1 ile 1000 olmalı.');
     }
     try {
       const job = await this.jobs.create({ actorId, batchSize, concurrency: 1, itemLimit: limit });
@@ -106,6 +106,19 @@ export class HadithTranslationService implements OnModuleInit {
       }
       throw error;
     }
+  }
+
+  async retryFailed(actorId: string) {
+    await assertStaffPermission(this.prisma, actorId, 'content.edit');
+    const reset = await this.prisma.spiritMeta.updateMany({
+      where: {
+        provider: HADITH_PROVIDER,
+        content: { type: 'hadis' },
+        turkishTranslationStatus: 'FAILED',
+      },
+      data: { turkishTranslationStatus: 'NONE', turkishTranslationWarnings: null },
+    });
+    return { success: true as const, reset: reset.count };
   }
 
   async cancel(actorId: string, jobId: string) {
@@ -132,6 +145,24 @@ export class HadithTranslationService implements OnModuleInit {
       data: { turkishTranslationStatus: 'APPROVED', turkishReviewedAt: new Date(), turkishReviewedBy: actorId },
     });
     return { id, turkishTranslationStatus: 'APPROVED' };
+  }
+
+  async approveAll(actorId: string) {
+    await assertStaffPermission(this.prisma, actorId, 'content.approve');
+    const approved = await this.prisma.spiritMeta.updateMany({
+      where: {
+        provider: HADITH_PROVIDER,
+        textLanguage: 'tr',
+        turkishTranslationStatus: { in: ['REVIEW_REQUIRED', 'TRANSLATED'] },
+        content: { type: 'hadis', body: { not: '' } },
+      },
+      data: {
+        turkishTranslationStatus: 'APPROVED',
+        turkishReviewedAt: new Date(),
+        turkishReviewedBy: actorId,
+      },
+    });
+    return { approved: approved.count };
   }
 
   async reject(actorId: string, id: string) {

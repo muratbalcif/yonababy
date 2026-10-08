@@ -14,6 +14,8 @@ import {
 } from './hadith-translation.js';
 import { googleTranslator } from './hadith-translation-google.js';
 import { PrismaTranslationJobStore, TranslationSyncBusyError } from './hadith-translation-job.js';
+import { HadithTranslationService } from './hadith-translation.service.js';
+import { ApiError } from '../common/api-error.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 
 const arabic = 'بِسْمِ اللَّهِ';
@@ -550,5 +552,114 @@ describe('hadith google translation', () => {
     expect(publicSpiritItem(base)).toBeNull();
     expect(publicSpiritItem({ ...base, translationApproved: true })?.turkishText).toBe('Türkçe');
     expect(publicSpiritItem({ ...base, type: 'dua', translationApproved: false })?.body).toBe('Türkçe');
+  });
+
+  it('resets only failed rows so the next sync takes those none rows', async () => {
+    const rows = [
+      ...Array.from({ length: 74 }, (_, index) => row(`review-${index}`, 'REVIEW_REQUIRED')),
+      row('approved', 'APPROVED'),
+      ...Array.from({ length: 878 }, (_, index) => row(`failed-${String(index).padStart(4, '0')}`, 'FAILED')),
+    ];
+    expect(selectCandidates(rows, { limit: 1000, languages })).toHaveLength(0);
+    const reset = rows.map((item) => (item.status === 'FAILED' ? { ...item, status: 'NONE' } : item));
+    expect(reset.filter((item) => item.status === 'NONE')).toHaveLength(878);
+    expect(reset.filter((item) => item.status === 'REVIEW_REQUIRED')).toHaveLength(74);
+    expect(reset.filter((item) => item.status === 'APPROVED')).toHaveLength(1);
+    const selected = selectCandidates(reset, { limit: 1000, languages });
+    expect(selected).toHaveLength(878);
+    expect(selected.every((item) => item.id.startsWith('failed-'))).toBe(true);
+    const seen: string[] = [];
+    const state = new Map(selected.map((item) => [item.id, 'NONE']));
+    const sample = selected.slice(0, 3);
+    await runTranslationBatch({
+      items: sample,
+      provider: {
+        translate: async (text) => {
+          if (text && sample[2] && seen.length === 2) {
+            throw new TranslationProviderError(400, 'INVALID_ARGUMENT', 'Invalid text.');
+          }
+          return `Türkçe ${text.slice(0, 8)}`;
+        },
+      },
+      batchSize: 1,
+      concurrency: 1,
+      claim: async (item) => {
+        if (state.get(item.id) !== 'NONE') {
+          return false;
+        }
+        state.set(item.id, 'TRANSLATING');
+        return true;
+      },
+      save: async (item) => {
+        seen.push(item.id);
+        state.set(item.id, 'REVIEW_REQUIRED');
+      },
+      fail: async (item) => {
+        seen.push(item.id);
+        state.set(item.id, 'FAILED');
+      },
+      skip: async () => undefined,
+    });
+    expect(seen).toEqual([sample[0]!.id, sample[1]!.id, sample[2]!.id]);
+    expect(state.get(sample[0]!.id)).toBe('REVIEW_REQUIRED');
+    expect(state.get(sample[1]!.id)).toBe('REVIEW_REQUIRED');
+    expect(state.get(sample[2]!.id)).toBe('FAILED');
+    const again = reset.map((item) => ({ ...item, status: state.get(item.id) ?? item.status }));
+    const next = selectCandidates(again, { limit: 1000, languages });
+    expect(next.some((item) => item.status === 'REVIEW_REQUIRED' || item.status === 'APPROVED' || item.status === 'FAILED')).toBe(false);
+    expect(next).toHaveLength(875);
+
+    const updates: Array<{ where: Record<string, unknown>; data: Record<string, unknown> }> = [];
+    const service = new HadithTranslationService({
+      staffPermission: { findMany: async () => [{ permission: 'content.edit' }] },
+      userRole: { findMany: async () => [] },
+      spiritMeta: {
+        updateMany: async (input: { where: Record<string, unknown>; data: Record<string, unknown> }) => {
+          updates.push(input);
+          return { count: 878 };
+        },
+      },
+    } as unknown as PrismaService);
+    await expect(service.retryFailed('00000000-0000-4000-8000-000000000001')).resolves.toEqual({ success: true, reset: 878 });
+    expect(updates[0]?.where).toMatchObject({
+      provider: 'QURAN_FOUNDATION',
+      content: { type: 'hadis' },
+      turkishTranslationStatus: 'FAILED',
+    });
+    expect(updates[0]?.data).toEqual({ turkishTranslationStatus: 'NONE', turkishTranslationWarnings: null });
+  });
+
+  it('approves every waiting turkish translation and leaves publication closed', async () => {
+    const updates: Array<{ where: Record<string, unknown>; data: Record<string, unknown> }> = [];
+    const prisma = {
+      staffPermission: { findMany: async () => [{ permission: 'content.approve' }] },
+      userRole: { findMany: async () => [] },
+      spiritMeta: {
+        updateMany: async (input: { where: Record<string, unknown>; data: Record<string, unknown> }) => {
+          updates.push(input);
+          return { count: 4 };
+        },
+      },
+    };
+    const service = new HadithTranslationService(prisma as unknown as PrismaService);
+    const actorId = '00000000-0000-4000-8000-000000000001';
+    await expect(service.approveAll(actorId)).resolves.toEqual({ approved: 4 });
+    expect(updates[0]?.where).toMatchObject({
+      provider: 'QURAN_FOUNDATION',
+      textLanguage: 'tr',
+      turkishTranslationStatus: { in: ['REVIEW_REQUIRED', 'TRANSLATED'] },
+      content: { type: 'hadis', body: { not: '' } },
+    });
+    expect(updates[0]?.data.turkishTranslationStatus).toBe('APPROVED');
+    expect(updates[0]?.data.turkishReviewedBy).toBe(actorId);
+    expect(updates[0]?.data.turkishReviewedAt).toBeInstanceOf(Date);
+    expect(updates[0]?.data).not.toHaveProperty('verifiedAt');
+
+    const blocked = new HadithTranslationService({
+      staffPermission: { findMany: async () => [] },
+      userRole: { findMany: async () => [] },
+      spiritMeta: { updateMany: async () => ({ count: 9 }) },
+    } as unknown as PrismaService);
+    await expect(blocked.approveAll(actorId)).rejects.toBeInstanceOf(ApiError);
   });
 });

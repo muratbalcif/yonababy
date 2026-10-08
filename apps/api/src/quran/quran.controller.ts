@@ -38,6 +38,18 @@ export class QuranController {
     return this.translation.sync(principal.userId, dto);
   }
 
+  @Post('hadith/translation/retry-failed')
+  @HttpCode(200)
+  retryFailedTranslations(@CurrentAuth() principal: AccessPrincipal) {
+    return this.translation.retryFailed(principal.userId);
+  }
+
+  @Post('hadith/translation/approve')
+  @HttpCode(200)
+  approveTranslations(@CurrentAuth() principal: AccessPrincipal) {
+    return this.translation.approveAll(principal.userId);
+  }
+
   @Post('hadith/translation/:jobId/cancel')
   cancelTranslation(@CurrentAuth() principal: AccessPrincipal, @Param('jobId') jobId: string) {
     return this.translation.cancel(principal.userId, jobId);

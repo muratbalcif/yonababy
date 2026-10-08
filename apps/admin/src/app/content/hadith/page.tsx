@@ -275,7 +275,7 @@ export default function HadithPage() {
         {(card?.failed ?? 0) > 0 ? <button type="button" onClick={() => setShowErrors((open) => !open)}>Hataları Gör</button> : null}
         {showErrors && card?.errorSummary ? <ErrorList summary={card.errorSummary} lastError={card.lastError} /> : null}
       </section>
-      <TranslationPanel canEdit={canEdit} />
+      <TranslationPanel canEdit={canEdit} canApprove={canApprove} />
       <form className="stack" onSubmit={(event) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);

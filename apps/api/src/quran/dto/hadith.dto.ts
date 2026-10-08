@@ -140,7 +140,7 @@ export class TranslationSyncDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(500)
+  @Max(1000)
   limit?: number;
 
   @IsOptional()
