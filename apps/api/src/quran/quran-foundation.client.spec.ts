@@ -104,7 +104,7 @@ describe('Quran Foundation client', () => {
     expect(pages).toHaveLength(2);
     expect(reads[0]?.url).toContain('/content/api/v4/hadith_references/by_ayah/2:286/hadiths?');
     expect(reads[0]?.url).toContain('language=tr');
-    expect(reads[0]?.url).toContain('limit=10');
+    expect(reads[0]?.url).toContain('limit=5');
     expect(reads[1]?.url).toContain('page=2');
     expect(reads.every((call) => !JSON.stringify(call).includes(secret))).toBe(true);
     await expect(api.hadithPages('2-286', 'tr')).rejects.toBeInstanceOf(QuranFoundationError);

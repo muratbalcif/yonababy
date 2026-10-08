@@ -69,6 +69,7 @@ export type SpiritCatalogRow = {
   priority?: number | null;
   themeSlug?: string | null;
   quranVerse?: QuranVerseView | null;
+  verified?: boolean;
 };
 
 export type SpiritDraft = {
@@ -106,6 +107,9 @@ export function isSpiritType(value: string): value is SpiritType {
 
 export function publicSpiritItem(row: SpiritCatalogRow): SpiritItemView | null {
   if (row.status !== 'published' || !isSpiritType(row.type)) {
+    return null;
+  }
+  if (row.type === 'hadis' && row.verified !== true) {
     return null;
   }
   const title = row.title.trim();

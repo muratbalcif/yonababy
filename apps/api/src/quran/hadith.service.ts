@@ -12,6 +12,7 @@ import {
   hadithPage,
   type HadithDetailSource,
   type HadithEditorialInput,
+  type HadithListFilters,
 } from './hadith-admin.js';
 import {
   HadithSyncBusyError,
@@ -113,10 +114,10 @@ export class HadithService implements OnModuleInit {
     }
   }
 
-  async list(actorId: string, page?: number, limit?: number, query = '') {
+  async list(actorId: string, page?: number, limit?: number, query = '', filters?: HadithListFilters) {
     await assertStaffPermission(this.prisma, actorId, 'content.view');
     const window = hadithPage(page, limit);
-    const where = hadithListWhere(query);
+    const where = hadithListWhere(query, filters);
     const [rows, total] = await Promise.all([
       this.prisma.content.findMany({
         where,
@@ -156,6 +157,45 @@ export class HadithService implements OnModuleInit {
       }
     }
     await this.prisma.spiritMeta.update({ where: { contentId: id }, data: patch });
+    const turkish = input.turkishText?.trim();
+    if (turkish) {
+      await this.prisma.content.update({ where: { id }, data: { body: turkish } });
+      await this.prisma.spiritMeta.update({ where: { contentId: id }, data: { textLanguage: 'tr' } });
+    }
+    return hadithDetail(toDetailSource(await this.row(id)));
+  }
+
+  async verify(actorId: string, id: string, note?: string) {
+    await assertStaffPermission(this.prisma, actorId, 'content.approve');
+    const row = await this.row(id);
+    if (row.sources.length === 0) {
+      throw new ApiError(400, 'validation_error', 'Kaynağı olmayan hadis doğrulanamaz.');
+    }
+    await this.prisma.spiritMeta.update({
+      where: { contentId: id },
+      data: { verifiedAt: new Date(), verificationNote: note?.trim() || null },
+    });
+    return hadithDetail(toDetailSource(await this.row(id)));
+  }
+
+  async setPublication(actorId: string, id: string, published: boolean) {
+    await assertStaffPermission(this.prisma, actorId, 'content.publish');
+    const row = await this.row(id);
+    if (published && !row.spiritMeta?.verifiedAt) {
+      throw new ApiError(400, 'validation_error', 'Hadis doğrulanmadan yayımlanamaz.');
+    }
+    if (published && row.sources.length === 0) {
+      throw new ApiError(400, 'validation_error', 'Kaynağı olmayan hadis yayımlanamaz.');
+    }
+    if (published && row.status !== 'approved') {
+      throw new ApiError(400, 'validation_error', 'Hadis yayından önce onaylanmalı.');
+    }
+    await this.prisma.content.update({
+      where: { id },
+      data: published
+        ? { status: 'published', publishedAt: row.publishedAt ?? new Date() }
+        : { status: 'approved', publishedAt: null },
+    });
     return hadithDetail(toDetailSource(await this.row(id)));
   }
 
@@ -244,8 +284,12 @@ export class HadithService implements OnModuleInit {
       hadithNumber: meta.hadithNumber,
       name: row.sources[0]?.title ?? null,
       arabicText: meta.arabicText,
+      englishText: meta.englishText,
       body: row.body,
       textLanguage: meta.textLanguage,
+      chapterNumber: meta.chapterNumber,
+      grade: meta.grade,
+      gradeDetails: gradeList(meta.gradeDetails),
       title: row.title,
       surahNumber: meta.surahNumber ?? 0,
       ayahNumber: meta.ayahNumber ?? 0,
@@ -278,6 +322,7 @@ export class HadithService implements OnModuleInit {
 
 const hadithInclude = {
   sources: true,
+  hadithAyahLinks: { orderBy: { createdAt: 'asc' as const }, select: { ayahKey: true, source: true } },
   spiritMeta: { include: { theme: true } },
 } as const;
 
@@ -312,6 +357,16 @@ function toDetailSource(row: HadithRow): HadithDetailSource {
     providerSyncedAt: row.spiritMeta?.providerSyncedAt ?? null,
     sourceTitle: source?.title ?? null,
     sourceReference: source?.reference ?? null,
+    chapterNumber: row.spiritMeta?.chapterNumber ?? null,
+    narrator: row.spiritMeta?.narrator ?? null,
+    grade: row.spiritMeta?.grade ?? null,
+    turkishTranslator: row.spiritMeta?.turkishTranslator ?? null,
+    translationSource: row.spiritMeta?.translationSource ?? null,
+    translationNote: row.spiritMeta?.translationNote ?? null,
+    verifiedAt: row.spiritMeta?.verifiedAt ?? null,
+    verificationNote: row.spiritMeta?.verificationNote ?? null,
+    createdAt: row.spiritMeta?.createdAt,
+    ayahLinks: row.hadithAyahLinks.map((link) => ({ ayahKey: link.ayahKey, source: link.source })),
   };
 }
 
@@ -348,8 +403,12 @@ class PrismaHadithStore implements HadithStore {
       hadithNumber: meta.hadithNumber,
       name: source?.title ?? null,
       arabicText: meta.arabicText,
+      englishText: meta.englishText,
       body: meta.content.body,
       textLanguage: meta.textLanguage,
+      chapterNumber: meta.chapterNumber,
+      grade: meta.grade,
+      gradeDetails: gradeList(meta.gradeDetails),
       title: meta.content.title,
       surahNumber: meta.surahNumber ?? 0,
       ayahNumber: meta.ayahNumber ?? 0,
@@ -434,6 +493,42 @@ class PrismaHadithStore implements HadithStore {
     }
     return updated;
   }
+
+  async link(providerId: string, ayahKey: string): Promise<void> {
+    const meta = await this.prisma.spiritMeta.findUnique({
+      where: { provider_providerId: { provider: HADITH_PROVIDER, providerId } },
+      select: { contentId: true },
+    });
+    if (!meta) {
+      return;
+    }
+    const verse = await this.prisma.quranVerse.findUnique({ where: { verseKey: ayahKey }, select: { id: true } });
+    await this.prisma.hadithAyahLink.upsert({
+      where: { contentId_ayahKey: { contentId: meta.contentId, ayahKey } },
+      create: {
+        id: randomUUID(),
+        contentId: meta.contentId,
+        ayahKey,
+        source: HADITH_PROVIDER,
+        sourceRef: ayahKey,
+        quranVerseId: verse?.id ?? null,
+      },
+      update: { quranVerseId: verse?.id ?? null },
+    });
+  }
+}
+
+function gradeList(value: unknown): Array<{ gradedBy: string; grade: string }> {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.flatMap((item) => {
+    if (!item || typeof item !== 'object') {
+      return [];
+    }
+    const row = item as { gradedBy?: unknown; grade?: unknown };
+    return typeof row.grade === 'string' ? [{ gradedBy: typeof row.gradedBy === 'string' ? row.gradedBy : '', grade: row.grade }] : [];
+  });
 }
 
 function jobStatus(job: HadithJobView | null, success: HadithJobView | null, contentTotal: number) {
@@ -441,6 +536,7 @@ function jobStatus(job: HadithJobView | null, success: HadithJobView | null, con
   return {
     provider: HADITH_PROVIDER,
     source: 'Hadiths by Ayah',
+    running: job?.status === 'QUEUED' || job?.status === 'RUNNING',
     status: job?.status ?? 'IDLE',
     jobId: job?.id ?? null,
     state: job?.status === 'COMPLETED' ? 'ok' : job?.status === 'FAILED' ? 'failed' : job ? job.status.toLowerCase() : 'idle',
@@ -453,6 +549,7 @@ function jobStatus(job: HadithJobView | null, success: HadithJobView | null, con
     created: job ? job.inserted : null,
     updated: job ? job.updated : null,
     unchanged: job ? job.unchanged : null,
+    skipped: job ? job.unchanged : 0,
     failed: job ? job.failed : null,
     startedAt: job?.startedAt?.toISOString() ?? null,
     finishedAt: job?.finishedAt?.toISOString() ?? null,

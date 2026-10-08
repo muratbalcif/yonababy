@@ -15,6 +15,9 @@ type HadithRow = {
   theme: string | null;
   pregnancyWeek: number | null;
   status: string;
+  published: boolean;
+  grade: string | null;
+  verified: boolean;
   syncedAt: string | null;
 };
 
@@ -37,6 +40,25 @@ type HadithDetail = HadithRow & {
   publishDate: string | null;
   provider: string | null;
   providerId: string | null;
+  grade: string | null;
+  verified: boolean;
+  verifiedAt: string | null;
+  verificationNote: string | null;
+  turkishTranslator: string | null;
+  translationSource: string | null;
+  translationNote: string | null;
+  chapterNumber: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  ayahLinks: Array<{ ayahKey: string; source: string | null }>;
+};
+
+type HadithFilters = {
+  collection: string;
+  themeId: string;
+  grade: string;
+  verified: string;
+  published: string;
 };
 
 type ErrorSummary = {
@@ -73,6 +95,7 @@ export default function HadithPage() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState('');
+  const [filters, setFilters] = useState<HadithFilters>({ collection: '', themeId: '', grade: '', verified: '', published: '' });
   const [card, setCard] = useState<SyncCard | null>(null);
   const [detail, setDetail] = useState<HadithDetail | null>(null);
   const [themes, setThemes] = useState<Theme[]>([]);
@@ -80,11 +103,13 @@ export default function HadithPage() {
   const [watching, setWatching] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [canEdit, setCanEdit] = useState(false);
+  const [canApprove, setCanApprove] = useState(false);
   const [canPublish, setCanPublish] = useState(false);
 
   useEffect(() => {
     void fetchAccess().then((access) => {
       setCanEdit(access.permissions.includes('content.edit'));
+      setCanApprove(access.permissions.includes('content.approve'));
       setCanPublish(access.permissions.includes('content.publish'));
     }).catch(() => undefined);
     void adminRequest<{ items: Theme[] }>('/admin/content/spirit/themes')
@@ -93,23 +118,23 @@ export default function HadithPage() {
   }, []);
 
   useEffect(() => {
-    void load(page, query, setRows, setTotal, setCard, setMessage).then((status) => {
+    void load(page, query, filters, setRows, setTotal, setCard, setMessage).then((status) => {
       if (status === 'QUEUED' || status === 'RUNNING') {
         setWatching(true);
         setMessage('Senkronizasyon çalışıyor');
       }
     });
-  }, [page, query]);
+  }, [page, query, filters]);
 
   useEffect(() => {
     if (!watching) {
       return;
     }
     const timer = window.setInterval(() => {
-      void pullStatus(setCard, setMessage, setWatching, page, query, setRows, setTotal);
+      void pullStatus(setCard, setMessage, setWatching, page, query, filters, setRows, setTotal);
     }, 3000);
     return () => window.clearInterval(timer);
-  }, [watching, page, query]);
+  }, [watching, page, query, filters]);
 
   async function open(id: string) {
     const row = await adminRequest<HadithDetail>(`/admin/quran/hadith/${id}`);
@@ -157,10 +182,35 @@ export default function HadithPage() {
         weekStart: weekNumber,
         weekEnd: weekNumber,
         priority: Number(form.get('priority') ?? detail.priority),
+        turkishText: String(form.get('turkishText') ?? ''),
+        turkishTranslator: String(form.get('turkishTranslator') ?? '') || null,
+        translationSource: String(form.get('translationSource') ?? '') || null,
+        translationNote: String(form.get('translationNote') ?? '') || null,
       }),
     });
     await open(detail.id);
     setMessage('Tema ve hafta kaydedildi.');
+  }
+
+  async function verify() {
+    if (!detail) {
+      return;
+    }
+    await adminRequest(`/admin/quran/hadith/${detail.id}/verify`, { method: 'POST', body: JSON.stringify({}) });
+    await open(detail.id);
+    setMessage('Hadis doğrulandı.');
+  }
+
+  async function publication(published: boolean) {
+    if (!detail) {
+      return;
+    }
+    await adminRequest(`/admin/quran/hadith/${detail.id}/publication`, {
+      method: 'POST',
+      body: JSON.stringify({ published }),
+    });
+    await open(detail.id);
+    setMessage(published ? 'Hadis yayında.' : 'Hadis yayından kaldırıldı.');
   }
 
   async function move(action: string) {
@@ -191,15 +241,43 @@ export default function HadithPage() {
         {(card?.failed ?? 0) > 0 ? <button type="button" onClick={() => setShowErrors((open) => !open)}>Hataları Gör</button> : null}
         {showErrors && card?.errorSummary ? <ErrorList summary={card.errorSummary} lastError={card.lastError} /> : null}
       </section>
-      <form className="stack" onSubmit={(event) => { event.preventDefault(); setPage(1); setQuery(String(new FormData(event.currentTarget).get('q') ?? '')); }}>
+      <form className="stack" onSubmit={(event) => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        setPage(1);
+        setQuery(String(form.get('q') ?? ''));
+        setFilters({
+          collection: String(form.get('collection') ?? ''),
+          themeId: String(form.get('themeId') ?? ''),
+          grade: String(form.get('grade') ?? ''),
+          verified: String(form.get('verified') ?? ''),
+          published: String(form.get('published') ?? ''),
+        });
+      }}>
         <input name="q" defaultValue={query} placeholder="Metin, numara, koleksiyon veya kaynak kimliği" />
+        <input name="collection" defaultValue={filters.collection} placeholder="Koleksiyon" />
+        <select name="themeId" defaultValue={filters.themeId}>
+          <option value="">Kategori</option>
+          {themes.map((theme) => <option key={theme.id} value={theme.id}>{theme.label}</option>)}
+        </select>
+        <input name="grade" defaultValue={filters.grade} placeholder="Derece" />
+        <select name="verified" defaultValue={filters.verified}>
+          <option value="">Doğrulama</option>
+          <option value="true">Doğrulandı</option>
+          <option value="false">Doğrulanmadı</option>
+        </select>
+        <select name="published" defaultValue={filters.published}>
+          <option value="">Yayın</option>
+          <option value="true">Yayında</option>
+          <option value="false">Yayında değil</option>
+        </select>
         <button type="submit">Ara</button>
       </form>
       <div className="data-table-wrap">
         <table className="data">
           <thead>
             <tr>
-              <th>Tür</th><th>Hadis</th><th>Kaynak</th><th>Koleksiyon</th><th>Kitap</th><th>Hadis No</th><th>İlgili Ayet</th><th>Tema</th><th>Gebelik Haftası</th><th>Yayın Durumu</th><th>Son Sync</th>
+              <th>Tür</th><th>Hadis</th><th>Kaynak</th><th>Koleksiyon</th><th>Kitap</th><th>Hadis No</th><th>Derece</th><th>İlgili Ayet</th><th>Tema</th><th>Doğrulama</th><th>Yayın Durumu</th><th>Son Sync</th>
             </tr>
           </thead>
           <tbody>
@@ -211,10 +289,11 @@ export default function HadithPage() {
                 <td>{blank(row.collection)}</td>
                 <td>{blank(row.book)}</td>
                 <td>{blank(row.hadithNumber)}</td>
+                <td>{blank(row.grade)}</td>
                 <td>{verse(row.surahNumber, row.ayahNumber)}</td>
                 <td>{blank(row.theme)}</td>
-                <td>{row.pregnancyWeek ?? '—'}</td>
-                <td>{row.status}</td>
+                <td>{row.verified ? 'Doğrulandı' : 'Bekliyor'}</td>
+                <td>{row.published ? 'Yayında' : row.status}</td>
                 <td>{stamp(row.syncedAt)}</td>
               </tr>
             ))}
@@ -245,6 +324,9 @@ export default function HadithPage() {
           <p>Kitap: {blank(detail.book)}</p>
           <p>Bölüm: {blank(detail.chapterTitle ?? detail.chapter)}</p>
           <p>Hadis no: {blank(detail.hadithNumber)}</p>
+          <p>Derece: {blank(detail.grade)}</p>
+          <p>Doğrulama: {detail.verified ? 'Doğrulandı' : 'Bekliyor'}</p>
+          <p>Ayet bağlantısı: {detail.ayahLinks?.length ? detail.ayahLinks.map((link) => link.ayahKey).join(', ') : verse(detail.surahNumber, detail.ayahNumber)}</p>
           <p>İlgili sure: {blank(detail.surahName) === '—' ? detail.surahNumber ?? '—' : detail.surahName}</p>
           <p>İlgili ayet: {detail.ayahNumber ?? '—'}</p>
           <p>Yayın durumu: {detail.status}</p>
@@ -266,6 +348,18 @@ export default function HadithPage() {
               <label>Gebelik haftası
                 <input name="week" type="number" min={0} max={42} defaultValue={detail.pregnancyWeek ?? ''} />
               </label>
+              <label>Türkçe metin
+                <textarea name="turkishText" rows={4} defaultValue={detail.turkishText ?? ''} />
+              </label>
+              <label>Çevirmen
+                <input name="turkishTranslator" defaultValue={detail.turkishTranslator ?? ''} />
+              </label>
+              <label>Çeviri kaynağı
+                <input name="translationSource" defaultValue={detail.translationSource ?? ''} />
+              </label>
+              <label>Çeviri notu
+                <input name="translationNote" defaultValue={detail.translationNote ?? ''} />
+              </label>
               <label>Priority
                 <input name="priority" type="number" min={0} max={100} defaultValue={detail.priority} />
               </label>
@@ -274,7 +368,9 @@ export default function HadithPage() {
           ) : null}
           {canEdit ? <button type="button" onClick={() => void syncOne()}>Kaynaktan Güncelle</button> : null}
           {canEdit && (detail.status === 'draft' || detail.status === 'revision_requested') ? <button type="button" onClick={() => void move('submit')}>İncelemeye gönder</button> : null}
-          {canPublish && detail.status === 'approved' ? <button type="button" onClick={() => void move('publish')}>Yayınla</button> : null}
+          {canApprove && !detail.verified ? <button type="button" onClick={() => void verify()}>Doğrula</button> : null}
+          {canPublish && detail.verified && detail.status === 'approved' ? <button type="button" onClick={() => void publication(true)}>Yayınla</button> : null}
+          {canPublish && detail.published ? <button type="button" onClick={() => void publication(false)}>Yayından kaldır</button> : null}
           <button type="button" onClick={() => setDetail(null)}>Kapat</button>
         </article>
       ) : null}
@@ -285,6 +381,7 @@ export default function HadithPage() {
 async function load(
   page: number,
   query: string,
+  filters: HadithFilters,
   setRows: (rows: HadithRow[]) => void,
   setTotal: (total: number) => void,
   setCard: (card: SyncCard) => void,
@@ -294,6 +391,21 @@ async function load(
     const params = new URLSearchParams({ page: String(page), limit: '20' });
     if (query) {
       params.set('q', query);
+    }
+    if (filters.collection) {
+      params.set('collection', filters.collection);
+    }
+    if (filters.themeId) {
+      params.set('themeId', filters.themeId);
+    }
+    if (filters.grade) {
+      params.set('grade', filters.grade);
+    }
+    if (filters.verified) {
+      params.set('verified', filters.verified);
+    }
+    if (filters.published) {
+      params.set('published', filters.published);
     }
     const [list, status] = await Promise.all([
       adminRequest<{ items: HadithRow[]; total: number }>(`/admin/quran/hadith?${params.toString()}`),
@@ -318,6 +430,7 @@ async function pullStatus(
   setWatching: (watching: boolean) => void,
   page: number,
   query: string,
+  filters: HadithFilters,
   setRows: (rows: HadithRow[]) => void,
   setTotal: (total: number) => void,
 ) {
@@ -331,7 +444,7 @@ async function pullStatus(
     setWatching(false);
     if (status.status === 'COMPLETED') {
       setMessage('Senkronizasyon tamamlandı.');
-      await load(page, query, setRows, setTotal, setCard, () => undefined);
+      await load(page, query, filters, setRows, setTotal, setCard, () => undefined);
       return;
     }
     setMessage(status.lastError || 'Eşitleme tamamlanamadı.');

@@ -24,6 +24,7 @@ type SpiritRow = {
     weekEnd: number | null;
     purpose: string | null;
     priority: number;
+    verifiedAt?: Date | null;
     theme: { label: string; slug: string } | null;
     quranVerse: {
       verseKey: string;
@@ -59,6 +60,7 @@ export function toSpiritCatalogRow(row: SpiritRow): SpiritCatalogRow {
     purpose: row.spiritMeta?.purpose,
     priority: row.spiritMeta?.priority,
     themeSlug: row.spiritMeta?.theme?.slug,
+    verified: row.type === 'hadis' ? Boolean(row.spiritMeta?.verifiedAt) : true,
     quranVerse: publicVerse(row.spiritMeta?.quranVerse),
   };
 }

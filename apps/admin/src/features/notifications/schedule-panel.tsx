@@ -9,6 +9,7 @@ import { useToast } from '@/components/ui/toast';
 import { ErrorState } from '@/components/error-state';
 import { adminRequest, describeAdminError } from '@/features/content/content-api';
 import { noticeTypeLabels, noticeTypes } from '@/features/notifications/labels';
+import { readyNotices } from '@/features/notifications/ready-notices';
 import { relativeTime } from '@/features/notifications/time';
 
 type Schedule = {
@@ -171,6 +172,28 @@ export function SchedulePanel({ canManage, canSend }: { canManage: boolean; canS
           </table>
         </div>
       )}
+      <h2>Hazır içerikler</h2>
+      <p className="lede">Gönderimde kullanılan metinler. Programa eklemek formu açar; kayıt kendiliğinden gitmez. Haftalık metinde {'{week}'} hafta numarasıyla değişir.</p>
+      <ul className="quiet-list">
+        {readyNotices.map((item) => (
+          <li key={`${item.type}:${item.title}`}>
+            <strong>{item.title}</strong>
+            <span className="cell-note">{noticeTypeLabels[item.type] ?? item.type} · {item.time}</span>
+            <p>{item.body}</p>
+            {canManage ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMessage('');
+                  setDraft({ time: item.time, type: item.type, title: item.title, body: item.body, priority: item.priority, enabled: true });
+                }}
+              >
+                Programa ekle
+              </button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
       <Modal open={draft !== null} title={draft?.id ? 'Zamanlamayı düzenle' : 'Yeni zaman'} onClose={() => setDraft(null)}>
         {draft ? (
           <form onSubmit={(event) => void save(event)}>

@@ -1,5 +1,15 @@
-import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, ValidateIf } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { IsBoolean, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, ValidateIf } from 'class-validator';
+
+function optionalFlag(value: unknown): boolean | undefined {
+  if (value === true || value === 'true') {
+    return true;
+  }
+  if (value === false || value === 'false') {
+    return false;
+  }
+  return undefined;
+}
 
 export class HadithListQueryDto {
   @IsOptional()
@@ -19,6 +29,30 @@ export class HadithListQueryDto {
   @IsString()
   @MaxLength(80)
   q?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  collection?: string;
+
+  @IsOptional()
+  @IsUUID()
+  themeId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  grade?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => optionalFlag(value))
+  @IsBoolean()
+  verified?: boolean;
+
+  @IsOptional()
+  @Transform(({ value }) => optionalFlag(value))
+  @IsBoolean()
+  published?: boolean;
 }
 
 export class SaveHadithEditorialDto {
@@ -49,4 +83,39 @@ export class SaveHadithEditorialDto {
   @Min(0)
   @Max(100)
   priority?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(8000)
+  turkishText?: string;
+
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsString()
+  @MaxLength(160)
+  turkishTranslator?: string | null;
+
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsString()
+  @MaxLength(160)
+  translationSource?: string | null;
+
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsString()
+  @MaxLength(500)
+  translationNote?: string | null;
+}
+
+export class VerifyHadithDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string;
+}
+
+export class PublishHadithDto {
+  @IsBoolean()
+  published!: boolean;
 }

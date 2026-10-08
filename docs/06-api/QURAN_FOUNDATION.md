@@ -37,21 +37,21 @@ Uç, resmi istemcideki yoldur:
 
 `GET /content/api/v4/hadith_references/by_ayah/{ayah_key}/hadiths`
 
-`ayah_key` `sure:ayet` biçimindedir, örneğin `2:286`. Sorgu parametreleri `page`, `limit` ve `language`. Bu API `limit=10` ister ve `has_more` false olana kadar sonraki sayfayı okur. Dil `QF_TRANSLATION_LANGUAGE` değeridir; boşsa `tr`.
+`ayah_key` `sure:ayet` biçimindedir, örneğin `2:286`. Sorgu parametreleri `page`, `limit` ve `language`. `limit` 5’tir ve `has_more` false olana kadar sonraki sayfa okunur. Her ayet önce `language=ar`, sonra `QF_TRANSLATION_LANGUAGE` (boşsa `tr`) ile okunur. İkisi aynı dilse ikinci çağrı yapılmaz.
 
 Kimlik, ayet eşitlemesiyle aynıdır: `client_credentials`, kapsam `content`, başlıklar `x-auth-token` ve `x-client-id`. Belirteç ve istemci parolası yanıta, loga, yönetim paneline ve mobile yazılmaz.
 
-Belgelenmiş cevap alanları: `hadiths[]` içinde `urn`, `collection`, `bookNumber`, `chapterId`, `hadithNumber`, `name` ve `hadith[]` (`lang`, `chapterTitle`, `body`). Sayfa alanı `has_more`. `urn` kaynak kimliğidir. `lang=ar` Arapça metindir. `lang=tr` Türkçe metindir. Başka bir dil Türkçe alana yazılmaz. Cevapta ravi, etiket ve gebelik günü yoktur; bunlar boş kalır. Ayet ilişkisi, hadisin döndüğü `ayah_key` ile saklanır. Aynı `urn` sonraki bir ayette tekrar gelirse sure ve ayet numarası değiştirilmez.
+Belgelenmiş cevap alanları: `hadiths[]` içinde `urn`, `collection`, `bookNumber`, `chapterId`, `hadithNumber`, `name` ve `hadith[]` (`lang`, `chapterNumber`, `chapterTitle`, `body`, `grades`). Sayfa alanı `has_more`. `urn` kaynak kimliğidir. `lang=ar` Arapça metindir. `lang=tr` Türkçe metindir. Başka bir dil Türkçe alana yazılmaz ve çevrilmez. Derece yalnız kaynak `grades` dizisinden yazılır; yoksa boş kalır. Cevapta ravi yoksa ravi boş kalır. Her ayet bağlantısı `HadithAyahLink` satırıdır. Aynı `urn` sonraki bir ayette tekrar gelirse ilk sure ve ayet numarası değiştirilmez.
 
-Yeni kayıt `draft` olur. Eşitleme tema, hafta, öncelik, amaç, yayın durumu ve yayın tarihini değiştirmez. Günlük `SpiritDailyAssignment` yazılmaz.
+Yeni kayıt `draft` olur ve `verifiedAt` boş kalır. Mobil katalog `hadis` için hem `published` hem `verifiedAt` ister. Eşitleme tema, hafta, öncelik, amaç, çevirmen, doğrulama, yayın durumu ve yayın tarihini değiştirmez. Günlük `SpiritDailyAssignment` yazılmaz. Kategori mevcut `SpiritTheme` kaydıdır; eşitleme tema atamaz.
 
 `429` yanıtı belgede “Too many requests” olarak geçer. Sayısal kota belgede yoktur.
 
 Yönetim: `GET/PATCH /api/v1/admin/quran/hadith`, `GET /api/v1/admin/quran/hadith/status`, `POST /api/v1/admin/quran/hadith/sync`, `POST /api/v1/admin/quran/hadith/:id/sync`. Liste `content.view`, eşitleme `content.edit` ister. Yayın mevcut manevi durum geçişiyle yapılır.
 
-Toplu eşitleme HTTP isteğinin içinde bitmez. `POST /api/v1/admin/quran/hadith/sync` bir `HadithSyncJob` açar ve `202` ile `{ jobId, status: "QUEUED" }` döner. Aynı anda ikinci `QUEUED` veya `RUNNING` iş `409` ve “Yeni sync zaten çalışıyor.” döner. İş, ayetleri 50’lik parçalar ve 4 eşzamanlı istek ile okur; her başarılı hadis kendi satırına yazılır. `429` için bekleme 500 ms ve 1 s, `5xx` için 200 ms ve 400 ms’dir; kalıcı `4xx` tekrarlanmaz. İkinci yetki hatası işi `FAILED` yapar. Üç dakikadan eski `RUNNING` iş, süreç yeniden açılınca `FAILED` olur. İlerleme `GET /api/v1/admin/quran/hadith/status` yanıtındadır. Tek hadis eşitlemesi istek içinde kalır ve aynı belirteç yöneticisini kullanır.
+Toplu eşitleme HTTP isteğinin içinde bitmez. `POST /api/v1/admin/quran/hadith/sync` bir `HadithSyncJob` açar ve `202` ile `{ success: true, jobId, status: "QUEUED" }` döner. Aynı anda ikinci `QUEUED` veya `RUNNING` iş `409` ve kod `sync_already_running` döner. İş, ayetleri 50’lik parçalar ve 3 eşzamanlı istek ile okur; her başarılı hadis kendi satırına yazılır. `429` için bekleme 500 ms ve 1 s, `5xx` için 200 ms ve 400 ms’dir; kalıcı `4xx` tekrarlanmaz. İkinci yetki hatası işi `FAILED` yapar. Üç dakikadan eski `RUNNING` iş, süreç yeniden açılınca `FAILED` olur. İlerleme `GET /api/v1/admin/quran/hadith/status` yanıtındadır. Tek hadis eşitlemesi istek içinde kalır ve aynı belirteç yöneticisini kullanır. Doğrulama `POST /api/v1/admin/quran/hadith/:id/verify` ve `content.approve` ister. Yayın ve yayından kaldırma `POST /api/v1/admin/quran/hadith/:id/publication` ve `content.publish` ister. Kaynağı veya doğrulaması olmayan hadis yayımlanmaz.
 
-`20261008120000_hadith_provider` ve `20261008140000_hadith_sync_job` migration’ları bu turda veritabanına uygulanmadı.
+`20261008120000_hadith_provider`, `20261008140000_hadith_sync_job` ve `20261008153000_hadith_verification` migration’ları bu turda veritabanına uygulanmadı.
 
 ## Güvenlik
 

@@ -54,6 +54,7 @@ const documented = {
 function memory(keys: string[]) {
   const rows = new Map<string, HadithRecord>();
   const updates: string[] = [];
+  const links: string[] = [];
   const store: HadithStore = {
     verseKeys: async () => keys,
     find: async (providerId) => rows.get(providerId) ?? null,
@@ -73,7 +74,11 @@ function memory(keys: string[]) {
         title: write.title,
         body: write.body,
         arabicText: write.arabicText,
+        englishText: write.englishText,
         textLanguage: write.textLanguage,
+        chapterNumber: write.chapterNumber,
+        grade: write.grade,
+        gradeDetails: write.gradeDetails,
         collection: write.collection,
         bookNumber: write.bookNumber,
         chapterId: write.chapterId,
@@ -87,8 +92,11 @@ function memory(keys: string[]) {
       rows.set(current.providerId, next);
       return next;
     },
+    link: async (providerId, ayahKey) => {
+      links.push(`${providerId}@${ayahKey}`);
+    },
   };
-  return { rows, updates, store };
+  return { rows, updates, links, store };
 }
 
 function record(write: HadithWrite, id: string, extra: Partial<HadithRecord> = {}): HadithRecord {
@@ -136,6 +144,9 @@ describe('Hadiths by Ayah', () => {
       arabicText: null,
       textLanguage: 'en',
       body: 'Narrated Umar bin Al-Khattab:...',
+      chapterNumber: '1',
+      grade: 'Sahih',
+      gradeDetails: [{ gradedBy: 'Ahmad Muhammad Shakir', grade: 'Sahih' }],
     });
     expect(parseHadithPage({ hadiths: [] })?.hadiths).toEqual([]);
     expect(parseHadithPage({ page: 1 })).toBeNull();
@@ -163,7 +174,8 @@ describe('Hadiths by Ayah', () => {
     expect(second).toMatchObject({ created: 0, unchanged: 1, ayahs: 1 });
     expect(box.rows.size).toBe(1);
     expect(box.rows.get('201')).toMatchObject({ surahNumber: 2, ayahNumber: 286, status: 'draft' });
-    expect(api.calls).toEqual(['2:286', '2:286']);
+    expect(api.calls).toEqual(['2:286', '2:286', '2:286', '2:286']);
+    expect(box.links).toEqual(['201@2:286', '201@2:286']);
   });
 
   it('updates provider text and keeps theme, week and published state', async () => {
@@ -202,6 +214,7 @@ describe('Hadiths by Ayah', () => {
     expect(publicSpiritItem(catalog({ status: 'draft' }))).toBeNull();
     expect(publicSpiritItem(catalog({ sources: [] }))).toBeNull();
     expect(publicSpiritItem(catalog({}))?.type).toBe('hadis');
+    expect(publicSpiritItem(catalog({ verified: false }))).toBeNull();
   });
 
   it('pages and searches on the documented hadith fields', () => {
@@ -212,6 +225,11 @@ describe('Hadiths by Ayah', () => {
       expect(where).toContain(field);
     }
     expect(Object.hasOwn(hadithListWhere(''), 'AND')).toBe(false);
+    const filtered = JSON.stringify(hadithListWhere('', { collection: 'bukhari', verified: true, published: true, grade: 'Sahih' }));
+    expect(filtered).toContain('bukhari');
+    expect(filtered).toContain('Sahih');
+    expect(filtered).toContain('published');
+    expect(filtered).not.toContain('themeId');
   });
 
   it('shows an empty Turkish text and narrator when the response is English', () => {
@@ -228,6 +246,8 @@ describe('Hadiths by Ayah', () => {
     expect(detail.collection).toBe('bukhari');
     expect(detail.ayahNumber).toBe(286);
     expect(detail.published).toBe(false);
+    expect(detail.grade).toBe('Sahih');
+    expect(detail.verified).toBe(false);
     const turkish = parseHadithPage({
       ...documented,
       language: 'tr',
@@ -315,7 +335,7 @@ describe('Hadiths by Ayah', () => {
     const logs: string[] = [];
     const progress: number[] = [];
     const queued = await enqueueHadithSync(book.store, 'actor-1', () => undefined);
-    expect(queued).toEqual({ jobId: 'job-1', status: 'QUEUED' });
+    expect(queued).toEqual({ success: true, jobId: 'job-1', status: 'QUEUED' });
     await runHadithSyncJob({
       jobs: {
         ...book.store,
@@ -359,6 +379,32 @@ describe('Hadiths by Ayah', () => {
     const next = await enqueueHadithSync(book.store, 'actor-1', () => undefined);
     expect(next.status).toBe('QUEUED');
     expect(next.jobId).not.toBe(first.jobId);
+  });
+
+  it('counts five hundred ayahs and does not duplicate them on a second sync', async () => {
+    const keys = Array.from({ length: 500 }, (_, index) => `2:${index + 1}`);
+    const pages: Record<string, unknown[]> = {};
+    for (const key of keys) {
+      const number = key.split(':')[1] ?? '1';
+      pages[key] = [{
+        hadiths: [{
+          urn: Number(number),
+          collection: 'bukhari',
+          hadithNumber: number,
+          name: 'Sahih al-Bukhari',
+          hadith: [{ lang: 'ar', body: `metin ${number}`, grades: [{ graded_by: 'kaynak', grade: 'Sahih' }] }],
+        }],
+        has_more: false,
+        language: 'ar',
+      }];
+    }
+    const box = memory(keys);
+    const first = await syncHadiths(client(pages), box.store, 'ar', { concurrency: 3 });
+    expect(first).toMatchObject({ created: 500, updated: 0, failed: 0, ayahs: 500 });
+    const second = await syncHadiths(client(pages), box.store, 'ar', { concurrency: 3 });
+    expect(second).toMatchObject({ created: 0, updated: 0, unchanged: 500, failed: 0 });
+    expect(box.rows.size).toBe(500);
+    expect(box.links).toHaveLength(1000);
   });
 });
 
@@ -454,6 +500,7 @@ function source(write: HadithWrite): HadithDetailSource {
     providerSyncedAt: new Date('2026-10-08T00:00:00.000Z'),
     sourceTitle: write.sourceTitle,
     sourceReference: write.sourceReference,
+    grade: write.grade,
   };
 }
 
@@ -466,6 +513,7 @@ function catalog(extra: Partial<SpiritCatalogRow>): SpiritCatalogRow {
     summary: null,
     body: 'Narrated Umar bin Al-Khattab:...',
     sources: [{ title: 'Sahih al-Bukhari', url: null, organization: 'bukhari', reference: '1' }],
+    verified: true,
     ...extra,
   };
 }

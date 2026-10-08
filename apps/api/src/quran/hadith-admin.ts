@@ -13,9 +13,39 @@ export function hadithPage(page?: number, limit?: number): { page: number; limit
   return { page: index, limit: size, skip: (index - 1) * size, take: size };
 }
 
-export function hadithListWhere(query: string): Prisma.ContentWhereInput {
+export type HadithListFilters = {
+  collection?: string;
+  themeId?: string;
+  grade?: string;
+  verified?: boolean;
+  published?: boolean;
+};
+
+export function hadithListWhere(query: string, filters?: HadithListFilters): Prisma.ContentWhereInput {
   const q = query.trim();
-  const provider = { type: 'hadis' as const, spiritMeta: { is: { provider: HADITH_PROVIDER } } };
+  const meta: Prisma.SpiritMetaWhereInput = { provider: HADITH_PROVIDER };
+  if (filters?.collection) {
+    meta.collection = filters.collection;
+  }
+  if (filters?.themeId) {
+    meta.themeId = filters.themeId;
+  }
+  if (filters?.grade) {
+    meta.grade = filters.grade;
+  }
+  if (filters?.verified === true) {
+    meta.verifiedAt = { not: null };
+  }
+  if (filters?.verified === false) {
+    meta.verifiedAt = null;
+  }
+  const provider: Prisma.ContentWhereInput = { type: 'hadis', spiritMeta: { is: meta } };
+  if (filters?.published === true) {
+    provider.status = 'published';
+  }
+  if (filters?.published === false) {
+    provider.status = { not: 'published' };
+  }
   if (!q) {
     return provider;
   }
@@ -42,6 +72,10 @@ export type HadithEditorialInput = {
   weekStart?: number | null;
   weekEnd?: number | null;
   priority?: number;
+  turkishText?: string;
+  turkishTranslator?: string | null;
+  translationSource?: string | null;
+  translationNote?: string | null;
 };
 
 export function editorialPatch(input: HadithEditorialInput): {
@@ -49,8 +83,20 @@ export function editorialPatch(input: HadithEditorialInput): {
   weekStart?: number | null;
   weekEnd?: number | null;
   priority?: number;
+  turkishTranslator?: string | null;
+  translationSource?: string | null;
+  translationNote?: string | null;
 } {
   const patch: ReturnType<typeof editorialPatch> = {};
+  if ('turkishTranslator' in input) {
+    patch.turkishTranslator = input.turkishTranslator ?? null;
+  }
+  if ('translationSource' in input) {
+    patch.translationSource = input.translationSource ?? null;
+  }
+  if ('translationNote' in input) {
+    patch.translationNote = input.translationNote ?? null;
+  }
   if ('themeId' in input) {
     patch.themeId = input.themeId ?? null;
   }
@@ -96,6 +142,16 @@ export type HadithDetailSource = {
   providerSyncedAt: Date | null;
   sourceTitle: string | null;
   sourceReference: string | null;
+  chapterNumber?: string | null;
+  narrator?: string | null;
+  grade?: string | null;
+  turkishTranslator?: string | null;
+  translationSource?: string | null;
+  translationNote?: string | null;
+  verifiedAt?: Date | null;
+  verificationNote?: string | null;
+  createdAt?: Date;
+  ayahLinks?: Array<{ ayahKey: string; source: string | null }>;
 };
 
 export function hadithDetail(row: HadithDetailSource) {
@@ -115,7 +171,17 @@ export function hadithDetail(row: HadithDetailSource) {
     chapter: row.chapterId,
     chapterTitle: row.chapterTitle,
     hadithNumber: row.hadithNumber,
-    narrator: null,
+    narrator: row.narrator ?? null,
+    grade: row.grade ?? null,
+    verified: Boolean(row.verifiedAt),
+    verifiedAt: row.verifiedAt?.toISOString() ?? null,
+    verificationNote: row.verificationNote ?? null,
+    turkishTranslator: row.turkishTranslator ?? null,
+    translationSource: row.translationSource ?? null,
+    translationNote: row.translationNote ?? null,
+    chapterNumber: row.chapterNumber ?? null,
+    createdAt: row.createdAt?.toISOString() ?? null,
+    ayahLinks: row.ayahLinks ?? [],
     surahNumber: row.surahNumber,
     surahName: row.surahName,
     ayahNumber: row.ayahNumber,
@@ -147,6 +213,14 @@ export function hadithListItem(row: HadithDetailSource) {
     collection: detail.collection,
     book: detail.book,
     hadithNumber: detail.hadithNumber,
+    arabicText: detail.arabicText,
+    turkishText: detail.turkishText,
+    grade: detail.grade,
+    verified: detail.verified,
+    chapter: detail.chapter,
+    chapterTitle: detail.chapterTitle,
+    createdAt: detail.createdAt,
+    updatedAt: detail.updatedAt,
     surahNumber: detail.surahNumber,
     ayahNumber: detail.ayahNumber,
     theme: detail.theme,

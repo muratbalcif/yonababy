@@ -11,8 +11,12 @@ export type ParsedHadith = {
   hadithNumber: string | null;
   name: string | null;
   arabicText: string | null;
+  englishText: string | null;
   body: string;
   textLanguage: string | null;
+  chapterNumber: string | null;
+  grade: string | null;
+  gradeDetails: Array<{ gradedBy: string; grade: string }>;
 };
 
 export type HadithPage = {
@@ -49,6 +53,7 @@ export type HadithStore = {
   find(providerId: string): Promise<HadithRecord | null>;
   create(write: HadithWrite): Promise<HadithRecord>;
   updateProvider(id: string, write: HadithWrite): Promise<HadithRecord>;
+  link?(providerId: string, ayahKey: string): Promise<void>;
 };
 
 export type HadithClient = {
@@ -83,7 +88,7 @@ export type HadithSyncOptions = {
   log?: (line: string) => void;
 };
 
-export const HADITH_SYNC_CONCURRENCY = 4;
+export const HADITH_SYNC_CONCURRENCY = 3;
 export const HADITH_SYNC_CHUNK = 50;
 
 export class HadithSyncError extends Error {
@@ -145,21 +150,29 @@ export function contentProviderUpdate(write: HadithWrite): { title: string; body
 
 export function metaProviderUpdate(write: HadithWrite): {
   arabicText: string | null;
+  englishText: string | null;
   textLanguage: string | null;
   collection: string | null;
   bookNumber: string | null;
   chapterId: string | null;
   chapterTitle: string | null;
   hadithNumber: string | null;
+  chapterNumber: string | null;
+  grade: string | null;
+  gradeDetails: Array<{ gradedBy: string; grade: string }>;
 } {
   return {
     arabicText: write.arabicText,
+    englishText: write.englishText,
     textLanguage: write.textLanguage,
     collection: write.collection,
     bookNumber: write.bookNumber,
     chapterId: write.chapterId,
     chapterTitle: write.chapterTitle,
     hadithNumber: write.hadithNumber,
+    chapterNumber: write.chapterNumber,
+    grade: write.grade,
+    gradeDetails: write.gradeDetails,
   };
 }
 
@@ -167,12 +180,15 @@ export function sameProvider(current: HadithRecord, write: HadithWrite): boolean
   return current.title === write.title
     && current.body === write.body
     && current.arabicText === write.arabicText
+    && current.englishText === write.englishText
     && current.textLanguage === write.textLanguage
     && current.collection === write.collection
     && current.bookNumber === write.bookNumber
     && current.chapterId === write.chapterId
     && current.chapterTitle === write.chapterTitle
     && current.hadithNumber === write.hadithNumber
+    && current.chapterNumber === write.chapterNumber
+    && current.grade === write.grade
     && current.name === write.name;
 }
 
@@ -228,7 +244,10 @@ export async function syncOneHadith(
   stats.ayahs = 1;
   let pages: unknown[];
   try {
-    pages = await client.hadithPages(ayahKey, language);
+    pages = await client.hadithPages(ayahKey, 'ar');
+    if (language !== 'ar') {
+      pages.push(...await client.hadithPages(ayahKey, language));
+    }
   } catch (error) {
     if (error instanceof QuranFoundationError) {
       throw error;
@@ -254,7 +273,7 @@ async function syncAyah(
 ): Promise<void> {
   let pages: unknown[];
   try {
-    pages = await client.hadithPages(ayahKey, language);
+    pages = await client.hadithPages(ayahKey, 'ar');
   } catch (error) {
     noteFailure(stats, ayahKey, error, log, logged);
     stats.processed += 1;
@@ -263,6 +282,18 @@ async function syncAyah(
     }
     return;
   }
+  if (language !== 'ar') {
+    try {
+      pages.push(...await client.hadithPages(ayahKey, language));
+    } catch (error) {
+      noteFailure(stats, ayahKey, error, log, logged);
+      if (isAuthFailure(error)) {
+        stats.processed += 1;
+        throw error;
+      }
+    }
+  }
+  const merged = new Map<string, HadithWrite>();
   for (const payload of pages) {
     const page = parseHadithPage(payload);
     if (!page) {
@@ -278,14 +309,46 @@ async function syncAyah(
         noteFailure(stats, ayahKey, parseFailure(payload), log, logged);
         continue;
       }
-      try {
-        await applyWrite(store, write, stats);
-      } catch {
-        noteFailure(stats, ayahKey, databaseFailure(), log, logged);
-      }
+      const previous = merged.get(write.providerId);
+      merged.set(write.providerId, previous ? mergeHadithWrite(previous, write) : write);
+    }
+  }
+  for (const write of merged.values()) {
+    try {
+      await applyWrite(store, write, stats);
+    } catch {
+      noteFailure(stats, ayahKey, databaseFailure(), log, logged);
     }
   }
   stats.processed += 1;
+}
+
+function mergeHadithWrite(left: HadithWrite, right: HadithWrite): HadithWrite {
+  const turkish = left.textLanguage === 'tr' ? left : right.textLanguage === 'tr' ? right : null;
+  const english = left.textLanguage === 'en' ? left : right.textLanguage === 'en' ? right : null;
+  const chosen = turkish ?? english ?? right;
+  return {
+    ...left,
+    arabicText: right.arabicText ?? left.arabicText,
+    englishText: right.englishText ?? left.englishText,
+    body: chosen.body,
+    textLanguage: chosen.textLanguage,
+    title: chosen.title,
+    grade: right.grade ?? left.grade,
+    gradeDetails: right.gradeDetails.length > 0 ? right.gradeDetails : left.gradeDetails,
+    chapterNumber: right.chapterNumber ?? left.chapterNumber,
+    chapterTitle: right.chapterTitle ?? left.chapterTitle,
+    collection: right.collection ?? left.collection,
+    bookNumber: right.bookNumber ?? left.bookNumber,
+    chapterId: right.chapterId ?? left.chapterId,
+    hadithNumber: right.hadithNumber ?? left.hadithNumber,
+    name: right.name ?? left.name,
+    sourceTitle: right.sourceTitle || left.sourceTitle,
+    sourceReference: right.sourceReference || left.sourceReference,
+    sourceOrganization: right.sourceOrganization ?? left.sourceOrganization,
+    surahNumber: left.surahNumber,
+    ayahNumber: left.ayahNumber,
+  };
 }
 
 async function applyWrite(store: HadithStore, write: HadithWrite, stats: HadithSyncStats): Promise<void> {
@@ -293,14 +356,13 @@ async function applyWrite(store: HadithStore, write: HadithWrite, stats: HadithS
   if (!existing) {
     await store.create(write);
     stats.created += 1;
-    return;
-  }
-  if (sameProvider(existing, write)) {
+  } else if (sameProvider(existing, write)) {
     stats.unchanged += 1;
-    return;
+  } else {
+    await store.updateProvider(existing.id, write);
+    stats.updated += 1;
   }
-  await store.updateProvider(existing.id, write);
-  stats.updated += 1;
+  await store.link?.(write.providerId, `${write.surahNumber}:${write.ayahNumber}`);
 }
 
 function findProvider(pages: unknown[], providerId: string, ayahKey: string): HadithWrite | null {
@@ -326,13 +388,27 @@ function parseHadith(raw: unknown, responseLanguage: string | null): ParsedHadit
     const body = text(row?.body);
     const lang = text(row?.lang);
     const chapterTitle = text(row?.chapterTitle) ?? text(row?.chapter_title);
-    return body ? [{ body, lang, chapterTitle }] : [];
+    const chapterNumber = text(row?.chapterNumber) ?? text(row?.chapter_number);
+    return body ? [{ body, lang, chapterTitle, chapterNumber }] : [];
+  });
+  const gradeDetails = parts.flatMap((part) => {
+    const grades = asRecord(part)?.grades;
+    if (!Array.isArray(grades)) {
+      return [];
+    }
+    return grades.flatMap((item) => {
+      const gradeRow = asRecord(item);
+      const grade = text(gradeRow?.grade);
+      if (!grade) {
+        return [];
+      }
+      return [{ gradedBy: text(gradeRow?.graded_by) ?? text(gradeRow?.gradedBy) ?? '', grade }];
+    });
   });
   const arabic = texts.find((part) => part.lang === 'ar') ?? null;
-  const preferred = texts.find((part) => responseLanguage !== null && part.lang === responseLanguage)
-    ?? texts.find((part) => part.lang === 'tr')
-    ?? texts.find((part) => part.lang !== 'ar')
-    ?? texts[0];
+  const english = texts.find((part) => part.lang === 'en') ?? null;
+  const turkish = texts.find((part) => part.lang === 'tr') ?? null;
+  const preferred = turkish ?? english ?? texts.find((part) => responseLanguage !== null && part.lang === responseLanguage) ?? texts[0];
   if (!preferred) {
     return null;
   }
@@ -346,8 +422,12 @@ function parseHadith(raw: unknown, responseLanguage: string | null): ParsedHadit
     hadithNumber: text(record.hadithNumber ?? record.hadith_number),
     name: text(record.name),
     arabicText: arabic?.body ?? null,
+    englishText: english?.body ?? null,
     body: preferred.body,
     textLanguage: preferred.lang,
+    chapterNumber: texts.find((part) => part.chapterNumber)?.chapterNumber ?? null,
+    grade: gradeDetails[0]?.grade ?? null,
+    gradeDetails,
   };
 }
 

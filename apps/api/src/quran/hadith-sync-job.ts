@@ -60,11 +60,11 @@ export async function enqueueHadithSync(
   actorId: string,
   start: (jobId: string) => void,
   now = new Date(),
-): Promise<{ jobId: string; status: 'QUEUED' }> {
+): Promise<{ success: true; jobId: string; status: 'QUEUED' }> {
   await jobs.failStale(now);
   const job = await jobs.create(actorId);
   start(job.id);
-  return { jobId: job.id, status: 'QUEUED' };
+  return { success: true, jobId: job.id, status: 'QUEUED' as const };
 }
 
 export async function runHadithSyncJob(input: {

@@ -166,6 +166,7 @@ model Content {
   spiritMeta SpiritMeta?
   views      ContentView[]
   spiritDailyAssignments SpiritDailyAssignment[]
+  hadithAyahLinks HadithAyahLink[]
   author     User?            @relation("ContentAuthor", fields: [authorId], references: [id], onDelete: Restrict)
   approver   User?            @relation("ContentApprover", fields: [approvedById], references: [id], onDelete: Restrict)
 
@@ -311,6 +312,7 @@ model SpiritMeta {
   contentId       String      @id @db.Uuid
   lineageId       String      @db.Uuid
   arabicText      String?
+  englishText     String?
   transliteration String?
   mealSource      String?
   surahName       String?
@@ -331,6 +333,15 @@ model SpiritMeta {
   chapterTitle    String?
   hadithNumber    String?
   textLanguage    String?
+  chapterNumber   String?
+  narrator        String?
+  grade           String?
+  gradeDetails    Json?
+  turkishTranslator String?
+  translationSource String?
+  translationNote String?
+  verifiedAt      DateTime?
+  verificationNote String?
   providerSyncedAt DateTime?
   content         Content     @relation(fields: [contentId], references: [id], onDelete: Restrict)
   theme           SpiritTheme? @relation(fields: [themeId], references: [id], onDelete: Restrict)
@@ -358,8 +369,24 @@ model QuranVerse {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
   spirits         SpiritMeta[]
+  hadithLinks     HadithAyahLink[]
 
   @@index([chapterNumber, verseNumber])
+}
+
+model HadithAyahLink {
+  id           String      @id @default(uuid()) @db.Uuid
+  contentId    String      @db.Uuid
+  ayahKey      String
+  source       String?
+  sourceRef    String?
+  quranVerseId String?     @db.Uuid
+  createdAt    DateTime    @default(now())
+  content      Content     @relation(fields: [contentId], references: [id], onDelete: Restrict)
+  quranVerse   QuranVerse? @relation(fields: [quranVerseId], references: [id], onDelete: Restrict)
+
+  @@unique([contentId, ayahKey])
+  @@index([ayahKey])
 }
 
 model ContentView {

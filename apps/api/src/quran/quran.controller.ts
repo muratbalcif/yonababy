@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, UseGuards }
 import { AccessTokenGuard } from '../identity/access-token.guard.js';
 import { CurrentAuth } from '../identity/current-auth.decorator.js';
 import type { AccessPrincipal } from '../identity/token.service.js';
-import { HadithListQueryDto, SaveHadithEditorialDto } from './dto/hadith.dto.js';
+import { HadithListQueryDto, PublishHadithDto, SaveHadithEditorialDto, VerifyHadithDto } from './dto/hadith.dto.js';
 import { HadithService } from './hadith.service.js';
 import { QuranService } from './quran.service.js';
 
@@ -27,7 +27,13 @@ export class QuranController {
 
   @Get('hadith')
   hadithList(@CurrentAuth() principal: AccessPrincipal, @Query() query: HadithListQueryDto) {
-    return this.hadith.list(principal.userId, query.page, query.limit, query.q ?? '');
+    return this.hadith.list(principal.userId, query.page, query.limit, query.q ?? '', {
+      collection: query.collection,
+      themeId: query.themeId,
+      grade: query.grade,
+      verified: query.verified,
+      published: query.published,
+    });
   }
 
   @Get('hadith/:id')
@@ -38,6 +44,18 @@ export class QuranController {
   @Patch('hadith/:id')
   saveHadith(@CurrentAuth() principal: AccessPrincipal, @Param('id') id: string, @Body() dto: SaveHadithEditorialDto) {
     return this.hadith.saveEditorial(principal.userId, id, dto);
+  }
+
+  @Post('hadith/:id/verify')
+  @HttpCode(200)
+  verifyHadith(@CurrentAuth() principal: AccessPrincipal, @Param('id') id: string, @Body() dto: VerifyHadithDto) {
+    return this.hadith.verify(principal.userId, id, dto.note);
+  }
+
+  @Post('hadith/:id/publication')
+  @HttpCode(200)
+  publishHadith(@CurrentAuth() principal: AccessPrincipal, @Param('id') id: string, @Body() dto: PublishHadithDto) {
+    return this.hadith.setPublication(principal.userId, id, dto.published);
   }
 
   @Post('hadith/:id/sync')

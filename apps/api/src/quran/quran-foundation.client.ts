@@ -138,7 +138,7 @@ export class QuranFoundationClient {
     const pages: unknown[] = [];
     let page = 1;
     for (let guard = 0; guard < 40; guard += 1) {
-      const params = new URLSearchParams({ page: String(page), limit: '10' });
+      const params = new URLSearchParams({ page: String(page), limit: '5' });
       if (language) {
         params.set('language', language);
       }
