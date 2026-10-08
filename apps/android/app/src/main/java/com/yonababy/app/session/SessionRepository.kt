@@ -194,6 +194,15 @@ class SessionRepository @Inject constructor(
     suspend fun saveNotificationTypes(pushEnabled: Boolean?, types: Map<String, Boolean>?): Map<String, Boolean> =
         authorized { api.saveNotificationTypes(it, pushEnabled, types) }
 
+    fun hiddenNoticeIds(): Set<String> = cache.readHiddenNotices(userId)
+
+    fun hideNotices(ids: Collection<String>) {
+        if (userId.isBlank()) {
+            return
+        }
+        cache.writeHiddenNotices(userId, cache.readHiddenNotices(userId) + ids.filter { it.isNotBlank() })
+    }
+
     suspend fun notifications(unread: Boolean): List<com.yonababy.app.feature.notification.model.InboxNote> =
         authorized { api.notifications(it, unread) }
 

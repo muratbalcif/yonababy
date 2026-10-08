@@ -31,7 +31,12 @@ import com.yonababy.core.designsystem.theme.ToolbarTitle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScreenToolbar(title: String, onBack: (() -> Unit)? = null, inset: Boolean = true) {
+fun ScreenToolbar(
+    title: String,
+    onBack: (() -> Unit)? = null,
+    inset: Boolean = true,
+    actions: @Composable () -> Unit = {},
+) {
     TopAppBar(
         title = {
             Text(title, color = Ink, style = ToolbarTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -43,6 +48,7 @@ fun ScreenToolbar(title: String, onBack: (() -> Unit)? = null, inset: Boolean = 
                 }
             }
         },
+        actions = { actions() },
         windowInsets = if (inset) TopAppBarDefaults.windowInsets else WindowInsets(0, 0, 0, 0),
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = Cream,

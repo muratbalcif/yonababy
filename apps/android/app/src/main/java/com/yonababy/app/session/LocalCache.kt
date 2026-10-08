@@ -103,6 +103,21 @@ class LocalCache @Inject constructor(@ApplicationContext context: Context) {
         return parseJourneyDone(prefs.getString(journeyDoneKey(userId, date), null))
     }
 
+    fun readHiddenNotices(userId: String): Set<String> {
+        if (userId.isBlank()) {
+            return emptySet()
+        }
+        return parseHiddenNotices(prefs.getString(hiddenNoticeKey(userId), null))
+    }
+
+    fun writeHiddenNotices(userId: String, ids: Set<String>) {
+        if (userId.isBlank()) {
+            return
+        }
+        val stored = ids.filter { it.isNotBlank() }.take(200).joinToString(",")
+        prefs.edit().putString(hiddenNoticeKey(userId), stored).apply()
+    }
+
     fun writeJourneyDone(userId: String, date: String, done: Set<String>) {
         if (userId.isBlank() || date.isBlank()) {
             return
@@ -209,7 +224,8 @@ internal fun userScopedKey(key: String, userId: String): Boolean {
         key.startsWith("week.$userId.") ||
         key.startsWith("spirit.journey.$userId.") ||
         key.startsWith("ads.$userId.") ||
-        key.startsWith("dhikr.$userId")
+        key.startsWith("dhikr.$userId") ||
+        key == hiddenNoticeKey(userId)
 }
 
 internal fun weekCacheKey(userId: String, week: Int) = "week.$userId.$week"
@@ -217,6 +233,11 @@ internal fun weekCacheKey(userId: String, week: Int) = "week.$userId.$week"
 internal fun spiritJourneyCacheKey(userId: String, date: String) = "spirit.journey.$userId.$date"
 
 internal fun journeyDoneKey(userId: String, date: String) = "spirit.journey.$userId.$date.done"
+
+internal fun hiddenNoticeKey(userId: String) = "notice.hidden.$userId"
+
+internal fun parseHiddenNotices(raw: String?): Set<String> =
+    raw.orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.take(200).toSet()
 
 internal fun parseJourneyDone(raw: String?): Set<String> {
     val allowed = setOf("intention", "prayer", "verse", "reading", "reflection", "step")

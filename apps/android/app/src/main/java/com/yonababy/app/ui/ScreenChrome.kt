@@ -41,8 +41,12 @@ fun showsShellToolbar(route: Route): Boolean = when (route) {
 }
 
 @Composable
-fun ScreenToolbar(title: String, onBack: (() -> Unit)? = null, inset: Boolean = true) =
-    DesignScreenToolbar(title, onBack, inset)
+fun ScreenToolbar(
+    title: String,
+    onBack: (() -> Unit)? = null,
+    inset: Boolean = true,
+    actions: @Composable () -> Unit = {},
+) = DesignScreenToolbar(title, onBack, inset, actions)
 
 @Composable
 fun MenuRow(label: String, enabled: Boolean = true, onClick: () -> Unit) =

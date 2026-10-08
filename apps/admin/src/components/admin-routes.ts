@@ -22,7 +22,7 @@ export function navigation(session: AdminSession): NavItem[] {
     { group: 'Bildirimler', href: '/notifications', label: 'Genel bakış', show: notes },
     { group: 'Bildirimler', href: '/notifications?tab=devices', label: 'Cihazlar', show: can('notifications.devices.view') },
     { group: 'Bildirimler', href: '/notifications?tab=send', label: 'Gönder', show: can('notifications.send') || can('content.publish') },
-    { group: 'Bildirimler', href: '/notifications?tab=history', label: 'Geçmiş', show: can('notifications.devices.view') || can('notifications.send') },
+    { group: 'Bildirimler', href: '/notifications?tab=history', label: 'Gelen Bildirimler', show: can('notifications.devices.view') || can('notifications.send') },
     { group: 'Bildirimler', href: '/notifications?tab=schedules', label: 'Program', show: can('notifications.config.view') },
     { group: 'Bildirimler', href: '/notifications?tab=settings', label: 'Ayarlar', show: can('notifications.config.view') },
     { group: 'Sistem', href: '/deletion-requests', label: 'Silme talepleri', show: true },
@@ -60,7 +60,7 @@ export function crumbs(pathname: string, search: string): Array<{ href: string; 
     const labels: Record<string, string> = {
       devices: 'Cihazlar',
       send: 'Gönder',
-      history: 'Geçmiş',
+      history: 'Gelen Bildirimler',
       settings: 'Ayarlar',
       schedules: 'Program',
     };

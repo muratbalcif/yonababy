@@ -173,7 +173,15 @@ class YonababyApi(
     fun notifications(accessToken: String, unread: Boolean): List<InboxNote> =
         ok(service.notifications(bearer(accessToken), if (unread) "true" else null)).items.orEmpty().mapNotNull { item ->
             val id = item.id ?: return@mapNotNull null
-            InboxNote(id, item.title.orEmpty(), item.body.orEmpty(), item.deepLink.orEmpty(), item.isRead == true, item.createdAt.orEmpty())
+            InboxNote(
+                id,
+                item.title.orEmpty(),
+                item.body.orEmpty(),
+                item.deepLink.orEmpty(),
+                item.isRead == true,
+                item.createdAt.orEmpty(),
+                item.type.orEmpty(),
+            )
         }
 
     fun readNotification(accessToken: String, id: String) {

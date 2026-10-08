@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.feature.notification.model.InboxNote
+import com.yonababy.app.feature.notification.model.noticeOpensLink
 import com.yonababy.app.feature.notification.model.choiceAfterOpeningOsSettings
 import com.yonababy.app.feature.notification.model.registerPushToken
 import com.yonababy.app.session.SessionRepository
@@ -20,10 +21,12 @@ import javax.inject.Inject
 data class NotificationCenterState(
     val items: List<InboxNote> = emptyList(),
     val unreadOnly: Boolean = false,
+    val typeFilter: String? = null,
     val types: Map<String, Boolean> = emptyMap(),
     val loading: Boolean = false,
     val error: String? = null,
     val unreadCount: Int = 0,
+    val detailId: String? = null,
     val savingToken: Boolean = false,
     val tokenNote: String? = null,
 )
@@ -40,19 +43,58 @@ class NotificationViewModel @Inject constructor(
         viewModelScope.launch { refresh() }
     }
 
+    fun showType(filter: String?) {
+        stateFlow.update { it.copy(typeFilter = filter) }
+    }
+
     fun showUnread(unread: Boolean) {
         stateFlow.update { it.copy(unreadOnly = unread) }
         viewModelScope.launch { refresh() }
     }
 
-    fun markRead(id: String, onOpen: (String) -> Boolean) {
+    fun openItem(id: String, onOpen: (String) -> Boolean) {
         val item = stateFlow.value.items.find { it.id == id } ?: return
-        viewModelScope.launch {
-            if (!onOpen(item.deepLink)) {
-                return@launch
-            }
+        if (noticeOpensLink(item.deepLink)) {
+            onOpen(item.deepLink)
+        } else {
+            stateFlow.update { it.copy(detailId = id) }
+        }
+        if (!item.isRead) {
             acknowledge(id)
         }
+    }
+
+    fun closeDetail() {
+        stateFlow.update { it.copy(detailId = null) }
+    }
+
+    fun dismiss(id: String) {
+        val item = stateFlow.value.items.find { it.id == id }
+        session.hideNotices(listOf(id))
+        stateFlow.update { current ->
+            current.copy(
+                items = current.items.filterNot { it.id == id },
+                detailId = if (current.detailId == id) null else current.detailId,
+            )
+        }
+        if (item != null && !item.isRead) {
+            acknowledge(id)
+        }
+    }
+
+    fun dismissShown(ids: List<String>) {
+        if (ids.isEmpty()) {
+            return
+        }
+        val unread = stateFlow.value.items.filter { it.id in ids && !it.isRead }.map { it.id }
+        session.hideNotices(ids)
+        stateFlow.update { current ->
+            current.copy(
+                items = current.items.filterNot { it.id in ids },
+                detailId = current.detailId?.takeIf { it !in ids },
+            )
+        }
+        unread.forEach { acknowledge(it) }
     }
 
     fun acknowledge(id: String) {
@@ -140,9 +182,17 @@ class NotificationViewModel @Inject constructor(
     private suspend fun refresh() {
         stateFlow.update { it.copy(loading = true, error = null) }
         try {
-            val items = session.notifications(stateFlow.value.unreadOnly)
+            val hidden = session.hiddenNoticeIds()
+            val items = session.notifications(stateFlow.value.unreadOnly).filter { it.id !in hidden }
             val types = session.notificationTypes()
-            stateFlow.update { it.copy(items = items, types = types, loading = false) }
+            stateFlow.update { current ->
+                current.copy(
+                    items = items,
+                    types = types,
+                    loading = false,
+                    detailId = current.detailId?.takeIf { id -> items.any { it.id == id } },
+                )
+            }
         } catch (error: ApiException) {
             stateFlow.update { it.copy(loading = false, error = error.message) }
         }

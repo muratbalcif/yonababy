@@ -2,9 +2,18 @@ package com.yonababy.app
 
 import com.yonababy.app.feature.notification.model.NotificationTarget
 import com.yonababy.app.feature.notification.model.guestCanOpen
+import com.yonababy.app.feature.notification.model.inboxMatchesType
+import com.yonababy.app.feature.notification.model.noticeClock
+import com.yonababy.app.feature.notification.model.noticeKindLabel
+import com.yonababy.app.feature.notification.model.noticeOpensLink
 import com.yonababy.app.feature.notification.model.parseNotificationLink
+import com.yonababy.app.session.hiddenNoticeKey
+import com.yonababy.app.session.parseHiddenNotices
+import com.yonababy.app.session.userScopedKey
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NotificationLinkTest {
@@ -25,5 +34,30 @@ class NotificationLinkTest {
         assertNull(parseNotificationLink("https://example.com"))
         assertEquals(false, guestCanOpen(NotificationTarget.Security))
         assertEquals(true, guestCanOpen(NotificationTarget.Forum("topic-1")))
+    }
+
+    @Test
+    fun typeFilterKeepsTheMatchingKind() {
+        assertTrue(inboxMatchesType("SPIRITUAL", null))
+        assertTrue(inboxMatchesType("SPIRITUAL", "SPIRITUAL"))
+        assertFalse(inboxMatchesType("CARE", "SPIRITUAL"))
+        assertTrue(inboxMatchesType("FORUM_REPLY", "FORUM"))
+        assertTrue(inboxMatchesType("FORUM_LIKE", "FORUM"))
+        assertFalse(inboxMatchesType("SYSTEM", "FORUM"))
+    }
+
+    @Test
+    fun opensOnlyAKnownLinkAndHidesTheTypeCode() {
+        assertTrue(noticeOpensLink("nur://home"))
+        assertFalse(noticeOpensLink(""))
+        assertFalse(noticeOpensLink("nur://something/unknown"))
+        assertEquals("Manevi", noticeKindLabel("SPIRITUAL"))
+        assertEquals("Forum", noticeKindLabel("FORUM_REPLY"))
+        assertEquals("Bildirim", noticeKindLabel("NOT_A_TYPE"))
+        assertEquals("7 Eki 17:00", noticeClock("2026-10-07T14:00:00Z"))
+        assertEquals("", noticeClock("not-a-date"))
+        assertEquals(setOf("a", "b"), parseHiddenNotices(" a, b "))
+        assertTrue(userScopedKey(hiddenNoticeKey("user-1"), "user-1"))
+        assertFalse(userScopedKey(hiddenNoticeKey("user-1"), "user-2"))
     }
 }

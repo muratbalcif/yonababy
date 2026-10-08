@@ -1,5 +1,10 @@
 package com.yonababy.app.feature.notification.model
 
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
 data class InboxNote(
     val id: String,
     val title: String,
@@ -7,7 +12,40 @@ data class InboxNote(
     val deepLink: String,
     val isRead: Boolean,
     val createdAt: String,
+    val type: String = "",
 )
+
+fun noticeOpensLink(deepLink: String): Boolean =
+    deepLink.isNotBlank() && parseNotificationLink(deepLink) != null
+
+fun noticeKindLabel(type: String): String = when (type) {
+    "DAILY_CONTENT" -> "Günlük"
+    "WEEKLY_PREGNANCY" -> "Gebelik"
+    "SPIRITUAL" -> "Manevi"
+    "CARE" -> "Bakım"
+    "FORUM_REPLY", "FORUM_MENTION", "FORUM_FOLLOWING", "FORUM_LIKE" -> "Forum"
+    "SUBSCRIPTION" -> "Abonelik"
+    "SYSTEM" -> "Sistem"
+    "SECURITY" -> "Güvenlik"
+    "ACCOUNT" -> "Hesap"
+    else -> "Bildirim"
+}
+
+fun noticeClock(iso: String): String {
+    val parsed = runCatching { Instant.parse(iso) }.getOrNull() ?: return ""
+    val local = parsed.atZone(ZoneId.of("Europe/Istanbul"))
+    return DateTimeFormatter.ofPattern("d MMM HH:mm", Locale.forLanguageTag("tr")).format(local)
+}
+
+fun inboxMatchesType(type: String, filter: String?): Boolean {
+    if (filter.isNullOrBlank()) {
+        return true
+    }
+    if (filter == "FORUM") {
+        return type.startsWith("FORUM_")
+    }
+    return type == filter
+}
 
 sealed interface NotificationTarget {
     data object Home : NotificationTarget

@@ -59,6 +59,7 @@ class AppViewModel @Inject constructor(
     private var pendingDailyId: String? = null
     private var dailyBack: Route? = null
     private var returnRoute: Route? = null
+    private var inboxBack: Route? = null
 
     fun requestDaily(id: String? = null) {
         val current = stateFlow.value
@@ -143,6 +144,12 @@ class AppViewModel @Inject constructor(
     }
 
     fun backWithinShell() {
+        if (stateFlow.value.route == Route.Inbox) {
+            val back = inboxBack ?: Route.Home
+            inboxBack = null
+            if (back == Route.Home) openHome() else move(back)
+            return
+        }
         val listed = dailyBack
         if (stateFlow.value.route == Route.Daily && listed != null) {
             dailyBack = null
@@ -251,7 +258,13 @@ class AppViewModel @Inject constructor(
     fun openPasswordReset() = move(Route.PasswordReset)
     fun openNotifications() = move(Route.Notifications)
 
-    fun openInbox() = move(Route.Inbox)
+    fun openInbox() {
+        val current = stateFlow.value.route
+        if (current != Route.Inbox) {
+            inboxBack = if (current == Route.Notifications || current == Route.Settings) current else Route.Home
+        }
+        move(Route.Inbox)
+    }
 
     fun openLinkedWeek(week: Int) {
         showWeek(week, true)
