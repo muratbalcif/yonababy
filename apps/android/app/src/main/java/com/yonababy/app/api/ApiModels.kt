@@ -26,6 +26,7 @@ import com.yonababy.app.feature.journal.model.JournalEntry
 import com.yonababy.app.feature.journal.model.JournalPage
 import com.yonababy.app.feature.reminder.model.ReminderPlan
 import com.yonababy.app.feature.spirit.model.QuranVerse
+import com.yonababy.app.feature.spirit.model.RelatedHadith
 import com.yonababy.app.feature.spirit.model.SpiritCatalog
 import com.yonababy.app.feature.spirit.model.SpiritItem
 import com.yonababy.app.feature.spirit.model.SpiritJourney
@@ -173,6 +174,13 @@ data class QuranVerseWire(
     val source: String? = null,
 )
 
+data class RelatedHadithWire(
+    val id: String? = null,
+    val title: String? = null,
+    val collection: String? = null,
+    val hadithNumber: String? = null,
+)
+
 data class SpiritItemWire(
     val id: String? = null,
     val type: String? = null,
@@ -190,6 +198,7 @@ data class SpiritItemWire(
     val weekStart: Int? = null,
     val weekEnd: Int? = null,
     val quranVerse: QuranVerseWire? = null,
+    val relatedHadiths: List<RelatedHadithWire>? = null,
 )
 
 data class SpiritThemeWire(
@@ -505,6 +514,8 @@ fun SpiritJourneyWire.toJourney(): SpiritJourney {
 
 fun SpiritListWire.toItems() = items.orEmpty().mapNotNull { it.toItem() }
 
+fun SpiritItemWire.toSpiritItem(): SpiritItem? = toItem()
+
 private fun SpiritItemWire.toItem(): SpiritItem? = spiritItemOrNull(
     id.orEmpty(),
     type.orEmpty(),
@@ -522,6 +533,11 @@ private fun SpiritItemWire.toItem(): SpiritItem? = spiritItemOrNull(
     weekStart,
     weekEnd,
     quranVerse.toVerse(),
+    relatedHadiths.orEmpty().mapNotNull { wire ->
+        val id = wire.id?.trim().orEmpty()
+        val title = wire.title?.trim().orEmpty()
+        if (id.isEmpty() || title.isEmpty()) null else RelatedHadith(id, title, wire.collection.orEmpty(), wire.hadithNumber.orEmpty())
+    },
 )
 
 private fun QuranVerseWire?.toVerse(): QuranVerse? {

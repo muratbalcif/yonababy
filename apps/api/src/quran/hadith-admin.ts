@@ -1,0 +1,158 @@
+import type { Prisma } from '../generated/prisma/client.js';
+import { HADITH_PROVIDER } from './hadith-sync.js';
+
+export type HadithListQuery = {
+  page?: number;
+  limit?: number;
+  q?: string;
+};
+
+export function hadithPage(page?: number, limit?: number): { page: number; limit: number; skip: number; take: number } {
+  const size = Math.min(50, Math.max(1, Number.isInteger(limit) ? limit! : 20));
+  const index = Math.max(1, Number.isInteger(page) && (page ?? 0) > 0 ? page! : 1);
+  return { page: index, limit: size, skip: (index - 1) * size, take: size };
+}
+
+export function hadithListWhere(query: string): Prisma.ContentWhereInput {
+  const q = query.trim();
+  const provider = { type: 'hadis' as const, spiritMeta: { is: { provider: HADITH_PROVIDER } } };
+  if (!q) {
+    return provider;
+  }
+  return {
+    AND: [
+      provider,
+      {
+        OR: [
+          { body: { contains: q, mode: 'insensitive' } },
+          { title: { contains: q, mode: 'insensitive' } },
+          { spiritMeta: { is: { arabicText: { contains: q, mode: 'insensitive' } } } },
+          { spiritMeta: { is: { hadithNumber: { contains: q, mode: 'insensitive' } } } },
+          { spiritMeta: { is: { collection: { contains: q, mode: 'insensitive' } } } },
+          { spiritMeta: { is: { bookNumber: { contains: q, mode: 'insensitive' } } } },
+          { spiritMeta: { is: { providerId: { contains: q, mode: 'insensitive' } } } },
+        ],
+      },
+    ],
+  };
+}
+
+export type HadithEditorialInput = {
+  themeId?: string | null;
+  weekStart?: number | null;
+  weekEnd?: number | null;
+  priority?: number;
+};
+
+export function editorialPatch(input: HadithEditorialInput): {
+  themeId?: string | null;
+  weekStart?: number | null;
+  weekEnd?: number | null;
+  priority?: number;
+} {
+  const patch: ReturnType<typeof editorialPatch> = {};
+  if ('themeId' in input) {
+    patch.themeId = input.themeId ?? null;
+  }
+  if ('weekStart' in input || 'weekEnd' in input) {
+    const start = input.weekStart ?? null;
+    const end = input.weekEnd ?? null;
+    if ((start === null) !== (end === null) || (start !== null && end !== null && start > end)) {
+      throw new Error('Hafta aralığı birlikte ve küçükten büyüğe yazılmalı.');
+    }
+    patch.weekStart = start;
+    patch.weekEnd = end;
+  }
+  if ('priority' in input && input.priority !== undefined) {
+    patch.priority = input.priority;
+  }
+  return patch;
+}
+
+export type HadithDetailSource = {
+  id: string;
+  title: string;
+  body: string;
+  status: string;
+  publishedAt: Date | null;
+  updatedAt: Date;
+  arabicText: string | null;
+  textLanguage: string | null;
+  collection: string | null;
+  bookNumber: string | null;
+  chapterId: string | null;
+  chapterTitle: string | null;
+  hadithNumber: string | null;
+  surahNumber: number | null;
+  ayahNumber: number | null;
+  surahName: string | null;
+  themeId: string | null;
+  theme: string | null;
+  weekStart: number | null;
+  weekEnd: number | null;
+  priority: number;
+  provider: string | null;
+  providerId: string | null;
+  providerSyncedAt: Date | null;
+  sourceTitle: string | null;
+  sourceReference: string | null;
+};
+
+export function hadithDetail(row: HadithDetailSource) {
+  const turkish = row.textLanguage === 'tr' ? row.body : null;
+  return {
+    id: row.id,
+    type: 'hadis',
+    title: row.title,
+    body: row.body,
+    arabicText: row.arabicText,
+    turkishText: turkish,
+    textLanguage: row.textLanguage,
+    source: row.sourceTitle,
+    reference: row.sourceReference,
+    collection: row.collection,
+    book: row.bookNumber,
+    chapter: row.chapterId,
+    chapterTitle: row.chapterTitle,
+    hadithNumber: row.hadithNumber,
+    narrator: null,
+    surahNumber: row.surahNumber,
+    surahName: row.surahName,
+    ayahNumber: row.ayahNumber,
+    themeId: row.themeId,
+    theme: row.theme,
+    pregnancyWeek: row.weekStart,
+    weekEnd: row.weekEnd,
+    priority: row.priority,
+    tags: null,
+    pregnancyDay: null,
+    status: row.status,
+    published: row.status === 'published',
+    publishDate: row.publishedAt?.toISOString() ?? null,
+    provider: row.provider,
+    providerId: row.providerId,
+    syncedAt: row.providerSyncedAt?.toISOString() ?? null,
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+export function hadithListItem(row: HadithDetailSource) {
+  const detail = hadithDetail(row);
+  return {
+    id: detail.id,
+    type: detail.type,
+    title: detail.title,
+    body: detail.body,
+    source: detail.source,
+    collection: detail.collection,
+    book: detail.book,
+    hadithNumber: detail.hadithNumber,
+    surahNumber: detail.surahNumber,
+    ayahNumber: detail.ayahNumber,
+    theme: detail.theme,
+    pregnancyWeek: detail.pregnancyWeek,
+    status: detail.status,
+    published: detail.published,
+    syncedAt: detail.syncedAt,
+  };
+}

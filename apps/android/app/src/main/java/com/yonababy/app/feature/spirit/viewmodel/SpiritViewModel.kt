@@ -37,10 +37,21 @@ class SpiritViewModel @Inject constructor(
     private val stateFlow = MutableStateFlow(SpiritUi())
     val state: StateFlow<SpiritUi> = stateFlow
     private var loadJob: Job? = null
+    private var openedId = ""
     private val refreshLock = Mutex()
 
     fun openAt(page: String) {
         stateFlow.update { it.copy(start = page) }
+    }
+
+    fun openItem(id: String) {
+        openedId = id
+        viewModelScope.launch {
+            val item = runCatching { session.spiritContent(id) }.getOrNull()
+            if (openedId == id) {
+                stateFlow.update { it.copy(opened = item) }
+            }
+        }
     }
 
     fun consumeStart() {
@@ -137,7 +148,7 @@ class SpiritViewModel @Inject constructor(
             try {
                 val item = session.refreshSpiritJourney(role, exclude.joinToString(","))
                 if (item == null || item.id == current.id) {
-                    stateFlow.update { it.copy(refreshing = it.refreshing - role) }
+                    stateFlow.update { it.copy(refreshing = it.refreshing - role, refreshNotice = SPIRIT_REFRESH_NOTICE) }
                     return@launch
                 }
                 refreshLock.withLock {

@@ -310,6 +310,9 @@ interface YonababyService {
     @PUT("/api/v1/forum/me/profile")
     fun saveForumNickname(@Header("authorization") authorization: String, @Body body: ForumNicknameBody): Call<ForumSelfWire>
 
+    @GET("/api/v1/content/{id}")
+    fun spiritContent(@Header("authorization") authorization: String, @Path("id") id: String): Call<SpiritItemWire>
+
     @GET("/api/v1/content")
     fun spiritCatalog(@Header("authorization") authorization: String): Call<SpiritCatalogWire>
 

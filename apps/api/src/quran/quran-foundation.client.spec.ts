@@ -85,4 +85,26 @@ describe('Quran Foundation client', () => {
     await expect(forbiddenClient.api.chapters()).rejects.toMatchObject({ status: 403 });
     expect(forbidden).toBe(1);
   });
+
+  it('reads hadiths by ayah with the documented path and stops when has_more is false', async () => {
+    const { api, calls } = client((request) => {
+      if (request.url.endsWith('/oauth2/token')) {
+        return token();
+      }
+      const page = new URL(request.url).searchParams.get('page');
+      return {
+        status: 200,
+        body: { hadiths: [], page: Number(page), limit: 10, has_more: page === '1', language: 'tr', direction: 'ltr' },
+      };
+    });
+    const pages = await api.hadithPages('2:286', 'tr');
+    const reads = calls.filter((call) => call.method === 'GET');
+    expect(pages).toHaveLength(2);
+    expect(reads[0]?.url).toContain('/content/api/v4/hadith_references/by_ayah/2:286/hadiths?');
+    expect(reads[0]?.url).toContain('language=tr');
+    expect(reads[0]?.url).toContain('limit=10');
+    expect(reads[1]?.url).toContain('page=2');
+    expect(reads.every((call) => !JSON.stringify(call).includes(secret))).toBe(true);
+    await expect(api.hadithPages('2-286', 'tr')).rejects.toBeInstanceOf(QuranFoundationError);
+  });
 });

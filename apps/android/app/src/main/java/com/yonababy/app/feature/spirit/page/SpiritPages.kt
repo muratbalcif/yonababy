@@ -48,6 +48,7 @@ internal fun SpiritPages(
     items: List<SpiritItem>,
     daily: SpiritItem?,
     journey: SpiritJourney?,
+    opened: SpiritItem? = null,
     favorites: List<SpiritItem>,
     history: List<SpiritItem>,
     onFavorite: (String) -> Unit,
@@ -109,13 +110,15 @@ internal fun SpiritPages(
             onBack,
         )
         page.startsWith("item:") -> SpiritText(
-            (items + favorites + history + listOfNotNull(daily, journey?.intention, journey?.prayer, journey?.reading, journey?.reflection, journey?.dhikr)).firstOrNull { it.id == page.removePrefix("item:") },
+            (listOfNotNull(opened) + items + favorites + history + listOfNotNull(daily, journey?.intention, journey?.prayer, journey?.reading, journey?.reflection, journey?.dhikr)).firstOrNull { it.id == page.removePrefix("item:") },
             favorites.any { it.id == page.removePrefix("item:") },
             reading,
             palette,
             onFavorite,
             onBack,
-        ) { onPage("reading") }
+            { onPage("reading") },
+            { onPage("item:$it") },
+        )
         page.startsWith("place:") -> SpiritDetail(placeFor(library, page), items, week, reading, palette, onPage, { onPage("reading") }, onBack)
         else -> SpiritJourneyHome(
             journey,

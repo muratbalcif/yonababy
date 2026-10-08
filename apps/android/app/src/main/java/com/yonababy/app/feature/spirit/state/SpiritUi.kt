@@ -23,4 +23,5 @@ data class SpiritUi(
     val done: Set<String> = emptySet(),
     val start: String = "",
     val error: String? = null,
+    val opened: SpiritItem? = null,
 )

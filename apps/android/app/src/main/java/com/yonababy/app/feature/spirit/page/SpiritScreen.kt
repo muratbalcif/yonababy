@@ -64,6 +64,11 @@ fun SpiritScreen(
             model.consumeStart()
         }
     }
+    LaunchedEffect(page) {
+        if (page.startsWith("item:")) {
+            model.openItem(page.removePrefix("item:"))
+        }
+    }
     fun stepBack() {
         val popped = PageTrail(page, behind).pop()
         if (popped != null) show(popped) else onBack()
@@ -99,6 +104,7 @@ fun SpiritScreen(
                 items = catalog.items,
                 daily = catalog.daily,
                 journey = catalog.journey,
+                opened = catalog.opened,
                 favorites = catalog.favorites,
                 history = catalog.history,
                 onFavorite = model::toggleFavorite,

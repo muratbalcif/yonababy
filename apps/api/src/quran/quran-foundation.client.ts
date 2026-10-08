@@ -100,6 +100,27 @@ export class QuranFoundationClient {
     });
   }
 
+  async hadithPages(ayahKey: string, language: string): Promise<unknown[]> {
+    if (!/^\d{1,3}:\d{1,3}$/.test(ayahKey)) {
+      throw new QuranFoundationError(400);
+    }
+    const pages: unknown[] = [];
+    let page = 1;
+    for (let guard = 0; guard < 40; guard += 1) {
+      const params = new URLSearchParams({ page: String(page), limit: '10' });
+      if (language) {
+        params.set('language', language);
+      }
+      const payload = await this.get(`/content/api/v4/hadith_references/by_ayah/${ayahKey}/hadiths?${params.toString()}`);
+      pages.push(payload);
+      if (asRecord(payload)?.has_more !== true) {
+        return pages;
+      }
+      page += 1;
+    }
+    throw new QuranFoundationError(502);
+  }
+
   async versesByChapter(chapterNumber: number, translationId: number): Promise<unknown[]> {
     const verses: unknown[] = [];
     let page = 1;

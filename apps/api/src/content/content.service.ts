@@ -23,6 +23,8 @@ import { spiritInclude, toSpiritCatalogRow } from './spirit-row.js';
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+type RelatedHadith = { id: string; title: string; collection: string; hadithNumber: string };
+
 @Injectable()
 export class ContentService {
   constructor(
@@ -258,10 +260,10 @@ export class ContentService {
     };
   }
 
-  async read(userId: string, id: string): Promise<SpiritItemView> {
+  async read(userId: string, id: string): Promise<SpiritItemView & { relatedHadiths: RelatedHadith[] }> {
     const item = await this.visible(userId, id);
     await this.remember(userId, id);
-    return item;
+    return { ...item, relatedHadiths: await this.relatedHadiths(item) };
   }
 
   async themes(): Promise<{ items: Array<{ slug: string; label: string; kind: string }> }> {
@@ -362,6 +364,34 @@ export class ContentService {
       throw new ApiError(404, 'content_not_found', 'İçerik yok.');
     }
     return item;
+  }
+
+  private async relatedHadiths(item: SpiritItemView): Promise<RelatedHadith[]> {
+    if (item.type !== 'ayet' || item.surahNumber === null || item.ayahNumber === null) {
+      return [];
+    }
+    const rows = await this.prisma.content.findMany({
+      where: {
+        type: 'hadis',
+        status: 'published',
+        spiritMeta: { is: { surahNumber: item.surahNumber, ayahNumber: item.ayahNumber } },
+      },
+      include: spiritInclude,
+      orderBy: [{ title: 'asc' }, { id: 'asc' }],
+      take: 20,
+    });
+    return rows.flatMap((row) => {
+      const linked = publicSpiritItem(toSpiritCatalogRow(row));
+      if (!linked) {
+        return [];
+      }
+      return [{
+        id: linked.id,
+        title: linked.title,
+        collection: row.spiritMeta?.collection ?? '',
+        hadithNumber: row.spiritMeta?.hadithNumber ?? '',
+      }];
+    });
   }
 
   private async dailySpirit(userId: string): Promise<SpiritItemView | null> {

@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.spirit.model.SpiritItem
+import com.yonababy.app.feature.spirit.model.RelatedHadith
 import com.yonababy.app.feature.spirit.model.SpiritPalette
 import com.yonababy.app.feature.spirit.model.SpiritReading
 import com.yonababy.app.feature.spirit.model.spiritQuranReference
@@ -68,6 +69,7 @@ internal fun SpiritText(
     onFavorite: (String) -> Unit,
     onBack: () -> Unit,
     onReading: () -> Unit,
+    onOpen: (String) -> Unit = {},
 ) {
     val scale = reading.scale
     Column(Modifier.fillMaxSize().background(palette.background)) {
@@ -100,6 +102,7 @@ internal fun SpiritText(
                     )
                 }
                 SpiritReadingCard(item, reading, palette)
+                RelatedHadiths(item.relatedHadiths, palette, scale, onOpen)
                 SpiritEditorialNote(editorialLines(item), palette, scale)
                 SpiritActionRow(item, favorite, palette, onFavorite)
             }
@@ -299,6 +302,31 @@ private fun ActionButton(
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(start = 8.dp),
         )
+    }
+}
+
+@Composable
+private fun RelatedHadiths(
+    items: List<RelatedHadith>,
+    palette: SpiritPalette,
+    scale: Float,
+    onOpen: (String) -> Unit,
+) {
+    if (items.isEmpty()) {
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("İlgili Hadisler", color = palette.ink, fontSize = (18 * scale).sp, fontWeight = FontWeight.SemiBold)
+        items.forEach { row ->
+            val label = listOf(row.title, row.collection, row.hadithNumber).filter { it.isNotBlank() }.joinToString(" · ")
+            Text(
+                label,
+                color = palette.accent,
+                fontSize = (16 * scale).sp,
+                lineHeight = (24 * scale).sp,
+                modifier = Modifier.clickable { onOpen(row.id) },
+            )
+        }
     }
 }
 

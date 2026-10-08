@@ -235,6 +235,24 @@ describe('spirit journey selection', () => {
     });
     expect(duas.map((row) => row.id)).toContain(wrapped);
     expect(refreshSpiritRole({ ...base, role: 'verse', excludeIds: [verse.id] })).toBe(verse.id);
+    const weekOnly = item({ id: '77777777-7777-4777-8777-777777777777', type: 'dua', weekStart: 20, weekEnd: 24 });
+    const general = item({ id: '88888888-8888-4888-8888-888888888888', type: 'dua' });
+    expect(refreshSpiritRole({
+      ...base,
+      items: [weekOnly, general],
+      week: 22,
+      role: 'prayer',
+      excludeIds: [weekOnly.id],
+    })).toBe(general.id);
+    const themed = item({ id: '99999999-9999-4999-8999-999999999999', type: 'dua', themeSlug: 'sabir' });
+    const otherTheme = item({ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', type: 'dua', themeSlug: 'sukur' });
+    expect(refreshSpiritRole({
+      ...base,
+      items: [themed, otherTheme],
+      themeSlug: 'sabir',
+      role: 'prayer',
+      excludeIds: [themed.id],
+    })).toBe(otherTheme.id);
     expect(refreshSpiritRole({ ...base, role: 'reflection', excludeIds: [], reservedIds: [verse.id] })).toBe(thought.id);
     expect(refreshSpiritRole({ ...base, role: 'prayer', excludeIds: [duas[0].id] })).not.toBe(verse.id);
   });

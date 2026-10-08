@@ -104,6 +104,8 @@ class SessionRepository @Inject constructor(
 
     suspend fun spiritCatalog(): SpiritCatalog = authorized { api.spiritCatalog(it) }
 
+    suspend fun spiritContent(id: String): SpiritItem? = authorized { api.spiritContent(it, id) }
+
     suspend fun spiritJourney(): SpiritJourney = authorized { api.spiritJourney(it) }
 
     suspend fun spiritJourneyCached(): SpiritJourney {

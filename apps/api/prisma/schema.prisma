@@ -323,12 +323,23 @@ model SpiritMeta {
   createdAt       DateTime    @default(now())
   themeId         String?     @db.Uuid
   quranVerseId    String?     @db.Uuid
+  provider        String?
+  providerId      String?
+  collection      String?
+  bookNumber      String?
+  chapterId       String?
+  chapterTitle    String?
+  hadithNumber    String?
+  textLanguage    String?
+  providerSyncedAt DateTime?
   content         Content     @relation(fields: [contentId], references: [id], onDelete: Restrict)
   theme           SpiritTheme? @relation(fields: [themeId], references: [id], onDelete: Restrict)
   quranVerse      QuranVerse? @relation(fields: [quranVerseId], references: [id], onDelete: Restrict)
 
+  @@unique([provider, providerId])
   @@index([lineageId])
   @@index([quranVerseId])
+  @@index([surahNumber, ayahNumber])
 }
 
 model QuranVerse {
