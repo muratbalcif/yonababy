@@ -29,8 +29,7 @@ export function PublishAllButton({ onPublished }: { onPublished: (published: num
         <div className="modal-root hadith-confirm">
           <button type="button" className="modal-scrim" aria-label="Vazgeç" onClick={() => setOpen(false)} />
           <div className="modal" role="alertdialog" aria-modal="true" aria-labelledby="hadith-publish-all-title">
-            <h2 id="hadith-publish-all-title">Yayın koşullarını karşılayan hadisler yayına alınsın mı?</h2>
-            <p className="hadith-meta">Çevirisi onaylanmamış, doğrulanmamış veya kaynağı olmayan kayıtlar yayına çıkmaz.</p>
+            <h2 id="hadith-publish-all-title">Hadisler yayına alınsın mı?</h2>
             {error ? <p className="status-error">{error}</p> : null}
             <div className="row-actions">
               <button type="button" onClick={() => setOpen(false)} disabled={busy}>Vazgeç</button>

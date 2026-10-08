@@ -144,12 +144,6 @@ export class SpiritAdminService {
         throw new ApiError(400, 'validation_error', gaps.join(' '));
       }
     }
-    if (action === 'publish' && current.type === 'hadis' && !current.spiritMeta?.verifiedAt) {
-      throw new ApiError(400, 'validation_error', 'Hadis doğrulanmadan yayımlanamaz.');
-    }
-    if (action === 'publish' && current.type === 'hadis' && current.spiritMeta?.turkishTranslationStatus !== 'APPROVED') {
-      throw new ApiError(400, 'validation_error', 'Türkçe çeviri onaylanmadan yayımlanamaz.');
-    }
     const now = new Date();
     const row = await this.prisma.content.update({
       where: { id },

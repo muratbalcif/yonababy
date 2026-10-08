@@ -121,11 +121,61 @@ export type ForumCounts = {
   categories: number;
 };
 
+export type AdminCatalogQuery = {
+  id?: string;
+  q?: string;
+  categoryId?: string;
+  status?: string;
+  reportedOnly?: boolean;
+  createdFrom?: string;
+  page: number;
+  limit: number;
+};
+
+export type AdminCatalogItem = {
+  id: string;
+  title: string;
+  body: string;
+  status: string;
+  pinned: boolean;
+  resolved: boolean;
+  category: { id: string; name: string };
+  author: { nickname: string };
+  replyCount: number;
+  likeCount: number;
+  reportCount: number;
+  lastReplyAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AdminReplyItem = {
+  id: string;
+  body: string;
+  status: string;
+  author: { nickname: string };
+  likeCount: number;
+  reportCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AdminBoard = {
+  topics: number;
+  replies: number;
+  todayTopics: number;
+  openReports: number;
+};
+
 export interface ForumDb {
   account(userId: string): Promise<ForumAccount | null>;
   permissions(userId: string): Promise<string[]>;
   access(userId: string): Promise<ForumAccess>;
   counts(): Promise<ForumCounts>;
+  adminBoard(todayStart: string): Promise<AdminBoard>;
+  listAdminTopics(query: AdminCatalogQuery): Promise<{ rows: AdminCatalogItem[]; hasMore: boolean }>;
+  listAdminReplies(topicId: string, page: number, limit: number, statuses: string[]): Promise<{ rows: AdminReplyItem[]; hasMore: boolean }>;
+  listTargetReports(targetType: string, targetId: string): Promise<ForumReportRow[]>;
   listCategories(activeOnly: boolean): Promise<ForumCategoryRow[]>;
   findCategory(id: string): Promise<ForumCategoryRow | null>;
   insertCategory(row: ForumCategoryRow): Promise<ForumCategoryRow>;

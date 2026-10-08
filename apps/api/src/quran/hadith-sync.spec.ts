@@ -294,11 +294,11 @@ describe('Hadiths by Ayah', () => {
     expect(metaProviderUpdate(hadithWrite(parseHadithPage(changed)!.hadiths[0]!, '2:286')!)).not.toHaveProperty('weekStart');
   });
 
-  it('does not publish a draft and hides a published row without a source', () => {
+  it('does not publish a draft and shows a published hadith without verification or a source', () => {
     expect(publicSpiritItem(catalog({ status: 'draft' }))).toBeNull();
-    expect(publicSpiritItem(catalog({ sources: [] }))).toBeNull();
+    expect(publicSpiritItem(catalog({ sources: [] }))?.type).toBe('hadis');
     expect(publicSpiritItem(catalog({}))?.type).toBe('hadis');
-    expect(publicSpiritItem(catalog({ verified: false }))).toBeNull();
+    expect(publicSpiritItem(catalog({ verified: false, translationApproved: false }))?.type).toBe('hadis');
   });
 
   it('pages and searches on the documented hadith fields', () => {

@@ -150,7 +150,7 @@ export function hadithActions(row: Pick<HadithRow, 'status' | 'published' | 'ver
   if (access.approve && !row.verified) {
     items.push({ id: 'verify', label: 'Doğrula' });
   }
-  if (access.publish && !row.published && row.verified && row.status === 'approved' && translation === 'APPROVED') {
+  if (access.publish && !row.published && row.status !== 'archived') {
     items.push({ id: 'publish', label: 'Yayına Al' });
   }
   if (access.publish && row.published) {

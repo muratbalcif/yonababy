@@ -43,6 +43,7 @@ export function TranslationPanel({
   const [watching, setWatching] = useState(false);
   const [approving, setApproving] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [open, setOpen] = useState(false);
   const limitRef = useRef<HTMLSelectElement>(null);
   const onSummaryRef = useRef(onSummary);
   const onSettledRef = useRef(onSettled);
@@ -195,12 +196,18 @@ export function TranslationPanel({
   const covered = Math.max(0, (summary?.total ?? 0) - (summary?.missing ?? 0));
   const coveredWidth = summary && summary.total > 0 ? Math.min(100, Math.round((covered / summary.total) * 100)) : 0;
   const running = Boolean(card?.running);
+  const summaryLine = `${formatCount(summary?.total)} hadis · ${formatCount(summary?.review)} inceleme bekliyor · ${formatCount(summary?.approved)} onaylandı · ${formatCount(summary?.failed)} hatalı${running ? ' · çevriliyor' : ''}`;
   return (
-    <section className="hadith-card">
-      <h2>Türkçe Çeviri</h2>
-      <p className="hadith-summary-line">
-        {formatCount(summary?.total)} hadis · {formatCount(summary?.review)} inceleme bekliyor · {formatCount(summary?.approved)} onaylandı · {formatCount(summary?.failed)} hatalı
-      </p>
+    <section className={open ? 'hadith-card' : 'hadith-card is-collapsed'}>
+      <div className="hadith-card-head">
+        <h2>Türkçe Çeviri</h2>
+        {open ? null : <p className="hadith-summary-line">{summaryLine}</p>}
+        <button type="button" aria-expanded={open} aria-controls="hadith-translation-body" onClick={() => setOpen((value) => !value)}>
+          {open ? 'Kapat' : 'Aç'}
+        </button>
+      </div>
+      <div id="hadith-translation-body" className="hadith-fold" hidden={!open}>
+      <p className="hadith-summary-line">{summaryLine}</p>
       <div className="hadith-progress">
         <div className="progress" aria-hidden="true"><span style={{ width: `${running ? jobWidth : coveredWidth}%` }} /></div>
         <p>{running ? `${formatCount(card?.processed ?? 0)} / ${formatCount(card?.total ?? 0)}` : `${formatCount(covered)} / ${formatCount(summary?.total)}`}</p>
@@ -241,6 +248,7 @@ export function TranslationPanel({
       {canApprove ? (
         <button type="button" onClick={() => void approveAll()} disabled={approving || (summary?.review ?? 0) < 1}>Çevirilerin hepsini onayla</button>
       ) : null}
+      </div>
     </section>
   );
 }

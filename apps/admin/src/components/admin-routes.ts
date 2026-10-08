@@ -41,6 +41,9 @@ export function isCurrent(pathname: string, search: string, href: string): boole
   if (url.pathname === '/content') {
     return pathname === '/content' || /^\/content\/\d+$/.test(pathname);
   }
+  if (url.pathname === '/content/baby-names') {
+    return pathname === '/content/baby-names' || pathname.startsWith('/content/baby-names/');
+  }
   if (url.pathname !== pathname) {
     return false;
   }
@@ -83,6 +86,18 @@ export function crumbs(pathname: string, search: string): Array<{ href: string; 
   };
   if (known[pathname]) {
     return [{ href: pathname, label: known[pathname] }];
+  }
+  if (pathname === '/content/baby-names/new') {
+    return [
+      { href: '/content/baby-names', label: 'Bebek isimleri' },
+      { href: pathname, label: 'Yeni isim' },
+    ];
+  }
+  if (/^\/content\/baby-names\/[^/]+$/.test(pathname)) {
+    return [
+      { href: '/content/baby-names', label: 'Bebek isimleri' },
+      { href: pathname, label: 'İsim düzenle' },
+    ];
   }
   if (/^\/content\/\d+$/.test(pathname)) {
     return [

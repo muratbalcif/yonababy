@@ -374,7 +374,7 @@ export class ContentService {
       where: {
         type: 'hadis',
         status: 'published',
-        spiritMeta: { is: { surahNumber: item.surahNumber, ayahNumber: item.ayahNumber, verifiedAt: { not: null }, turkishTranslationStatus: 'APPROVED' } },
+        spiritMeta: { is: { surahNumber: item.surahNumber, ayahNumber: item.ayahNumber } },
       },
       include: spiritInclude,
       orderBy: [{ title: 'asc' }, { id: 'asc' }],

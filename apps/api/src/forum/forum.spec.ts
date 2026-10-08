@@ -249,6 +249,60 @@ describe('forum search index migrations', () => {
   });
 });
 
+describe('forum admin catalog', () => {
+  it('lists a topic with visible replies and drops a hidden reply from the public count', async () => {
+    const { forum, moderation, db } = harness();
+    await forum.saveNickname('member', 'Defne');
+    await forum.saveNickname('other', 'Ali');
+    const topic = await forum.createTopic('member', 'cat-open', 'TEST ADMIN FORUM KONUSU', 'Govde', now);
+    const first = await forum.createReply('other', topic.id, 'Yorum 1', new Date('2026-10-03T13:00:00.000Z'));
+    const second = await forum.createReply('other', topic.id, 'Yorum 2', new Date('2026-10-03T13:01:00.000Z'));
+    const third = await forum.createReply('other', topic.id, 'Yorum 3', new Date('2026-10-03T13:02:00.000Z'));
+    const listed = await moderation.catalog('mod', {}, now);
+    expect(listed.items.map((item) => item.title)).toEqual(['TEST ADMIN FORUM KONUSU']);
+    expect(listed.items[0]?.replyCount).toBe(3);
+    expect(listed.items[0]?.author.nickname).toBe('Defne');
+    expect(listed.items[0]).not.toHaveProperty('replies');
+    const detail = await moderation.catalogTopic('mod', topic.id, {});
+    expect(detail.replies.map((item) => item.body)).toEqual(['Yorum 1', 'Yorum 2', 'Yorum 3']);
+    await moderation.hideReply('mod', second.id, 'uygunsuz');
+    const after = await moderation.catalogTopic('mod', topic.id, {});
+    expect(after.replies.map((item) => item.id)).toEqual([first.id, third.id]);
+    expect(after.topic.replyCount).toBe(2);
+    const again = await moderation.catalog('mod', {}, now);
+    expect(again.items[0]?.replyCount).toBe(2);
+    const publicRead = await forum.topic('guest', topic.id);
+    expect(publicRead.replies.map((item) => item.id)).not.toContain(second.id);
+    expect(publicRead.topic?.replyCount).toBe(2);
+    const hidden = await moderation.catalogTopic('mod', topic.id, { includeHidden: true });
+    expect(hidden.replies.find((item) => item.id === second.id)?.status).toBe('hidden');
+    expect((await code(moderation.catalog('editor', {}))).code).toBe('forbidden');
+    expect((await code(moderation.hideReply('editor', first.id, ''))).code).toBe('forbidden');
+    expect(db.audits.some((item) => item.action === 'forum_reply_hidden' && item.targetId === second.id && item.actorId === 'mod')).toBe(true);
+    const profile = db.profiles.find((item) => item.userId === 'member');
+    if (profile) {
+      profile.nickname = 'Eski üye';
+    }
+    const retired = await moderation.catalog('mod', {}, now);
+    expect(retired.items[0]?.id).toBe(topic.id);
+    expect(retired.items[0]?.author.nickname).toBe('Eski üye');
+    expect(db.topics.some((item) => item.id === topic.id)).toBe(true);
+    expect(db.replies.some((item) => item.id === third.id)).toBe(true);
+    await forum.report('other', 'reply', third.id, 'spam', 'kısa');
+    const reported = await moderation.catalog('mod', { reported: true }, now);
+    expect(reported.items.map((item) => item.id)).toEqual([topic.id]);
+    expect(reported.items[0]?.reportCount).toBe(1);
+    const reports = await moderation.catalogReports('mod', topic.id, 'reply', third.id);
+    expect(reports.items).toHaveLength(1);
+    expect(JSON.stringify(reports)).not.toContain('other@example.com');
+    const board = await moderation.board('mod', now);
+    expect(board.topics).toBe(1);
+    expect(board.replies).toBe(2);
+    expect(board.todayTopics).toBe(1);
+    expect(board.openReports).toBe(1);
+  });
+});
+
 describe('forum public http', () => {
   let app: INestApplication;
   const db = new MemoryForumDb();

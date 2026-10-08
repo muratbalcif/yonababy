@@ -123,9 +123,6 @@ export function publicSpiritItem(row: SpiritCatalogRow): SpiritItemView | null {
   if (row.status !== 'published' || !isSpiritType(row.type)) {
     return null;
   }
-  if (row.type === 'hadis' && (row.verified !== true || row.translationApproved !== true)) {
-    return null;
-  }
   const title = row.title.trim();
   const body = row.body.trim();
   if (!title || !body) {
@@ -145,7 +142,7 @@ export function publicSpiritItem(row: SpiritCatalogRow): SpiritItemView | null {
       },
     ];
   });
-  if (sources.length === 0) {
+  if (sources.length === 0 && row.type !== 'hadis') {
     return null;
   }
   const verse = publicQuranVerse(row.quranVerse);
@@ -187,7 +184,7 @@ export function spiritContentGaps(draft: SpiritDraft): string[] {
   if (draft.summary && !isPlainText(draft.summary)) {
     gaps.push('Özet düz yazı olmalı.');
   }
-  if (draft.sources.length < 1 || draft.sources.some((source) => !source.title.trim() && !source.reference.trim())) {
+  if (draft.type !== 'hadis' && (draft.sources.length < 1 || draft.sources.some((source) => !source.title.trim() && !source.reference.trim()))) {
     gaps.push('En az bir kaynak gerekli.');
   }
   if (draft.sources.some((source) => source.url.trim() !== '' && !isHttpUrl(source.url))) {

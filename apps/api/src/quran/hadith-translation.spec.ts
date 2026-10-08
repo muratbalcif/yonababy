@@ -549,7 +549,7 @@ describe('hadith google translation', () => {
       verified: true,
       translationApproved: false,
     };
-    expect(publicSpiritItem(base)).toBeNull();
+    expect(publicSpiritItem(base)?.turkishText).toBe('Türkçe');
     expect(publicSpiritItem({ ...base, translationApproved: true })?.turkishText).toBe('Türkçe');
     expect(publicSpiritItem({ ...base, type: 'dua', translationApproved: false })?.body).toBe('Türkçe');
   });

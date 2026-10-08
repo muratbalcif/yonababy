@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 import {
   FORUM_BODY_MAX,
@@ -90,6 +90,67 @@ export class SaveForumNicknameDto {
   @IsString()
   @MaxLength(24)
   nickname!: string;
+}
+
+function asFlag(value: unknown): boolean {
+  return value === true || value === 'true' || value === '1';
+}
+
+export class AdminCatalogQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(FORUM_PAGE_MAX)
+  limit?: number;
+
+  @IsOptional()
+  @IsUUID()
+  categoryId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  q?: string;
+
+  @IsOptional()
+  @IsIn(['visible', 'hidden'])
+  status?: 'visible' | 'hidden';
+
+  @IsOptional()
+  @IsIn(['today', 'week', 'month'])
+  created?: 'today' | 'week' | 'month';
+
+  @IsOptional()
+  @Transform(({ value }) => asFlag(value))
+  @IsBoolean()
+  reported?: boolean;
+}
+
+export class AdminTopicQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(FORUM_PAGE_MAX)
+  limit?: number;
+
+  @IsOptional()
+  @Transform(({ value }) => asFlag(value))
+  @IsBoolean()
+  includeHidden?: boolean;
 }
 
 export class ModerationReasonDto {

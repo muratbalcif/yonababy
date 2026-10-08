@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { adminRequest, describeAdminError } from '@/features/content/content-api';
+import { ForumCatalog } from './catalog';
+import './forum.css';
 
 type Report = { id: string; targetType: string; targetId: string; reason: string; note: string | null; status: string };
-type Tab = 'overview' | 'reports' | 'hidden' | 'categories' | 'history';
+type Tab = 'topics' | 'reports' | 'hidden' | 'categories' | 'history';
 
 const forumTabs: Array<{ id: Tab; label: string }> = [
-  { id: 'overview', label: 'Özet' },
+  { id: 'topics', label: 'Konular' },
   { id: 'reports', label: 'Şikâyetler' },
   { id: 'hidden', label: 'Gizlenenler' },
   { id: 'categories', label: 'Kategoriler' },
@@ -16,10 +18,9 @@ const forumTabs: Array<{ id: Tab; label: string }> = [
 type Phase = 'loading' | 'ready' | 'error';
 
 export default function ForumAdminPage() {
-  const [tab, setTab] = useState<Tab>('overview');
+  const [tab, setTab] = useState<Tab>('topics');
   const [phase, setPhase] = useState<Phase>('loading');
   const [message, setMessage] = useState('');
-  const [overview, setOverview] = useState<{ openReports: number; hiddenTopics: number; hiddenReplies: number; categories: number } | null>(null);
   const [reports, setReports] = useState<Report[]>([]);
   const [selected, setSelected] = useState<Report | null>(null);
   const [reason, setReason] = useState('');
@@ -30,7 +31,7 @@ export default function ForumAdminPage() {
   const requestId = useRef(0);
 
   useEffect(() => {
-    void load('overview');
+    void load('topics');
   }, []);
 
   async function load(next: Tab) {
@@ -39,10 +40,11 @@ export default function ForumAdminPage() {
     setPhase('loading');
     setSelected(null);
     try {
-      if (next === 'overview') {
-        const body = await adminRequest<{ openReports: number; hiddenTopics: number; hiddenReplies: number; categories: number }>('/forum/admin/overview');
+      if (next === 'topics') {
         if (id !== requestId.current) return;
-        setOverview(body);
+        setPhase('ready');
+        setMessage('');
+        return;
       }
       if (next === 'reports') {
         const body = await adminRequest<{ items: Report[] }>('/forum/admin/reports');
@@ -71,7 +73,6 @@ export default function ForumAdminPage() {
       if (id !== requestId.current) return;
       setPhase('error');
       setMessage(describeAdminError(error));
-      setOverview(null);
       setReports([]);
       setHidden([]);
       setCategories([]);
@@ -115,18 +116,16 @@ export default function ForumAdminPage() {
 
   return (
     <section>
-      <h1>Forum moderasyonu</h1>
-      <p className="lede">Menü yetkiye göre gizlenir. Her işlem sunucuda yeniden kontrol edilir.</p>
-      {phase === 'loading' ? <p>Yükleniyor.</p> : null}
+      <h1>Forum</h1>
+      <p className="lede">Konular ve yorumlar buradan yönetilir. Menü yetkiye göre gizlenir. Her işlem sunucuda yeniden kontrol edilir.</p>
+      {phase === 'loading' && tab !== 'topics' ? <p>Yükleniyor.</p> : null}
       {phase === 'error' ? <p className="status status-error">{message}</p> : null}
       <div className="tabs" role="tablist" aria-label="Forum bölümleri">
         {forumTabs.map((item) => (
           <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} onClick={() => void load(item.id)}>{item.label}</button>
         ))}
       </div>
-      {phase === 'ready' && tab === 'overview' && overview ? (
-        <p>Açık şikâyet {overview.openReports}. Gizli konu {overview.hiddenTopics}. Gizli yanıt {overview.hiddenReplies}. Kategori {overview.categories}.</p>
-      ) : null}
+      {tab === 'topics' ? <ForumCatalog /> : null}
       {phase === 'ready' && tab === 'reports' ? (
         <ul className="records">
           {reports.map((item) => (

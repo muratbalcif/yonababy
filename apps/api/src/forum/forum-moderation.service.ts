@@ -36,6 +36,65 @@ export class ForumModerationService {
     return this.db.counts();
   }
 
+  async board(actorId: string, now = new Date()) {
+    await this.permit(actorId, 'forum.view');
+    return this.db.adminBoard(istanbulDayStart(now));
+  }
+
+  async catalog(actorId: string, query: AdminCatalogInput, now = new Date()) {
+    await this.permit(actorId, 'forum.view');
+    const page = query.page ?? 1;
+    const limit = Math.min(query.limit ?? 20, 20);
+    const listed = await this.db.listAdminTopics({
+      q: query.q,
+      categoryId: query.categoryId,
+      status: query.status,
+      reportedOnly: query.reported,
+      createdFrom: createdFrom(query.created, now),
+      page,
+      limit,
+    });
+    return { items: listed.rows, page, hasMore: listed.hasMore };
+  }
+
+  async catalogTopic(actorId: string, id: string, query: AdminTopicInput) {
+    await this.permit(actorId, 'forum.view');
+    const topic = await this.db.findTopic(id);
+    if (!topic || topic.status === 'deleted') {
+      throw new ApiError(404, 'forum_not_found', 'Konu bulunamadı.');
+    }
+    const page = query.page ?? 1;
+    const limit = Math.min(query.limit ?? 20, 20);
+    const [listed, match] = await Promise.all([
+      this.db.listAdminReplies(id, page, limit, query.includeHidden ? ['visible', 'hidden'] : ['visible']),
+      this.db.listAdminTopics({ id, page: 1, limit: 1 }),
+    ]);
+    const item = match.rows[0];
+    if (!item) {
+      throw new ApiError(404, 'forum_not_found', 'Konu bulunamadı.');
+    }
+    return { topic: item, replies: listed.rows, page, hasMore: listed.hasMore };
+  }
+
+  async catalogReports(actorId: string, topicId: string, targetType: string, targetId: string) {
+    await this.permit(actorId, 'forum.view');
+    const topic = await this.db.findTopic(topicId);
+    if (!topic) {
+      throw new ApiError(404, 'forum_not_found', 'Konu bulunamadı.');
+    }
+    if (targetType === 'topic' && targetId !== topicId) {
+      throw new ApiError(404, 'forum_not_found', 'Şikâyet bulunamadı.');
+    }
+    if (targetType === 'reply') {
+      const reply = await this.db.findReply(targetId);
+      if (!reply || reply.topicId !== topicId) {
+        throw new ApiError(404, 'forum_not_found', 'Şikâyet bulunamadı.');
+      }
+    }
+    const rows = await this.db.listTargetReports(targetType, targetId);
+    return { items: rows.map((row) => this.presentReport(row)) };
+  }
+
   async report(actorId: string, id: string) {
     await this.permit(actorId, 'forum.view');
     const row = await this.requireReport(id);
@@ -233,6 +292,46 @@ export class ForumModerationService {
       throw new ApiError(403, 'forbidden', 'Forum yetkisi yok.');
     }
   }
+}
+
+type AdminCatalogInput = {
+  page?: number;
+  limit?: number;
+  q?: string;
+  categoryId?: string;
+  status?: string;
+  created?: 'today' | 'week' | 'month';
+  reported?: boolean;
+};
+
+type AdminTopicInput = {
+  page?: number;
+  limit?: number;
+  includeHidden?: boolean;
+};
+
+export function istanbulDayStart(now: Date, daysBack = 0): string {
+  const shifted = new Date(now.getTime() - daysBack * 24 * 60 * 60 * 1000);
+  const day = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Istanbul',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(shifted);
+  return new Date(`${day}T00:00:00+03:00`).toISOString();
+}
+
+function createdFrom(created: AdminCatalogInput['created'], now: Date): string | undefined {
+  if (created === 'today') {
+    return istanbulDayStart(now);
+  }
+  if (created === 'week') {
+    return istanbulDayStart(now, 7);
+  }
+  if (created === 'month') {
+    return istanbulDayStart(now, 30);
+  }
+  return undefined;
 }
 
 function auditNote(status: string, reason?: string): string {

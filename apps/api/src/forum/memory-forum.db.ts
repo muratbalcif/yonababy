@@ -1,6 +1,10 @@
 import {
   compareForumTopics,
   forumTextMatches,
+  type AdminBoard,
+  type AdminCatalogItem,
+  type AdminCatalogQuery,
+  type AdminReplyItem,
   type ForumAccount,
   type ForumCategoryRow,
   type ForumDb,
@@ -57,6 +61,52 @@ export class MemoryForumDb implements ForumDb {
       hiddenReplies: this.replies.filter((row) => row.status === 'hidden').length,
       categories: this.categories.length,
     };
+  }
+
+  async adminBoard(todayStart: string): Promise<AdminBoard> {
+    const topics = this.topics.filter((row) => row.status === 'visible' || row.status === 'hidden');
+    return {
+      topics: topics.length,
+      replies: this.replies.filter((row) => row.status === 'visible').length,
+      todayTopics: topics.filter((row) => row.createdAt >= todayStart).length,
+      openReports: this.openReports().length,
+    };
+  }
+
+  async listAdminTopics(query: AdminCatalogQuery) {
+    const reported = this.reportedTopicIds();
+    const rows = this.topics
+      .filter((row) => !query.id || row.id === query.id)
+      .filter((row) => (query.status ? row.status === query.status : row.status !== 'deleted'))
+      .filter((row) => !query.categoryId || row.categoryId === query.categoryId)
+      .filter((row) => !query.createdFrom || row.createdAt >= query.createdFrom)
+      .filter((row) => !query.reportedOnly || reported.has(row.id))
+      .filter((row) => forumTextMatches(row, query.q))
+      .sort((left, right) => compareForumTopics(left, right, 'latest', false));
+    const listed = page(rows, query.page, query.limit);
+    return {
+      rows: listed.rows.map((row) => this.toAdminTopic(row)),
+      hasMore: listed.hasMore,
+    };
+  }
+
+  async listAdminReplies(topicId: string, pageNo: number, limit: number, statuses: string[]) {
+    const allowed = new Set(statuses);
+    const rows = this.replies
+      .filter((row) => row.topicId === topicId && allowed.has(row.status))
+      .sort((left, right) => left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id));
+    const listed = page(rows, pageNo, limit);
+    const names = await this.nicknames(listed.rows.map((row) => row.authorUserId));
+    return {
+      rows: listed.rows.map((row) => this.toAdminReply(row, names.get(row.authorUserId) ?? 'Üye')),
+      hasMore: listed.hasMore,
+    };
+  }
+
+  async listTargetReports(targetType: string, targetId: string) {
+    return this.reports
+      .filter((row) => row.targetType === targetType && row.targetId === targetId)
+      .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
   }
 
   async listCategories(activeOnly: boolean) {
@@ -281,5 +331,63 @@ export class MemoryForumDb implements ForumDb {
 
   async audit(entry: { actorId: string; action: string; targetType: string; targetId: string; note: string }) {
     this.audits.push({ ...entry, createdAt: new Date().toISOString() });
+  }
+
+  private openReports() {
+    return this.reports.filter((row) => row.status === 'open' || row.status === 'in_review');
+  }
+
+  private reportedTopicIds() {
+    const ids = new Set<string>();
+    for (const report of this.openReports()) {
+      if (report.targetType === 'topic') {
+        ids.add(report.targetId);
+      }
+      if (report.targetType === 'reply') {
+        const reply = this.replies.find((row) => row.id === report.targetId);
+        if (reply) {
+          ids.add(reply.topicId);
+        }
+      }
+    }
+    return ids;
+  }
+
+  private toAdminTopic(row: ForumTopicRow): AdminCatalogItem {
+    const category = this.categories.find((item) => item.id === row.categoryId);
+    const replyIds = new Set(this.replies.filter((reply) => reply.topicId === row.id).map((reply) => reply.id));
+    const reportCount = this.openReports().filter((report) => (
+      (report.targetType === 'topic' && report.targetId === row.id)
+      || (report.targetType === 'reply' && replyIds.has(report.targetId))
+    )).length;
+    return {
+      id: row.id,
+      title: row.title,
+      body: row.body,
+      status: row.status,
+      pinned: row.pinned,
+      resolved: row.resolved,
+      category: { id: row.categoryId, name: category?.name ?? 'Kategori' },
+      author: { nickname: this.profiles.find((item) => item.userId === row.authorUserId)?.nickname ?? 'Üye' },
+      replyCount: row.replyCount,
+      likeCount: row.likeCount,
+      reportCount,
+      lastReplyAt: row.replyCount > 0 ? row.lastActivityAt : null,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    };
+  }
+
+  private toAdminReply(row: ForumReplyRow, nickname: string): AdminReplyItem {
+    return {
+      id: row.id,
+      body: row.body,
+      status: row.status,
+      author: { nickname },
+      likeCount: row.likeCount,
+      reportCount: this.openReports().filter((report) => report.targetType === 'reply' && report.targetId === row.id).length,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    };
   }
 }

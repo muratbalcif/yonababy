@@ -49,6 +49,15 @@ export class BabyNameAdminService {
     };
   }
 
+  async get(actorId: string, id: string) {
+    await assertStaffPermission(this.prisma, actorId, 'content.view');
+    const current = await this.prisma.babyName.findUnique({ where: { id } });
+    if (!current) {
+      throw new ApiError(404, 'not_found', 'İsim bulunamadı.');
+    }
+    return this.read(id);
+  }
+
   async create(actorId: string, input: SaveInput) {
     await assertStaffPermission(this.prisma, actorId, 'content.edit');
     const draft = draftOrThrow(input);

@@ -3,6 +3,9 @@ import { loadAccess } from '../access/prisma-access.store.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type {
+  AdminBoard,
+  AdminCatalogItem,
+  AdminCatalogQuery,
   ForumCategoryRow,
   ForumDb,
   ForumFollowQuery,
@@ -39,6 +42,88 @@ export class PrismaForumDb implements ForumDb {
       this.prisma.forumCategory.count(),
     ]);
     return { openReports, hiddenTopics, hiddenReplies, categories };
+  }
+
+  async adminBoard(todayStart: string): Promise<AdminBoard> {
+    const start = new Date(todayStart);
+    const open = { in: ['open', 'in_review'] };
+    const listed = { in: ['visible', 'hidden'] };
+    const [topics, replies, todayTopics, openReports] = await Promise.all([
+      this.prisma.forumTopic.count({ where: { status: listed } }),
+      this.prisma.forumReply.count({ where: { status: 'visible' } }),
+      this.prisma.forumTopic.count({ where: { status: listed, createdAt: { gte: start } } }),
+      this.prisma.forumReport.count({ where: { status: open } }),
+    ]);
+    return { topics, replies, todayTopics, openReports };
+  }
+
+  async listAdminTopics(query: AdminCatalogQuery) {
+    const reportedIds = query.reportedOnly ? await this.reportedTopicIds() : null;
+    if (reportedIds && reportedIds.length === 0) {
+      return { rows: [], hasMore: false };
+    }
+    const term = query.q?.trim();
+    const rows = await this.prisma.forumTopic.findMany({
+      where: {
+        status: query.status ?? { in: ['visible', 'hidden'] },
+        categoryId: query.categoryId,
+        createdAt: query.createdFrom ? { gte: new Date(query.createdFrom) } : undefined,
+        id: query.id ?? (reportedIds ? { in: reportedIds } : undefined),
+        OR: term
+          ? [
+              { title: { contains: term, mode: 'insensitive' } },
+              { body: { contains: term, mode: 'insensitive' } },
+            ]
+          : undefined,
+      },
+      include: {
+        category: { select: { id: true, name: true } },
+        author: { select: { forumProfile: { select: { nickname: true } } } },
+      },
+      orderBy: [{ lastActivityAt: 'desc' }, { id: 'desc' }],
+      skip: (query.page - 1) * query.limit,
+      take: query.limit + 1,
+    });
+    const pageRows = rows.slice(0, query.limit);
+    const counts = await this.topicReportCounts(pageRows.map((row) => row.id));
+    return {
+      rows: pageRows.map((row) => this.toAdminTopic(row, counts.get(row.id) ?? 0)),
+      hasMore: rows.length > query.limit,
+    };
+  }
+
+  async listAdminReplies(topicId: string, page: number, limit: number, statuses: string[]) {
+    const rows = await this.prisma.forumReply.findMany({
+      where: { topicId, status: { in: statuses } },
+      include: { author: { select: { forumProfile: { select: { nickname: true } } } } },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      skip: (page - 1) * limit,
+      take: limit + 1,
+    });
+    const pageRows = rows.slice(0, limit);
+    const counts = await this.replyReportCounts(pageRows.map((row) => row.id));
+    return {
+      rows: pageRows.map((row) => ({
+        id: row.id,
+        body: row.body,
+        status: row.status,
+        author: { nickname: row.author.forumProfile?.nickname ?? 'Üye' },
+        likeCount: row.likeCount,
+        reportCount: counts.get(row.id) ?? 0,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+      })),
+      hasMore: rows.length > limit,
+    };
+  }
+
+  async listTargetReports(targetType: string, targetId: string) {
+    const rows = await this.prisma.forumReport.findMany({
+      where: { targetType, targetId },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    });
+    return rows.map(toReport);
   }
 
   async listCategories(activeOnly: boolean) {
@@ -368,6 +453,107 @@ export class PrismaForumDb implements ForumDb {
 
   async audit(entry: { actorId: string; action: string; targetType: string; targetId: string; note: string }) {
     await this.prisma.auditLog.create({ data: entry });
+  }
+
+  private async reportedTopicIds() {
+    const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT topic.id
+      FROM "ForumTopic" AS topic
+      WHERE topic.status IN ('visible', 'hidden')
+        AND (
+          EXISTS (
+            SELECT 1 FROM "ForumReport" AS report
+            WHERE report.status IN ('open', 'in_review')
+              AND report."targetType" = 'topic'
+              AND report."targetId" = topic.id
+          )
+          OR EXISTS (
+            SELECT 1 FROM "ForumReply" AS reply
+            JOIN "ForumReport" AS report
+              ON report."targetType" = 'reply' AND report."targetId" = reply.id
+            WHERE reply."topicId" = topic.id
+              AND report.status IN ('open', 'in_review')
+          )
+        )
+    `;
+    return rows.map((row) => row.id);
+  }
+
+  private async topicReportCounts(topicIds: string[]) {
+    const counts = new Map<string, number>();
+    if (topicIds.length === 0) {
+      return counts;
+    }
+    const [topics, replies] = await Promise.all([
+      this.prisma.forumReport.groupBy({
+        by: ['targetId'],
+        where: { targetType: 'topic', targetId: { in: topicIds }, status: { in: ['open', 'in_review'] } },
+        _count: { _all: true },
+      }),
+      this.prisma.$queryRaw<Array<{ topicId: string; count: number }>>`
+        SELECT reply."topicId" AS "topicId", COUNT(*)::int AS count
+        FROM "ForumReport" AS report
+        JOIN "ForumReply" AS reply ON report."targetType" = 'reply' AND report."targetId" = reply.id
+        WHERE reply."topicId"::text IN (${Prisma.join(topicIds)})
+          AND report.status IN ('open', 'in_review')
+        GROUP BY reply."topicId"
+      `,
+    ]);
+    for (const row of topics) {
+      counts.set(row.targetId, row._count._all);
+    }
+    for (const row of replies) {
+      counts.set(row.topicId, (counts.get(row.topicId) ?? 0) + Number(row.count));
+    }
+    return counts;
+  }
+
+  private async replyReportCounts(replyIds: string[]) {
+    if (replyIds.length === 0) {
+      return new Map<string, number>();
+    }
+    const rows = await this.prisma.forumReport.groupBy({
+      by: ['targetId'],
+      where: { targetType: 'reply', targetId: { in: replyIds }, status: { in: ['open', 'in_review'] } },
+      _count: { _all: true },
+    });
+    return new Map(rows.map((row) => [row.targetId, row._count._all]));
+  }
+
+  private toAdminTopic(
+    row: {
+      id: string;
+      title: string;
+      body: string;
+      status: string;
+      pinned: boolean;
+      resolved: boolean;
+      replyCount: number;
+      likeCount: number;
+      lastActivityAt: Date;
+      createdAt: Date;
+      updatedAt: Date;
+      category: { id: string; name: string };
+      author: { forumProfile: { nickname: string } | null };
+    },
+    reportCount: number,
+  ): AdminCatalogItem {
+    return {
+      id: row.id,
+      title: row.title,
+      body: row.body,
+      status: row.status,
+      pinned: row.pinned,
+      resolved: row.resolved,
+      category: { id: row.category.id, name: row.category.name },
+      author: { nickname: row.author.forumProfile?.nickname ?? 'Üye' },
+      replyCount: row.replyCount,
+      likeCount: row.likeCount,
+      reportCount,
+      lastReplyAt: row.replyCount > 0 ? row.lastActivityAt.toISOString() : null,
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    };
   }
 }
 

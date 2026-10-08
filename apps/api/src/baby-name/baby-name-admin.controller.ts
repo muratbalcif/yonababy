@@ -57,6 +57,11 @@ export class BabyNameAdminController {
     return this.names.list(principal.userId, query);
   }
 
+  @Get(':id')
+  get(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.names.get(principal.userId, id);
+  }
+
   @Post()
   create(@CurrentAuth() principal: AccessPrincipal, @Body() dto: SaveAdminBabyNameDto) {
     return this.names.create(principal.userId, dto);

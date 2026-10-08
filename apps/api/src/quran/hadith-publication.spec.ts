@@ -4,7 +4,7 @@ import { ApiError } from '../common/api-error.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 
 describe('hadith bulk publication', () => {
-  it('publishes only approved, verified hadiths that already have a source', async () => {
+  it('publishes every hadith that is not already published or archived', async () => {
     const updates: Array<{ where: Record<string, unknown>; data: Record<string, unknown> }> = [];
     const service = new HadithService({
       staffPermission: { findMany: async () => [{ permission: 'content.publish' }] },
@@ -19,9 +19,7 @@ describe('hadith bulk publication', () => {
     await expect(service.publishAll('00000000-0000-4000-8000-000000000001')).resolves.toEqual({ published: 3 });
     expect(updates[0]?.where).toEqual({
       type: 'hadis',
-      status: 'approved',
-      sources: { some: {} },
-      spiritMeta: { is: { turkishTranslationStatus: 'APPROVED', verifiedAt: { not: null } } },
+      status: { notIn: ['published', 'archived'] },
     });
     expect(updates[0]?.data.status).toBe('published');
     expect(updates[0]?.data.publishedAt).toBeInstanceOf(Date);

@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Que
 import { AccessTokenGuard } from '../identity/access-token.guard.js';
 import { CurrentAuth } from '../identity/current-auth.decorator.js';
 import type { AccessPrincipal } from '../identity/token.service.js';
-import { ForumPageDto, ModerationReasonDto, SaveForumCategoryDto } from './dto/forum.dto.js';
+import { AdminCatalogQueryDto, AdminTopicQueryDto, ForumPageDto, ForumTargetDto, ModerationReasonDto, SaveForumCategoryDto } from './dto/forum.dto.js';
 import { ForumModerationService } from './forum-moderation.service.js';
 
 @Controller('forum/admin')
@@ -13,6 +13,34 @@ export class ForumAdminController {
   @Get('overview')
   overview(@CurrentAuth() principal: AccessPrincipal) {
     return this.moderation.overview(principal.userId);
+  }
+
+  @Get('board')
+  board(@CurrentAuth() principal: AccessPrincipal) {
+    return this.moderation.board(principal.userId);
+  }
+
+  @Get('catalog')
+  catalog(@CurrentAuth() principal: AccessPrincipal, @Query() query: AdminCatalogQueryDto) {
+    return this.moderation.catalog(principal.userId, query);
+  }
+
+  @Get('catalog/:id/reports')
+  catalogReports(
+    @CurrentAuth() principal: AccessPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: ForumTargetDto,
+  ) {
+    return this.moderation.catalogReports(principal.userId, id, query.targetType, query.targetId);
+  }
+
+  @Get('catalog/:id')
+  catalogTopic(
+    @CurrentAuth() principal: AccessPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: AdminTopicQueryDto,
+  ) {
+    return this.moderation.catalogTopic(principal.userId, id, query);
   }
 
   @Get('reports')

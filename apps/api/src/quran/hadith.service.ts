@@ -195,9 +195,7 @@ export class HadithService implements OnModuleInit {
     const published = await this.prisma.content.updateMany({
       where: {
         type: 'hadis',
-        status: 'approved',
-        sources: { some: {} },
-        spiritMeta: { is: { turkishTranslationStatus: 'APPROVED', verifiedAt: { not: null } } },
+        status: { notIn: ['published', 'archived'] },
       },
       data: { status: 'published', publishedAt: new Date() },
     });
@@ -207,18 +205,6 @@ export class HadithService implements OnModuleInit {
   async setPublication(actorId: string, id: string, published: boolean) {
     await assertStaffPermission(this.prisma, actorId, 'content.publish');
     const row = await this.row(id);
-    if (published && row.spiritMeta?.turkishTranslationStatus !== 'APPROVED') {
-      throw new ApiError(400, 'validation_error', 'Türkçe çeviri onaylanmadan yayımlanamaz.');
-    }
-    if (published && !row.spiritMeta?.verifiedAt) {
-      throw new ApiError(400, 'validation_error', 'Hadis doğrulanmadan yayımlanamaz.');
-    }
-    if (published && row.sources.length === 0) {
-      throw new ApiError(400, 'validation_error', 'Kaynağı olmayan hadis yayımlanamaz.');
-    }
-    if (published && row.status !== 'approved') {
-      throw new ApiError(400, 'validation_error', 'Hadis yayından önce onaylanmalı.');
-    }
     await this.prisma.content.update({
       where: { id },
       data: published
