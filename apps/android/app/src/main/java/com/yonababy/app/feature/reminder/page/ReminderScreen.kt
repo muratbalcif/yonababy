@@ -30,6 +30,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,6 +40,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -107,7 +109,12 @@ private fun ReminderList(
         Text("Pil koruması bildirimi birkaç dakika kaydırabilir. Kaçırılan günler topluca gönderilmez.", color = MutedInk, fontSize = 13.sp, lineHeight = 18.sp)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Kilit ekranında başlığı göster", color = MutedInk, fontSize = 14.sp, modifier = Modifier.weight(1f))
-            Switch(checked = state.showPreview, onCheckedChange = actions::setPreview)
+            Switch(checked = state.showPreview, onCheckedChange = actions::setPreview,colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White,
+                checkedTrackColor = Color(0xFF8C306D),
+                uncheckedThumbColor =Color(0x838C306D),
+                uncheckedTrackColor = Color(0xFFE8E2E5)
+            ))
         }
         if (guest) {
             Text("Hatırlatmalar bu misafir hesabında durur. Hesabını oluşturursan aynı kayıtlar kalır.", color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
@@ -235,7 +242,12 @@ private fun ReminderEditor(
                     permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                     enabled = true
                 } else enabled = true
-            })
+            },colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White,
+                checkedTrackColor = Color(0xFF8C306D),
+                uncheckedThumbColor =Color(0x838C306D),
+                uncheckedTrackColor = Color(0xFFE8E2E5)
+            ))
         }
         Text("Su, yürüyüş veya randevu metni tıbbi talimat değildir. İstediğin cümleyi yazabilirsin.", color = MutedInk, fontSize = 13.sp, lineHeight = 18.sp)
         error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }

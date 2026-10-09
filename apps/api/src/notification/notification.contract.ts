@@ -92,9 +92,9 @@ export function preferencePatch(input: {
 export function preferenceResponse(rows: { type: string; enabled: boolean; time: string | null }[]) {
   const byType = new Map(rows.map((row) => [row.type, row]));
   const daily = byType.get('daily');
-  const enabled = (type: string) => byType.get(type)?.enabled === true;
+  const enabled = (type: string) => byType.get(type)?.enabled !== false;
   const types: Record<string, boolean> = {
-    DAILY_CONTENT: daily?.enabled === true,
+    DAILY_CONTENT: daily?.enabled !== false,
     WEEKLY_PREGNANCY: enabled('WEEKLY_PREGNANCY'),
     SPIRITUAL: enabled('SPIRITUAL'),
     CARE: enabled('CARE'),
@@ -107,7 +107,7 @@ export function preferenceResponse(rows: { type: string; enabled: boolean; time:
   };
   return {
     pushEnabled: enabled('push'),
-    dailyContentEnabled: daily?.enabled === true,
+    dailyContentEnabled: daily?.enabled !== false,
     weeklyPregnancyEnabled: enabled('WEEKLY_PREGNANCY'),
     spiritualEnabled: enabled('SPIRITUAL'),
     careEnabled: enabled('CARE'),
@@ -119,7 +119,7 @@ export function preferenceResponse(rows: { type: string; enabled: boolean; time:
     systemEnabled: enabled('SYSTEM'),
     securityEnabled: true,
     accountEnabled: true,
-    enabled: daily?.enabled === true,
+    enabled: daily?.enabled !== false,
     time: daily?.time ?? null,
     types,
   };

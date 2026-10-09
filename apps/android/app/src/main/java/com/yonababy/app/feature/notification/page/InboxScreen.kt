@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.NotificationManagerCompat
 import com.yonababy.app.feature.notification.model.nextNoticeStep
@@ -54,7 +56,12 @@ fun NotificationTypeSwitches(state: NotificationCenterState, actions: Notificati
         switches.forEach { (type, label) ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(label, color = MutedInk, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                Switch(checked = state.types[type] == true, onCheckedChange = { checked ->
+                Switch(checked = state.types[type] != false, colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = Color(0xFF8C306D),
+                    uncheckedThumbColor =Color(0x838C306D),
+                    uncheckedTrackColor = Color(0xFFE8E2E5)
+                ),onCheckedChange = { checked ->
                     if (type != "push" || !checked) {
                         actions.setType(type, checked)
                         return@Switch

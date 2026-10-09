@@ -42,8 +42,13 @@ describe('notification contract', () => {
     ]);
     const view = preferenceResponse([{ type: 'push', enabled: true, time: null }]);
     expect(view.pushEnabled).toBe(true);
-    expect(view.dailyContentEnabled).toBe(false);
+    expect(view.dailyContentEnabled).toBe(true);
+    expect(view.spiritualEnabled).toBe(true);
+    expect(view.types.FORUM_REPLY).toBe(true);
     expect(view.securityEnabled).toBe(true);
     expect(view.accountEnabled).toBe(true);
+    const closed = preferenceResponse([{ type: 'SPIRITUAL', enabled: false, time: null }]);
+    expect(closed.spiritualEnabled).toBe(false);
+    expect(closed.pushEnabled).toBe(true);
   });
 });

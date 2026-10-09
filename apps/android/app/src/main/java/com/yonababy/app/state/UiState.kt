@@ -39,7 +39,7 @@ data class UiState(
     val dailyFocus: DailyItem? = null,
     val dailyDate: String? = null,
     val dailyNotice: String? = null,
-    val dailyNotify: Boolean = false,
+    val dailyNotify: Boolean = true,
     val dailyCategories: Map<String, Boolean> = emptyMap(),
     val dailyTime: String = "09:00",
     val confirmRelease: Boolean = false,

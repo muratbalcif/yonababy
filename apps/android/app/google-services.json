@@ -12,7 +12,20 @@
           "package_name": "com.yonababy.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "195934870211-ft01883kjf89qkm7l60a82c7fqk9s3mo.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.yonababy.app",
+            "certificate_hash": "0c54a21d5f2b7b024bbf410951068692d0163c4a"
+          }
+        },
+        {
+          "client_id": "195934870211-8c4tbc83qc8uhp9r37urr2gij86vl8t7.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBzJX_UGXlbDuC0t-4LKV4EyxW-Brda8S8"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "195934870211-8c4tbc83qc8uhp9r37urr2gij86vl8t7.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

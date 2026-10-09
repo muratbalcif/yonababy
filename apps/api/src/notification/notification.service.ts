@@ -371,8 +371,8 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
     const bypass = (type === 'SECURITY' && runtime.securityBypassQuietHours) || (type === 'ACCOUNT' && runtime.accountBypassQuietHours);
     return {
       systemEnabled: runtime.types[type] !== false,
-      typeEnabled: key === null || typed?.enabled === true,
-      pushEnabled: runtime.pushEnabled && push?.enabled === true,
+      typeEnabled: key === null || typed?.enabled !== false,
+      pushEnabled: runtime.pushEnabled && push?.enabled !== false,
       quiet: runtime.quietHoursEnabled && !bypass && window !== null && isQuietMinutes(istanbulParts(new Date()).minutes, window.start, window.end),
     };
   }
@@ -389,8 +389,8 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
       type,
       systemTypeEnabled: isNotificationType(type) && runtime.types[type] !== false,
       systemPushEnabled: runtime.pushEnabled,
-      userTypeEnabled: key === null || typed?.enabled === true,
-      userPushEnabled: push?.enabled === true,
+      userTypeEnabled: key === null || typed?.enabled !== false,
+      userPushEnabled: push?.enabled !== false,
     });
   }
 

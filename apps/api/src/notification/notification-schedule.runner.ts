@@ -225,8 +225,11 @@ export class NotificationScheduleRunner {
     if (key === null) {
       return this.prisma.user.count({ where: { status: { not: 'deleted' } } });
     }
-    return this.prisma.notificationPreference.count({
-      where: { type: key, enabled: true, user: { status: { not: 'deleted' } } },
+    return this.prisma.user.count({
+      where: {
+        status: { not: 'deleted' },
+        notificationPreferences: { none: { type: key, enabled: false } },
+      },
     });
   }
 
@@ -241,13 +244,17 @@ export class NotificationScheduleRunner {
       });
       return rows.map((row) => row.id);
     }
-    const rows = await this.prisma.notificationPreference.findMany({
-      where: { type: key, enabled: true, user: { status: { not: 'deleted' } }, ...(cursor ? { userId: { gt: cursor } } : {}) },
-      select: { userId: true },
-      orderBy: { userId: 'asc' },
+    const rows = await this.prisma.user.findMany({
+      where: {
+        status: { not: 'deleted' },
+        notificationPreferences: { none: { type: key, enabled: false } },
+        ...(cursor ? { id: { gt: cursor } } : {}),
+      },
+      select: { id: true },
+      orderBy: { id: 'asc' },
       take: scheduleBatchSize,
     });
-    return rows.map((row) => row.userId);
+    return rows.map((row) => row.id);
   }
 
   private async compose(userId: string, row: ScheduleRecord, date: string, manual: boolean): Promise<Composed> {

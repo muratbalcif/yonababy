@@ -145,16 +145,16 @@ class YonababyApi @Inject constructor(
     suspend fun notificationTypes(): Map<String, Boolean> {
         val wire = required { notificationApi.notificationPreferences() }
         val types = wire.types?.toMutableMap() ?: mutableMapOf()
-        types["DAILY_CONTENT"] = wire.enabled == true
-        types["push"] = wire.pushEnabled == true
+        types["DAILY_CONTENT"] = wire.enabled != false
+        types["push"] = wire.pushEnabled != false
         return types
     }
 
     suspend fun saveNotificationTypes(pushEnabled: Boolean?, types: Map<String, Boolean>?): Map<String, Boolean> {
         val wire = required { notificationApi.saveNotificationTypes(NotificationTypesBody(pushEnabled, types)) }
         val saved = wire.types?.toMutableMap() ?: mutableMapOf()
-        saved["DAILY_CONTENT"] = wire.enabled == true
-        saved["push"] = wire.pushEnabled == true
+        saved["DAILY_CONTENT"] = wire.enabled != false
+        saved["push"] = wire.pushEnabled != false
         return saved
     }
 

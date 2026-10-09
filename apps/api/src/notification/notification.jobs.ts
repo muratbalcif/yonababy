@@ -242,19 +242,23 @@ export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
   private async eachEnabled(type: string, handle: (userId: string) => Promise<void>) {
     let cursor: string | undefined;
     for (;;) {
-      const rows = await this.prisma.notificationPreference.findMany({
-        where: { type, enabled: true, ...(cursor ? { userId: { gt: cursor } } : {}) },
-        select: { userId: true },
-        orderBy: { userId: 'asc' },
+      const rows = await this.prisma.user.findMany({
+        where: {
+          status: { not: 'deleted' },
+          notificationPreferences: { none: { type, enabled: false } },
+          ...(cursor ? { id: { gt: cursor } } : {}),
+        },
+        select: { id: true },
+        orderBy: { id: 'asc' },
         take: batchSize,
       });
       for (const row of rows) {
-        await handle(row.userId);
+        await handle(row.id);
       }
       if (rows.length < batchSize) {
         return;
       }
-      cursor = rows[rows.length - 1]?.userId;
+      cursor = rows[rows.length - 1]?.id;
     }
   }
 

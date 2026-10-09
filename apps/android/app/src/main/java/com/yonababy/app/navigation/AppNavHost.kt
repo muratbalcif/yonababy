@@ -144,7 +144,7 @@ fun AppNavHost() {
                     Box(Modifier.weight(1f)) {
                         AuthRoutes(state, model)
                     }
-                    if (!keyboard) BannerAd()
+                  //  if (!keyboard) BannerAd()
                 }
             } else {
                 val toolbar = showsShellToolbar(state.route)
@@ -177,7 +177,7 @@ fun AppNavHost() {
                     bottomBar = {
                         Column(Modifier.navigationBarsPadding()) {
                             AppBottomBar(tab, model::openTab)
-                            if (!keyboard) BannerAd()
+                            //if (!keyboard) BannerAd()
                         }
                     },
                 ) { innerPadding ->

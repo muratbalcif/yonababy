@@ -485,7 +485,7 @@ fun DailyItemWire.toItem(): DailyItem? = dailyItemOrNull(
     sources.orEmpty().map { DailySource(it.title.orEmpty(), it.url.blankToNull(), it.organization.blankToNull()) },
 )
 
-fun NotificationWire.toPref() = DailyNotificationPref(enabled == true, time.blankToNull())
+fun NotificationWire.toPref() = DailyNotificationPref(enabled != false, time.blankToNull())
 
 fun CategoriesWire.toMap(): Map<String, Boolean> {
     return linkedMapOf<String, Boolean>().apply {

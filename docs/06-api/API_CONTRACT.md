@@ -47,7 +47,7 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | GET | `/api/v1/daily/notification` | Bildirim ataması. Ana atamadan bağımsızdır. Bildirim kapalıysa `item` null olur. Kapalı kategori seçilmez |
 | GET/PATCH | `/api/v1/daily/categories` | Kategori tercihleri. Kayıt yoksa kategori açıktır. `general` tercih değildir. Kapalı kategoriler zorla açılmaz |
 | GET | `/api/v1/daily/{id}` | Yayımlanmış ve yayın günü gelmiş günlük ayrıntı. İleri tarih veya taslak 404 `İçerik yok.` Kapalı kategori, sabitlenmiş kaydı veya bildirim bağlantısını gizlemez |
-| GET/PATCH | `/api/v1/notifications/preferences` | Kısmi güncelleme. Yanıt `pushEnabled`, `dailyContentEnabled` ve diğer tür alanlarını taşır. `securityEnabled` ve `accountEnabled` her zaman açıktır. Günlük saat `enabled` ve `time` ile durur. Kapalı varsayılan. Kullanıcı kimliği gövdeden alınmaz |
+| GET/PATCH | `/api/v1/notifications/preferences` | Kısmi güncelleme. Yanıt `pushEnabled`, `dailyContentEnabled` ve diğer tür alanlarını taşır. `securityEnabled` ve `accountEnabled` her zaman açıktır. Günlük saat `enabled` ve `time` ile durur. Kayıt yoksa tür ve push açıktır. Kullanıcı kapatınca `enabled=false` kalır. Kullanıcı kimliği gövdeden alınmaz |
 | GET | `/api/v1/notifications` | Gelen kutusu. `page` varsayılan 1, `limit` varsayılan 20, en fazla 50. `unreadOnly=true` veya `unread=true` yalnız okunmamışları döner. Yanıt `items`, `page`, `limit`, `total`, `hasNext`. Teslim ve yeniden deneme ayrıntısı dönmez |
 | GET | `/api/v1/notifications/unread-count` | Okunmamış sayısı. Yalnız sayım |
 | PATCH | `/api/v1/notifications/{id}/read` | Tek bildirimi okundu yapar. Başkasının kaydı 404. Yanıt `id`, `isRead`, `readAt` |
