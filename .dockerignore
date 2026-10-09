@@ -1,0 +1,11 @@
+node_modules
+**/.next
+**/dist
+.git
+apps/android
+apps/api
+apps/admin
+apps/mobile
+**/.env
+**/.env.*
+!**/.env.example

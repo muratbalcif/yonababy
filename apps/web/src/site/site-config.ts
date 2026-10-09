@@ -6,35 +6,48 @@
 
 const productionOrigin = 'https://yonababy.com';
 
-function httpsUrl(name: string): string {
-  const value = process.env[name]?.trim() ?? '';
+function envValue(name: string): string {
+  const value = process.env[name];
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function firstValue(...names: string[]): string {
+  for (const name of names) {
+    const value = envValue(name);
+    if (value) return value;
+  }
+  return '';
+}
+
+function httpsUrl(...names: string[]): string {
+  const value = firstValue(...names);
   return value.startsWith('https://') ? value : '';
 }
 
-function plain(name: string): string {
-  return process.env[name]?.trim() ?? '';
+function plain(...names: string[]): string {
+  return firstValue(...names);
 }
 
-function contactEmail(name: string): string {
-  const value = plain(name);
+function contactEmail(...names: string[]): string {
+  const value = plain(...names);
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? value : '';
 }
 
-function calendarDate(name: string): string {
-  const value = plain(name);
+function calendarDate(...names: string[]): string {
+  const value = plain(...names);
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : '';
 }
 
-export const playStoreUrl = httpsUrl('NEXT_PUBLIC_PLAY_STORE_URL');
-export const siteOrigin = httpsUrl('NEXT_PUBLIC_SITE_ORIGIN') || productionOrigin;
+export const playStoreUrl = httpsUrl('PLAY_STORE_URL', 'NEXT_PUBLIC_PLAY_STORE_URL');
+export const siteOrigin = httpsUrl('SITE_ORIGIN', 'NEXT_PUBLIC_SITE_ORIGIN') || productionOrigin;
 
 /** Boş alanlar sayfada “doldurulacak” olarak kalır. Uydurulmuş tüzel bilgi yazılmaz. */
-export const privacyControllerName = plain('NEXT_PUBLIC_PRIVACY_CONTROLLER_NAME');
-export const privacyControllerAddress = plain('NEXT_PUBLIC_PRIVACY_CONTROLLER_ADDRESS');
-export const privacyContactEmail = contactEmail('NEXT_PUBLIC_PRIVACY_CONTACT_EMAIL');
-export const privacyEffectiveDate = calendarDate('NEXT_PUBLIC_PRIVACY_EFFECTIVE_DATE');
-export const privacyHostingName = plain('NEXT_PUBLIC_PRIVACY_HOSTING_NAME');
-export const privacyTransferBasis = plain('NEXT_PUBLIC_PRIVACY_TRANSFER_BASIS');
+export const privacyControllerName = plain('PRIVACY_CONTROLLER_NAME', 'NEXT_PUBLIC_PRIVACY_CONTROLLER_NAME');
+export const privacyControllerAddress = plain('PRIVACY_CONTROLLER_ADDRESS', 'NEXT_PUBLIC_PRIVACY_CONTROLLER_ADDRESS');
+export const privacyContactEmail = contactEmail('PRIVACY_CONTACT_EMAIL', 'NEXT_PUBLIC_PRIVACY_CONTACT_EMAIL');
+export const privacyEffectiveDate = calendarDate('PRIVACY_EFFECTIVE_DATE', 'NEXT_PUBLIC_PRIVACY_EFFECTIVE_DATE');
+export const privacyHostingName = plain('PRIVACY_HOSTING_NAME', 'NEXT_PUBLIC_PRIVACY_HOSTING_NAME');
+export const privacyTransferBasis = plain('PRIVACY_TRANSFER_BASIS', 'NEXT_PUBLIC_PRIVACY_TRANSFER_BASIS');
 
 export type ScreenSlot = {
   id: string;

@@ -6,6 +6,8 @@ import '@/site/site.css';
 
 const sans = Plus_Jakarta_Sans({ subsets: ['latin', 'latin-ext'], display: 'swap' });
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin),
   title: 'yonababy',

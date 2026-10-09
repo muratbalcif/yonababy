@@ -1,0 +1,22 @@
+# Tanıtım sitesi ayrı bir Compose projesidir.
+# /opt/yonababy/app/docker-compose.production.yml dosyasının yerine geçmez.
+# API, Postgres ve admin konteynerlerini yeniden oluşturmaz.
+name: yonababy-web
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    image: yonababy-web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3002:3002"
+    environment:
+      NODE_ENV: production
+      PORT: "3002"
+      HOSTNAME: 0.0.0.0
+      SITE_ORIGIN: https://yonababy.com
+    env_file:
+      - path: apps/web/.env.production
+        required: false
