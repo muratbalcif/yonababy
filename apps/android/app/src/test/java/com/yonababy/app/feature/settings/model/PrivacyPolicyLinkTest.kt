@@ -8,14 +8,14 @@ class PrivacyPolicyLinkTest {
     @Test
     fun keepsAnHttpsPolicyAddress() {
         assertEquals(
-            "https://admin.yonababy.com/gizlilik-politikasi",
-            privacyPolicyHttpsUrl(" https://admin.yonababy.com/gizlilik-politikasi "),
+            "https://yonababy.com/gizlilik-politikasi",
+            privacyPolicyHttpsUrl(" https://yonababy.com/gizlilik-politikasi "),
         )
     }
 
     @Test
     fun dropsABlankOrInsecureAddress() {
         assertNull(privacyPolicyHttpsUrl(""))
-        assertNull(privacyPolicyHttpsUrl("http://admin.yonababy.com/gizlilik-politikasi"))
+        assertNull(privacyPolicyHttpsUrl("http://yonababy.com/gizlilik-politikasi"))
     }
 }

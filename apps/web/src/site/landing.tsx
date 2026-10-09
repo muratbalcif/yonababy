@@ -1,7 +1,6 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import { playStoreUrl, screenSlots } from '@/site/site-config';
-import './site.css';
-
 const features = [
   { index: '01', title: 'Gebelik takibi', body: 'Gebelik haftanı ve bebeğinin gelişimini takip et.' },
   { index: '02', title: 'Günlük gelişim', body: 'Her hafta ve gün için hazırlanan içeriklerle yolculuğunu keşfet.' },
@@ -35,17 +34,17 @@ export function LandingPage() {
         İçeriğe geç
       </a>
       <header className="yb-top">
-        <a className="yb-brand" href="/site">
+        <Link className="yb-brand" href="/">
           <svg width="28" height="28" viewBox="0 0 108 108" aria-hidden="true">
-            <circle cx="54" cy="54" r="46" fill="#F3E6E1" />
-            <circle cx="54" cy="54" r="26" fill="#C78370" />
+            <circle cx="54" cy="54" r="46" fill="#F5E8F1" />
+            <circle cx="54" cy="54" r="26" fill="#8C306D" />
           </svg>
           yonababy
-        </a>
+        </Link>
         <nav className="yb-nav" aria-label="Sayfa bölümleri">
           <a href="#ozellikler">Özellikler</a>
           <a href="#yolculuk">Yolculuğun</a>
-          <a href="/gizlilik-politikasi">Gizlilik</a>
+          <Link href="/gizlilik-politikasi">Gizlilik</Link>
         </nav>
         <span className="yb-cta">
           <StoreLink label="Google Play'den indir" />
@@ -116,7 +115,13 @@ export function LandingPage() {
               <figure className="yb-phone" key={slot.id}>
                 <div className="yb-phone-frame">
                   {slot.image ? (
-                    <Image src={slot.image} alt={slot.alt} width={slot.width} height={slot.height} />
+                    <Image
+                      src={slot.image}
+                      alt={slot.alt}
+                      width={slot.width}
+                      height={slot.height}
+                      sizes="(min-width: 900px) 250px, (min-width: 720px) 45vw, 100vw"
+                    />
                   ) : (
                     <p className="yb-phone-empty">Ekran görüntüsü eklenecek</p>
                   )}
@@ -140,12 +145,12 @@ export function LandingPage() {
         </section>
       </main>
       <footer className="yb-wrap yb-foot" id="gizlilik">
-        <a className="yb-brand" href="/site">
+        <Link className="yb-brand" href="/">
           yonababy
-        </a>
+        </Link>
         <p>Gebelik takibi ve isteğe bağlı manevi içerik. Sağlık hizmeti veya dinî otorite değildir.</p>
         <p>
-          <a href="/gizlilik-politikasi">Gizlilik Politikası</a>
+          <Link href="/gizlilik-politikasi">Gizlilik Politikası</Link>
         </p>
         <p>{year}</p>
       </footer>

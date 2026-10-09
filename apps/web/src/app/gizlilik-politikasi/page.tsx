@@ -9,18 +9,13 @@ const description =
 export const metadata: Metadata = {
   title,
   description,
-  ...(siteOrigin
-    ? {
-        metadataBase: new URL(siteOrigin),
-        alternates: { canonical: '/gizlilik-politikasi' },
-      }
-    : {}),
+  alternates: { canonical: '/gizlilik-politikasi' },
   openGraph: {
     title,
     description,
     locale: 'tr_TR',
     type: 'website',
-    ...(siteOrigin ? { url: `${siteOrigin}/gizlilik-politikasi` } : {}),
+    url: `${siteOrigin}/gizlilik-politikasi`,
   },
 };
 

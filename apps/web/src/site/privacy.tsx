@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import {
   privacyContactEmail,
   privacyControllerAddress,
@@ -6,8 +7,6 @@ import {
   privacyHostingName,
   privacyTransferBasis,
 } from '@/site/site-config';
-import './site.css';
-
 function Gap({ children }: { children: string }) {
   return <strong className="yb-gap">{children}</strong>;
 }
@@ -26,16 +25,16 @@ export function PrivacyPage() {
         İçeriğe geç
       </a>
       <header className="yb-top">
-        <a className="yb-brand" href="/site">
+        <Link className="yb-brand" href="/">
           <svg width="28" height="28" viewBox="0 0 108 108" aria-hidden="true">
-            <circle cx="54" cy="54" r="46" fill="#F3E6E1" />
-            <circle cx="54" cy="54" r="26" fill="#C78370" />
+            <circle cx="54" cy="54" r="46" fill="#F5E8F1" />
+            <circle cx="54" cy="54" r="26" fill="#8C306D" />
           </svg>
           yonababy
-        </a>
-        <a className="yb-button yb-button-quiet" href="/site">
+        </Link>
+        <Link className="yb-button yb-button-quiet" href="/">
           Ana sayfa
-        </a>
+        </Link>
       </header>
       <main className="yb-legal" id="icerik">
         <p className="yb-kicker">Taslak</p>
@@ -324,9 +323,9 @@ export function PrivacyPage() {
         </section>
       </main>
       <footer className="yb-wrap yb-foot">
-        <a className="yb-brand" href="/site">
+        <Link className="yb-brand" href="/">
           Ana sayfaya dön
-        </a>
+        </Link>
         <p>Bu sayfa yayın taslağıdır. Hukuki inceleme tamamlanmadan kişisel veri metni olarak kullanılmaz.</p>
       </footer>
     </div>

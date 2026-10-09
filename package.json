@@ -14,6 +14,7 @@
     "format:check": "prettier --check .",
     "dev:api": "pnpm --filter @yonababy/api dev",
     "dev:admin": "pnpm --filter @yonababy/admin dev",
+    "dev:web": "pnpm --filter @yonababy/web dev",
     "dev:mobile": "pnpm --filter @yonababy/mobile dev"
   },
   "devDependencies": {

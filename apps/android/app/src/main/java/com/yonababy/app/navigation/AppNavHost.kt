@@ -301,6 +301,11 @@ private fun ShellRoutes(
             onSpiritDaily = { LaunchInbox.spiritStart = "daily"; LaunchInbox.publish(); model.openSpirit() },
             onSpiritPrayers = { LaunchInbox.spiritStart = "place:dua"; LaunchInbox.publish(); model.openSpirit() },
             onJournal = { LaunchInbox.journalCreate = true; LaunchInbox.publish(); model.openJournal() },
+            onOpenJournal = {
+                LaunchInbox.journalCreate = false
+                LaunchInbox.journalEntry = null
+                model.openJournal()
+            },
             onOpenLatest = { entry -> LaunchInbox.journalEntry = entry; LaunchInbox.publish(); model.openJournal() },
             onSpiritItem = { id -> LaunchInbox.spiritStart = "item:$id"; LaunchInbox.publish(); model.openSpirit() },
             onNotifications = model::openInbox,

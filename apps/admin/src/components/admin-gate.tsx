@@ -6,7 +6,6 @@ import { AdminHeader } from '@/components/admin-header';
 import { AdminSidebar } from '@/components/admin-nav';
 import { ToastProvider } from '@/components/ui/toast';
 import { readAdminToken } from '@/features/content/content-api';
-import { isPublicSite } from '@/site/site-config';
 
 export function AdminGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -17,9 +16,6 @@ export function AdminGate({ children }: { children: ReactNode }) {
   const navOpen = navPath === pathname;
 
   useEffect(() => {
-    if (isPublicSite(pathname)) {
-      return;
-    }
     const token = Boolean(readAdminToken());
     // sessionStorage is outside React; the gate has to read it after mount.
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -31,10 +27,6 @@ export function AdminGate({ children }: { children: ReactNode }) {
       router.replace('/');
     }
   }, [pathname, router]);
-
-  if (isPublicSite(pathname)) {
-    return children;
-  }
 
   if (signedIn !== true) {
     return <div className="login-screen">{pathname === '/login' && signedIn === false ? children : null}</div>;

@@ -61,6 +61,7 @@ fun HomeScreen(
     onSpiritDaily: () -> Unit,
     onSpiritPrayers: () -> Unit,
     onJournal: () -> Unit,
+    onOpenJournal: () -> Unit,
     onOpenLatest: (JournalEntry) -> Unit,
     onSpiritItem: (String) -> Unit,
     onRetryDevelopment: () -> Unit,
@@ -154,6 +155,7 @@ fun HomeScreen(
                     homeJournalLine(dash.latestJournal),
                     onJournal,
                     dash.latestJournal?.let { entry -> { onOpenLatest(entry) } },
+                    onOpenJournal,
                 )
             }
         }

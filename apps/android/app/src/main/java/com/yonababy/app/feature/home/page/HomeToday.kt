@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -192,12 +195,23 @@ fun TodayDailyCard(item: DailyItem, onOpen: () -> Unit) {
 }
 
 @Composable
-fun TodayJournalCard(preview: String?, onWrite: () -> Unit, onOpen: (() -> Unit)?) {
+fun TodayJournalCard(preview: String?, onWrite: () -> Unit, onOpen: (() -> Unit)?, onOpenJournal: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().shadow(1.dp, shape).clip(shape).background(Card).border(1.dp, Border, shape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text("Anne Günlüğüm", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable(onClick = onOpenJournal)
+                .semantics { role = Role.Button; contentDescription = "Anne Günlüğüm" },
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Anne Günlüğüm", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Muted, modifier = Modifier.size(22.dp))
+        }
         Text("Bugün nasıl hissediyorsun?", color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
         if (!preview.isNullOrBlank() && onOpen != null) {
             Column(

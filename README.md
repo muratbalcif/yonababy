@@ -10,6 +10,7 @@ Ayrıntılı ürün ve mimari kararlar `docs/` altındadır. Bu depo bir pnpm wo
 - API: NestJS REST, `/api/v1`
 - Veri: PostgreSQL, Prisma
 - Admin: Next.js, TypeScript
+- Tanıtım sitesi: Next.js, TypeScript
 - Ortak tipler: `packages/shared`
 
 ## Dizin
@@ -18,6 +19,7 @@ Ayrıntılı ürün ve mimari kararlar `docs/` altındadır. Bu depo bir pnpm wo
 apps/mobile    Expo uygulaması
 apps/api       NestJS API
 apps/admin     Next.js yönetim paneli
+apps/web       Herkese açık tanıtım sitesi
 packages/shared
 docs           Ürün ve mimari belgeleri
 .cursor        Kurallar ve iş akışları
@@ -37,6 +39,7 @@ docs           Ürün ve mimari belgeleri
 pnpm install
 cp apps/api/.env.example apps/api/.env
 cp apps/admin/.env.example apps/admin/.env.local
+cp apps/web/.env.example apps/web/.env.local
 cp apps/mobile/.env.example apps/mobile/.env
 ```
 
@@ -51,6 +54,7 @@ API, `DATABASE_URL` olmadan açılmaz. Sağlık ucu veritabanına bağlanıp ba�
 ```bash
 pnpm dev:api
 pnpm dev:admin
+pnpm dev:web
 pnpm dev:mobile
 ```
 
@@ -58,6 +62,7 @@ pnpm dev:mobile
 - Sağlık: `GET http://localhost:3001/api/v1/health`
 - Swagger: geliştirmede `http://localhost:3001/docs`. Üretimde `SWAGGER_ENABLED=true` olmadan kapalıdır.
 - Admin: `http://localhost:3000`
+- Tanıtım sitesi: `http://localhost:3002`
 
 ## Veritabanı
 

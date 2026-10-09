@@ -1,13 +1,21 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
 .yb {
-  --yb-bg: #faf5f1;
+  --yb-bg: #ffffff;
   --yb-surface: #ffffff;
-  --yb-ink: #302b2a;
-  --yb-muted: #71635f;
-  --yb-accent: #c78370;
-  --yb-accent-ink: #7a4e40;
-  --yb-wash: #f3ebe6;
-  --yb-deep: #ead9d0;
-  --yb-line: #e6d9d2;
+  --yb-ink: #30262e;
+  --yb-muted: #746a71;
+  --yb-accent: #8c306d;
+  --yb-accent-ink: #702457;
+  --yb-wash: #f5e8f1;
+  --yb-deep: #e8c7dd;
+  --yb-line: #e9dde5;
   min-height: 100vh;
   color: var(--yb-ink);
   background: var(--yb-bg);
@@ -122,7 +130,7 @@
   padding: 0 20px;
   border-radius: 999px;
   background: var(--yb-accent);
-  color: var(--yb-ink);
+  color: #ffffff;
   font-size: 15px;
   font-weight: 650;
   letter-spacing: -0.02em;
@@ -133,8 +141,14 @@
   cursor: default;
 }
 
-.yb-button-quiet {
+.yb a.yb-button {
+  color: #ffffff;
+}
+
+.yb-button-quiet,
+.yb a.yb-button-quiet {
   background: transparent;
+  color: var(--yb-accent-ink);
   box-shadow: inset 0 0 0 1px var(--yb-line);
 }
 
@@ -279,12 +293,12 @@
 .yb-phone-frame {
   display: grid;
   place-items: center;
-  aspect-ratio: 9 / 16;
-  padding: 22px;
+  aspect-ratio: 9 / 20;
   overflow: hidden;
   text-align: center;
   background: var(--yb-surface);
-  border-radius: 32px;
+  border: 1px solid var(--yb-line);
+  border-radius: 28px;
   box-shadow: 0 16px 36px rgba(48, 43, 42, 0.05);
 }
 
@@ -434,7 +448,7 @@
 }
 
 body:has(.yb) {
-  background: #faf5f1;
+  background: #ffffff;
 }
 
 .yb-legal {

@@ -40,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.journal.model.JournalEntry
@@ -86,51 +85,7 @@ fun JournalScreen(
                 )
             }
             state.selected != null -> JournalDetail(state, guest, babyName, onEvent, onBack)
-            else -> JournalList(state, guest, onEvent, onBack)
-        }
-    }
-}
-
-@Composable
-private fun JournalList(state: JournalUi, guest: Boolean, onEvent: (JournalEvent) -> Unit, onBack: () -> Unit) {
-    val empty = !state.loading && state.error == null && state.items.isEmpty()
-    Column(Modifier.fillMaxSize().background(JournalPaper)) {
-        ScreenToolbar("Anne Günlüğüm", onBack, inset = false)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (!empty) {
-            PrimaryButton("+ Bugününü yaz", enabled = !state.loading, onClick = { onEvent(JournalEvent.StartCreate) })
-        }
-        if (guest) {
-            Text("Anılar bu misafir hesabında durur. Hesabını oluşturursan aynı kayıtlar kalır. Başka bir hesapla giriş bu anıları taşımaz.", color = JournalMuted, fontSize = 14.sp, lineHeight = 20.sp)
-        }
-        if (state.loading && state.items.isEmpty()) {
-            CircularProgressIndicator(color = JournalClay)
-        }
-        state.error?.let {
-            Text(it, color = ErrorRed, fontSize = 16.sp)
-            SecondaryButton("Tekrar dene", onClick = { onEvent(JournalEvent.Load()) })
-        }
-        if (empty) {
-            Text("Henüz bir anın yok.", color = JournalInk, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            Text("Bugününü yazmaya ne dersin?", color = JournalMuted, fontSize = 16.sp, lineHeight = 24.sp)
-            PrimaryButton("İlk anımı yaz", enabled = !state.loading, onClick = { onEvent(JournalEvent.StartCreate) })
-        }
-        state.items.forEach { entry ->
-            Surface(onClick = { onEvent(JournalEvent.Open(entry)) }, shape = RoundedCornerShape(20.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val week = journalWeekLabel(entry.pregnancyWeek, entry.pregnancyDay, false)
-                    Text(listOfNotNull(journalDateLabel(entry.entryDate, false), week).joinToString(" · "), color = JournalMuted, fontSize = 13.sp)
-                    Text(journalListBadge(entry.entryType, entry.mood), color = JournalInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    val preview = entry.body.ifBlank { entry.preview }
-                    if (preview.isNotBlank()) {
-                        Text(preview, color = JournalMuted, fontSize = 15.sp, lineHeight = 22.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-        }
-        if (state.hasMore) {
-            SecondaryButton("Daha fazla", enabled = !state.loading, onClick = { onEvent(JournalEvent.Load(false)) })
-        }
+            else -> JournalBoard(state, guest, onEvent, onBack)
         }
     }
 }

@@ -96,6 +96,11 @@ fun journalListBadge(type: String, mood: String?): String {
     return journalTypeLabel(type)
 }
 
+fun journalListDate(iso: String): String {
+    val labeled = journalDateLabel(iso, true)
+    return if (labeled.length > 1 && labeled[0] == '0' && labeled[1].isDigit()) labeled.drop(1) else labeled
+}
+
 fun journalDateLabel(iso: String, withYear: Boolean): String {
     val parts = iso.split("-")
     if (parts.size != 3) {

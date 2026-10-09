@@ -6,6 +6,8 @@ import com.yonababy.app.feature.forum.state.ForumUi
 
 import com.yonababy.app.ui.*
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,8 +38,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.forum.model.forumFollowLabel
@@ -70,44 +79,47 @@ fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumActions, onBack: 
         state.error?.takeIf { !state.topicMissing }?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         state.message?.let { Text(it, color = Ink, fontSize = 15.sp) }
         if (topic != null) {
-            if (topic.categoryName.isNotBlank()) Text(topic.categoryName, color = MutedInk, fontSize = 14.sp)
-            val marks = listOfNotNull(if (topic.pinned) "Sabit" else null, if (topic.resolved) "Çözüldü" else null)
-            if (marks.isNotEmpty()) Text(marks.joinToString(" · "), color = Fuchsia, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text("${topic.nickname} · ${forumWhen(topic.createdAt)}", color = MutedInk, fontSize = 14.sp)
-            if (topic.status == "visible") {
-                TextButton(
-                    onClick = { model.toggleFollow(guest) },
-                    enabled = !state.followBusy,
-                ) {
-                    Icon(
-                        if (topic.followed) Icons.Filled.Star else Icons.Outlined.Star,
-                        contentDescription = forumFollowLabel(topic.followed),
-                    )
-                    Text(forumFollowLabel(topic.followed))
+            ForumPostCard {
+                if (topic.categoryName.isNotBlank()) Text(topic.categoryName, color = MutedInk, fontSize = 14.sp)
+                val marks = listOfNotNull(if (topic.pinned) "Sabit" else null, if (topic.resolved) "Çözüldü" else null)
+                if (marks.isNotEmpty()) Text(marks.joinToString(" · "), color = Fuchsia, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text("${topic.nickname} · ${forumWhen(topic.createdAt)}", color = MutedInk, fontSize = 14.sp)
+                if (topic.status == "visible") {
+                    TextButton(
+                        onClick = { model.toggleFollow(guest) },
+                        enabled = !state.followBusy,
+                    ) {
+                        Icon(
+                            if (topic.followed) Icons.Filled.Star else Icons.Outlined.Star,
+                            contentDescription = forumFollowLabel(topic.followed),
+                        )
+                        Text(forumFollowLabel(topic.followed))
+                    }
                 }
-            }
-            if (topic.status == "hidden") {
-                Text("Bu konu yayından alındı.", color = MutedInk, fontSize = 14.sp)
-            }
-            Text(topic.body.orEmpty(), color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
-            Notice(state.notice)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                QuietLink(
-                    if (topic.liked) "Beğenildi ${topic.likeCount}" else "Beğen ${topic.likeCount}",
-                    enabled = !state.liking.contains("topic:${topic.id}"),
-                    onClick = { model.toggleLike(guest, "topic", topic.id) },
-                )
-                QuietLink("Şikâyet", onClick = { model.requestReport(guest, "topic", topic.id) })
-            }
-            Text("${topic.replyCount} yanıt", color = MutedInk, fontSize = 14.sp)
-            if (ownsForumPost(topic.id, state.ownTopicIds)) {
-                QuietLink("Düzenle", onClick = { model.startEditTopic(guest) })
-                QuietLink("Sil", onClick = model::askDeleteTopic)
-            }
-            state.replies.forEach { replyItem ->
-                val mine = ownsForumPost(replyItem.id, state.ownReplyIds)
-                Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (topic.status == "hidden") {
+                    Text("Bu konu yayından alındı.", color = MutedInk, fontSize = 14.sp)
+                }
+                Text(topic.body.orEmpty(), color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
+                Notice(state.notice)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QuietLink(
+                        if (topic.liked) "Beğenildi ${topic.likeCount}" else "Beğen ${topic.likeCount}",
+                        enabled = !state.liking.contains("topic:${topic.id}"),
+                        onClick = { model.toggleLike(guest, "topic", topic.id) },
+                    )
+                    QuietLink("Şikâyet", onClick = { model.requestReport(guest, "topic", topic.id) })
+                }
+                if (ownsForumPost(topic.id, state.ownTopicIds)) {
+                    QuietLink("Düzenle", onClick = { model.startEditTopic(guest) })
+                    QuietLink("Sil", onClick = model::askDeleteTopic)
+                }
+                CommentTab(topic.replyCount)
+                if (state.replies.isEmpty() && !state.replyHasMore) {
+                    Text("Henüz yorum yok.", color = MutedInk, fontSize = 15.sp, lineHeight = 22.sp)
+                }
+                state.replies.forEach { replyItem ->
+                    val mine = ownsForumPost(replyItem.id, state.ownReplyIds)
+                    ForumPostCard {
                         Text("${replyItem.nickname} · ${forumWhen(replyItem.createdAt)}", color = MutedInk, fontSize = 13.sp)
                         if (replyItem.status == "hidden") Text("Bu yanıt yayından alındı.", color = MutedInk, fontSize = 13.sp)
                         if (state.editingReplyId == replyItem.id) {
@@ -129,21 +141,55 @@ fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumActions, onBack: 
                         }
                     }
                 }
+                if (state.replyHasMore) {
+                    SecondaryButton("Diğer yanıtlar", enabled = !state.loading, onClick = model::loadMoreReplies)
+                }
+                OutlinedTextField(
+                    value = reply,
+                    onValueChange = { if (it.length <= 4000) reply = it },
+                    modifier = Modifier.fillMaxWidth().aboveKeyboard(),
+                    label = { Text("Yorum") },
+                    supportingText = { Text("${reply.length}/4000") },
+                    minLines = 3,
+                )
+                state.fields.body?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }
+                PrimaryButton("Yorumu gönder", enabled = !state.busy, onClick = { model.sendReply(guest, reply) })
             }
-            if (state.replyHasMore) {
-                SecondaryButton("Diğer yanıtlar", enabled = !state.loading, onClick = model::loadMoreReplies)
-            }
-            OutlinedTextField(
-                value = reply,
-                onValueChange = { if (it.length <= 4000) reply = it },
-                modifier = Modifier.fillMaxWidth().aboveKeyboard(),
-                label = { Text("Yanıt") },
-                supportingText = { Text("${reply.length}/4000") },
-                minLines = 3,
-            )
-            state.fields.body?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }
-            PrimaryButton("Yanıtı gönder", enabled = !state.busy, onClick = { model.sendReply(guest, reply) })
         }
+    }
+}
+
+@Composable
+private fun CommentTab(count: Int) {
+    val label = if (count > 0) "Yorumlar · $count" else "Yorumlar"
+    Text(
+        label,
+        color = Color.White,
+        fontSize = 15.sp,
+        fontWeight = FontWeight.SemiBold,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(Fuchsia)
+            .semantics {
+                role = Role.Tab
+                selected = true
+                contentDescription = label
+            }
+            .padding(vertical = 12.dp),
+    )
+}
+
+@Composable
+private fun ForumPostCard(content: @Composable () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, Border),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
     }
 }
 

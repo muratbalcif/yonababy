@@ -6,6 +6,7 @@ import com.yonababy.app.feature.journal.model.journalDisplayTitle
 import com.yonababy.app.feature.journal.model.journalErrorCopy
 import com.yonababy.app.feature.journal.model.journalFeelingChoices
 import com.yonababy.app.feature.journal.model.journalLetterHeading
+import com.yonababy.app.feature.journal.model.journalListDate
 import com.yonababy.app.feature.journal.model.journalListBadge
 import com.yonababy.app.feature.journal.model.journalMoodLabel
 import com.yonababy.app.feature.journal.model.journalWeekLabel
@@ -34,6 +35,8 @@ class JournalTextTest {
         assertEquals("Bebeğime mektup", journalLetterHeading("  "))
         assertEquals("06 Ekim", journalDateLabel("2026-10-06", false))
         assertEquals("06 Ekim 2026", journalDateLabel("2026-10-06", true))
+        assertEquals("8 Ekim 2026", journalListDate("2026-10-08"))
+        assertEquals("12 Ekim 2026", journalListDate("2026-10-12"))
         assertEquals("12. Hafta", journalWeekLabel(12, 3, false))
         assertEquals("12. Hafta, 3. gün", journalWeekLabel(12, 3, true))
         assertEquals(listOf("happy", "peaceful", "emotional", "anxious", "tired", "excited", "grateful", "overwhelmed"), journalFeelingChoices(null))

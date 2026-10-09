@@ -9,18 +9,13 @@ const description =
 export const metadata: Metadata = {
   title,
   description,
-  ...(siteOrigin
-    ? {
-        metadataBase: new URL(siteOrigin),
-        alternates: { canonical: '/site' },
-      }
-    : {}),
+  alternates: { canonical: '/' },
   openGraph: {
     title,
     description,
     locale: 'tr_TR',
     type: 'website',
-    ...(siteOrigin ? { url: `${siteOrigin}/site` } : {}),
+    url: `${siteOrigin}/`,
   },
   twitter: {
     card: 'summary',
@@ -29,6 +24,6 @@ export const metadata: Metadata = {
   },
 };
 
-export default function SitePage() {
+export default function HomePage() {
   return <LandingPage />;
 }

@@ -1,8 +1,10 @@
 /**
  * Tanıtım sitesinin tek bağlantı kaynağı.
  * Google Play adresi ve veri sorumlusu bilgisi repoda yok. Tahmini adres yazılmaz.
- * Değer yalnızca ortam değişkeninden okunur. Adresler https ile başlamalıdır.
+ * Kanonik kök üretimde https://yonababy.com dur. Başka bir https kökü ortamdan gelir.
  */
+
+const productionOrigin = 'https://yonababy.com';
 
 function httpsUrl(name: string): string {
   const value = process.env[name]?.trim() ?? '';
@@ -24,7 +26,7 @@ function calendarDate(name: string): string {
 }
 
 export const playStoreUrl = httpsUrl('NEXT_PUBLIC_PLAY_STORE_URL');
-export const siteOrigin = httpsUrl('NEXT_PUBLIC_SITE_ORIGIN');
+export const siteOrigin = httpsUrl('NEXT_PUBLIC_SITE_ORIGIN') || productionOrigin;
 
 /** Boş alanlar sayfada “doldurulacak” olarak kalır. Uydurulmuş tüzel bilgi yazılmaz. */
 export const privacyControllerName = plain('NEXT_PUBLIC_PRIVACY_CONTROLLER_NAME');
@@ -33,15 +35,6 @@ export const privacyContactEmail = contactEmail('NEXT_PUBLIC_PRIVACY_CONTACT_EMA
 export const privacyEffectiveDate = calendarDate('NEXT_PUBLIC_PRIVACY_EFFECTIVE_DATE');
 export const privacyHostingName = plain('NEXT_PUBLIC_PRIVACY_HOSTING_NAME');
 export const privacyTransferBasis = plain('NEXT_PUBLIC_PRIVACY_TRANSFER_BASIS');
-
-const publicPaths = new Set(['/site', '/gizlilik-politikasi']);
-
-export function isPublicSite(pathname: string): boolean {
-  if (publicPaths.has(pathname)) {
-    return true;
-  }
-  return pathname.startsWith('/site/');
-}
 
 export type ScreenSlot = {
   id: string;
@@ -59,36 +52,36 @@ export const screenSlots: ScreenSlot[] = [
     id: 'home',
     title: 'Ana sayfa',
     detail: 'Gebelik haftası',
-    image: '',
-    alt: '',
-    width: 0,
-    height: 0,
+    image: '/site/home.png',
+    alt: 'Yonababy ana sayfa: hafta kartı, isim keşfi ve bebeğin bu haftası',
+    width: 1080,
+    height: 2400,
   },
   {
     id: 'week',
     title: 'Haftalık gelişim',
     detail: 'Bebeğin bu haftası',
-    image: '',
-    alt: '',
-    width: 0,
-    height: 0,
+    image: '/site/week.png',
+    alt: 'Haftalık gelişim ekranı: hafta seçici, gelişim çizimi ve bebek notu',
+    width: 1080,
+    height: 2400,
   },
   {
     id: 'journal',
     title: 'Anı günlüğü',
     detail: 'Sana ait notlar',
-    image: '',
-    alt: '',
-    width: 0,
-    height: 0,
+    image: '/site/journal.png',
+    alt: 'Anı günlüğü: henüz kayıt yokken ilk anı yazma ekranı',
+    width: 1080,
+    height: 2400,
   },
   {
     id: 'spirit',
     title: 'Manevi yolculuk',
     detail: 'İsteğe bağlı durak',
-    image: '',
-    alt: '',
-    width: 0,
-    height: 0,
+    image: '/site/spirit.png',
+    alt: 'Manevi yolculuk: bugünün niyeti ve duası',
+    width: 1080,
+    height: 2400,
   },
 ];
