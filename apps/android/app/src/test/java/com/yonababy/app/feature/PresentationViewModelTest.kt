@@ -54,6 +54,8 @@ import com.yonababy.app.feature.spirit.model.SpiritJourney
 import com.yonababy.app.feature.spirit.model.SpiritTheme
 import com.yonababy.app.feature.spirit.viewmodel.SpiritViewModel
 import com.yonababy.app.session.ShellState
+import kotlinx.coroutines.flow.update
+import com.yonababy.app.ui.Route
 import com.yonababy.app.session.harness
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -159,6 +161,22 @@ class PresentationViewModelTest {
         daily.fail = ApiException(null, "baglanti")
         model.saveDailyCategory("care", false)
         assertTrue(shell.state.value.error != null)
+    }
+
+    @Test
+    fun openingTodaysReadingReturnsHome() {
+        val shell = ShellState()
+        val item = DailyItem("d1", "Sessiz bir eşik", "Kısa not", "Uzun metin", "growth", "2026-10-09", emptyList())
+        shell.flow.update { it.copy(dailyItem = item) }
+        val model = DailyViewModel(shell, harness().first, FakeDaily(), IdleNotices(), SilentAlarm())
+        model.openToday()
+        assertEquals(Route.Daily, shell.state.value.route)
+        assertEquals("d1", shell.state.value.dailyFocus?.id)
+        assertEquals(Route.Home, shell.dailyBack)
+        model.openToday()
+        shell.flow.update { it.copy(dailyItem = null, route = Route.Home) }
+        model.openToday()
+        assertEquals(Route.Home, shell.state.value.route)
     }
 
     @Test

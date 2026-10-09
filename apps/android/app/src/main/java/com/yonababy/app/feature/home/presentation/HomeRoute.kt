@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yonababy.app.feature.daily.viewmodel.DailyViewModel
 import com.yonababy.app.feature.home.page.HomeScreen
 import com.yonababy.app.feature.home.viewmodel.HomeViewModel
 import com.yonababy.app.feature.journal.model.JournalEntry
@@ -32,10 +33,14 @@ fun HomeRoute(
 ) {
     val home: HomeViewModel = hiltViewModel()
     val pregnancy: PregnancyViewModel = hiltViewModel()
+    val daily: DailyViewModel = hiltViewModel()
     val dash by home.state.collectAsStateWithLifecycle()
     val spiritOn = state.preferences.spirit
     val birthOn = spiritOn && approachingBirth(state.pregnancy?.trimester)
-    LaunchedEffect(state.userId) { home.loadJournal() }
+    LaunchedEffect(state.userId) {
+        if (state.userId.isNotBlank()) daily.loadForHome()
+        home.loadJournal()
+    }
     LaunchedEffect(state.userId, spiritOn) { home.loadSpirit(spiritOn) }
     LaunchedEffect(state.userId, birthOn) { home.loadBirth(birthOn) }
     HomeScreen(
@@ -58,6 +63,8 @@ fun HomeRoute(
         pregnancy::reloadHomeDevelopment,
         onNotifications,
         onBabyName,
+        onDaily = daily::openToday,
+        onRetryDaily = daily::loadForHome,
         onRetryJournal = home::loadJournal,
         onRetrySpirit = { home.loadSpirit(true) },
         onRetryBirth = { home.loadBirth(true) },

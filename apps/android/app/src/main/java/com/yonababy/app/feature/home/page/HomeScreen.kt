@@ -66,6 +66,8 @@ fun HomeScreen(
     onRetryDevelopment: () -> Unit,
     onNotifications: () -> Unit,
     onBabyName: () -> Unit,
+    onDaily: () -> Unit,
+    onRetryDaily: () -> Unit,
     onRetryJournal: () -> Unit,
     onRetrySpirit: () -> Unit,
     onRetryBirth: () -> Unit,
@@ -114,6 +116,16 @@ fun HomeScreen(
         }
         if (pregnancy != null) {
             CountedCard(cards, "home") { TodayNameCard(pregnancy.babyName, weekLine, onBabyName) }
+        }
+        val daily = state.dailyItem
+        when {
+            state.dailyDate == null && state.dailyNotice == null && daily == null ->
+                CountedCard(cards, "home") { TodaySkeleton(140.dp) }
+            daily == null && state.dailyNotice != null ->
+                CountedCard(cards, "home") { TodayRetry(onRetryDaily) }
+            daily == null ->
+                CountedCard(cards, "home") { TodayQuiet("Bugün için yayımlanmış bir günlük içerik yok.") }
+            else -> CountedCard(cards, "home") { TodayDailyCard(daily, onDaily) }
         }
         if (state.preferences.growth && pregnancy?.week != null) {
             val article = state.homeArticle

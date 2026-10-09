@@ -37,6 +37,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yonababy.app.feature.daily.model.DailyItem
+import com.yonababy.app.feature.daily.model.dailyCategoryLabel
 import com.yonababy.app.feature.home.model.homeSpiritArabic
 import com.yonababy.app.feature.home.model.homeSpiritKind
 import com.yonababy.app.feature.home.model.homeSpiritPreview
@@ -168,6 +170,20 @@ fun TodaySpiritCard(item: SpiritItem, onOpen: () -> Unit) {
                 style = TextStyle(textDirection = TextDirection.Rtl),
             )
         }
+        if (preview.isNotBlank()) {
+            Text(preview, color = Muted, fontSize = 15.sp, lineHeight = 22.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        }
+        Text("Devamını oku", color = Clay, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+fun TodayDailyCard(item: DailyItem, onOpen: () -> Unit) {
+    val preview = item.summary.ifBlank { item.body }
+    TodayCard(onOpen, "Günlük içerik, devamını oku") {
+        Text("Günlük içerik", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text(dailyCategoryLabel(item.category), color = Plum, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(item.title, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         if (preview.isNotBlank()) {
             Text(preview, color = Muted, fontSize = 15.sp, lineHeight = 22.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }

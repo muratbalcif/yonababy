@@ -50,6 +50,16 @@ class DailyViewModel @Inject constructor(
         }
     }
 
+    fun loadForHome() {
+        viewModelScope.launch { refresh(null) }
+    }
+
+    fun openToday() {
+        val item = shell.flow.value.dailyItem ?: return
+        shell.dailyBack = Route.Home
+        shell.flow.update { it.copy(route = Route.Daily, dailyFocus = item, error = null) }
+    }
+
     fun openListedReading(id: String) {
         shell.dailyBack = Route.Readings
         viewModelScope.launch {
