@@ -22,8 +22,8 @@ describe('daily library', () => {
 
   it('does not put two notes on the same day and category', () => {
     const conflict = notes.some((left, index) => notes.slice(index + 1).some((right) => dailySlotsConflict(
-      { ...left, status: 'published', dayStart: null, dayEnd: null, sourceCount: 0 },
-      { ...right, status: 'published', dayStart: null, dayEnd: null, sourceCount: 0 },
+      { category: left.category, publishDate: left.publishDate, weekStart: left.weekStart, weekEnd: left.weekEnd },
+      { category: right.category, publishDate: right.publishDate, weekStart: right.weekStart, weekEnd: right.weekEnd },
     )));
     expect(conflict).toBe(false);
   });

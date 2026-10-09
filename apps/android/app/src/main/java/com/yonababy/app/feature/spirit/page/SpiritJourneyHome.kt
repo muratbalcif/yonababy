@@ -124,6 +124,7 @@ internal fun SpiritJourneyHome(
     done: Set<String> = emptySet(),
     onFavorite: (String) -> Unit = {},
     onDone: (String) -> Unit = {},
+    onRetry: () -> Unit = {},
 ) {
     val moments = spiritMoments(journey)
     val steps = journeyStepKinds(journey)
@@ -155,7 +156,11 @@ internal fun SpiritJourneyHome(
         }
         when {
             loading && journey == null -> JourneySkeleton()
-            journey == null -> JourneyEmpty(error)
+            journey == null && !error.isNullOrBlank() -> {
+                IntentionEmpty(false) {}
+                JourneyEmpty(error, onRetry)
+            }
+            journey == null -> JourneyEmpty(error, onRetry)
             else -> {
                 val cards = buildList {
                     add(moments.firstOrNull { it.kind == "intention" })
@@ -306,6 +311,9 @@ private fun MomentCard(
                     Icon(ImageVector.vectorResource(R.drawable.ic_right), contentDescription = null, tint = Clay, modifier = Modifier.size(18.dp))
                 }
             }
+            if (quote && item.title.isNotBlank()) {
+                Text(item.title, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp)
+            }
             if (spiritVerseUnavailable(item)) {
                 Text(spiritVerseMissing, color = Ink, fontSize = 14.sp, lineHeight = 22.sp)
             } else {
@@ -414,10 +422,13 @@ private fun IntentionEmpty(refreshing: Boolean, onRefresh: () -> Unit) {
 }
 
 @Composable
-private fun JourneyEmpty(error: String?) {
+private fun JourneyEmpty(error: String?, onRetry: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Bugün için sana ayrılmış bir manevi içerik bulunmuyor.", color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
         Text(spiritCalmNotice(error), color = Muted, fontSize = 14.sp, lineHeight = 20.sp)
+        if (!error.isNullOrBlank()) {
+            QuietLink("Tekrar dene", onRetry)
+        }
     }
 }
 

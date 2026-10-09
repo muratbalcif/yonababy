@@ -29,6 +29,17 @@ class SpiritJourneyCacheTest {
     }
 
     @Test
+    fun refreshedIntentionStaysForTheSameDayAndLeavesOnTheNextDay() {
+        val intention = SpiritItem("n1", "editorial", "Niyet", "", "İlk metin", emptyList(), purpose = "intention")
+        val journey = SpiritJourney("2026-10-10", null, intention, null, null, null, null, "Not", null)
+        val refreshed = journey.copy(intention = intention.copy(id = "n2", body = "Yeni metin"))
+        val cached = acceptedSpiritJourney(apiGson.toJson(refreshed), "2026-10-10")
+        assertEquals("n2", cached?.intention?.id)
+        assertEquals("Yeni metin", cached?.intention?.body)
+        assertNull(acceptedSpiritJourney(apiGson.toJson(refreshed), "2026-10-11"))
+    }
+
+    @Test
     fun anotherDayOrBrokenJsonIsRejected() {
         val journey = SpiritJourney("2026-10-07", null, null, null, null, null, null, "Not", null)
         assertNull(acceptedSpiritJourney(apiGson.toJson(journey), "2026-10-08"))

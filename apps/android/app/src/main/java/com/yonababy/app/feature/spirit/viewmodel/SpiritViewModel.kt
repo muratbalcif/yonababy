@@ -77,7 +77,15 @@ class SpiritViewModel @Inject constructor(
         stateFlow.update { it.copy(start = "") }
     }
 
+    private var openedFor = ""
+
+    override fun reload() {
+        readyFor = ""
+        open(true, openedFor)
+    }
+
     override fun open(enabled: Boolean, userId: String) {
+        openedFor = userId
         if (!enabled) {
             loadJob?.cancel()
             readyFor = ""

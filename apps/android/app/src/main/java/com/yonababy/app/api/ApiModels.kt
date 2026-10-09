@@ -199,6 +199,7 @@ data class SpiritItemWire(
     val weekEnd: Int? = null,
     val quranVerse: QuranVerseWire? = null,
     val relatedHadiths: List<RelatedHadithWire>? = null,
+    val purpose: String? = null,
 )
 
 data class SpiritThemeWire(
@@ -538,6 +539,7 @@ private fun SpiritItemWire.toItem(): SpiritItem? = spiritItemOrNull(
         val title = wire.title?.trim().orEmpty()
         if (id.isEmpty() || title.isEmpty()) null else RelatedHadith(id, title, wire.collection.orEmpty(), wire.hadithNumber.orEmpty())
     },
+    purpose.orEmpty(),
 )
 
 private fun QuranVerseWire?.toVerse(): QuranVerse? {

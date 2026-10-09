@@ -16,7 +16,7 @@ Next.js tabanlı yönetim paneli; içerik editoryal sürecini, rol ve operasyon 
 ## İçerik güvenliği
 - Dini ve tıbbi içerik için uygun ayrı inceleme gereklidir.
 - Onaysız/taslak içerik mobil kullanıcıya gösterilmez.
-- Ayet, hadis, dua ve editoryal manevi öneriler etiketlenir. Yönetim `/content/spirit` altındadır. Bugünün niyeti aynı sayfada `purpose=intention` taslağı olarak eklenir, düzenlenir ve mevcut durum geçişiyle yayımlanır. İsteğe bağlı yayın günü `publishDate` alanıdır. Günlük içerik listesinde satıra tıklamak metni modalda açar; yayın ve pasife alma satırdaki düğmelerde kalır. Aynı yetkiler ve durumlar kullanılır. Yeni yetki adı açılmaz.
+- Ayet, hadis, dua ve editoryal manevi öneriler etiketlenir. Yönetim `/content/spirit` altındadır. Bugünün niyeti `/content/intentions` sayfasındadır: liste, arama, durum ve yayın günü süzgeci, taslak, yayın, arşiv ve taslak silme. Tarihi boş yayımlanmış niyet genel havuza girer. Yetkiler `content.view`, `content.edit`, `content.publish` ve `content.archive` dir. Yeni yetki adı açılmaz. Günlük içerik listesinde satıra tıklamak metni modalda açar; yayın ve pasife alma satırdaki düğmelerde kalır.
 - Kaynağı doğrulanamayan içerik yayımlanmaz.
 - Bebek isimleri `/content/baby-names` altındadır. Liste üstünde yeni isim ekleme `/content/baby-names/new` sayfasına gider; düzenleme `/content/baby-names/{id}` sayfasındadır. `content.edit` taslak yazar; kayıt `isActive` false başlar. `content.publish` yayına alır, `content.archive` yayından çeker. Anlam boş bırakılabilir. Yeni yetki adı açılmaz.
 - Hadis ekranındaki Türkçe çeviri kartı kapalı başlar. Açılınca çeviri, onay ve durum aynı uçlarda durur.

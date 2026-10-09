@@ -3,7 +3,6 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { EDITORIAL_STATUSES, EDITORIAL_STATUS_LABELS, SPIRIT_PURPOSES, SPIRIT_TYPES, type EditorialStatus, type SpiritPurpose, type SpiritType } from '@yonababy/shared';
 import { adminRequest, describeAdminError, fetchAccess, readAdminToken } from '@/features/content/content-api';
-import { IntentionPanel } from './intention-panel';
 import { QuranVerseField, type QuranVerseChoice } from './quran-verse-field';
 
 type SpiritVerse = {
@@ -94,7 +93,7 @@ export default function SpiritAdminPage() {
     const matchesQuery = query.trim() === '' || haystack.includes(query.trim().toLocaleLowerCase('tr'));
     const matchesType = typeFilter === 'all' || row.type === typeFilter;
     const matchesStatus = statusFilter === 'all' || row.status === statusFilter;
-    return matchesQuery && matchesType && matchesStatus;
+    return matchesQuery && matchesType && matchesStatus && row.purpose !== 'intention';
   }), [rows, query, typeFilter, statusFilter]);
 
   async function onCreate(event: FormEvent) {
@@ -149,8 +148,7 @@ export default function SpiritAdminPage() {
   return (
     <section>
       <h1>Manevi içerikler</h1>
-      <p className="lede">Yayımlanmış, taslak ve arşiv kayıtları. Yeni kayıt taslaktır. Ayet meal kaynağı olmadan yayımlanmaz.</p>
-      <IntentionPanel rows={rows} onReload={() => load(setRows, setMessage)} />
+      <p className="lede">Yayımlanmış, taslak ve arşiv kayıtları. Yeni kayıt taslaktır. Ayet meal kaynağı olmadan yayımlanmaz. Bugünün niyeti Niyetler sayfasındadır.</p>
       <button type="button" onClick={() => void syncQuran(setMessage)}>Kur’an metnini güncelle</button>
       <div className="toolbar">
         <input aria-label="Ara" placeholder="Başlık" value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -218,7 +216,7 @@ export default function SpiritAdminPage() {
             Günlük rol
             <select value={purpose} onChange={(event) => setPurpose(event.target.value as '' | SpiritPurpose)}>
               <option value="">Türden türet</option>
-              {SPIRIT_PURPOSES.map((item) => <option key={item} value={item}>{purposeLabels[item] ?? item}</option>)}
+              {SPIRIT_PURPOSES.filter((item) => item !== 'intention').map((item) => <option key={item} value={item}>{purposeLabels[item] ?? item}</option>)}
             </select>
           </label>
           <label>

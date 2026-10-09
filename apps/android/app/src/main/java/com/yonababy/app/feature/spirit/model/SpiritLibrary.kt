@@ -42,6 +42,7 @@ data class SpiritItem(
     val weekEnd: Int? = null,
     val quranVerse: QuranVerse? = null,
     val relatedHadiths: List<RelatedHadith> = emptyList(),
+    val purpose: String = "",
 )
 
 data class SpiritPlace(
@@ -194,9 +195,10 @@ fun spiritItemOrNull(
     weekEnd: Int? = null,
     quranVerse: QuranVerse? = null,
     relatedHadiths: List<RelatedHadith> = emptyList(),
+    purpose: String = "",
 ): SpiritItem? {
     val usable = sources.filter { it.title.isNotBlank() }
-    if (id.isBlank() || type !in spiritTypes || title.isBlank() || body.isBlank() || usable.isEmpty()) {
+    if (id.isBlank() || type !in spiritTypes || title.isBlank() || body.isBlank() || (purpose != "intention" && usable.isEmpty())) {
         return null
     }
     return SpiritItem(
@@ -217,6 +219,7 @@ fun spiritItemOrNull(
         weekEnd,
         quranVerse,
         relatedHadiths,
+        purpose,
     )
 }
 

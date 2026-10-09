@@ -139,6 +139,8 @@ export {
   spiritContentGaps,
 } from './spirit.js';
 export { BIRTH_PREPARATION_THEME, SPIRIT_PURPOSES, SPIRIT_REFRESH_ROLES, refreshSpiritRole, reuseSpiritJourney, selectBirthPreparation, selectSpiritJourney, spiritJourneyRole, spiritRefreshExclude } from './spirit-journey.js';
+export type { DailyIntentionCandidate, DailyIntentionCopy } from './daily-intention.js';
+export { copyDailyIntentions, dailyIntentionPool, planDailyIntentionSeed, refreshDailyIntention, selectDailyIntention, spiritualNoticeContentId } from './daily-intention.js';
 
 export type { ReminderPlan, ReminderRecurrence, ReminderType } from './reminder.js';
 

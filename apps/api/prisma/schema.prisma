@@ -42,6 +42,9 @@ model User {
   assignedRoles           UserRole[] @relation("RoleAssigner")
   authoredContent         Content[] @relation("ContentAuthor")
   approvedContent         Content[] @relation("ContentApprover")
+  authoredIntentions      DailyIntention[] @relation("DailyIntentionAuthor")
+  editedIntentions        DailyIntention[] @relation("DailyIntentionEditor")
+  dailyIntentionAssignments DailyIntentionAssignment[]
   dailyAssignments        DailyAssignment[]
   spiritDailyAssignments  SpiritDailyAssignment[]
   contentViews            ContentView[]
@@ -263,6 +266,37 @@ model SpiritDailyAssignment {
   content   Content  @relation(fields: [contentId], references: [id], onDelete: Restrict)
 
   @@unique([userId, localDate, role])
+}
+
+model DailyIntention {
+  id          String    @id @default(uuid()) @db.Uuid
+  title       String
+  text        String
+  publishDate DateTime? @db.Date
+  status      String
+  priority    Int       @default(0)
+  source      String?
+  createdById String?   @db.Uuid
+  updatedById String?   @db.Uuid
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  createdBy   User?     @relation("DailyIntentionAuthor", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy   User?     @relation("DailyIntentionEditor", fields: [updatedById], references: [id], onDelete: Restrict)
+  assignments DailyIntentionAssignment[]
+
+  @@index([status, publishDate])
+  @@index([publishDate])
+}
+
+model DailyIntentionAssignment {
+  id          String         @id @db.Uuid
+  userId      String         @db.Uuid
+  localDate   DateTime       @db.Date
+  intentionId String         @db.Uuid
+  user        User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  intention   DailyIntention @relation(fields: [intentionId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, localDate])
 }
 
 model JournalEntry {

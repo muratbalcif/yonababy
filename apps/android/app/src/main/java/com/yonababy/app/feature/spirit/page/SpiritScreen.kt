@@ -137,6 +137,7 @@ fun SpiritScreen(
                 themeSaving = catalog.themeSaving,
                 noteSaving = catalog.noteSaving,
                 onSelectTheme = actions::selectTheme,
+                onRetry = actions::reload,
             )
             }
         }

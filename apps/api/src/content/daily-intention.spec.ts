@@ -1,0 +1,119 @@
+import {
+  allows,
+  copyDailyIntentions,
+  planDailyIntentionSeed,
+  refreshDailyIntention,
+  selectDailyIntention,
+  spiritualNoticeContentId,
+  type DailyIntentionCandidate,
+} from '@yonababy/shared';
+import { DAILY_INTENTION_SEEDS, pendingDailyIntentionSeeds, seedDailyIntentions } from './daily-intention-seed.js';
+
+const date = '2026-10-10';
+const user = 'user-a';
+
+function row(overrides: Partial<DailyIntentionCandidate> = {}): DailyIntentionCandidate {
+  return {
+    id: '11111111-1111-4111-8111-111111111111',
+    title: 'Niyet',
+    text: 'Bugün yumuşak olmayı niyet ediyorum.',
+    publishDate: null,
+    status: 'published',
+    priority: 0,
+    ...overrides,
+  };
+}
+
+describe('daily intention selection', () => {
+  it('uses today\'s published intention and keeps an undated one in the general pool', () => {
+    const today = row({ id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', publishDate: date, priority: 1 });
+    const undated = row({ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' });
+    const yesterday = row({ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', publishDate: '2026-10-09', priority: 9 });
+    const tomorrow = row({ id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', publishDate: '2026-10-11', priority: 9 });
+    const draft = row({ id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', publishDate: date, status: 'draft', priority: 9 });
+    expect(selectDailyIntention([undated, today, yesterday, tomorrow, draft], user, date)).toBe(today.id);
+    expect(selectDailyIntention([undated, yesterday, draft], user, date)).toBe(undated.id);
+    expect(selectDailyIntention([yesterday, tomorrow, draft], user, date)).toBeNull();
+  });
+
+  it('selects the same intention without a pregnancy week', () => {
+    const first = row({ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', priority: 2 });
+    const second = row({ id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', priority: 2 });
+    const picked = selectDailyIntention([second, first], user, date);
+    expect(picked).toBe(selectDailyIntention([first, second], user, date));
+    expect([first.id, second.id]).toContain(picked);
+  });
+
+  it('refreshes to another intention and does not invent one when the pool has a single row', () => {
+    const first = row({ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' });
+    const second = row({ id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' });
+    expect(refreshDailyIntention([first, second], user, date, [first.id])).toBe(second.id);
+    expect(refreshDailyIntention([first], user, date, [first.id])).toBeNull();
+    expect(refreshDailyIntention([], user, date, [])).toBeNull();
+  });
+
+  it('copies only intention rows and skips a second copy of the same id', () => {
+    const result = copyDailyIntentions([
+      { id: 'keep', title: ' Niyet ', text: ' Metin ', publishDate: null, status: 'published', priority: 3, source: ' Not ', purpose: 'intention' },
+      { id: 'keep', title: 'Niyet', text: 'Metin', publishDate: null, status: 'published', priority: 3, source: null, purpose: 'intention' },
+      { id: 'blank', title: ' ', text: 'Metin', publishDate: null, status: 'published', priority: 0, source: null, purpose: 'intention' },
+      { id: 'prayer', title: 'Dua', text: 'Metin', publishDate: null, status: 'published', priority: 0, source: null, purpose: 'prayer' },
+    ]);
+    expect(result.copied).toEqual([
+      { id: 'keep', title: 'Niyet', text: 'Metin', publishDate: null, status: 'published', priority: 3, source: 'Not' },
+    ]);
+    expect(result.skipped).toEqual(['keep', 'blank']);
+  });
+
+  it('plans a seed insert only for missing ids', () => {
+    const rows = [
+      { id: 'old', title: 'Eski', text: 'Metin' },
+      { id: 'new', title: 'Yeni', text: 'Metin' },
+    ];
+    expect(planDailyIntentionSeed(new Set(['old']), rows).map((row) => row.id)).toEqual(['new']);
+    expect(planDailyIntentionSeed(new Set(['old', 'new']), rows)).toEqual([]);
+  });
+
+  it('sends the assigned intention and skips a stale content intention', () => {
+    const stops = { prayer: 'prayer', reading: 'verse', reflection: 'note', dhikr: 'dhikr' };
+    expect(spiritualNoticeContentId('daily-intention', stops)).toBe('daily-intention');
+    expect(spiritualNoticeContentId(null, stops)).toBe('prayer');
+    expect(spiritualNoticeContentId(null, { prayer: null, reading: null, reflection: null, dhikr: null })).toBeNull();
+  });
+
+  it('seeds forty original intentions once and leaves an edited row alone', async () => {
+    expect(DAILY_INTENTION_SEEDS).toHaveLength(40);
+    expect(new Set(DAILY_INTENTION_SEEDS.map((row) => row.id)).size).toBe(40);
+    expect(new Set(DAILY_INTENTION_SEEDS.map((row) => row.text)).size).toBe(40);
+    expect(DAILY_INTENTION_SEEDS.every((row) => row.status === 'published' && row.publishDate === null && row.source === 'Özgün editoryal niyet')).toBe(true);
+    const firstId = DAILY_INTENTION_SEEDS[0]?.id ?? '';
+    expect(pendingDailyIntentionSeeds([firstId]).some((row) => row.id === firstId)).toBe(false);
+    const created: string[] = [];
+    const store = {
+      dailyIntention: {
+        findMany: async () => [{ id: firstId }],
+        create: async (args: { data: { id: string; title: string } }) => {
+          created.push(args.data.title);
+        },
+      },
+    };
+    expect(await seedDailyIntentions(store)).toBe(39);
+    expect(created).not.toContain(DAILY_INTENTION_SEEDS[0]?.title);
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      expect(await seedDailyIntentions(store)).toBe(0);
+    } finally {
+      process.env.NODE_ENV = previous;
+    }
+    expect(created).toHaveLength(39);
+  });
+
+  it('does not let a viewer edit intentions', () => {
+    const viewer = { roleKeys: [], direct: ['content.view'], granted: [] };
+    const editor = { roleKeys: [], direct: ['content.edit'], granted: [] };
+    expect(allows(viewer, 'content.edit')).toBe(false);
+    expect(allows(viewer, 'content.publish')).toBe(false);
+    expect(allows(editor, 'content.edit')).toBe(true);
+  });
+});

@@ -84,6 +84,7 @@ internal fun SpiritPages(
     themeSaving: Boolean,
     noteSaving: Boolean,
     onSelectTheme: (String?) -> Unit,
+    onRetry: () -> Unit = {},
 ) {
     val scale = reading.scale
     when {
@@ -146,6 +147,7 @@ internal fun SpiritPages(
             done = done,
             onFavorite = onFavorite,
             onDone = onDone,
+            onRetry = onRetry,
         )
     }
 }
