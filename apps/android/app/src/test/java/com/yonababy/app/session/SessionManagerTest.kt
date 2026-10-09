@@ -108,10 +108,43 @@ class LogoutTest {
         manager.logout()
         assertEquals(SessionState.LoggedOut, manager.state.value)
         assertEquals(null, tokens.read())
-        assertEquals(listOf("u1"), cache.cleared)
+        assertEquals(emptyList<String>(), cache.cleared)
+        assertEquals(listOf("u1"), cache.sealed)
+        assertTrue(cache.entered)
+        assertTrue(manager.consumeVoluntary())
         assertEquals("refresh", auth.loggedOut)
         assertEquals(1, devices.removed)
         assertTrue(!manager.hasSession())
+    }
+
+    @Test
+    fun logoutKeepsTheSameAccountCacheAndClearsADifferentOne() = runBlocking {
+        val cache = MemoryCache()
+        val auth = FakeAuth()
+        val manager = SessionManager(MemoryTokens(), auth, cache, com.yonababy.app.network.SessionEvents(), RecordingDevices())
+        manager.login("a@b.co", "secret")
+        manager.logout()
+        manager.login("a@b.co", "secret")
+        assertEquals(emptyList<String>(), cache.cleared)
+        manager.logout()
+        auth.account = auth.account.copy(userId = "u2", accessToken = "other")
+        manager.login("b@b.co", "secret")
+        assertEquals(listOf("u1"), cache.cleared)
+        assertEquals("u2", manager.userId())
+    }
+
+    @Test
+    fun logoutStillEndsWhenTheServerCallFails() = runBlocking {
+        val tokens = MemoryTokens()
+        val cache = MemoryCache()
+        val auth = FakeAuth()
+        auth.logoutError = IllegalStateException("empty")
+        val manager = SessionManager(tokens, auth, cache, com.yonababy.app.network.SessionEvents(), RecordingDevices())
+        manager.login("a@b.co", "secret")
+        manager.logout()
+        assertEquals(SessionState.LoggedOut, manager.state.value)
+        assertEquals(null, tokens.read())
+        assertEquals(emptyList<String>(), cache.cleared)
     }
 }
 

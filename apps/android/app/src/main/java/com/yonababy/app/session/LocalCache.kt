@@ -56,6 +56,22 @@ class LocalCache @Inject constructor(@ApplicationContext context: Context) : Ses
         clearStoredDaily(appContext)
     }
 
+    override fun sealSession(userId: String) {
+        if (userId.isBlank()) {
+            return
+        }
+        clearPushOwner()
+        clearPushDeviceId()
+        clearStoredReminders(appContext)
+        clearStoredDaily(appContext)
+    }
+
+    override fun markEntered() {
+        prefs.edit().putBoolean(ENTERED, true).apply()
+    }
+
+    override fun hasEntered(): Boolean = prefs.getBoolean(ENTERED, false)
+
     fun saveWeek(userId: String, week: Int, content: WeekContent) {
         val stored = StoredWeek(content.title, content.summary, content.babyDevelopment, content.motherChanges, content.notes, content.sources)
         prefs.edit().putString(weekKey(userId, week), apiGson.toJson(stored)).apply()
@@ -229,6 +245,10 @@ class LocalCache @Inject constructor(@ApplicationContext context: Context) : Ses
     }
 
     private fun onboardingKey(userId: String) = "onboarding.$userId"
+
+    private companion object {
+        const val ENTERED = "app.entered"
+    }
 
     private fun weekKey(userId: String, week: Int) = weekCacheKey(userId, week)
 }

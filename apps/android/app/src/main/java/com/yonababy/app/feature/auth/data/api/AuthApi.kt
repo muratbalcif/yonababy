@@ -14,6 +14,7 @@ import com.yonababy.app.api.RefreshBody
 import com.yonababy.app.api.RegisterBody
 import com.yonababy.app.api.UpgradeBody
 import com.yonababy.app.api.UserWire
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -52,7 +53,7 @@ interface AuthApi {
     suspend fun refresh(@Body body: RefreshBody): AuthWire
 
     @POST("/api/v1/auth/logout")
-    suspend fun logout(@Body body: RefreshBody): EmptyBody?
+    suspend fun logout(@Body body: RefreshBody): Response<EmptyBody>
 
     @GET("/api/v1/me")
     suspend fun me(): UserWire

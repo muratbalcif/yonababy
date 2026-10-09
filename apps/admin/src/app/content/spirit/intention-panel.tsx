@@ -10,6 +10,16 @@ type IntentionRow = {
   title: string;
   status: string;
   purpose?: string;
+  publishDate?: string | null;
+};
+
+type IntentionDetail = IntentionRow & {
+  summary?: string | null;
+  body?: string;
+  priority?: number;
+  weekStart?: number | null;
+  weekEnd?: number | null;
+  sources?: Array<{ title?: string | null; reference?: string | null }>;
 };
 
 const actions = [
@@ -33,6 +43,8 @@ export function IntentionPanel({ rows, onReload }: { rows: IntentionRow[]; onRel
   const [priority, setPriority] = useState('');
   const [weekStart, setWeekStart] = useState('');
   const [weekEnd, setWeekEnd] = useState('');
+  const [publishDate, setPublishDate] = useState('');
+  const [editing, setEditing] = useState<string | null>(null);
 
   useEffect(() => {
     void fetchAccess()
@@ -52,20 +64,22 @@ export function IntentionPanel({ rows, onReload }: { rows: IntentionRow[]; onRel
       return;
     }
     setMessage('Kaydediliyor…');
+    const payload = {
+      type: 'editorial',
+      purpose: 'intention',
+      title: title.trim(),
+      summary: summary.trim(),
+      body: body.trim(),
+      priority: priority ? Number(priority) : undefined,
+      weekStart: weeks.start,
+      weekEnd: weeks.end,
+      publishDate: publishDate || null,
+      sources: [{ title: sourceTitle.trim(), reference: sourceTitle.trim(), sourceType: 'other', url: '' }],
+    };
     try {
-      await adminRequest('/admin/content/spirit', {
-        method: 'POST',
-        body: JSON.stringify({
-          type: 'editorial',
-          purpose: 'intention',
-          title: title.trim(),
-          summary: summary.trim(),
-          body: body.trim(),
-          priority: priority ? Number(priority) : undefined,
-          weekStart: weeks.start,
-          weekEnd: weeks.end,
-          sources: [{ title: sourceTitle.trim(), reference: sourceTitle.trim(), sourceType: 'other', url: '' }],
-        }),
+      await adminRequest(editing ? `/admin/content/spirit/${editing}` : '/admin/content/spirit', {
+        method: editing ? 'PATCH' : 'POST',
+        body: JSON.stringify(payload),
       });
       setTitle('');
       setSummary('');
@@ -74,9 +88,45 @@ export function IntentionPanel({ rows, onReload }: { rows: IntentionRow[]; onRel
       setPriority('');
       setWeekStart('');
       setWeekEnd('');
+      setPublishDate('');
+      setEditing(null);
       setOpen(false);
       setMessage('Niyet taslağı kaydedildi.');
       await onReload();
+    } catch (caught: unknown) {
+      setMessage(describeAdminError(caught));
+    }
+  }
+
+  function startCreate() {
+    setEditing(null);
+    setTitle('');
+    setSummary('');
+    setBody('');
+    setSourceTitle('');
+    setPriority('');
+    setWeekStart('');
+    setWeekEnd('');
+    setPublishDate('');
+    setMessage('');
+    setOpen(true);
+  }
+
+  async function openEdit(id: string) {
+    setMessage('Yükleniyor…');
+    try {
+      const row = await adminRequest<IntentionDetail>(`/admin/content/spirit/${id}`);
+      setEditing(id);
+      setTitle(row.title);
+      setSummary(row.summary ?? '');
+      setBody(row.body ?? '');
+      setSourceTitle(row.sources?.[0]?.title || row.sources?.[0]?.reference || '');
+      setPriority(row.priority ? String(row.priority) : '');
+      setWeekStart(row.weekStart == null ? '' : String(row.weekStart));
+      setWeekEnd(row.weekEnd == null ? '' : String(row.weekEnd));
+      setPublishDate(row.publishDate ?? '');
+      setMessage('');
+      setOpen(true);
     } catch (caught: unknown) {
       setMessage(describeAdminError(caught));
     }
@@ -102,9 +152,9 @@ export function IntentionPanel({ rows, onReload }: { rows: IntentionRow[]; onRel
       <header className="page-head">
         <div>
           <h2>Bugünün niyeti</h2>
-          <p className="lede">Yayımlanmış ve kaynaklı niyet mobil kartta görünür. Yeni kayıt taslaktır. Aynı günün seçimi kilitli kalır.</p>
+          <p className="lede">Yayımlanmış ve kaynaklı niyet mobil kartta görünür. Yayın günü doluysa yalnız o İstanbul gününde seçilir. Gün boşsa her güne adaydır. Yeni kayıt taslaktır.</p>
         </div>
-        {canEdit ? <button type="button" className="primary" onClick={() => { setMessage(''); setOpen(true); }}>Yeni niyet</button> : null}
+        {canEdit ? <button type="button" className="primary" onClick={startCreate}>Yeni niyet</button> : null}
       </header>
       {message ? <p className="status">{message}</p> : null}
       <div className="table-wrap">
@@ -112,6 +162,7 @@ export function IntentionPanel({ rows, onReload }: { rows: IntentionRow[]; onRel
           <thead>
             <tr>
               <th>Başlık</th>
+              <th>Gün</th>
               <th>Durum</th>
               <th>İşlem</th>
             </tr>
@@ -119,15 +170,17 @@ export function IntentionPanel({ rows, onReload }: { rows: IntentionRow[]; onRel
           <tbody>
             {items.length === 0 ? (
               <tr>
-                <td colSpan={3}>Niyet kaydı yok.</td>
+                <td colSpan={4}>Niyet kaydı yok.</td>
               </tr>
             ) : null}
             {items.map((row) => (
               <tr key={row.id}>
                 <td>{row.title}</td>
+                <td>{row.publishDate || 'Gün bağımsız'}</td>
                 <td>{EDITORIAL_STATUS_LABELS[row.status as EditorialStatus] ?? row.status}</td>
                 <td>
                   <div className="row-actions">
+                    {canEdit ? <button type="button" onClick={() => void openEdit(row.id)}>Düzenle</button> : null}
                     {actions.map(([action, label]) => (
                       <button key={action} type="button" onClick={() => void move(row.id, action)}>{label}</button>
                     ))}
@@ -138,7 +191,7 @@ export function IntentionPanel({ rows, onReload }: { rows: IntentionRow[]; onRel
           </tbody>
         </table>
       </div>
-      <Modal open={open} title="Yeni niyet" onClose={() => setOpen(false)}>
+      <Modal open={open} title={editing ? 'Niyeti düzenle' : 'Yeni niyet'} onClose={() => setOpen(false)}>
         <form className="stack" onSubmit={(event) => void onCreate(event)}>
           <label>
             Başlık
@@ -155,6 +208,10 @@ export function IntentionPanel({ rows, onReload }: { rows: IntentionRow[]; onRel
           <label>
             Kaynak
             <input value={sourceTitle} onChange={(event) => setSourceTitle(event.target.value)} required />
+          </label>
+          <label>
+            Yayın günü
+            <input type="date" value={publishDate} onChange={(event) => setPublishDate(event.target.value)} />
           </label>
           <label>
             Öncelik

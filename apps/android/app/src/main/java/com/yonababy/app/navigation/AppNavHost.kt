@@ -237,7 +237,9 @@ private fun AuthRoutes(state: UiState, model: AppViewModel) {
                     GuestScreen(state, onBack = model::backToWelcome, onContinue = model::continueAsGuest)
                 }
                 Route.Login -> {
-                    BackHandler(onBack = model::backToWelcome)
+                    if (!(state.setupComplete && state.userId.isBlank())) {
+                        BackHandler(onBack = model::backToWelcome)
+                    }
                     CredentialsScreen(true, state, model::backToWelcome, { _, _, email, password, _ -> model.submitCredentials(true, "", "", email, password, "") }, model::openForgot, model::openRegister, model::openGuest, { _, _ -> model.continueWithGoogle(false, "", "") }, model::completeGoogleRegistration)
                 }
                 Route.Register -> {
@@ -347,7 +349,8 @@ private fun ShellRoutes(
             model::openCouple,
             { model.openRegisterReturning(Route.Profile) },
             { model.openLoginReturning(Route.Profile) },
-            onSupport = {model.openSupport()}
+            onSupport = { model.openSupport() },
+            onSignOut = model::releaseSession,
         )
         Route.ProfileEdit -> ProfileEditRoute(state)
         Route.PregnancyDates -> PregnancyDatesRoute(state)

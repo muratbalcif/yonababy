@@ -19,9 +19,18 @@ internal class MemoryTokens : TokenStore {
 
 internal class MemoryCache : SessionCache {
     val cleared = mutableListOf<String>()
+    val sealed = mutableListOf<String>()
+    var entered = false
     override fun clearUser(userId: String) {
         cleared += userId
     }
+    override fun sealSession(userId: String) {
+        sealed += userId
+    }
+    override fun markEntered() {
+        entered = true
+    }
+    override fun hasEntered(): Boolean = entered
 }
 
 internal class RecordingDevices : DeviceLogout {
@@ -34,6 +43,7 @@ internal class RecordingDevices : DeviceLogout {
 internal class FakeAuth : AuthRepository {
     var loginError: ApiException? = null
     var loggedOut: String? = null
+    var logoutError: Exception? = null
     var account = AuthSession("u1", "Ada", "active", "access", "refresh")
 
     override suspend fun continueAsGuest(): AuthSession = account.copy(userId = "guest-1", status = "guest", displayName = null)
@@ -60,6 +70,7 @@ internal class FakeAuth : AuthRepository {
 
     override suspend fun logout(refreshToken: String) {
         loggedOut = refreshToken
+        logoutError?.let { throw it }
     }
 }
 

@@ -46,5 +46,6 @@ data class UiState(
     val confirmRelease: Boolean = false,
     val confirmClose: Boolean = false,
     val awaitingHome: Boolean = false,
+    val setupComplete: Boolean = false,
     val weekEpoch: Int = 0,
 )

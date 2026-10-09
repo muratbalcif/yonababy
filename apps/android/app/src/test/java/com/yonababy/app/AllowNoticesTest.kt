@@ -72,6 +72,73 @@ class AllowNoticesTest {
     }
 
     @Test
+    fun signedInLoginBackReturnsToProfile() = kotlinx.coroutines.runBlocking {
+        val (sessions, _, auth) = harness()
+        val shell = ShellState()
+        val model = AppViewModel(sessions, auth, IdleUsers(), ChoiceNotices(null), object : DeviceNotifications {
+            override fun enabled(): Boolean = false
+        }, shell)
+        sessions.continueAsGuest()
+        model.openLoginReturning(Route.Profile)
+        model.backToWelcome()
+        assertEquals(Route.Profile, model.state.value.route)
+    }
+
+    @Test
+    fun releaseSessionOpensLoginAndBackStaysThere() = kotlinx.coroutines.runBlocking {
+        val cache = MemoryCache()
+        val tokens = MemoryTokens()
+        val sessions = SessionManager(tokens, FakeAuth(), cache, SessionEvents(), RecordingDevices())
+        val shell = ShellState()
+        val model = AppViewModel(sessions, FakeAuth(), IdleUsers(), ChoiceNotices(null), object : DeviceNotifications {
+            override fun enabled(): Boolean = false
+        }, shell)
+        sessions.login("a@b.co", "secret")
+        shell.flow.value = UiState(route = Route.Profile, userId = "u1", name = "Ada")
+        model.openLoginReturning(Route.Profile)
+        model.releaseSession()
+        assertEquals(Route.Login, model.state.value.route)
+        assertEquals("", model.state.value.userId)
+        assertNull(model.state.value.error)
+        assertEquals(true, model.state.value.setupComplete)
+        assertEquals(null, tokens.read())
+        assertEquals(emptyList<String>(), cache.cleared)
+        model.backToWelcome()
+        assertEquals(Route.Login, model.state.value.route)
+    }
+
+    @Test
+    fun coldStartAfterEntryOpensLoginAndFirstRunOpensWelcome() {
+        val entered = MemoryCache()
+        entered.markEntered()
+        val returning = AppViewModel(
+            SessionManager(MemoryTokens(), FakeAuth(), entered, SessionEvents(), RecordingDevices()),
+            FakeAuth(),
+            IdleUsers(),
+            ChoiceNotices(null),
+            object : DeviceNotifications {
+                override fun enabled(): Boolean = false
+            },
+            ShellState(),
+        )
+        assertEquals(Route.Login, returning.state.value.route)
+        assertEquals(true, returning.state.value.setupComplete)
+
+        val first = AppViewModel(
+            SessionManager(MemoryTokens(), FakeAuth(), MemoryCache(), SessionEvents(), RecordingDevices()),
+            FakeAuth(),
+            IdleUsers(),
+            ChoiceNotices(null),
+            object : DeviceNotifications {
+                override fun enabled(): Boolean = false
+            },
+            ShellState(),
+        )
+        assertEquals(Route.Welcome, first.state.value.route)
+        assertEquals(false, first.state.value.setupComplete)
+    }
+
+    @Test
     fun savedTypeLeavesHomeWithoutAnError() {
         val notices = ChoiceNotices(null)
         val (model, shell) = app(notices)

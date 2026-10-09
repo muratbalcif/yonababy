@@ -204,6 +204,15 @@ class SpiritLibraryTest {
         val exclude = spiritRefreshExclude("current", shown)
         assertEquals(12, exclude.size)
         assertEquals("current", exclude.last())
+        val empty = SpiritJourney("2026-10-09", 20, null, prayer, verse, null, null, "Not", null)
+        val intention = SpiritItem("n1", "editorial", "Niyet", "", "Bugünkü niyet", listOf(source))
+        val placed = replaceSpiritMoment(empty, "intention", intention)
+        assertEquals("n1", placed.intention?.id)
+        assertEquals("p1", placed.prayer?.id)
+        val nextIntention = intention.copy(id = "n2", body = "Başka niyet")
+        val changed = replaceSpiritMoment(placed, "intention", nextIntention)
+        assertEquals("n2", changed.intention?.id)
+        assertEquals(listOf("n1"), changed.shownIntention)
     }
 
     @Test

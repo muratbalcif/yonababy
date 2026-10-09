@@ -69,6 +69,10 @@ export class SaveSpiritDto {
   purpose?: SpiritPurpose;
 
   @IsOptional()
+  @IsString()
+  publishDate?: string | null;
+
+  @IsOptional()
   @IsInt()
   @Min(0)
   @Max(100)

@@ -79,9 +79,14 @@ class AppViewModel @Inject constructor(
         viewModelScope.launch {
             sessions.state.collect { session ->
                 val signedIn = session !is SessionState.LoggedOut
-                if (sawSession && !signedIn && stateFlow.value.route != Route.Welcome) {
+                if (sawSession && !signedIn) {
                     returnRoute = null
-                    stateFlow.value = UiState(route = Route.Welcome, error = "Oturum yenilenemedi.")
+                    dropHomeGate()
+                    if (sessions.consumeVoluntary()) {
+                        stateFlow.value = signedOutLogin()
+                    } else if (stateFlow.value.route != Route.Welcome) {
+                        stateFlow.value = UiState(route = Route.Welcome, error = "Oturum yenilenemedi.")
+                    }
                 }
                 sawSession = signedIn
             }
@@ -198,9 +203,16 @@ class AppViewModel @Inject constructor(
 
     fun backToWelcome() {
         val back = returnRoute
-        if (back != null) {
+        if (back != null && sessions.hasSession()) {
             returnRoute = null
             move(back)
+            return
+        }
+        returnRoute = null
+        if (!sessions.hasSession() && sessions.hasEntered()) {
+            if (stateFlow.value.route != Route.Login) {
+                move(Route.Login)
+            }
             return
         }
         move(Route.Welcome)
@@ -398,9 +410,15 @@ class AppViewModel @Inject constructor(
             stateFlow.update { it.copy(busy = true, error = null, notice = null) }
             try {
                 sessions.logout()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
             } finally {
                 returnRoute = null
-                stateFlow.value = UiState(route = Route.Welcome)
+                dropHomeGate()
+                if (!sessions.hasSession()) {
+                    stateFlow.value = signedOutLogin()
+                }
             }
         }
     }
@@ -461,9 +479,10 @@ class AppViewModel @Inject constructor(
 
     private fun restore() {
         if (!sessions.hasSession()) {
-            stateFlow.value = UiState(route = Route.Welcome)
+            stateFlow.value = if (sessions.hasEntered()) signedOutLogin() else UiState(route = Route.Welcome)
             return
         }
+        sessions.markEntered()
         launchOnShell(shell, sessions) {
             try {
                 rememberUser(shell, sessions, users.profile())
@@ -490,6 +509,9 @@ class AppViewModel @Inject constructor(
         shell.homeGate = gate
         stateFlow.update { it.copy(awaitingHome = true) }
         val needsDate = gate.await()
+        if (!sessions.hasSession()) {
+            return
+        }
         val resume = returnRoute
         val pending = shell.pendingDaily
         shell.pendingDaily = false
@@ -561,6 +583,16 @@ class AppViewModel @Inject constructor(
                 fields = FieldErrors(),
             )
         }
+    }
+
+    private fun signedOutLogin() = UiState(route = Route.Login, setupComplete = true)
+
+    private fun dropHomeGate() {
+        val gate = shell.homeGate
+        if (gate != null && !gate.isCompleted) {
+            gate.cancel()
+        }
+        shell.homeGate = null
     }
 
     private fun move(route: Route) {

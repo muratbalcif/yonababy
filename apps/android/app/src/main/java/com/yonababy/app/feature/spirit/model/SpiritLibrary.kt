@@ -90,6 +90,7 @@ data class SpiritLibrary(
 )
 
 const val unpublishedSpirit = "Onaylı ve yayımlanmış içerik henüz yok. Kaynağı olmayan metin gösterilmez."
+const val intentionEmpty = "Bugün için yayımlanmış bir niyet yok."
 const val SPIRIT_REFRESH_NOTICE = "Yeni içerik alınamadı"
 
 fun spiritRefreshRole(kind: String): String? = when (kind) {
@@ -127,8 +128,11 @@ fun spiritMomentItem(journey: SpiritJourney, role: String): SpiritItem? = when (
 
 fun replaceSpiritMoment(journey: SpiritJourney, kind: String, item: SpiritItem): SpiritJourney {
     val role = spiritRefreshRole(kind) ?: return journey
-    val current = spiritMomentItem(journey, role) ?: return journey
-    val shown = spiritRefreshExclude(current.id, spiritShown(journey, role))
+    val current = spiritMomentItem(journey, role)
+    if (current?.id == item.id) {
+        return journey
+    }
+    val shown = if (current == null) spiritShown(journey, role) else spiritRefreshExclude(current.id, spiritShown(journey, role))
     return when (role) {
         "prayer" -> journey.copy(prayer = item, shownPrayer = shown)
         "reading" -> journey.copy(reading = item, shownReading = shown)

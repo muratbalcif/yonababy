@@ -6,6 +6,7 @@ import {
   isEditorialStatus,
   isPlainText,
   isSuperAdmin,
+  parseIsoDate,
   spiritActorBlock,
   spiritContentGaps,
   type SpiritDraft,
@@ -218,6 +219,7 @@ export class SpiritAdminService {
       weekEnd: dto.weekEnd ?? null,
       purpose: dto.purpose ?? null,
       priority: dto.priority ?? 0,
+      ...(dto.publishDate !== undefined ? { publishDate: dto.publishDate ? utcDay(dto.publishDate) : null } : {}),
       themeId: dto.themeId ?? null,
       quranVerseId: dto.type === 'ayet' ? dto.quranVerseId ?? null : null,
     };
@@ -277,6 +279,7 @@ export class SpiritAdminService {
       weekEnd: row.spiritMeta?.weekEnd ?? null,
       purpose: row.spiritMeta?.purpose ?? '',
       priority: row.spiritMeta?.priority ?? 0,
+      publishDate: isoDay(row.spiritMeta?.publishDate),
       themeId: row.spiritMeta?.themeId ?? null,
       theme: row.spiritMeta?.theme?.label ?? '',
       quranVerseId: row.spiritMeta?.quranVerseId ?? null,
@@ -306,6 +309,9 @@ export class SpiritAdminService {
     }
     if ((dto.weekStart === undefined) !== (dto.weekEnd === undefined) || (dto.weekStart !== undefined && dto.weekStart > dto.weekEnd!)) {
       throw new ApiError(400, 'validation_error', 'Hafta aralığı birlikte ve küçükten büyüğe yazılmalı.');
+    }
+    if (dto.publishDate && !parseIsoDate(dto.publishDate)) {
+      throw new ApiError(400, 'validation_error', 'Yayın günü YYYY-AA-GG olmalı.');
     }
   }
 
@@ -339,4 +345,15 @@ export class SpiritAdminService {
   private audit(actorId: string, targetId: string, action: string, note: string) {
     return this.prisma.auditLog.create({ data: { actorId, action, targetType: 'content', targetId, note } });
   }
+}
+
+function utcDay(iso: string): Date {
+  return new Date(`${iso}T00:00:00.000Z`);
+}
+
+function isoDay(value: Date | null | undefined): string | null {
+  if (!value) {
+    return null;
+  }
+  return value.toISOString().slice(0, 10);
 }

@@ -7,6 +7,7 @@ import com.yonababy.app.feature.auth.domain.repository.AuthRepository
 import com.yonababy.app.feature.auth.model.CredentialGateway
 import com.yonababy.app.feature.notification.data.DeviceLogout
 import com.yonababy.app.network.SessionEvents
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +26,8 @@ class SessionManager @Inject constructor(
 ) {
     private val stateFlow = MutableStateFlow(initialState())
     val state: StateFlow<SessionState> = stateFlow
+    private val voluntary = AtomicBoolean(false)
+    private var closedUserId = ""
 
     init {
         events.onExpired = { expire() }
@@ -88,7 +91,16 @@ class SessionManager @Inject constructor(
         return accept(auth.changePassword(currentPassword, password))
     }
 
+    fun markEntered() {
+        cache.markEntered()
+    }
+
+    fun hasEntered(): Boolean = cache.hasEntered()
+
+    fun consumeVoluntary(): Boolean = voluntary.getAndSet(false)
+
     suspend fun logout() {
+        voluntary.set(true)
         val refresh = tokens.read()?.refreshToken
         val id = userId()
         try {
@@ -99,11 +111,17 @@ class SessionManager @Inject constructor(
             if (refresh != null) {
                 auth.logout(refresh)
             }
+        } catch (_: Exception) {
         } finally {
             runCatching { credentials.signOut() }
-            cache.clearUser(id)
+            cache.sealSession(id)
+            closedUserId = id
             tokens.clear()
+            val open = stateFlow.value !is SessionState.LoggedOut
             stateFlow.value = SessionState.LoggedOut
+            if (!open) {
+                voluntary.set(false)
+            }
         }
     }
 
@@ -122,10 +140,12 @@ class SessionManager @Inject constructor(
     }
 
     private fun accept(session: AuthSession): AuthSession {
-        val previous = userId()
+        val previous = userId().ifBlank { closedUserId }
         if (previous.isNotBlank() && previous != session.userId) {
             cache.clearUser(previous)
         }
+        closedUserId = ""
+        cache.markEntered()
         tokens.save(session.accessToken, session.refreshToken)
         stateFlow.value = if (session.status == "guest") {
             SessionState.Guest(session.userId)

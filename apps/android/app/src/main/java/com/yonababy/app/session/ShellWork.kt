@@ -8,6 +8,7 @@ import com.yonababy.app.feature.auth.model.FieldErrors
 import com.yonababy.app.feature.auth.model.authFailureMessage
 import com.yonababy.app.state.UiState
 import com.yonababy.app.ui.Route
+import com.yonababy.app.ui.mainTab
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -43,8 +44,12 @@ internal fun ViewModel.launchOnShell(
         try {
             block()
         } catch (error: ApiException) {
-            if (error.status == 401 && !sessions.hasSession()) {
-                stateFlow.value = UiState(route = Route.Welcome, error = "Oturum yenilenemedi.")
+            if (error.status == 401 && !sessions.hasSession() && stateFlow.value.route.mainTab() != null) {
+                stateFlow.value = if (sessions.hasEntered()) {
+                    UiState(route = Route.Login, setupComplete = true, error = "Oturum yenilenemedi.")
+                } else {
+                    UiState(route = Route.Welcome, error = "Oturum yenilenemedi.")
+                }
             } else {
                 stateFlow.update {
                     it.copy(error = authFailureMessage(error.status, error.message ?: ""))

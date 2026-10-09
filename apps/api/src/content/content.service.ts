@@ -5,7 +5,6 @@ import {
   istanbulToday,
   publicSpiritItem,
   BIRTH_PREPARATION_THEME,
-  reuseSpiritJourney,
   selectBirthPreparation,
   refreshSpiritRole,
   selectSpiritJourney,
@@ -216,18 +215,7 @@ export class ContentService {
       if (!item) {
         return [];
       }
-      const candidate: SpiritJourneyCandidate = {
-        id: item.id,
-        type: item.type,
-        status: 'published',
-        purpose: row.spiritMeta?.purpose ?? null,
-        themeSlug: row.spiritMeta?.theme?.slug ?? null,
-        weekStart: item.weekStart,
-        weekEnd: item.weekEnd,
-        priority: row.spiritMeta?.priority ?? 0,
-        sourceCount: item.sources.length,
-      };
-      return [candidate];
+      return [spiritCandidate(row, item)];
     });
     const selected = selectBirthPreparation({
       items: candidates,
@@ -334,18 +322,7 @@ export class ContentService {
       if (!item) {
         return [];
       }
-      const candidate: SpiritJourneyCandidate = {
-        id: item.id,
-        type: item.type,
-        status: 'published',
-        purpose: row.spiritMeta?.purpose ?? null,
-        themeSlug: row.spiritMeta?.theme?.slug ?? null,
-        weekStart: item.weekStart,
-        weekEnd: item.weekEnd,
-        priority: row.spiritMeta?.priority ?? 0,
-        sourceCount: item.sources.length,
-      };
-      return [candidate];
+      return [spiritCandidate(row, item)];
     });
   }
 
@@ -409,24 +386,46 @@ export class ContentService {
   private async lockJourney(userId: string, date: string, week: number | null): Promise<SpiritJourneyRoles> {
     const day = utcDate(date);
     const existing = await this.prisma.spiritDailyAssignment.findMany({ where: { userId, localDate: day } });
-    if (existing.length > 0) {
-      return reuseSpiritJourney(rolesFrom(existing), rolesFrom([]));
+    const needsSelection = existing.length === 0 || !existing.some((row) => row.role === 'intention');
+    const preferences = needsSelection ? await this.pregnancy.readPreferences(userId) : null;
+    let candidates: SpiritJourneyCandidate[] = [];
+    let history: Array<{ contentId: string }> = [];
+    if (needsSelection) {
+      [candidates, history] = await Promise.all([
+        this.spiritCandidates(),
+        this.prisma.spiritDailyAssignment.findMany({
+          where: { userId, localDate: { lt: day } },
+          orderBy: { localDate: 'desc' },
+          take: 40,
+        }),
+      ]);
     }
-    const preferences = await this.pregnancy.readPreferences(userId);
-    const [candidates, history] = await Promise.all([
-      this.spiritCandidates(),
-      this.prisma.spiritDailyAssignment.findMany({
-        where: { userId, localDate: { lt: day } },
-        orderBy: { localDate: 'desc' },
-        take: 40,
-      }),
-    ]);
+    if (existing.length > 0) {
+      const locked = rolesFrom(existing);
+      if (locked.intention || candidates.length === 0) {
+        return locked;
+      }
+      const selected = selectSpiritJourney({
+        items: candidates,
+        userId,
+        date,
+        week,
+        themeSlug: preferences?.spiritTheme ?? null,
+        recentIds: history.map((entry) => entry.contentId),
+      });
+      if (!selected.intention) {
+        return locked;
+      }
+      await this.storeIntention(userId, day, selected.intention);
+      const filled = await this.prisma.spiritDailyAssignment.findMany({ where: { userId, localDate: day } });
+      return rolesFrom(filled);
+    }
     const selected = selectSpiritJourney({
       items: candidates,
       userId,
       date,
       week,
-      themeSlug: preferences.spiritTheme ?? null,
+      themeSlug: preferences?.spiritTheme ?? null,
       recentIds: history.map((entry) => entry.contentId),
     });
     const writes = Object.entries(selected).flatMap(([role, contentId]) =>
@@ -445,6 +444,18 @@ export class ContentService {
     }
     const locked = await this.prisma.spiritDailyAssignment.findMany({ where: { userId, localDate: day } });
     return locked.length > 0 ? rolesFrom(locked) : selected;
+  }
+
+  private async storeIntention(userId: string, day: Date, contentId: string): Promise<void> {
+    try {
+      await this.prisma.spiritDailyAssignment.create({
+        data: { id: randomUUID(), userId, localDate: day, role: 'intention', contentId },
+      });
+    } catch (error) {
+      if (!isUniqueViolation(error)) {
+        throw error;
+      }
+    }
   }
 
   private async remember(userId: string, contentId: string): Promise<void> {
@@ -481,4 +492,36 @@ function rolesFrom(rows: Array<{ role: string; contentId: string }>): SpiritJour
 
 function isUniqueViolation(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002';
+}
+
+function spiritCandidate(
+  row: {
+    spiritMeta: {
+      purpose: string | null;
+      priority: number;
+      publishDate: Date | null;
+      theme: { slug: string } | null;
+    } | null;
+  },
+  item: SpiritItemView,
+): SpiritJourneyCandidate {
+  return {
+    id: item.id,
+    type: item.type,
+    status: 'published',
+    purpose: row.spiritMeta?.purpose ?? null,
+    themeSlug: row.spiritMeta?.theme?.slug ?? null,
+    weekStart: item.weekStart,
+    weekEnd: item.weekEnd,
+    priority: row.spiritMeta?.priority ?? 0,
+    sourceCount: item.sources.length,
+    publishDate: isoDay(row.spiritMeta?.publishDate),
+  };
+}
+
+function isoDay(value: Date | null | undefined): string | null {
+  if (!value) {
+    return null;
+  }
+  return value.toISOString().slice(0, 10);
 }

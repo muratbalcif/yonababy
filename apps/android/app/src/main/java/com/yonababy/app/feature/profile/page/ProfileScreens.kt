@@ -48,6 +48,7 @@ fun ProfileHubScreen(
     onRegister: () -> Unit,
     onLogin: () -> Unit,
     onSupport: () -> Unit,
+    onSignOut: () -> Unit,
 ) {
     val pregnancy = state.pregnancy
     val week = pregnancy?.week
@@ -105,7 +106,7 @@ fun ProfileHubScreen(
             onLogin = onLogin,
         )
 
-        Spacer(Modifier.height(12.dp))
+        SecondaryButton("Çıkış Yap", enabled = !state.busy, onClick = onSignOut)
     }
 }
 

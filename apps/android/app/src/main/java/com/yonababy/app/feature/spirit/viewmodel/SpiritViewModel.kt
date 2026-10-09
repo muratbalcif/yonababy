@@ -169,20 +169,20 @@ class SpiritViewModel @Inject constructor(
         if (role in stateFlow.value.refreshing) {
             return
         }
-        val current = spiritMomentItem(journey, role) ?: return
-        val exclude = spiritRefreshExclude(current.id, spiritShown(journey, role))
+        val current = spiritMomentItem(journey, role)
+        val exclude = spiritRefreshExclude(current?.id.orEmpty(), spiritShown(journey, role))
         stateFlow.update { it.copy(refreshing = it.refreshing + role, refreshNotice = null) }
         viewModelScope.launch {
             try {
                 val item = spirit.refreshSpiritJourney(role, exclude.joinToString(","))
-                if (item == null || item.id == current.id) {
+                if (item == null || item.id == current?.id) {
                     stateFlow.update { it.copy(refreshing = it.refreshing - role, refreshNotice = SPIRIT_REFRESH_NOTICE) }
                     return@launch
                 }
                 refreshLock.withLock {
                     val saved = stateFlow.updateAndGet { state ->
                         val base = state.journey
-                        if (base == null || spiritMomentItem(base, role)?.id != current.id) {
+                        if (base == null || spiritMomentItem(base, role)?.id != current?.id) {
                             return@updateAndGet state.copy(refreshing = state.refreshing - role)
                         }
                         state.copy(

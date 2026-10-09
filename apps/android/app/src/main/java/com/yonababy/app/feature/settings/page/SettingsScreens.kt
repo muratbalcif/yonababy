@@ -124,7 +124,7 @@ fun AccountScreen(
             )
             PrimaryButton("Hesap oluştur", onClick = onRegister)
             SecondaryButton("Giriş yap", onClick = onLogin)
-            SecondaryButton("Oturumu kapat", enabled = !state.busy, onClick = onSignOut)
+            SecondaryButton("Çıkış Yap", enabled = !state.busy, onClick = onSignOut)
         } else {
             Text(state.email ?: "E-posta kayıtlı değil", color = Ink, fontSize = 16.sp)
             emailVerificationLabel(state.emailVerified)?.let {
@@ -159,7 +159,7 @@ fun AccountScreen(
             state.notice?.let { Text(it, color = Ink, fontSize = 16.sp) }
             state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
             MenuRow("Hesap silme talebi", onClick = onDeletion)
-            SecondaryButton("Oturumu kapat", enabled = !state.busy, onClick = onSignOut)
+            SecondaryButton("Çıkış Yap", enabled = !state.busy, onClick = onSignOut)
         }
     }
 }

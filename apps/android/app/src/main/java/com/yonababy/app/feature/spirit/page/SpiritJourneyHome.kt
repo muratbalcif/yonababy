@@ -64,6 +64,7 @@ import com.yonababy.app.feature.ads.page.NativeAd
 import com.yonababy.app.feature.spirit.model.SpiritItem
 import com.yonababy.app.feature.spirit.model.SpiritJourney
 import com.yonababy.app.feature.spirit.model.SpiritMoment
+import com.yonababy.app.feature.spirit.model.intentionEmpty
 import com.yonababy.app.feature.spirit.model.spiritCalmNotice
 import com.yonababy.app.feature.spirit.model.spiritRefreshBusy
 import com.yonababy.app.feature.spirit.model.spiritRefreshLabel
@@ -153,29 +154,39 @@ internal fun SpiritJourneyHome(
             Text("Bugünkü yolculuğunu tamamladın.", color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
         }
         when {
-            loading && moments.isEmpty() -> JourneySkeleton()
-            moments.isEmpty() -> JourneyEmpty(error)
-            else -> moments.forEachIndexed { index, moment ->
-                MomentCard(
-                    moment,
-                    journalOpen,
-                    spiritRefreshBusy(refreshing, moment.kind),
-                    saved = moment.item.id in savedIds,
-                    marked = moment.kind in done,
-                    onRefresh = onRefresh,
-                    onFavorite = onFavorite,
-                ) {
-                    if (moment.kind != "dhikr") {
-                        onDone(moment.kind)
-                    }
-                    when {
-                        moment.kind == "reflection" && journalOpen -> onJournal()
-                        moment.kind == "dhikr" -> onCounter()
-                        else -> onOpen("item:${moment.item.id}")
-                    }
+            loading && journey == null -> JourneySkeleton()
+            journey == null -> JourneyEmpty(error)
+            else -> {
+                val cards = buildList {
+                    add(moments.firstOrNull { it.kind == "intention" })
+                    addAll(moments.filter { it.kind != "intention" })
                 }
-                if (index + 1 == AdsConfig.spiritualNativePosition) {
-                    NativeAd("spiritual")
+                cards.forEachIndexed { index, moment ->
+                    if (moment == null) {
+                        IntentionEmpty(spiritRefreshBusy(refreshing, "intention")) { onRefresh("intention") }
+                    } else {
+                        MomentCard(
+                            moment,
+                            journalOpen,
+                            spiritRefreshBusy(refreshing, moment.kind),
+                            saved = moment.item.id in savedIds,
+                            marked = moment.kind in done,
+                            onRefresh = onRefresh,
+                            onFavorite = onFavorite,
+                        ) {
+                            if (moment.kind != "dhikr") {
+                                onDone(moment.kind)
+                            }
+                            when {
+                                moment.kind == "reflection" && journalOpen -> onJournal()
+                                moment.kind == "dhikr" -> onCounter()
+                                else -> onOpen("item:${moment.item.id}")
+                            }
+                        }
+                    }
+                    if (index + 1 == AdsConfig.spiritualNativePosition) {
+                        NativeAd("spiritual")
+                    }
                 }
             }
         }
@@ -377,6 +388,28 @@ private fun JourneySkeleton() {
     Box(Modifier.fillMaxWidth().height(132.dp).clip(CardShape).background(White))
     repeat(3) {
         Box(Modifier.fillMaxWidth().height(104.dp).clip(CardShape).background(White))
+    }
+}
+
+@Composable
+private fun IntentionEmpty(refreshing: Boolean, onRefresh: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = CardShape,
+        color = White,
+        shadowElevation = 1.dp,
+        border = BorderStroke(1.dp, SageWash),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.size(36.dp).background(SageWash, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(ImageVector.vectorResource(R.drawable.ic_filiz), contentDescription = "Bugünün niyeti", tint = Sage, modifier = Modifier.size(18.dp))
+                }
+                Text("Bugünün niyeti", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                RefreshMark("intention", refreshing, onRefresh)
+            }
+            Text(intentionEmpty, color = Ink, fontSize = 14.sp, lineHeight = 22.sp)
+        }
     }
 }
 

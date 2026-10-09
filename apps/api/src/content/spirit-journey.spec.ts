@@ -257,6 +257,70 @@ describe('spirit journey selection', () => {
     expect(refreshSpiritRole({ ...base, role: 'prayer', excludeIds: [duas[0].id] })).not.toBe(verse.id);
   });
 
+  it('keeps today\'s published intention and does not repeat it on refresh', () => {
+    const stored = item({
+      id: '350bfb3a-5b87-48b6-890e-e5ea479a8519',
+      type: 'editorial',
+      purpose: 'intention',
+      themeSlug: 'huzur',
+      weekStart: 0,
+      weekEnd: 41,
+      priority: 10,
+    });
+    const otherDay = item({
+      id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      type: 'editorial',
+      purpose: 'intention',
+      publishDate: '2026-10-08',
+    });
+    const today = item({
+      id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      type: 'editorial',
+      purpose: 'intention',
+      publishDate: '2026-10-09',
+    });
+    const draft = item({
+      id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+      type: 'editorial',
+      purpose: 'intention',
+      status: 'draft',
+      publishDate: '2026-10-09',
+      priority: 9,
+    });
+    const base = {
+      items: [stored, otherDay, today, draft, item({ id: 'reflection', type: 'editorial', purpose: 'reflection' })],
+      userId: user,
+      date: '2026-10-09',
+      week: 20,
+      themeSlug: 'aile',
+      recentIds: [] as string[],
+    };
+    expect(selectSpiritJourney(base).intention).toBe(today.id);
+    expect(selectSpiritJourney({ ...base, items: [stored, otherDay, draft] }).intention).toBe(stored.id);
+    expect(selectSpiritJourney({ ...base, week: null, items: [stored] }).intention).toBe(stored.id);
+    expect(selectSpiritJourney({ ...base, items: [otherDay] }).intention).toBeNull();
+    const second = item({
+      id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+      type: 'editorial',
+      purpose: 'intention',
+      publishDate: '2026-10-09',
+    });
+    expect(refreshSpiritRole({
+      ...base,
+      items: [today, second],
+      role: 'intention',
+      excludeIds: [today.id],
+      reservedIds: [],
+    })).toBe(second.id);
+    expect(refreshSpiritRole({
+      ...base,
+      items: [stored],
+      role: 'intention',
+      excludeIds: [stored.id],
+      reservedIds: [],
+    })).toBeNull();
+  });
+
   it('keeps only a short list of content ids to exclude', () => {
     expect(spiritRefreshExclude('not-an-id,11111111-1111-4111-8111-111111111111', null)).toEqual([
       '11111111-1111-4111-8111-111111111111',

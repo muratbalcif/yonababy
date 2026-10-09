@@ -34,7 +34,7 @@ class EncryptedTokenStore(context: Context) : TokenStore {
     }
 
     override fun clear() {
-        prefs.edit().clear().apply()
+        prefs.edit().clear().commit()
     }
 
     private companion object {

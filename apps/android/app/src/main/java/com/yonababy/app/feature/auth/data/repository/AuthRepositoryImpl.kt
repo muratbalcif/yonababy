@@ -55,6 +55,9 @@ class AuthRepositoryImpl @Inject constructor(
         messageOutcome { api.passwordReset(EmailBody(email.trim().lowercase())) }
 
     override suspend fun logout(refreshToken: String) {
-        networkCall { api.logout(RefreshBody(refreshToken)) }
+        val response = api.logout(RefreshBody(refreshToken))
+        if (response.isSuccessful || response.code() == 401) {
+            return
+        }
     }
 }

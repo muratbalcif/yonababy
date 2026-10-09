@@ -170,7 +170,9 @@ fun CredentialsScreen(
         contentPadding = PaddingValues(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        QuietLink("Geri", enabled = !state.busy, onClick = onBack)
+        if (!(login && state.setupComplete && state.userId.isBlank())) {
+            QuietLink("Geri", enabled = !state.busy, onClick = onBack)
+        }
         Text(
             if (login) "Giriş yap" else "Hesabını oluştur",
             color = Ink,

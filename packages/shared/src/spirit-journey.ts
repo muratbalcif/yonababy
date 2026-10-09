@@ -13,6 +13,7 @@ export type SpiritJourneyCandidate = {
   weekEnd: number | null;
   priority: number;
   sourceCount: number;
+  publishDate?: string | null;
 };
 
 export type SpiritJourneyRoles = {
@@ -124,6 +125,9 @@ export function refreshSpiritRole(
       return pickTop(chosen, key);
     }
   }
+  if (input.role === 'intention') {
+    return null;
+  }
   const only = rolePool(input, input.role, reserved, 'any');
   return pickTop(only, `${input.userId}|${input.date}|${input.role}|refresh|wrap`);
 }
@@ -156,6 +160,9 @@ function rolePool(
       !used.has(item.id) &&
       spiritJourneyRole(item) === role,
   );
+  if (role === 'intention') {
+    pool = intentionsForDay(pool, input.date);
+  }
   if (scope !== 'any') {
     const matches = pool.filter((item) => weekBand(item, input.week) === 'match');
     pool = matches.length > 0 ? matches : pool.filter((item) => weekBand(item, input.week) === 'general');
@@ -178,14 +185,23 @@ function pickTop(pool: SpiritJourneyCandidate[], key: string): string | null {
   return best[stableIndex(key, best.length)]?.id ?? null;
 }
 
+function intentionsForDay(pool: SpiritJourneyCandidate[], date: string): SpiritJourneyCandidate[] {
+  const today = pool.filter((item) => item.publishDate === date);
+  if (today.length > 0) {
+    return today;
+  }
+  return pool.filter((item) => !item.publishDate);
+}
+
 function weekBand(item: SpiritJourneyCandidate, week: number | null): 'match' | 'general' | 'miss' {
   const open = item.weekStart == null && item.weekEnd == null;
   const closed = item.weekStart != null && item.weekEnd != null && item.weekStart <= item.weekEnd;
+  const everyWeek = closed && item.weekStart === 0 && item.weekEnd === 41;
   if (!open && !closed) {
     return 'miss';
   }
   if (week == null) {
-    return open ? 'general' : 'miss';
+    return open || everyWeek ? 'general' : 'miss';
   }
   if (closed && week >= item.weekStart! && week <= item.weekEnd!) {
     return 'match';

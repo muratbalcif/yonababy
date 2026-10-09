@@ -322,6 +322,7 @@ model SpiritMeta {
   weekEnd         Int?
   purpose         String?
   priority        Int         @default(0)
+  publishDate     DateTime?   @db.Date
   createdAt       DateTime    @default(now())
   themeId         String?     @db.Uuid
   quranVerseId    String?     @db.Uuid
@@ -360,6 +361,7 @@ model SpiritMeta {
 
   @@unique([provider, providerId])
   @@index([lineageId])
+  @@index([purpose, publishDate])
   @@index([turkishTranslationStatus])
   @@index([quranVerseId])
   @@index([surahNumber, ayahNumber])
