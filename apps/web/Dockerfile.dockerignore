@@ -1,0 +1,13 @@
+# Yalnız apps/web/Dockerfile build'i bu dosyayı kullanır.
+# Kök .dockerignore API ve admin imajları için ayrıca durur.
+node_modules
+**/.next
+**/dist
+.git
+apps/android
+apps/mobile
+apps/api
+apps/admin
+**/.env
+**/.env.*
+!**/.env.example

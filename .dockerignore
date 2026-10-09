@@ -1,11 +1,10 @@
+# Dockerfile.api ve Dockerfile.admin bu kök bağlamı kullanır.
+# apps/api, apps/admin, packages/shared, pnpm-lock.yaml ve Prisma
+# dosyaları burada hariç tutulmaz. Sunucudaki .env dosyaları da kalır;
+# admin derlemesi NEXT_PUBLIC_API_URL değerini oradan okur.
 node_modules
 **/.next
 **/dist
 .git
 apps/android
-apps/api
-apps/admin
 apps/mobile
-**/.env
-**/.env.*
-!**/.env.example
