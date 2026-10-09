@@ -6,8 +6,10 @@ import com.yonababy.app.ui.*
 
 import android.Manifest
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import com.yonababy.app.feature.settings.model.privacyPolicyHttpsUrl
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -482,6 +484,8 @@ fun PrivacyScreen(
     measurement: Boolean = false,
     onMeasurement: (Boolean) -> Unit = {},
 ) {
+    val context = LocalContext.current
+    val policyUrl = privacyPolicyHttpsUrl(BuildConfig.PRIVACY_POLICY_URL)
     Column(
         Modifier
             .fillMaxSize()
@@ -489,11 +493,16 @@ fun PrivacyScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            "Yayımlanmış bir gizlilik metni bu sürümde yok. Hesap silme bir taleptir; hesap bu ekrandan silinmez.",
+            "Hesap silme bir taleptir; hesap bu ekrandan silinmez.",
             color = MutedInk,
             fontSize = 16.sp,
             lineHeight = 24.sp
         )
+        if (policyUrl != null) {
+            MenuRow("Gizlilik politikası") {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(policyUrl)))
+            }
+        }
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,

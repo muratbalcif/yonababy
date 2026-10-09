@@ -5,6 +5,7 @@ import {
   type AccessSnapshot,
 } from '@yonababy/shared';
 import { PrismaClient } from '../generated/prisma/client.js';
+import { ACTIVE_DELETION_STATUSES, DELETION_STATUS } from '../identity/identity.constants.js';
 import type { AccessAudit, AccessStore, RetirementResult } from './access.store.js';
 
 export async function loadAccess(prisma: PrismaClient, userId: string): Promise<AccessSnapshot> {
@@ -125,12 +126,15 @@ export class PrismaAccessStore implements AccessStore {
         await tx.forumProfile.update({ where: { userId }, data: { nickname: RETIRED_DISPLAY_NAME, nicknameKey: key } });
         changed = true;
       }
-      const open = await tx.accountDeletionRequest.findFirst({ where: { userId, status: 'open' } });
-      if (open) {
-        await tx.accountDeletionRequest.update({
-          where: { id: open.id },
-          data: { status: 'completed', completedAt: new Date(), processedAt: new Date() },
-        });
+      const closed = await tx.accountDeletionRequest.updateMany({
+        where: { userId, status: { in: [...ACTIVE_DELETION_STATUSES] } },
+        data: {
+          status: DELETION_STATUS.completed,
+          completedAt: new Date(),
+          processedAt: new Date(),
+        },
+      });
+      if (closed.count > 0) {
         changed = true;
       }
       return { changed, topicCount, replyCount, likeCount };

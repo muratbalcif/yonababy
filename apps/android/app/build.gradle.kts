@@ -32,8 +32,9 @@ android {
         versionName = "0.1.0"
         val apiBaseUrl = providers.gradleProperty("yonababy.apiBaseUrl").get()
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        buildConfigField("String", "PRIVACY_POLICY_URL", quoted(optionalAdId("yonababy.privacyPolicyUrl")))
         val admobAppId = optionalAdId("yonababy.admobAndroidAppId")
-        manifestPlaceholders["admobAppId"] = admobAppId.ifBlank { "ca-app-pub-3940256099942544~3347511713" }
+        manifestPlaceholders["admobAppId"] = admobAppId.ifBlank { "ca-app-pub-9057596586284356~5263982619" }
         buildConfigField("String", "ADMOB_BANNER", quoted(optionalAdId("yonababy.admobAndroidBannerId")))
         buildConfigField("String", "ADMOB_INTERSTITIAL", quoted(optionalAdId("yonababy.admobAndroidInterstitialId")))
         buildConfigField("String", "ADMOB_REWARDED", quoted(optionalAdId("yonababy.admobAndroidRewardedId")))

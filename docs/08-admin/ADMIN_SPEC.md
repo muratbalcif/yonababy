@@ -1,7 +1,7 @@
 # Yönetim Paneli
 
 ## Teknoloji ve amaç
-Next.js tabanlı yönetim paneli; içerik editoryal sürecini, rol ve operasyon işlemlerini yönetir. Herkese açık tanıtım sayfası `/site` yolundadır; yönetim kabuğunun ve giriş kapısının dışındadır.
+Next.js tabanlı yönetim paneli; içerik editoryal sürecini, rol ve operasyon işlemlerini yönetir. Herkese açık tanıtım sayfası `/site`, gizlilik taslağı `/gizlilik-politikasi` yolundadır; ikisi de yönetim kabuğunun ve giriş kapısının dışındadır.
 
 ## İçerik iş akışı
 1. Taslak oluşturma

@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { playStoreUrl, privacyPolicyUrl, screenSlots } from '@/site/site-config';
+import { playStoreUrl, screenSlots } from '@/site/site-config';
 import './site.css';
 
 const features = [
@@ -28,7 +28,6 @@ function StoreLink({ label, quiet = false }: { label: string; quiet?: boolean })
 
 export function LandingPage() {
   const year = new Date().getFullYear();
-  const privacyHref = privacyPolicyUrl || '#gizlilik';
 
   return (
     <div className="yb">
@@ -46,9 +45,11 @@ export function LandingPage() {
         <nav className="yb-nav" aria-label="Sayfa bölümleri">
           <a href="#ozellikler">Özellikler</a>
           <a href="#yolculuk">Yolculuğun</a>
-          <a href={privacyHref}>Gizlilik</a>
+          <a href="/gizlilik-politikasi">Gizlilik</a>
         </nav>
-        <StoreLink label="Google Play'den indir" />
+        <span className="yb-cta">
+          <StoreLink label="Google Play'den indir" />
+        </span>
       </header>
       <main id="icerik">
         <section className="yb-wrap yb-hero" aria-labelledby="hero-title">
@@ -143,13 +144,9 @@ export function LandingPage() {
           yonababy
         </a>
         <p>Gebelik takibi ve isteğe bağlı manevi içerik. Sağlık hizmeti veya dinî otorite değildir.</p>
-        {privacyPolicyUrl ? (
-          <p>
-            <a href={privacyPolicyUrl}>Gizlilik Politikası</a>
-          </p>
-        ) : (
-          <p>Yayımlanmış bir gizlilik politikası bu sürümde yok.</p>
-        )}
+        <p>
+          <a href="/gizlilik-politikasi">Gizlilik Politikası</a>
+        </p>
         <p>{year}</p>
       </footer>
     </div>

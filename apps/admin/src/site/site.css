@@ -18,7 +18,8 @@
 .yb h1,
 .yb h2,
 .yb h3,
-.yb p {
+.yb p,
+.yb figure {
   margin: 0;
   color: inherit;
   font-size: inherit;
@@ -105,6 +106,12 @@
 
 .yb-nav a:hover {
   color: var(--yb-ink);
+}
+
+.yb-cta {
+  justify-self: end;
+  grid-column: 2;
+  grid-row: 1;
 }
 
 .yb-button {
@@ -348,6 +355,26 @@
   text-underline-offset: 3px;
 }
 
+@media (max-width: 380px) {
+  .yb-top {
+    grid-template-columns: 1fr;
+  }
+
+  .yb-cta,
+  .yb-nav {
+    grid-column: 1;
+    justify-self: start;
+  }
+
+  .yb-cta {
+    grid-row: 2;
+  }
+
+  .yb-nav {
+    grid-row: 3;
+  }
+}
+
 @media (min-width: 720px) {
   .yb-features,
   .yb-screens {
@@ -363,8 +390,14 @@
 
   .yb-nav {
     grid-column: auto;
+    grid-row: auto;
     justify-content: flex-end;
     margin-right: 8px;
+  }
+
+  .yb-cta {
+    grid-column: auto;
+    grid-row: auto;
   }
 
   .yb-hero {
@@ -403,3 +436,57 @@
 body:has(.yb) {
   background: #faf5f1;
 }
+
+.yb-legal {
+  width: min(720px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 12px 0 72px;
+}
+
+.yb-legal h1 {
+  max-width: 12em;
+  font-size: clamp(36px, 6vw, 56px);
+}
+
+.yb-legal h2 {
+  margin-top: 36px;
+  font-size: clamp(22px, 3vw, 28px);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+
+.yb-legal p,
+.yb-legal li {
+  margin-top: 12px;
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+.yb-legal ul {
+  margin: 4px 0 0;
+  padding-left: 1.15em;
+}
+
+.yb-legal a {
+  color: var(--yb-accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.yb-gap {
+  font-weight: 650;
+  color: var(--yb-accent-ink);
+}
+
+.yb-review {
+  margin-top: 28px;
+  padding: 22px 22px 26px;
+  background: var(--yb-surface);
+  border-radius: 24px;
+}
+
+.yb-review h2 {
+  margin-top: 0;
+}
+

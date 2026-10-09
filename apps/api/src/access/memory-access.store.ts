@@ -3,6 +3,7 @@ import {
   retiredNicknameKey,
   type AccessSnapshot,
 } from '@yonababy/shared';
+import { ACTIVE_DELETION_STATUSES, DELETION_STATUS } from '../identity/identity.constants.js';
 import type {
   AccessAudit,
   AccessStore,
@@ -98,8 +99,9 @@ export class MemoryAccessStore implements AccessStore {
       profile.nicknameKey = key;
       changed = true;
     }
-    if (this.deletionStatus.get(userId) === 'open') {
-      this.deletionStatus.set(userId, 'completed');
+    const status = this.deletionStatus.get(userId);
+    if (status && (ACTIVE_DELETION_STATUSES as readonly string[]).includes(status)) {
+      this.deletionStatus.set(userId, DELETION_STATUS.completed);
       changed = true;
     }
     return {

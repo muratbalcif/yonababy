@@ -114,7 +114,7 @@ describe('access control', () => {
     store.topics.push({ id: 'topic-1', authorUserId: 'member' });
     store.replies.push({ id: 'reply-1', authorUserId: 'member' });
     store.likes.push({ userId: 'member' });
-    store.deletionStatus.set('member', 'open');
+    store.deletionStatus.set('member', 'pending');
     const first = await access.completeDeletion('clerk', 'member', 'hesap kapandı');
     const second = await access.completeDeletion('clerk', 'member', 'hesap kapandı');
     expect(first.changed).toBe(true);
@@ -126,5 +126,54 @@ describe('access control', () => {
     expect(store.users.find((user) => user.id === 'member')?.displayName).toBe('Eski üye');
     expect(store.deletionStatus.get('member')).toBe('completed');
     expect(store.audits.filter((row) => row.action === 'account_forum_anonymized')).toHaveLength(1);
+    expect(store.topics.map((row) => row.id)).toEqual(['topic-1']);
+    expect(store.replies.map((row) => row.id)).toEqual(['reply-1']);
+    expect(store.users.find((user) => user.id === 'member')?.email).toBe('member@example.com');
+  });
+
+  it('closes an in-progress request and leaves another member untouched', async () => {
+    const { access, store } = world();
+    store.direct.set('clerk', ['permissions.manage']);
+    store.profiles.push(
+      { userId: 'member', nickname: 'Ada', nicknameKey: 'ada' },
+      { userId: 'viewer', nickname: 'Goren', nicknameKey: 'goren' },
+    );
+    store.topics.push({ id: 'topic-1', authorUserId: 'member' }, { id: 'topic-2', authorUserId: 'viewer' });
+    store.deletionStatus.set('member', 'in_progress');
+    store.deletionStatus.set('viewer', 'pending');
+    await access.completeDeletion('clerk', 'member', 'hesap kapandı');
+    expect(store.profiles.find((row) => row.userId === 'viewer')?.nickname).toBe('Goren');
+    expect(store.deletionStatus.get('viewer')).toBe('pending');
+    expect(store.deletionStatus.get('member')).toBe('completed');
+    expect(store.topics).toHaveLength(2);
+  });
+
+  it('keeps the account unchanged when completion fails, then succeeds on retry', async () => {
+    const store = new MemoryAccessStore();
+    store.users.push({ id: 'member', email: 'member@example.com', displayName: 'Ada', avatarUrl: 'avatar' });
+    store.profiles.push({ userId: 'member', nickname: 'Ada', nicknameKey: 'ada' });
+    store.topics.push({ id: 'topic-1', authorUserId: 'member' });
+    store.deletionStatus.set('member', 'pending');
+    store.direct.set('clerk', ['permissions.manage']);
+    let fails = 1;
+    const flaky = Object.assign(store, {
+      retireAccount: async (userId: string) => {
+        if (fails > 0) {
+          fails -= 1;
+          throw new Error('db down');
+        }
+        return MemoryAccessStore.prototype.retireAccount.call(store, userId);
+      },
+    });
+    const access = new AccessService(flaky);
+    await expect(access.completeDeletion('clerk', 'member', 'hesap kapandı')).rejects.toThrow('db down');
+    expect(store.profiles[0]?.nickname).toBe('Ada');
+    expect(store.deletionStatus.get('member')).toBe('pending');
+    expect(store.audits.filter((row) => row.action === 'account_forum_anonymized')).toHaveLength(0);
+    const second = await access.completeDeletion('clerk', 'member', 'hesap kapandı');
+    expect(second.changed).toBe(true);
+    expect(store.profiles[0]?.nickname).toBe('Eski üye');
+    expect(store.deletionStatus.get('member')).toBe('completed');
+    expect(store.topics[0]?.id).toBe('topic-1');
   });
 });
