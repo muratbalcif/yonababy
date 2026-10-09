@@ -17,6 +17,8 @@ services:
       PORT: "3002"
       HOSTNAME: 0.0.0.0
       SITE_ORIGIN: https://yonababy.com
+      PLAY_STORE_URL: ${PLAY_STORE_URL:-https://play.google.com/store/apps/details?id=com.yonababy.app}
+      NEXT_PUBLIC_PLAY_STORE_URL: ${NEXT_PUBLIC_PLAY_STORE_URL:-https://play.google.com/store/apps/details?id=com.yonababy.app}
     env_file:
       - path: apps/web/.env.production
         required: false

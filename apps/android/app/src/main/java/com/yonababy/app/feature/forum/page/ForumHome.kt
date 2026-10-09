@@ -45,6 +45,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yonababy.app.feature.ads.model.forumNativeAfter
+import com.yonababy.app.feature.ads.page.NativeAd
 import com.yonababy.app.feature.forum.model.ForumCategory
 import com.yonababy.app.feature.forum.model.matchingForumCategories
 import com.yonababy.app.feature.forum.state.ForumTab
@@ -255,7 +257,8 @@ fun ForumHomePage(
                         emptyHint = forumLatestHint,
                         caption = "Son hareket zamanına göre. Sabitlenen konular üstte.",
                         onOpen = model::openTopic,
-                        onMore = model::loadMore
+                        onMore = model::loadMore,
+                        withAds = true,
                     )
                 }
             }
@@ -412,6 +415,7 @@ private fun TopicList(
     onOpen: (String) -> Unit,
     onMore: (() -> Unit)?,
     emptyHint: String? = null,
+    withAds: Boolean = false,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -432,11 +436,14 @@ private fun TopicList(
             return
         }
 
-        topics.forEach { topic ->
+        topics.forEachIndexed { index, topic ->
             ForumTopicCard(
                 topic = topic,
                 onOpen = onOpen
             )
+            if (withAds && forumNativeAfter(index)) {
+                NativeAd("forum-$index")
+            }
         }
 
         if (hasMore && onMore != null) {

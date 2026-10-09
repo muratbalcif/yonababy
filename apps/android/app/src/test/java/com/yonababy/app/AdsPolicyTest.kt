@@ -7,6 +7,7 @@ import com.yonababy.app.feature.ads.model.ConsentStatus
 import com.yonababy.app.feature.ads.model.adHostUsable
 import com.yonababy.app.feature.ads.model.advanceAction
 import com.yonababy.app.feature.ads.model.canShowAds
+import com.yonababy.app.feature.ads.model.forumNativeAfter
 import com.yonababy.app.feature.ads.model.interstitialReadyToShow
 import com.yonababy.app.feature.ads.model.isNewAppSession
 import com.yonababy.app.feature.ads.model.previewAction
@@ -19,6 +20,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AdsPolicyTest {
+    @Test
+    fun forumListPlacesAnAdAfterEveryFourthTopic() {
+        val slots = (0 until 9).filter { forumNativeAfter(it) }
+        assertEquals(listOf(3, 7), slots)
+        assertFalse(forumNativeAfter(2))
+        assertFalse(forumNativeAfter(-1))
+    }
+
     @Test
     fun interstitialOpensOnEveryThirdSession() {
         var count = 0

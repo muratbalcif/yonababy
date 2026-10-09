@@ -12,6 +12,7 @@ import com.yonababy.app.navigation.LaunchInbox
 @Composable
 fun SpiritRoute(
     enabled: Boolean,
+    userId: String,
     week: Int?,
     day: Int?,
     journalOpen: Boolean,
@@ -22,7 +23,7 @@ fun SpiritRoute(
     val model: SpiritViewModel = hiltViewModel()
     val catalog by model.state.collectAsStateWithLifecycle()
     val tick by LaunchInbox.ticks.collectAsStateWithLifecycle()
-    LaunchedEffect(enabled) { model.open(enabled) }
+    LaunchedEffect(enabled, userId) { model.open(enabled, userId) }
     LaunchedEffect(tick) {
         val start = LaunchInbox.spiritStart?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
         LaunchInbox.spiritStart = null

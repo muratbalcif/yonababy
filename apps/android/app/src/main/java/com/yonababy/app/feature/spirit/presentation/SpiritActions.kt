@@ -1,7 +1,7 @@
 package com.yonababy.app.feature.spirit.presentation
 
 interface SpiritActions {
-    fun open(enabled: Boolean)
+    fun open(enabled: Boolean, userId: String = "")
     fun openItem(id: String)
     fun consumeStart()
     fun loadBirth()

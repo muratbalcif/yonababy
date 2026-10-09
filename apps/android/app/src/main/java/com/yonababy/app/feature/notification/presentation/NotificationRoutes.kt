@@ -42,7 +42,7 @@ fun NotificationSettingsRoute(
 }
 
 @Composable
-fun InboxRoute(onOpen: (String) -> Boolean) {
+fun InboxRoute(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> Boolean) {
     val model: NotificationViewModel = hiltViewModel()
     val state by model.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -54,5 +54,5 @@ fun InboxRoute(onOpen: (String) -> Boolean) {
             }
         }
     }
-    NotificationInboxScreen(state, model, onOpen, snackbar)
+    NotificationInboxScreen(state, model, onOpen, snackbar, onBack, onSettings)
 }

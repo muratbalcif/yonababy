@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { playStoreUrl, screenSlots } from '@/site/site-config';
+import { BrandMark } from '@/site/brand';
+import { readPlayStoreUrl, screenSlots } from '@/site/site-config';
 const features = [
   { index: '01', title: 'Gebelik takibi', body: 'Gebelik haftanı ve bebeğinin gelişimini takip et.' },
   { index: '02', title: 'Günlük gelişim', body: 'Her hafta ve gün için hazırlanan içeriklerle yolculuğunu keşfet.' },
@@ -8,9 +9,9 @@ const features = [
   { index: '04', title: 'Manevi yolculuk', body: 'Günlük ayet, dua ve düşünme içerikleriyle kendine küçük bir alan aç.' },
 ];
 
-function StoreLink({ label, quiet = false }: { label: string; quiet?: boolean }) {
+function StoreLink({ label, href, quiet = false }: { label: string; href: string; quiet?: boolean }) {
   const className = quiet ? 'yb-button yb-button-quiet' : 'yb-button';
-  if (!playStoreUrl) {
+  if (!href) {
     return (
       <span className={className} aria-disabled="true">
         {label}
@@ -19,7 +20,7 @@ function StoreLink({ label, quiet = false }: { label: string; quiet?: boolean })
     );
   }
   return (
-    <a className={className} href={playStoreUrl}>
+    <a className={className} href={href}>
       {label}
     </a>
   );
@@ -27,6 +28,7 @@ function StoreLink({ label, quiet = false }: { label: string; quiet?: boolean })
 
 export function LandingPage() {
   const year = new Date().getFullYear();
+  const playStoreUrl = readPlayStoreUrl();
 
   return (
     <div className="yb">
@@ -34,20 +36,14 @@ export function LandingPage() {
         İçeriğe geç
       </a>
       <header className="yb-top">
-        <Link className="yb-brand" href="/">
-          <svg width="28" height="28" viewBox="0 0 108 108" aria-hidden="true">
-            <circle cx="54" cy="54" r="46" fill="#F5E8F1" />
-            <circle cx="54" cy="54" r="26" fill="#8C306D" />
-          </svg>
-          yonababy
-        </Link>
+        <BrandMark />
         <nav className="yb-nav" aria-label="Sayfa bölümleri">
           <a href="#ozellikler">Özellikler</a>
           <a href="#yolculuk">Yolculuğun</a>
           <Link href="/gizlilik-politikasi">Gizlilik</Link>
         </nav>
         <span className="yb-cta">
-          <StoreLink label="Google Play'den indir" />
+          <StoreLink label="Google Play'den indir" href={playStoreUrl} />
         </span>
       </header>
       <main id="icerik">
@@ -63,7 +59,7 @@ export function LandingPage() {
               Bebeğinin gelişimini takip et, güzel anılarını biriktir ve bu özel yolculukta kendine zaman ayır.
             </p>
             <div className="yb-actions">
-              <StoreLink label="Google Play'den indir" />
+              <StoreLink label="Google Play'den indir" href={playStoreUrl} />
               <a className="yb-button yb-button-quiet" href="#ozellikler">
                 Yonababy&apos;yi keşfet
               </a>
@@ -139,7 +135,7 @@ export function LandingPage() {
           <h2 id="close-title">Bu güzel yolculukta yalnız değilsin.</h2>
           <p>Yonababy ile her haftayı keşfet, anılarını biriktir ve yolculuğuna kendi ritminde devam et.</p>
           <div className="yb-actions">
-            <StoreLink label="Google Play'den indir" />
+            <StoreLink label="Google Play'den indir" href={playStoreUrl} />
           </div>
           {playStoreUrl ? null : <p className="yb-note">Google Play adresi henüz tanımlı değil.</p>}
         </section>

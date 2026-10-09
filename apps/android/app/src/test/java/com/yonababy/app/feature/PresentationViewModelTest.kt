@@ -207,6 +207,21 @@ class PresentationViewModelTest {
     }
 
     @Test
+    fun spiritOpenKeepsTheLoadedDayAndSkipsAnotherRequest() {
+        val spirit = CountingSpirit()
+        val model = SpiritViewModel(spirit, FakePregnancy(), FakeJournal())
+        model.open(true, "user-1")
+        model.open(true, "user-1")
+        assertEquals(1, spirit.catalogs)
+        assertEquals(
+            java.time.LocalDate.now(java.time.ZoneId.of("Europe/Istanbul")).toString(),
+            model.state.value.journey?.date,
+        )
+        model.open(true, "user-2")
+        assertEquals(2, spirit.catalogs)
+    }
+
+    @Test
     fun spiritStaysEmptyWhenDisabledAndShowsALoadError() {
         val spirit = FakeSpirit()
         val model = SpiritViewModel(spirit, FakePregnancy(), FakeJournal())
@@ -300,6 +315,17 @@ private class BrokenSpirit : SpiritRepository {
     override suspend fun spiritHistory(): List<SpiritItem> = emptyList()
     override suspend fun addSpiritFavorite(id: String) = Unit
     override suspend fun removeSpiritFavorite(id: String) = Unit
+}
+
+private class CountingSpirit : SpiritRepository by BrokenSpirit() {
+    var catalogs = 0
+    override suspend fun spiritCatalog(): SpiritCatalog {
+        catalogs += 1
+        return SpiritCatalog(emptyList(), null)
+    }
+
+    override suspend fun spiritJourneyCached(): SpiritJourney =
+        journey().copy(date = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Istanbul")).toString())
 }
 
 private class FakeSpirit : SpiritRepository by BrokenSpirit() {

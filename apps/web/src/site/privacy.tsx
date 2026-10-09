@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BrandMark } from '@/site/brand';
 import {
   privacyContactEmail,
   privacyControllerAddress,
@@ -25,13 +26,7 @@ export function PrivacyPage() {
         İçeriğe geç
       </a>
       <header className="yb-top">
-        <Link className="yb-brand" href="/">
-          <svg width="28" height="28" viewBox="0 0 108 108" aria-hidden="true">
-            <circle cx="54" cy="54" r="46" fill="#F5E8F1" />
-            <circle cx="54" cy="54" r="26" fill="#8C306D" />
-          </svg>
-          yonababy
-        </Link>
+        <BrandMark />
         <Link className="yb-button yb-button-quiet" href="/">
           Ana sayfa
         </Link>

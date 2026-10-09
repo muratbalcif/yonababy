@@ -90,11 +90,12 @@ body {
 .yb-brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   min-height: 44px;
-  font-size: 18px;
-  font-weight: 650;
-  letter-spacing: -0.04em;
+}
+
+.yb-logo {
+  width: auto;
+  height: 44px;
 }
 
 .yb-nav {

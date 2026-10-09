@@ -17,11 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -90,7 +86,6 @@ import com.yonababy.app.ui.AppBottomBar
 import com.yonababy.app.viewmodel.AppViewModel
 import com.yonababy.app.ui.Clay
 import com.yonababy.app.ui.Cream
-import com.yonababy.app.ui.MutedInk
 import com.yonababy.app.ui.keyboardOverlap
 import com.yonababy.app.ui.Route
 import com.yonababy.app.ui.ScreenToolbar
@@ -160,17 +155,7 @@ fun AppNavHost() {
                             ScreenToolbar(
                                 routeTitle(state.route),
                                 shellBackTarget(state.route)?.let { { model.backWithinShell() } },
-                                actions = {
-                                    if (state.route == Route.Inbox) {
-                                        IconButton(onClick = model::openNotifications) {
-                                            Icon(
-                                                Icons.Outlined.Settings,
-                                                contentDescription = "Bildirim ayarları",
-                                                tint = MutedInk,
-                                            )
-                                        }
-                                    }
-                                },
+                                actions = {},
                             )
                         }
                     },
@@ -317,6 +302,7 @@ private fun ShellRoutes(
         )
         Route.Content, Route.Spirit -> SpiritRoute(
             state.preferences.spirit,
+            state.userId,
             state.pregnancy?.week,
             state.pregnancy?.day,
             state.preferences.journal,
@@ -392,7 +378,10 @@ private fun ShellRoutes(
             model::openInbox,
             model::allowNotices,
         )
-        Route.Inbox -> InboxRoute { link -> openNotice(link, model, logger, analytics) }
+        Route.Inbox -> InboxRoute(
+            onBack = model::backWithinShell,
+            onSettings = model::openNotifications,
+        ) { link -> openNotice(link, model, logger, analytics) }
         Route.AppPreferences -> ContentPreferencesRoute(state)
         Route.Privacy -> PrivacyScreen(
             state.role == "guest",

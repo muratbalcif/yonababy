@@ -5,6 +5,12 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+enum class NoticeDay {
+    Today,
+    Yesterday,
+    Earlier,
+}
+
 data class InboxNote(
     val id: String,
     val title: String,
@@ -35,6 +41,23 @@ fun noticeClock(iso: String): String {
     val parsed = runCatching { Instant.parse(iso) }.getOrNull() ?: return ""
     val local = parsed.atZone(ZoneId.of("Europe/Istanbul"))
     return DateTimeFormatter.ofPattern("d MMM HH:mm", Locale.forLanguageTag("tr")).format(local)
+}
+
+fun noticeDay(iso: String, now: Instant = Instant.now(), zone: ZoneId = ZoneId.of("Europe/Istanbul")): NoticeDay {
+    val parsed = runCatching { Instant.parse(iso) }.getOrNull() ?: return NoticeDay.Earlier
+    val day = parsed.atZone(zone).toLocalDate()
+    val today = now.atZone(zone).toLocalDate()
+    return when (day) {
+        today -> NoticeDay.Today
+        today.minusDays(1) -> NoticeDay.Yesterday
+        else -> NoticeDay.Earlier
+    }
+}
+
+fun noticeDayLabel(day: NoticeDay): String = when (day) {
+    NoticeDay.Today -> "Bugün"
+    NoticeDay.Yesterday -> "Dün"
+    NoticeDay.Earlier -> "Daha önce"
 }
 
 fun inboxMatchesType(type: String, filter: String?): Boolean {

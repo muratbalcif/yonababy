@@ -119,16 +119,7 @@ fun HomeScreen(
         if (pregnancy != null) {
             CountedCard(cards, "home") { TodayNameCard(pregnancy.babyName, weekLine, onBabyName) }
         }
-        val daily = state.dailyItem
-        when {
-            state.dailyDate == null && state.dailyNotice == null && daily == null ->
-                CountedCard(cards, "home") { TodaySkeleton(140.dp) }
-            daily == null && state.dailyNotice != null ->
-                CountedCard(cards, "home") { TodayRetry(onRetryDaily) }
-            daily == null ->
-                CountedCard(cards, "home") { TodayQuiet("Bugün için yayımlanmış bir günlük içerik yok.") }
-            else -> CountedCard(cards, "home") { TodayDailyCard(daily, onOpenDailyList, onDaily) }
-        }
+
         if (state.preferences.growth && pregnancy?.week != null) {
             val article = state.homeArticle
             val waiting = state.busy && article == null && state.homeNote == null
@@ -139,6 +130,7 @@ fun HomeScreen(
                 else -> CountedCard(cards, "home") { TodayQuiet("Bu haftaya ait gelişim bilgisi şu anda bulunmuyor.") }
             }
         }
+
         if (spiritOn) {
             val picked = homeSpiritPick(dash.spirit)
             when {
@@ -147,6 +139,16 @@ fun HomeScreen(
                 picked == null -> CountedCard(cards, "home") { TodayQuiet("Bugün için yayımlanmış bir manevi içerik yok.") }
                 else -> CountedCard(cards, "home") { TodaySpiritCard(picked) { onSpiritItem(picked.id) } }
             }
+        }
+        val daily = state.dailyItem
+        when {
+            state.dailyDate == null && state.dailyNotice == null && daily == null ->
+                CountedCard(cards, "home") { TodaySkeleton(140.dp) }
+            daily == null && state.dailyNotice != null ->
+                CountedCard(cards, "home") { TodayRetry(onRetryDaily) }
+            daily == null ->
+                CountedCard(cards, "home") { TodayQuiet("Bugün için yayımlanmış bir günlük içerik yok.") }
+            else -> CountedCard(cards, "home") { TodayDailyCard(daily, onOpenDailyList, onDaily) }
         }
         when {
             dash.journalLoading && dash.latestJournal == null -> CountedCard(cards, "home") { TodaySkeleton(120.dp) }

@@ -7,6 +7,7 @@ object AdsConfig {
     const val replyRewardedEvery = 3
     const val homeNativePosition = 3
     const val spiritualNativePosition = 3
+    const val forumNativeEvery = 4
     const val sessionTimeoutMs = 5 * 60 * 1000L
 }
 
@@ -112,6 +113,10 @@ fun isNewAppSession(
 }
 
 fun adHostUsable(finishing: Boolean, destroyed: Boolean): Boolean = !finishing && !destroyed
+
+fun forumNativeAfter(index: Int, every: Int = AdsConfig.forumNativeEvery): Boolean {
+    return every > 0 && index >= 0 && (index + 1) % every == 0
+}
 
 fun interstitialReadyToShow(due: Boolean, adsOn: Boolean, adReady: Boolean): Boolean {
     return due && adsOn && adReady

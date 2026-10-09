@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { connection } from 'next/server';
 import { LandingPage } from '@/site/landing';
 import { siteOrigin } from '@/site/site-config';
 
@@ -24,6 +25,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function HomePage() {
+export default async function HomePage() {
+  await connection();
   return <LandingPage />;
 }

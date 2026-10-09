@@ -1,25 +1,33 @@
 package com.yonababy.app.feature.notification.page
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Favorite
@@ -28,9 +36,9 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -65,20 +73,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.ads.page.BannerAd
 import com.yonababy.app.feature.notification.model.InboxNote
+import com.yonababy.app.feature.notification.model.NoticeDay
 import com.yonababy.app.feature.notification.model.inboxClearPrompt
 import com.yonababy.app.feature.notification.model.inboxMatchesType
 import com.yonababy.app.feature.notification.model.noticeClock
+import com.yonababy.app.feature.notification.model.noticeDay
+import com.yonababy.app.feature.notification.model.noticeDayLabel
 import com.yonababy.app.feature.notification.model.noticeKindLabel
 import com.yonababy.app.feature.notification.presentation.NotificationActions
 import com.yonababy.app.feature.notification.state.NotificationCenterState
-import com.yonababy.app.ui.Clay
+import com.yonababy.app.ui.Border
 import com.yonababy.app.ui.ErrorRed
 import com.yonababy.app.ui.Fuchsia
 import com.yonababy.app.ui.FuchsiaWash
 import com.yonababy.app.ui.Ink
 import com.yonababy.app.ui.MutedInk
 import com.yonababy.app.ui.QuietLink
-import com.yonababy.app.ui.SurfaceWhite
 import com.yonababy.app.ui.White
 
 private val typeFilters = listOf(
@@ -94,13 +104,19 @@ private val typeFilters = listOf(
     "ACCOUNT" to "Hesap",
 )
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+private val dayOrder = listOf(NoticeDay.Today, NoticeDay.Yesterday, NoticeDay.Earlier)
+private val cardShape = RoundedCornerShape(16.dp)
+private val chipShape = RoundedCornerShape(16.dp)
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun NotificationInboxScreen(
     state: NotificationCenterState,
     actions: NotificationActions,
     onOpen: (String) -> Boolean,
     snackbar: SnackbarHostState,
+    onBack: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     val visible = state.items.filter { inboxMatchesType(it.type, state.typeFilter) }
     val detail = state.items.find { it.id == state.detailId }
@@ -112,65 +128,36 @@ fun NotificationInboxScreen(
         NoticeDetail(detail, actions::closeDetail)
         return
     }
-    Box(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            QuietLink("Tümünü okundu işaretle", enabled = state.items.any { !it.isRead } && !state.loading, onClick = actions::markAll)
-            if (visible.isNotEmpty()) {
-                QuietLink("Tümünü temizle", enabled = !state.loading) { confirmClear = true }
+    Box(Modifier.fillMaxSize().background(White)) {
+        Column(Modifier.fillMaxSize()) {
+            InboxHeader(
+                unread = state.unreadCount,
+                canMarkAll = !state.loading && (state.unreadCount > 0 || state.items.any { !it.isRead }),
+                canClear = visible.isNotEmpty() && !state.loading,
+                onBack = onBack,
+                onSettings = onSettings,
+                onMarkAll = actions::markAll,
+                onClear = { confirmClear = true },
+            )
+            InboxFilters(state, actions)
+            state.error?.takeIf { state.items.isNotEmpty() }?.let {
+                Text(it, color = ErrorRed, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             }
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            typeFilters.forEach { (filter, label) ->
-                val chosen = state.typeFilter == filter
-                Text(
-                    label,
-                    color = if (chosen) Clay else MutedInk,
-                    fontSize = 14.sp,
-                    fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal,
-                    modifier = Modifier
-                        .semantics { role = Role.Button; selected = chosen }
-                        .combinedClickable(onClick = { actions.showType(filter) })
-                        .padding(vertical = 4.dp),
-                )
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(chosen = !state.unreadOnly, label = "Tümü") { actions.showUnread(false) }
-            FilterChip(chosen = state.unreadOnly, label = "Okunmamış") { actions.showUnread(true) }
-        }
-        state.error?.let { Text(it, color = ErrorRed, fontSize = 15.sp) }
-        when {
-            state.loading && visible.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Clay)
-            }
-            visible.isEmpty() && state.error != null -> QuietLink("Tekrar dene", onClick = actions::open)
-            visible.isEmpty() -> EmptyInbox(filtered = state.typeFilter != null || state.unreadOnly)
-            else -> LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(bottom = 24.dp),
-            ) {
-                items(visible, key = { it.id }) { item ->
-                    SwipeNotice(onAskDelete = { pendingDelete = item.id }) {
-                        NoticeCard(
-                            item,
-                            onOpen = { actions.openItem(item.id, onOpen) },
-                            onDelete = { pendingDelete = item.id },
-                        )
-                    }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                when {
+                    state.loading && state.items.isEmpty() -> InboxSkeleton()
+                    state.items.isEmpty() && state.error != null -> InboxError(onRetry = actions::open)
+                    visible.isEmpty() -> EmptyInbox(filtered = state.typeFilter != null || state.unreadOnly)
+                    else -> InboxList(visible, actions, onOpen) { pendingDelete = it }
                 }
             }
+            BannerAd()
         }
-        BannerAd()
-    }
-    SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp))
     }
     pendingDelete?.let { id ->
         AlertDialog(
-            onDismissRequest = {
-                if (!deleteBusy) pendingDelete = null
-            },
+            onDismissRequest = { if (!deleteBusy) pendingDelete = null },
             title = { Text("Bildirimi sil?") },
             text = { Text("Bu bildirimi silmek istediğine emin misin?") },
             confirmButton = {
@@ -192,9 +179,7 @@ fun NotificationInboxScreen(
     }
     if (confirmClear) {
         AlertDialog(
-            onDismissRequest = {
-                if (!deleteBusy) confirmClear = false
-            },
+            onDismissRequest = { if (!deleteBusy) confirmClear = false },
             title = { Text("Tüm bildirimler silinsin mi?") },
             text = { Text(inboxClearPrompt(visible.size)) },
             confirmButton = {
@@ -216,37 +201,250 @@ fun NotificationInboxScreen(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FilterChip(chosen: Boolean, label: String, onClick: () -> Unit) {
-    Text(
-        label,
-        color = if (chosen) Clay else MutedInk,
-        fontSize = 14.sp,
-        fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal,
-        modifier = Modifier
+private fun InboxHeader(
+    unread: Int,
+    canMarkAll: Boolean,
+    canClear: Boolean,
+    onBack: () -> Unit,
+    onSettings: () -> Unit,
+    onMarkAll: () -> Unit,
+    onClear: () -> Unit,
+) {
+    var menu by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri", tint = Ink)
+        }
+        Text(
+            "Bildirimler",
+            color = Ink,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (unread > 0) {
+            val label = if (unread > 99) "99+" else unread.toString()
+            Text(
+                label,
+                color = White,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .clip(CircleShape)
+                    .background(Fuchsia)
+                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                    .semantics { contentDescription = "$unread okunmamış bildirim" },
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        Box {
+            IconButton(onClick = { menu = true }, enabled = canMarkAll || canClear) {
+                Icon(Icons.Filled.MoreVert, contentDescription = "Bildirim işlemleri", tint = Ink)
+            }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(
+                    text = { Text("Tümünü okundu işaretle") },
+                    enabled = canMarkAll,
+                    onClick = {
+                        menu = false
+                        onMarkAll()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("Tümünü temizle") },
+                    enabled = canClear,
+                    onClick = {
+                        menu = false
+                        onClear()
+                    },
+                )
+            }
+        }
+        IconButton(onClick = onSettings) {
+            Icon(Icons.Outlined.Settings, contentDescription = "Bildirim ayarları", tint = Ink)
+        }
+    }
+}
+
+@Composable
+private fun InboxFilters(state: NotificationCenterState, actions: NotificationActions) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).padding(bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        ReadSegment(unreadOnly = state.unreadOnly, onSelect = actions::showUnread)
+        TypeFilter(
+            selected = state.typeFilter,
+            onSelect = actions::showType,
+            modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp),
+        )
+    }
+}
+
+@Composable
+private fun TypeFilter(selected: String?, onSelect: (String?) -> Unit, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    val label = typeFilters.firstOrNull { it.first == selected }?.second?.takeIf { selected != null } ?: "Filtre"
+    val active = selected != null
+    Box(modifier, contentAlignment = Alignment.CenterEnd) {
+        Row(
+            Modifier
+                .clip(chipShape)
+                .background(if (active) FuchsiaWash else White)
+                .border(1.dp, if (active) Fuchsia else Border, chipShape)
+                .semantics { role = Role.Button; contentDescription = "Filtre, $label" }
+                .clickable { open = true }
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                label,
+                color = if (active) Fuchsia else MutedInk,
+                fontSize = 13.sp,
+                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 120.dp),
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            typeFilters.forEach { (filter, name) ->
+                DropdownMenuItem(
+                    text = { Text(name, fontWeight = if (selected == filter) FontWeight.SemiBold else FontWeight.Normal) },
+                    onClick = {
+                        open = false
+                        onSelect(filter)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReadSegment(unreadOnly: Boolean, onSelect: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .clip(chipShape)
+            .border(1.dp, Border, chipShape)
+            .height(32.dp),
+    ) {
+        SegmentLabel("Tümü", chosen = !unreadOnly) { onSelect(false) }
+        SegmentLabel("Okunmamış", chosen = unreadOnly) { onSelect(true) }
+    }
+}
+
+@Composable
+private fun SegmentLabel(label: String, chosen: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxHeight()
+            .background(if (chosen) FuchsiaWash else White)
             .semantics { role = Role.Button; selected = chosen }
-            .combinedClickable(onClick = onClick)
-            .padding(vertical = 4.dp),
-    )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            color = if (chosen) Fuchsia else MutedInk,
+            fontSize = 12.sp,
+            fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1,
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun InboxList(
+    visible: List<InboxNote>,
+    actions: NotificationActions,
+    onOpen: (String) -> Boolean,
+    onAskDelete: (String) -> Unit,
+) {
+    val grouped = visible.groupBy { noticeDay(it.createdAt) }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        dayOrder.forEach { day ->
+            val rows = grouped[day].orEmpty()
+            if (rows.isEmpty()) return@forEach
+            item(key = "day-${day.name}") {
+                Text(
+                    noticeDayLabel(day),
+                    color = MutedInk,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
+                )
+            }
+            items(rows, key = { it.id }) { item ->
+                SwipeNotice(onAskDelete = { onAskDelete(item.id) }) {
+                    NoticeCard(item, onOpen = { actions.openItem(item.id, onOpen) }, onDelete = { onAskDelete(item.id) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InboxSkeleton() {
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp).semantics { contentDescription = "Bildirimler yükleniyor" },
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        repeat(3) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(84.dp)
+                    .clip(cardShape)
+                    .background(FuchsiaWash),
+            )
+        }
+    }
+}
+
+@Composable
+private fun InboxError(onRetry: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text("Bildirimler yüklenemedi", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(8.dp))
+        QuietLink("Tekrar dene", onClick = onRetry)
+    }
 }
 
 @Composable
 private fun EmptyInbox(filtered: Boolean) {
     Column(
-        Modifier.fillMaxWidth().padding(top = 48.dp),
+        Modifier.fillMaxSize().padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.Center,
     ) {
-        Icon(Icons.Outlined.Notifications, contentDescription = null, tint = Clay, modifier = Modifier.size(36.dp))
+        Icon(Icons.Outlined.Notifications, contentDescription = null, tint = Fuchsia, modifier = Modifier.size(48.dp))
+        Spacer(Modifier.height(12.dp))
         Text(
             if (filtered) "Bu süzgeçte bildirim yok" else "Henüz bildirimin yok",
             color = Ink,
             fontSize = 18.sp,
             fontWeight = FontWeight.SemiBold,
         )
+        Spacer(Modifier.height(6.dp))
         Text(
-            if (filtered) "Başka bir tür seçebilirsin." else "Yeni bildirimler burada görünecek.",
+            if (filtered) "Başka bir tür seçebilirsin." else "Yeni bildirimlerin burada görünecek.",
             color = MutedInk,
             fontSize = 15.sp,
         )
@@ -270,7 +468,7 @@ private fun SwipeNotice(onAskDelete: () -> Unit, content: @Composable () -> Unit
         enableDismissFromStartToEnd = false,
         backgroundContent = {
             Box(
-                Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(ErrorRed).padding(end = 20.dp),
+                Modifier.fillMaxSize().clip(cardShape).background(ErrorRed).padding(end = 20.dp),
                 contentAlignment = Alignment.CenterEnd,
             ) {
                 Text("Sil", color = White, fontWeight = FontWeight.SemiBold)
@@ -285,60 +483,64 @@ private fun SwipeNotice(onAskDelete: () -> Unit, content: @Composable () -> Unit
 private fun NoticeCard(item: InboxNote, onOpen: () -> Unit, onDelete: () -> Unit) {
     val whenLabel = noticeClock(item.createdAt)
     var menu by remember { mutableStateOf(false) }
+    val description = buildString {
+        append(noticeKindLabel(item.type))
+        append(". ")
+        append(item.title)
+        if (!item.isRead) append(". Okunmamış")
+    }
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .semantics { contentDescription = description }
             .combinedClickable(onClick = onOpen, onLongClick = onDelete),
-        shape = RoundedCornerShape(16.dp),
-        color = if (item.isRead) SurfaceWhite else FuchsiaWash,
+        shape = cardShape,
+        color = if (item.isRead) White else FuchsiaWash,
+        border = BorderStroke(1.dp, if (item.isRead) Border else FuchsiaWash),
     ) {
-        Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-            Box(
-                Modifier.size(40.dp).clip(CircleShape).background(White),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(noticeIcon(item.type), contentDescription = noticeKindLabel(item.type), tint = Clay, modifier = Modifier.size(20.dp))
+        Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+            if (!item.isRead) {
+                Box(Modifier.width(3.dp).fillMaxHeight().background(Fuchsia))
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        item.title,
-                        color = Ink,
-                        fontSize = 16.sp,
-                        fontWeight = if (item.isRead) FontWeight.Normal else FontWeight.SemiBold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (!item.isRead) {
-                        Box(
-                            Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(Fuchsia)
-                                .semantics { contentDescription = "Okunmamış" },
+            Row(Modifier.weight(1f).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape).background(White).border(1.dp, Border, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(noticeIcon(item.type), contentDescription = noticeKindLabel(item.type), tint = Fuchsia, modifier = Modifier.size(20.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            item.title,
+                            color = Ink,
+                            fontSize = 16.sp,
+                            fontWeight = if (item.isRead) FontWeight.Normal else FontWeight.SemiBold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
                         )
-                    }
-                    Box {
-                        IconButton(onClick = { menu = true }) {
-                            Icon(Icons.Filled.MoreVert, contentDescription = "Bildirim işlemleri", tint = MutedInk)
+                        Box {
+                            IconButton(onClick = { menu = true }) {
+                                Icon(Icons.Filled.MoreVert, contentDescription = "Sil", tint = MutedInk)
+                            }
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text("Sil") },
+                                    onClick = {
+                                        menu = false
+                                        onDelete()
+                                    },
+                                )
+                            }
                         }
-                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(
-                                text = { Text("Sil") },
-                                onClick = {
-                                    menu = false
-                                    onDelete()
-                                },
-                            )
-                        }
                     }
-                }
-                if (item.body.isNotBlank()) {
-                    Text(item.body, color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-                if (whenLabel.isNotEmpty()) {
-                    Text(whenLabel, color = MutedInk, fontSize = 12.sp)
+                    if (item.body.isNotBlank()) {
+                        Text(item.body, color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (whenLabel.isNotEmpty()) {
+                        Text(whenLabel, color = MutedInk, fontSize = 12.sp, maxLines = 1)
+                    }
                 }
             }
         }
@@ -347,12 +549,11 @@ private fun NoticeCard(item: InboxNote, onOpen: () -> Unit, onDelete: () -> Unit
 
 @Composable
 private fun NoticeDetail(item: InboxNote, onBack: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        QuietLink("Geri", onClick = onBack)
-        Text(noticeKindLabel(item.type), color = Clay, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    Column(Modifier.fillMaxSize().background(White).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri", tint = Ink)
+        }
+        Text(noticeKindLabel(item.type), color = Fuchsia, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         Text(item.title, color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
         val whenLabel = noticeClock(item.createdAt)
         if (whenLabel.isNotEmpty()) {

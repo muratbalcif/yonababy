@@ -3,7 +3,10 @@ package com.yonababy.app
 import com.yonababy.app.feature.notification.model.NotificationTarget
 import com.yonababy.app.feature.notification.model.guestCanOpen
 import com.yonababy.app.feature.notification.model.inboxMatchesType
+import com.yonababy.app.feature.notification.model.NoticeDay
 import com.yonababy.app.feature.notification.model.noticeClock
+import com.yonababy.app.feature.notification.model.noticeDay
+import java.time.Instant
 import com.yonababy.app.feature.notification.model.noticeKindLabel
 import com.yonababy.app.feature.notification.model.noticeOpensLink
 import com.yonababy.app.feature.notification.model.parseNotificationLink
@@ -44,6 +47,16 @@ class NotificationLinkTest {
         assertTrue(inboxMatchesType("FORUM_REPLY", "FORUM"))
         assertTrue(inboxMatchesType("FORUM_LIKE", "FORUM"))
         assertFalse(inboxMatchesType("SYSTEM", "FORUM"))
+    }
+
+    @Test
+    fun groupsNoticesByIstanbulDay() {
+        val now = Instant.parse("2026-10-09T18:00:00Z")
+        assertEquals(NoticeDay.Today, noticeDay("2026-10-09T10:00:00Z", now))
+        assertEquals(NoticeDay.Today, noticeDay("2026-10-08T21:30:00Z", now))
+        assertEquals(NoticeDay.Yesterday, noticeDay("2026-10-08T18:00:00Z", now))
+        assertEquals(NoticeDay.Earlier, noticeDay("2026-10-07T18:00:00Z", now))
+        assertEquals(NoticeDay.Earlier, noticeDay("not-a-date", now))
     }
 
     @Test

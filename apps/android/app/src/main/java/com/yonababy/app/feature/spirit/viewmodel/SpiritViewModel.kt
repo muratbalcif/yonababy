@@ -35,6 +35,8 @@ import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.LocalDate
+import java.time.ZoneId
 import javax.inject.Inject
 
 @HiltViewModel
@@ -48,6 +50,7 @@ class SpiritViewModel @Inject constructor(
     val state: StateFlow<SpiritUi> = stateFlow
     private var loadJob: Job? = null
     private var openedId = ""
+    private var readyFor = ""
     private val refreshLock = Mutex()
 
     fun openAt(page: String) {
@@ -74,13 +77,21 @@ class SpiritViewModel @Inject constructor(
         stateFlow.update { it.copy(start = "") }
     }
 
-    override fun open(enabled: Boolean) {
-        loadJob?.cancel()
+    override fun open(enabled: Boolean, userId: String) {
         if (!enabled) {
+            loadJob?.cancel()
+            readyFor = ""
             stateFlow.value = SpiritUi()
             return
         }
-        val start = stateFlow.value.start
+        val current = stateFlow.value
+        val today = LocalDate.now(ZoneId.of("Europe/Istanbul")).toString()
+        if (userId.isNotBlank() && readyFor == userId && current.journey?.date == today && current.error == null) {
+            return
+        }
+        loadJob?.cancel()
+        readyFor = ""
+        val start = current.start
         stateFlow.value = SpiritUi(loading = true, start = start)
         loadJob = viewModelScope.launch {
             try {
@@ -105,6 +116,7 @@ class SpiritViewModel @Inject constructor(
                         error = null,
                     )
                 }
+                readyFor = userId
             } catch (error: ApiException) {
                 stateFlow.update { it.copy(loading = false, error = spiritLoadMessage(error.status, error.message)) }
             }
