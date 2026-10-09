@@ -119,10 +119,12 @@ export class CloudflareEmailSender implements EmailSender {
   }
 }
 
+export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.yonababy.app';
+
 export function inviteMailText(message: { token: string; note: string | null; inviterName: string }): string {
   const name = message.inviterName.trim() || 'Bir yonababy kullanıcısı';
   const note = message.note?.trim() ? `\nNot: ${message.note.trim()}\n` : '\n';
-  return `${name} seni Yonababy eş paylaşımına davet etti.${note}Uygulamada Davet kodu alanına bu kodu yaz:\n\n${message.token}\n\nKod 7 gün geçerlidir.`;
+  return `${name} seni Yonababy eş paylaşımına davet etti.${note}Uygulamayı Google Play'den indir:\n${PLAY_STORE_URL}\n\nDavet kodun:\n\n${message.token}\n\nUygulamada Davet kodu alanına bu kodu yaz. Kod 7 gün geçerlidir.`;
 }
 
 export async function sendCloudflareEmail(

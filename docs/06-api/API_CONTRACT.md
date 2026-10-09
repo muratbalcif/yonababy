@@ -75,7 +75,7 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | GET/POST | `/api/v1/reminders` | Sahibin kişisel hatırlatmaları. En fazla 30. İstemciden gelen kullanıcı kimliği kabul edilmez |
 | GET/PATCH/DELETE | `/api/v1/reminders/{id}` | Ayrıntı, güncelleme ve silme. Başkasının kaydı 404 |
 | GET | `/api/v1/couple-sharing` | Eş paylaşım durumu. Misafirde `accountRequired`. Ham token dönmez |
-| POST | `/api/v1/couple-sharing/invitations` | Eş daveti. Cloudflare gönderimi açık ve kabul ederse token yanıtta dönmez. Kapalıysa, hata, zaman aşımı veya kalıcı geri dönüş varsa token yanıtta bir kez döner ve loglanmaz |
+| POST | `/api/v1/couple-sharing/invitations` | Eş daveti. Kod 6 haneli sayıdır ve e-postada Google Play adresi durur. Cloudflare gönderimi açık ve kabul ederse token yanıtta dönmez. Kapalıysa, hata, zaman aşımı veya kalıcı geri dönüş varsa token yanıtta bir kez döner ve loglanmaz |
 | GET | `/api/v1/couple-sharing/invitations` | Giden ve gelen davetler. Token yok |
 | POST | `/api/v1/couple-sharing/invitations/preview` | Kabul öncesi gebelik özeti. Davet e-postası hesapla eşleşmelidir |
 | POST | `/api/v1/couple-sharing/invitations/{id}/accept` | `confirm: true` ve token ile kabul |

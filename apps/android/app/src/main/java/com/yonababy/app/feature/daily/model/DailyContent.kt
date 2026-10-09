@@ -45,6 +45,27 @@ val dailyUserCategories = listOf(
 
 fun dailyCategoryLabel(category: String): String = labels[category] ?: "Günlük içerik"
 
+enum class DailyCatalog {
+    Loading,
+    Failed,
+    Empty,
+    Ready,
+}
+
+/** Liste, ana sayfanın yüklediği `readings` dizisini kullanır. Satır başına istek açılmaz. */
+fun dailyCatalog(date: String?, notice: String?, count: Int): DailyCatalog {
+    if (count > 0) {
+        return DailyCatalog.Ready
+    }
+    if (!notice.isNullOrBlank() && date == null) {
+        return DailyCatalog.Failed
+    }
+    if (date == null) {
+        return DailyCatalog.Loading
+    }
+    return DailyCatalog.Empty
+}
+
 fun dailyItemOrNull(
     id: String,
     title: String,

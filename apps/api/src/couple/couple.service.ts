@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomInt } from 'node:crypto';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { ApiError } from '../common/api-error.js';
 import { CoupleRecords } from './couple-records.js';
@@ -83,7 +83,7 @@ export class CoupleService {
     if (note.length > 280) {
       throw new ApiError(400, 'couple_message', 'Davet notu en fazla 280 karakter olabilir.');
     }
-    const token = randomBytes(32).toString('base64url');
+    const token = await this.freshInviteCode();
     const sharing = await this.db.insertSharing({
       id: crypto.randomUUID(),
       ownerUserId: userId,
@@ -265,6 +265,17 @@ export class CoupleService {
       throw new ApiError(404, 'couple_not_found', 'Aktif paylaşım yok.');
     }
     return joined;
+  }
+
+  private async freshInviteCode() {
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const token = randomInt(0, 1_000_000).toString().padStart(6, '0');
+      const existing = await this.db.findInvitationByHash(hashToken(token));
+      if (!existing) {
+        return token;
+      }
+    }
+    throw new ApiError(503, 'couple_code', 'Davet kodu oluşturulamadı. Yeniden dene.');
   }
 
   private async invitationFor(id: string, token: string, now: Date) {

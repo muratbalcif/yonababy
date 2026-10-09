@@ -66,6 +66,7 @@ fun HomeRoute(
         onNotifications,
         onBabyName,
         onDaily = daily::openToday,
+        onOpenDailyList = daily::openReadings,
         onRetryDaily = daily::loadForHome,
         onRetryJournal = home::loadJournal,
         onRetrySpirit = { home.loadSpirit(true) },

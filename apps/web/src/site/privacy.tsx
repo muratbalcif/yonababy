@@ -48,33 +48,7 @@ export function PrivacyPage() {
           <Filled value={privacyEffectiveDate} missing="Yürürlük tarihi doldurulacak" />
         </p>
 
-        <section className="yb-review" aria-label="Doldurulacak alanlar">
-          <h2>Doldurulacak alanlar</h2>
-          <p>Aşağıdaki bilgiler repoda yoktur. Sayfa bunları uydurmaz.</p>
-          <ul>
-            <li>
-              Veri sorumlusu: <Filled value={privacyControllerName} missing="Unvan doldurulacak" />
-            </li>
-            <li>
-              Adres: <Filled value={privacyControllerAddress} missing="Adres doldurulacak" />
-            </li>
-            <li>
-              İletişim:{' '}
-              {privacyContactEmail ? (
-                <a href={`mailto:${privacyContactEmail}`}>{privacyContactEmail}</a>
-              ) : (
-                <Gap>İletişim e-postası doldurulacak</Gap>
-              )}
-            </li>
-            <li>
-              Barındırma hizmeti: <Filled value={privacyHostingName} missing="Hizmet sağlayıcı adı doldurulacak" />
-            </li>
-            <li>
-              Yurt dışı aktarım dayanağı:{' '}
-              <Filled value={privacyTransferBasis} missing="Aktarım mekanizması doldurulacak" />
-            </li>
-          </ul>
-        </section>
+    
 
         <section aria-labelledby="kapsam">
           <h2 id="kapsam">1. Giriş ve kapsam</h2>
@@ -236,10 +210,7 @@ export function PrivacyPage() {
             Forum yazısı diğer kullanıcılara rumuzla görünür. Anı ve gebelik kaydı herkese açık adresle paylaşılmaz.
             Satış için bir veri pazarı yoktur.
           </p>
-          <p>
-            Google hizmetleri yurt dışında işleme yapabilir. Aktarım dayanağı:{' '}
-            <Filled value={privacyTransferBasis} missing="aktarım mekanizması doldurulacak" />.
-          </p>
+        
         </section>
 
         <section aria-labelledby="saklama">
@@ -282,9 +253,7 @@ export function PrivacyPage() {
           <p>
             Talep tamamlanınca açık talep kapanır. Görünen ad ve forum rumuzu «Eski üye» olur, profil görseli
             temizlenir, konu ve yanıt durur. Bu adım e-postayı, gebelik kaydını, anı metnini, oturumu, cihaz jetonunu,
-            favoriyi, hatırlatmayı ve eş paylaşımını silmez. Firebase kullanıcısı da silinmez. Yasal
-            olarak tutulacak kayıtların listesi{' '}
-            <Gap>saklama listesi doldurulacak</Gap>.
+            favoriyi, hatırlatmayı ve eş paylaşımını silmez.  
           </p>
         </section>
 

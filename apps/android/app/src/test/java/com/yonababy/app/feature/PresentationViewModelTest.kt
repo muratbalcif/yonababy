@@ -16,7 +16,9 @@ import com.yonababy.app.feature.couple.model.CoupleStatus
 import com.yonababy.app.feature.couple.viewmodel.CoupleViewModel
 import com.yonababy.app.feature.daily.domain.DailyAlarm
 import com.yonababy.app.feature.daily.domain.repository.DailyRepository
+import com.yonababy.app.feature.daily.model.DailyCatalog
 import com.yonababy.app.feature.daily.model.DailyItem
+import com.yonababy.app.feature.daily.model.dailyCatalog
 import com.yonababy.app.feature.daily.model.DailyNotificationPref
 import com.yonababy.app.feature.daily.model.DailyPage
 import com.yonababy.app.feature.daily.viewmodel.DailyViewModel
@@ -180,6 +182,31 @@ class PresentationViewModelTest {
     }
 
     @Test
+    fun dailyListOpensFromCacheAndMarksAMissingReading() {
+        val daily = FakeDaily()
+        val shell = ShellState()
+        val today = DailyItem("d1", "Sessiz bir eşik", "Kısa not", "Uzun metin", "growth", "2026-10-09", emptyList())
+        val other = DailyItem("d2", "İkinci not", "Özet", "Gövde", "care", "2026-10-08", emptyList())
+        shell.flow.update { it.copy(dailyItem = today, dailyReadings = listOf(today, other), dailyDate = "2026-10-09") }
+        val model = DailyViewModel(shell, harness().first, daily, IdleNotices(), SilentAlarm())
+        model.openReadings()
+        assertEquals(Route.Readings, shell.state.value.route)
+        assertEquals(0, daily.pages)
+        model.openListedReading("d2")
+        assertEquals(Route.Daily, shell.state.value.route)
+        assertEquals("Gövde", shell.state.value.dailyFocus?.body)
+        assertEquals(Route.Readings, shell.dailyBack)
+        assertEquals(0, daily.lookups)
+        model.openListedReading("yok")
+        assertEquals(1, daily.lookups)
+        assertEquals(true, shell.state.value.dailyMissing)
+        assertEquals(DailyCatalog.Ready, dailyCatalog("2026-10-09", null, 2))
+        assertEquals(DailyCatalog.Loading, dailyCatalog(null, null, 0))
+        assertEquals(DailyCatalog.Failed, dailyCatalog(null, "Bağlantı yok.", 0))
+        assertEquals(DailyCatalog.Empty, dailyCatalog("2026-10-09", null, 0))
+    }
+
+    @Test
     fun spiritStaysEmptyWhenDisabledAndShowsALoadError() {
         val spirit = FakeSpirit()
         val model = SpiritViewModel(spirit, FakePregnancy(), FakeJournal())
@@ -311,9 +338,17 @@ private class FakeUsers : UserRepository {
 
 private class FakeDaily : DailyRepository {
     var fail: ApiException? = null
-    override suspend fun daily(): DailyPage = DailyPage("2026-01-01", null)
+    var pages = 0
+    var lookups = 0
+    override suspend fun daily(): DailyPage {
+        pages += 1
+        return DailyPage("2026-01-01", null)
+    }
     override suspend fun dailyNotice(): DailyPage = DailyPage("2026-01-01", null)
-    override suspend fun dailyById(id: String): DailyItem? = null
+    override suspend fun dailyById(id: String): DailyItem? {
+        lookups += 1
+        return null
+    }
     override suspend fun dailyCategories(): Map<String, Boolean> = emptyMap()
     override suspend fun saveDailyCategories(categories: Map<String, Boolean>): Map<String, Boolean> =
         fail?.let { throw it } ?: categories

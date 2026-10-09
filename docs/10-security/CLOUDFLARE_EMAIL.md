@@ -4,7 +4,7 @@ API’nin kendi gönderdiği e-postalar Cloudflare Email Service REST API kullan
 
 ## Hangi postalar buradan gider
 
-- Eş daveti. Gönderim kapalıysa, istek hata verirse, zaman aşımına düşerse veya adres `permanent_bounces` listesindeyse davet kodu bir kez davet edenin yanıtında döner. Cloudflare adresi `delivered` veya `queued` listesine alırsa kod yanıtta dönmez.
+- Eş daveti. Kod 6 haneli rastgele sayıdır. E-posta `https://play.google.com/store/apps/details?id=com.yonababy.app` adresini içerir. Gönderim kapalıysa, istek hata verirse, zaman aşımına düşerse veya adres `permanent_bounces` listesindeyse davet kodu bir kez davet edenin yanıtında döner. Cloudflare adresi `delivered` veya `queued` listesine alırsa kod yanıtta dönmez.
 - `POST /api/v1/auth/password-reset/request`. Gönderim kapalıyken 503 döner. Açıkken e-posta tek kullanımlık kodu taşır. Herkese açık bir sıfırlama sayfası yoktur.
 
 `delivered` ve `queued`, Cloudflare’ın iletiyi kabul ettiği anlamına gelir. Gelen kutusuna ulaştığı anlamına gelmez. `permanent_bounces` başarısızlıktır. İstek 10 saniye içinde yanıt vermezse zaman aşımı sayılır. Otomatik tekrar yoktur.

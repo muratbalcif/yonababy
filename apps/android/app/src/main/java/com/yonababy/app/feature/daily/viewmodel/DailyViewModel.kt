@@ -57,18 +57,27 @@ class DailyViewModel @Inject constructor(
     fun openToday() {
         val item = shell.flow.value.dailyItem ?: return
         shell.dailyBack = Route.Home
-        shell.flow.update { it.copy(route = Route.Daily, dailyFocus = item, error = null) }
+        shell.flow.update { it.copy(route = Route.Daily, dailyFocus = item, dailyMissing = false, error = null) }
+    }
+
+    fun openReadings() {
+        shell.flow.update { it.copy(route = Route.Readings, dailyMissing = false, error = null) }
     }
 
     fun openListedReading(id: String) {
         shell.dailyBack = Route.Readings
+        val cached = shell.flow.value.dailyReadings.firstOrNull { it.id == id }
+        if (cached != null) {
+            shell.flow.update { it.copy(route = Route.Daily, dailyFocus = cached, dailyMissing = false, error = null) }
+            return
+        }
         viewModelScope.launch {
             val focus = try {
                 daily.dailyById(id)
             } catch (_: ApiException) {
                 null
             }
-            shell.flow.update { it.copy(route = Route.Daily, dailyFocus = focus, error = null) }
+            shell.flow.update { it.copy(route = Route.Daily, dailyFocus = focus, dailyMissing = focus == null, error = null) }
         }
     }
 
@@ -97,7 +106,7 @@ class DailyViewModel @Inject constructor(
                 null
             }
         }
-        shell.flow.update { it.copy(route = Route.Daily, dailyFocus = focus) }
+        shell.flow.update { it.copy(route = Route.Daily, dailyFocus = focus, dailyMissing = false) }
     }
 
     private suspend fun refresh(focusId: String?) {

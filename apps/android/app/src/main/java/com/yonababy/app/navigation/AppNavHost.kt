@@ -325,8 +325,11 @@ private fun ShellRoutes(
             model::openDhikr,
         )
         Route.Dhikr -> DhikrRoute(state.userId, model::backWithinShell)
-        Route.Daily -> DailyScreen(state.dailyFocus ?: state.dailyItem, state.dailyNotice)
-        Route.Readings -> ReadingsRoute(state.dailyReadings, state.dailyNotice)
+        Route.Daily -> DailyScreen(
+            if (state.dailyMissing) null else state.dailyFocus ?: state.dailyItem,
+            if (state.dailyMissing) "Bu içerik artık yayında değil." else state.dailyNotice,
+        )
+        Route.Readings -> ReadingsRoute(state.dailyReadings, state.dailyDate, state.dailyNotice, model::backWithinShell)
         Route.Journal -> JournalRoute(state.role == "guest", state.pregnancy?.babyName, model::openContent)
         Route.Reminders -> ReminderRoute(
             state.role == "guest",

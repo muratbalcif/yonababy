@@ -1,0 +1,129 @@
+package com.yonababy.app.feature.daily.page
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.yonababy.app.feature.daily.model.DailyCatalog
+import com.yonababy.app.feature.daily.model.DailyItem
+import com.yonababy.app.feature.daily.model.dailyCatalog
+import com.yonababy.app.feature.daily.model.dailyCategoryLabel
+import com.yonababy.app.ui.Border
+import com.yonababy.app.ui.Page
+import com.yonababy.app.ui.ScreenToolbar
+import com.yonababy.app.ui.Spiritual
+import com.yonababy.app.ui.TextPrimary
+import com.yonababy.app.ui.TextSecondary
+import com.yonababy.app.ui.White
+
+@Composable
+fun DailyContentListScreen(
+    items: List<DailyItem>,
+    date: String?,
+    notice: String?,
+    onBack: () -> Unit,
+    onOpen: (String) -> Unit,
+    onRetry: () -> Unit,
+) {
+    Column(Modifier.fillMaxSize().background(Page)) {
+        ScreenToolbar("Günün İçerikleri", onBack, inset = false)
+        when (dailyCatalog(date, notice, items.size)) {
+            DailyCatalog.Loading -> DailyListMessage("İçerikler yükleniyor.")
+            DailyCatalog.Failed -> DailyListRetry(notice ?: "İçerikler yüklenemedi.", onRetry)
+            DailyCatalog.Empty -> DailyListMessage("Bu hafta için yayımlanmış bir günlük içerik yok.")
+            DailyCatalog.Ready -> DailyList(items, onOpen)
+        }
+    }
+}
+
+@Composable
+private fun DailyList(items: List<DailyItem>, onOpen: (String) -> Unit) {
+    val list = rememberLazyListState()
+    LazyColumn(
+        state = list,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(items, key = { it.id }) { item ->
+            DailyListRow(item) { onOpen(item.id) }
+        }
+    }
+}
+
+@Composable
+private fun DailyListRow(item: DailyItem, onOpen: () -> Unit) {
+    val preview = item.summary.ifBlank { item.body }
+    val shape = RoundedCornerShape(20.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(White)
+            .border(1.dp, Border, shape)
+            .clickable(onClick = onOpen)
+            .semantics { role = Role.Button; contentDescription = item.title }
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(dailyCategoryLabel(item.category), color = Spiritual, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(item.title, color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (preview.isNotBlank()) {
+                Text(preview, color = TextSecondary, fontSize = 15.sp, lineHeight = 22.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = TextSecondary)
+    }
+}
+
+@Composable
+private fun DailyListMessage(text: String) {
+    Text(text, color = TextSecondary, fontSize = 16.sp, lineHeight = 24.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
+}
+
+@Composable
+private fun DailyListRetry(text: String, onRetry: () -> Unit) {
+    Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(text, color = TextSecondary, fontSize = 16.sp, lineHeight = 24.sp)
+        Text(
+            "Tekrar dene",
+            color = Spiritual,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .clickable(onClick = onRetry)
+                .semantics { role = Role.Button; contentDescription = "Tekrar dene" }
+                .padding(top = 4.dp),
+        )
+    }
+}

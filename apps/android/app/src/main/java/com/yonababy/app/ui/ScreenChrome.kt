@@ -12,7 +12,7 @@ fun routeTitle(route: Route): String = when (route) {
     Route.Spirit -> "Manevi yolculuk"
     Route.Dhikr -> "Zikirmatik"
     Route.Daily -> "Günün içeriği"
-    Route.Readings -> "Sana özel yazılar"
+    Route.Readings -> "Günün İçerikleri"
     Route.Journal -> "Anı defteri"
     Route.Forum -> "Topluluk"
     Route.Profile -> "Profil"
@@ -36,7 +36,7 @@ fun routeTitle(route: Route): String = when (route) {
 }
 
 fun showsShellToolbar(route: Route): Boolean = when (route) {
-    Route.Home, Route.Content, is Route.Week, Route.Spirit, Route.Dhikr, Route.Journal, Route.Forum, Route.Reminders, Route.BabyName -> false
+    Route.Home, Route.Content, is Route.Week, Route.Spirit, Route.Dhikr, Route.Journal, Route.Forum, Route.Reminders, Route.BabyName, Route.Readings -> false
     else -> route.mainTab() != null
 }
 

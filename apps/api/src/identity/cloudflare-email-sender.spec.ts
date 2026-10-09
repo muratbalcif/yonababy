@@ -100,7 +100,9 @@ describe('cloudflare email', () => {
       inviterName: 'Ayşe',
     }));
     expect(body.text).toContain('Kod 7 gün geçerlidir.');
+    expect(body.text).toContain('https://play.google.com/store/apps/details?id=com.yonababy.app');
     expect(body.html).toContain('invite-secret');
+    expect(body.html).toContain('https://play.google.com/store/apps/details?id=com.yonababy.app');
   });
 
   it('stays unconfigured unless sending is enabled with every setting', () => {

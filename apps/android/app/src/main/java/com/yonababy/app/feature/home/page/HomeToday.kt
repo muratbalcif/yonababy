@@ -181,16 +181,40 @@ fun TodaySpiritCard(item: SpiritItem, onOpen: () -> Unit) {
 }
 
 @Composable
-fun TodayDailyCard(item: DailyItem, onOpen: () -> Unit) {
+fun TodayDailyCard(item: DailyItem, onOpenList: () -> Unit, onOpenDetail: () -> Unit) {
     val preview = item.summary.ifBlank { item.body }
-    TodayCard(onOpen, "Günlük içerik, devamını oku") {
-        Text("Günlük içerik", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-        Text(dailyCategoryLabel(item.category), color = Plum, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        Text(item.title, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-        if (preview.isNotBlank()) {
-            Text(preview, color = Muted, fontSize = 15.sp, lineHeight = 22.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+    Column(
+        Modifier.fillMaxWidth().shadow(1.dp, shape).clip(shape).background(Card).border(1.dp, Border, shape).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onOpenList)
+                .semantics { role = Role.Button; contentDescription = "Günün içerikleri" },
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Günlük içerik", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Muted, modifier = Modifier.size(22.dp))
+            }
+            Text(dailyCategoryLabel(item.category), color = Plum, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(item.title, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            if (preview.isNotBlank()) {
+                Text(preview, color = Muted, fontSize = 15.sp, lineHeight = 22.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
         }
-        Text("Devamını oku", color = Clay, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(
+            "Devamını oku",
+            color = Clay,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .clickable(onClick = onOpenDetail)
+                .semantics { role = Role.Button; contentDescription = "Devamını oku" }
+                .padding(top = 4.dp),
+        )
     }
 }
 

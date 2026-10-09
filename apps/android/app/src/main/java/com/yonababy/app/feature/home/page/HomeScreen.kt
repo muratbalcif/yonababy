@@ -68,6 +68,7 @@ fun HomeScreen(
     onNotifications: () -> Unit,
     onBabyName: () -> Unit,
     onDaily: () -> Unit,
+    onOpenDailyList: () -> Unit,
     onRetryDaily: () -> Unit,
     onRetryJournal: () -> Unit,
     onRetrySpirit: () -> Unit,
@@ -126,7 +127,7 @@ fun HomeScreen(
                 CountedCard(cards, "home") { TodayRetry(onRetryDaily) }
             daily == null ->
                 CountedCard(cards, "home") { TodayQuiet("Bugün için yayımlanmış bir günlük içerik yok.") }
-            else -> CountedCard(cards, "home") { TodayDailyCard(daily, onDaily) }
+            else -> CountedCard(cards, "home") { TodayDailyCard(daily, onOpenDailyList, onDaily) }
         }
         if (state.preferences.growth && pregnancy?.week != null) {
             val article = state.homeArticle

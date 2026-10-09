@@ -70,7 +70,7 @@ describe('couple sharing', () => {
     const created = await couple.invite('owner', 'Partner@Example.com', 'gel', now);
     const stored = db.invitations[0];
     expect(created.delivery).toBe('unconfigured');
-    expect(token(created)).toEqual(expect.any(String));
+    expect(token(created)).toMatch(/^\d{6}$/);
     expect(stored?.tokenHash).toBe(hashToken(token(created)));
     expect(stored?.tokenHash).not.toBe(token(created));
     expect(JSON.stringify(await couple.status('owner'))).not.toContain(token(created));
@@ -89,6 +89,7 @@ describe('couple sharing', () => {
     expect(created.delivery).toBe('sent');
     expect(created.token).toBeUndefined();
     expect(sent[0]?.to).toBe('partner@example.com');
+    expect(sent[0]?.token).toMatch(/^\d{6}$/);
     expect(JSON.stringify(created)).not.toContain(sent[0]?.token);
     expect(db.invitations[0]?.tokenHash).toBe(hashToken(sent[0]?.token ?? ''));
   });
