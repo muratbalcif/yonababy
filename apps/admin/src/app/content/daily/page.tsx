@@ -11,7 +11,13 @@ type DailyRow = {
   status: string;
   publishDate: string;
   title: string;
+  body: string;
   priority: number;
+  weekStart: number | null;
+  weekEnd: number | null;
+  dayStart: number | null;
+  dayEnd: number | null;
+  sourceCount: number;
 };
 
 export default function DailyContentPage() {
@@ -19,6 +25,7 @@ export default function DailyContentPage() {
   const [message, setMessage] = useState('Yükleniyor…');
   const [canEdit, setCanEdit] = useState(true);
   const [open, setOpen] = useState(false);
+  const [detail, setDetail] = useState<DailyRow | null>(null);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [summary, setSummary] = useState('');
@@ -92,13 +99,13 @@ export default function DailyContentPage() {
               </tr>
             ) : null}
             {rows.map((row) => (
-              <tr key={row.id}>
+              <tr key={row.id} className="is-clickable" onClick={() => setDetail(row)}>
                 <td>{row.publishDate}</td>
                 <td>{DAILY_CATEGORY_LABELS[row.category as DailyCategory] ?? row.category}</td>
                 <td>{row.title}</td>
                 <td>{statusLabel(row.status)}</td>
                 <td>{row.priority}</td>
-                <td>
+                <td onClick={(event) => event.stopPropagation()}>
                   <div className="row-actions">
                     <button type="button" onClick={() => void act(row.id, 'publish', setRows, setMessage, setCanEdit)}>Yayınla</button>
                     <button type="button" onClick={() => void act(row.id, 'archive', setRows, setMessage, setCanEdit)}>Pasife al</button>
@@ -146,8 +153,43 @@ export default function DailyContentPage() {
           <button type="submit">Taslak kaydet</button>
         </form>
       </Modal>
+      <Modal open={detail !== null} title={detail?.title ?? 'Günlük içerik'} onClose={() => setDetail(null)}>
+        {detail ? <DailyDetail row={detail} onClose={() => setDetail(null)} /> : null}
+      </Modal>
     </section>
   );
+}
+
+function DailyDetail({ row, onClose }: { row: DailyRow; onClose: () => void }) {
+  const week = span(row.weekStart, row.weekEnd, 'hafta');
+  const day = span(row.dayStart, row.dayEnd, 'gün');
+  return (
+    <div className="stack">
+      <dl className="facts">
+        <dt>Yayın tarihi</dt>
+        <dd>{row.publishDate}</dd>
+        <dt>Kategori</dt>
+        <dd>{DAILY_CATEGORY_LABELS[row.category as DailyCategory] ?? row.category}</dd>
+        <dt>Durum</dt>
+        <dd>{statusLabel(row.status)}</dd>
+        <dt>Öncelik</dt>
+        <dd>{row.priority}</dd>
+        {week ? (<><dt>Hafta</dt><dd>{week}</dd></>) : null}
+        {day ? (<><dt>Gün</dt><dd>{day}</dd></>) : null}
+        <dt>Kaynak</dt>
+        <dd>{row.sourceCount > 0 ? String(row.sourceCount) : 'Yok'}</dd>
+      </dl>
+      <p className="modal-scroll">{row.body}</p>
+      <button type="button" onClick={onClose}>Kapat</button>
+    </div>
+  );
+}
+
+function span(start: number | null, end: number | null, unit: string): string | null {
+  if (start === null || end === null) {
+    return null;
+  }
+  return start === end ? `${start}. ${unit}` : `${start}–${end}. ${unit}`;
 }
 
 function statusLabel(status: string): string {
