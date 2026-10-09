@@ -26,6 +26,10 @@ export type ApiEnv = {
   fcmPrivateKey: string;
   ga4PropertyId: string;
   googleApplicationCredentials: string;
+  cloudflareAccountId: string;
+  cloudflareEmailApiToken: string;
+  cloudflareEmailFrom: string;
+  cloudflareEmailEnabled: boolean;
 };
 
 export function readApiEnv(source: Record<string, unknown>): ApiEnv {
@@ -90,6 +94,7 @@ export function readApiEnv(source: Record<string, unknown>): ApiEnv {
     'PASSWORD_RESET_TTL_SECONDS',
   );
   requireProductionQuranCredentials(nodeEnv, source);
+  requireProductionCloudflareEmail(nodeEnv, source);
 
   return {
     nodeEnv,
@@ -117,6 +122,10 @@ export function readApiEnv(source: Record<string, unknown>): ApiEnv {
     fcmPrivateKey: (readOptionalString(source.FIREBASE_PRIVATE_KEY) || readOptionalString(source.FCM_PRIVATE_KEY)).replace(/\\n/g, '\n'),
     ga4PropertyId: readGa4PropertyId(source.GA4_PROPERTY_ID),
     googleApplicationCredentials: readOptionalString(source.GOOGLE_APPLICATION_CREDENTIALS),
+    cloudflareAccountId: readOptionalString(source.CLOUDFLARE_ACCOUNT_ID),
+    cloudflareEmailApiToken: readOptionalString(source.CLOUDFLARE_EMAIL_API_TOKEN),
+    cloudflareEmailFrom: readOptionalString(source.CLOUDFLARE_EMAIL_FROM),
+    cloudflareEmailEnabled: source.CLOUDFLARE_EMAIL_ENABLED === 'true',
   };
 }
 
@@ -150,6 +159,10 @@ export function validateApiEnv(
     FCM_PRIVATE_KEY: env.fcmPrivateKey,
     GA4_PROPERTY_ID: env.ga4PropertyId,
     GOOGLE_APPLICATION_CREDENTIALS: env.googleApplicationCredentials,
+    CLOUDFLARE_ACCOUNT_ID: env.cloudflareAccountId,
+    CLOUDFLARE_EMAIL_API_TOKEN: env.cloudflareEmailApiToken,
+    CLOUDFLARE_EMAIL_FROM: env.cloudflareEmailFrom,
+    CLOUDFLARE_EMAIL_ENABLED: String(env.cloudflareEmailEnabled),
   };
 }
 
@@ -159,6 +172,21 @@ function readRetentionDays(value: unknown): number {
     throw new Error('NOTIFICATION_RETENTION_DAYS must be at most 3650');
   }
   return days;
+}
+
+function requireProductionCloudflareEmail(nodeEnv: NodeEnv, source: Record<string, unknown>): void {
+  if (nodeEnv !== 'production' || source.CLOUDFLARE_EMAIL_ENABLED !== 'true') {
+    return;
+  }
+  if (!readOptionalString(source.CLOUDFLARE_ACCOUNT_ID)) {
+    throw new Error('CLOUDFLARE_ACCOUNT_ID is required when CLOUDFLARE_EMAIL_ENABLED is true');
+  }
+  if (!readOptionalString(source.CLOUDFLARE_EMAIL_API_TOKEN)) {
+    throw new Error('CLOUDFLARE_EMAIL_API_TOKEN is required when CLOUDFLARE_EMAIL_ENABLED is true');
+  }
+  if (!readOptionalString(source.CLOUDFLARE_EMAIL_FROM)) {
+    throw new Error('CLOUDFLARE_EMAIL_FROM is required when CLOUDFLARE_EMAIL_ENABLED is true');
+  }
 }
 
 function requireProductionQuranCredentials(nodeEnv: NodeEnv, source: Record<string, unknown>): void {

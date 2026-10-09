@@ -71,13 +71,13 @@ Kimlik testleri bellek içi kimlik deposu ve sahte Google doğrulayıcı kullan�
 
 ## Parola sıfırlama
 
-Token üretimi, SHA-256 saklama, tek kullanım ve süre kontrolü kodda vardır. Canlı e-posta gönderimi yoktur. `EmailSender` boşken `POST /api/v1/auth/password-reset/request` kayıtlı ve kayıtsız adres için aynı `503 email_not_configured` yanıtını verir. Testler sahte gönderici kullanır. Gerçek sağlayıcı, gönderen alan adı ve tekrar deneme politikası seçilmedi. Otomatik tekrar yoktur.
+Token üretimi, SHA-256 saklama, tek kullanım ve süre kontrolü kodda vardır. `CLOUDFLARE_EMAIL_ENABLED` kapalıyken `EmailSender` yapılandırılmamış sayılır ve `POST /api/v1/auth/password-reset/request` kayıtlı ve kayıtsız adres için aynı `503 email_not_configured` yanıtını verir. Açıkken ve hesap, token ve gönderen adres doluyken kod Cloudflare Email Service ile gider. Herkese açık sıfırlama sayfası yoktur; e-posta tek kullanımlık kodu taşır. Android uygulamasındaki doğrulama ve parola sıfırlama mailleri Firebase Authentication şablonunda kalır. Testler sahte gönderici kullanır. Otomatik tekrar yoktur. Üretim gönderimi bu turda açılmadı.
 
 `PASSWORD_RESET_TTL_SECONDS` varsayılanı 1800 saniyedir. Bu bir ürün kararı değildir. Başarılı onay yeni parolayı yazar ve kullanıcının açık oturumlarını iptal eder. Google ile açılmış ve parola satırı olmayan hesap bu uçla parola kazanmaz.
 
 Oturum açıkken parola değiştirme `POST /api/v1/auth/password` uçudur. Mevcut parola doğrulanır. Yeni parola aynı politikadadır. Başarı diğer yenileme oturumlarını kapatır, bu istemciye yeni çift verir ve `account_password_changed` audit satırı yazar. Not parola veya token içermez. Parola kimliği yoksa 409 `password_unavailable` döner; bu uç parola oluşturmaz. Yanlış mevcut parola 401 `invalid_credentials` olur. Kullanıcıya tüm cihazlardan çıkış diye ayrı bir uç yoktur.
 
-Gerçek gönderici eklenirken `EmailSender` uygulanır. Gerekli ayarlar sağlayıcı anahtarı, gönderen adres ve sıfırlama sayfasının kök adresidir. Bu değerler repoya yazılmaz. Anahtar olmadan canlı gönderim doğrulanmış sayılmaz.
+API göndericisi `CloudflareEmailSender`dır. Kurulum `docs/10-security/CLOUDFLARE_EMAIL.md` içindedir. Token repoya yazılmaz. Gönderim kapalıyken canlı gönderim doğrulanmış sayılmaz.
 
 ## Misafir saklama
 

@@ -30,7 +30,7 @@ class CoupleViewModel @Inject constructor(
     override fun load() {
         viewModelScope.launch {
             stateFlow.update {
-                it.copy(loading = true, error = null, status = null, tokenOnce = null, preview = null, space = null)
+                it.copy(loading = true, error = null, status = null, tokenOnce = null, mailSent = false, preview = null, space = null)
             }
             try {
                 val status = couples.coupleStatus()
@@ -47,8 +47,20 @@ class CoupleViewModel @Inject constructor(
             stateFlow.update { it.copy(loading = true, error = null) }
             try {
                 val created = couples.coupleInvite(email.trim(), message.trim())
-                stateFlow.update { it.copy(tokenOnce = created.token) }
-                load()
+                val mailed = created.delivery == "sent"
+                val token = created.token.takeIf { !mailed && it.isNotBlank() }
+                val status = couples.coupleStatus()
+                val space = if (status.ownedStatus == "active" || status.joined) couples.coupleSpace() else null
+                stateFlow.update {
+                    it.copy(
+                        loading = false,
+                        status = status,
+                        space = space,
+                        preview = null,
+                        tokenOnce = token,
+                        mailSent = mailed,
+                    )
+                }
             } catch (error: ApiException) {
                 stateFlow.update { it.copy(loading = false, error = error.message) }
             }

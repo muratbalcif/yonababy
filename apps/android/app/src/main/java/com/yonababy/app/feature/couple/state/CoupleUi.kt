@@ -9,6 +9,7 @@ data class CoupleUi(
     val error: String? = null,
     val status: CoupleStatus? = null,
     val tokenOnce: String? = null,
+    val mailSent: Boolean = false,
     val preview: CouplePreview? = null,
     val space: CoupleSpace? = null,
     val confirmEnd: Boolean = false,

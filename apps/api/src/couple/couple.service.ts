@@ -1,11 +1,35 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { ApiError } from '../common/api-error.js';
 import { CoupleRecords } from './couple-records.js';
 import { COUPLE_DB, type CoupleDb, type CoupleSharingRow } from './couple.db.js';
 import { COUPLE_READERS, type CoupleReaders } from './couple.readers.js';
 
 const INVITE_MS = 7 * 24 * 60 * 60 * 1000;
+
+export const COUPLE_MAIL = Symbol('COUPLE_MAIL');
+
+export type InviteMail = {
+  to: string;
+  token: string;
+  note: string | null;
+  inviterName: string;
+};
+
+export interface CoupleMail {
+  sendInvite(message: InviteMail): Promise<boolean>;
+}
+
+const idleMail: CoupleMail = {
+  sendInvite: () => Promise.resolve(false),
+};
+
+export type InviteResult = {
+  invitationId: string;
+  expiresAt: string;
+  delivery: 'sent' | 'unconfigured';
+  token?: string;
+};
 
 export type CoupleStatusView = {
   accountRequired: boolean;
@@ -20,6 +44,7 @@ export class CoupleService {
   constructor(
     @Inject(COUPLE_DB) private readonly db: CoupleDb,
     @Inject(COUPLE_READERS) private readonly readers: CoupleReaders,
+    @Optional() @Inject(COUPLE_MAIL) private readonly mail: CoupleMail = idleMail,
   ) {
     this.records = new CoupleRecords(db);
   }
@@ -38,7 +63,7 @@ export class CoupleService {
     };
   }
 
-  async invite(userId: string, email: string, message: string | undefined, now = new Date()) {
+  async invite(userId: string, email: string, message: string | undefined, now = new Date()): Promise<InviteResult> {
     const account = await this.requireAccount(userId);
     const pregnancy = await this.readers.activePregnancy(userId);
     if (!pregnancy) {
@@ -78,6 +103,15 @@ export class CoupleService {
       acceptedAt: null,
       revokedAt: null,
     });
+    const sent = await this.mail.sendInvite({
+      to: invitedEmail,
+      token,
+      note: note || null,
+      inviterName: account.displayName?.trim() || 'Bir yonababy kullanıcısı',
+    });
+    if (sent) {
+      return { invitationId: invitation.id, expiresAt: invitation.expiresAt, delivery: 'sent' as const };
+    }
     return {
       invitationId: invitation.id,
       expiresAt: invitation.expiresAt,

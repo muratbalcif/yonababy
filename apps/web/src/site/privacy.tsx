@@ -105,7 +105,7 @@ export function PrivacyPage() {
             <li>Forum: rumuz, konu, yanıt, beğeni, şikâyet ve takip. Konu listesinde e-posta ve gebelik haftası gösterilmez.</li>
             <li>
               İsteğe bağlı eş paylaşımı: davet edilen e-posta, davet notu, davet belirtecinin özeti ve paylaşılan gebelik kaydı.
-              Canlı e-posta sağlayıcısı tanımlı değilse davet kodu davet edene döner. Davet e-postası gönderilmiş sayılmaz.
+              Davet e-postası, gönderim açıldığında gider. Gönderim kapalıysa veya başarısızsa davet kodu yalnız davet edene döner. Üretim gönderimi bu metinde açık sayılmaz.
             </li>
             <li>Bildirim: cihaz jetonu, platform, kurulum kimliği, tercih ve gelen kutu kaydı.</li>
             <li>İsteğe bağlı kişisel hatırlatma, favori içerik ve favori bebek adı hesaba bağlanır.</li>

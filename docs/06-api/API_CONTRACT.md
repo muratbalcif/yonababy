@@ -15,7 +15,7 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | POST | `/api/v1/auth/refresh` | Oturum yenileme |
 | POST | `/api/v1/auth/logout` | Geçerli yenileme oturumunu iptal etme. Tüm cihazlar için ayrı uç yoktur |
 | POST | `/api/v1/auth/password` | Oturum açıkken mevcut parolayı doğrulayıp parolayı değiştirir. Yalnız parola kimliği olan hesap. Başarıda diğer yenileme oturumları kapanır ve yeni çift döner. Audit `account_password_changed`. Google-only hesap 409 `password_unavailable`. Yanlış mevcut parola 401 `invalid_credentials` |
-| POST | `/api/v1/auth/password-reset/request` | Parola sıfırlama isteği. E-posta yapılandırılmadıysa 503. Kayıtlı adres aynı genel yanıtı alır |
+| POST | `/api/v1/auth/password-reset/request` | Parola sıfırlama isteği. Cloudflare gönderimi kapalıysa 503. Açıkken tek kullanımlık kod e-postada gider. Kayıtlı adres aynı genel yanıtı alır. Android sıfırlama maili Firebase Authentication’da kalır |
 | POST | `/api/v1/auth/password-reset/confirm` | Tek kullanımlık sıfırlama tokenı ile yeni parola |
 | POST | `/api/v1/auth/link-account` | Oturum açıkken Google hesabını aynı e-postayla bağlama |
 | GET | `/api/v1/me` | Kullanıcı bilgisi, `emailVerified`, `hasPassword`, `hasGoogle` ve açık silme talebi. Misafirde `emailVerified` yoktur. `hasPassword` parola özeti olan parola kimliğidir. `hasGoogle` Google kimlik kaydıdır |
@@ -75,7 +75,7 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | GET/POST | `/api/v1/reminders` | Sahibin kişisel hatırlatmaları. En fazla 30. İstemciden gelen kullanıcı kimliği kabul edilmez |
 | GET/PATCH/DELETE | `/api/v1/reminders/{id}` | Ayrıntı, güncelleme ve silme. Başkasının kaydı 404 |
 | GET | `/api/v1/couple-sharing` | Eş paylaşım durumu. Misafirde `accountRequired`. Ham token dönmez |
-| POST | `/api/v1/couple-sharing/invitations` | Eş daveti. E-posta yapılandırılmadıysa token yanıtta bir kez döner ve loglanmaz |
+| POST | `/api/v1/couple-sharing/invitations` | Eş daveti. Cloudflare gönderimi açık ve kabul ederse token yanıtta dönmez. Kapalıysa, hata, zaman aşımı veya kalıcı geri dönüş varsa token yanıtta bir kez döner ve loglanmaz |
 | GET | `/api/v1/couple-sharing/invitations` | Giden ve gelen davetler. Token yok |
 | POST | `/api/v1/couple-sharing/invitations/preview` | Kabul öncesi gebelik özeti. Davet e-postası hesapla eşleşmelidir |
 | POST | `/api/v1/couple-sharing/invitations/{id}/accept` | `confirm: true` ve token ile kabul |

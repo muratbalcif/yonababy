@@ -19,7 +19,7 @@ Bu dosyadaki konsol adımları kodla tamamlanamaz. Bu turda Firebase Console’d
 4. Android uygulaması `com.yonababy.app` olarak durmalı. Debug ve release için SHA-1 ve SHA-256 ekle. Bu makinedeki debug anahtarı SHA-1 `50:95:C0:4C:3D:AA:46:48:A0:FC:8E:01:43:A7:23:5D:A6:F6:E1:B5`, SHA-256 `C9:03:3B:FC:C4:B0:43:9C:35:8E:C7:11:DF:9C:F8:F3:1F:A5:6A:23:C6:3F:EB:BD:96:E1:D8:A5:88:B0:88:F7`. Release anahtarı `apps/yonababy.jks`, takma ad `yonababy`; SHA-1 `0C:54:A2:1D:5F:2B:7B:02:4B:BF:41:09:51:06:86:92:D0:16:3C:4A`, SHA-256 `99:A5:27:6A:AA:33:BA:D0:C8:B7:FD:F0:A4:2B:A3:CF:56:5D:FF:6E:3E:C2:AF:1D:A2:21:5F:05:99:72:8E:38`. Parola `apps/android/keystore.properties` içindedir. Play App Signing açılırsa Play Console’daki uygulama imza sertifikasının SHA değerleri de eklenir. Bu değerler Console’a bu turda yazılmadı.
 5. Güncel `google-services.json` dosyasını indirip `apps/android/app/google-services.json` üzerine koy. İndirilen dosyada `oauth_client` boş kalmamalı. İstemci sırrı bu dosyada da olmamalı.
 6. Web istemci kimliğini `yonababy.googleWebClientId` olarak yerel Gradle özelliğine yaz. Değeri repoya koyma.
-7. Authentication şablonlarında parola sıfırlama ve e-posta doğrulama gönderenini kontrol et. Gönderim bu turda doğrulanmadı.
+7. Authentication şablonlarında parola sıfırlama ve e-posta doğrulama gönderenini kontrol et. Bu mailler Firebase’de kalır ve Cloudflare Email Service’e taşınmaz. Gönderim bu turda doğrulanmadı.
 8. Eski parola hash’lerini Import users ile taşıma. Argon2 özeti Firebase’e otomatik uyumlu kabul edilmez.
 
 ## Eski hesaplar

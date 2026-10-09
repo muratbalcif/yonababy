@@ -7,7 +7,7 @@
 | User | id, email, displayName, avatarUrl, status, createdAt, updatedAt | Hesap. E-posta misafir kayıtta boş kalabilir. Parola bu tabloda değildir |
 | IdentityProviderAccount | id, userId, provider, providerSubject, passwordHash, emailVerified | E-posta/parola veya Google kimliği. Parola yalnızca hash olarak durur |
 | RefreshSession | id, userId, tokenHash, expiresAt, revokedAt, replacedById | Yenileme oturumu. Düz metin refresh token saklanmaz |
-| PasswordResetToken | id, userId, tokenHash, expiresAt, usedAt, createdAt | Parola sıfırlama. Düz metin token saklanmaz. Canlı e-posta sağlayıcısı yoktur |
+| PasswordResetToken | id, userId, tokenHash, expiresAt, usedAt, createdAt | Parola sıfırlama. Düz metin token saklanmaz. API postası Cloudflare’a bağlıdır; varsayılan kapalıdır |
 | AccountDeletionRequest | id, userId, status, requestedAt, completedAt, processedAt, processedBy, internalNote | Silme talebi. Durumlar pending, in_progress, completed, rejected, cancelled. internalNote kullanıcıya dönmez |
 | Pregnancy | id, userId, dueDate, startDate, status, closedAt, babyName | Aktif veya kapatılmış gebelik. `closedAt` yalnız kapatılınca doludur. Kapanış nedeni yoktur. Kullanıcı başına tek aktif satır kısmi benzersiz indekstir. `babyName` seçilen isim metnidir; ayrı bebek varlığı yoktur |
 | BabyName | id, name, normalizedName, gender, origin, meaning, description, isActive, createdAt, updatedAt | İsim kataloğu. `normalizedName` tektir. Türkçe harfler İngilizceye katlanmaz. Anlam veya köken doğrulanmadıysa boş kalır. İçe aktarılan satır `isActive` false başlar |

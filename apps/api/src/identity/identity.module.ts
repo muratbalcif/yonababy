@@ -11,9 +11,9 @@ import { AuthRateLimitGuard } from './auth-rate-limit.guard.js';
 import { AccountDeletionController } from './account-deletion.controller.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { emailSenderFromConfig } from './cloudflare-email-sender.js';
 import {
   EMAIL_SENDER,
-  UnconfiguredEmailSender,
   type EmailSender,
 } from './email-sender.js';
 import { IDENTITY_STORE, type IdentityStore } from './identity.store.js';
@@ -116,7 +116,15 @@ import { TokenService } from './token.service.js';
     },
     {
       provide: EMAIL_SENDER,
-      useClass: UnconfiguredEmailSender,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService): EmailSender =>
+        emailSenderFromConfig({
+          nodeEnv: config.get<string>('NODE_ENV') ?? 'development',
+          enabled: config.get<string>('CLOUDFLARE_EMAIL_ENABLED') === 'true',
+          accountId: config.get<string>('CLOUDFLARE_ACCOUNT_ID') ?? '',
+          apiToken: config.get<string>('CLOUDFLARE_EMAIL_API_TOKEN') ?? '',
+          from: config.get<string>('CLOUDFLARE_EMAIL_FROM') ?? '',
+        }),
     },
     {
       provide: GOOGLE_VERIFIER,

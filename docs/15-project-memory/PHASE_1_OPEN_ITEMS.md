@@ -20,7 +20,7 @@ Kimlik modülünün mevcut kodu korunacaktır. Bu kayıt, eksik üretim entegras
 | Hesap silme talebi         | Kullanıcı tarafı mevcut                 | Yönetici operasyonu ve gerçek ortam testi     |
 | Google girişi              | Kod mevcut, canlı yapılandırma yok      | Gerçek Google hesabıyla test                  |
 | Veritabanı                 | İzole test ortamı doğrulandı            | Hedef DB seçimi, yedek ve kontrollü migration |
-| Parola sıfırlama           | Token akışı lokal testte var            | Canlı e-posta sağlayıcısı seçilmedi           |
+| Parola sıfırlama           | Token akışı lokal testte var            | Cloudflare bağlı; üretim gönderimi açılmadı. Android sıfırlaması Firebase’te |
 | Yönetici operasyonu        | Eksik                                   | Rol, yetki ve silme talebi işleme akışı       |
 | Rate limit                 | Süreç belleğinde                        | Dağıtık ortam kararı ve doğrulama             |
 | Misafir saklama politikası | Karar bekliyor                          | Ürün politikası ve uygulama                   |

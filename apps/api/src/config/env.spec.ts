@@ -43,6 +43,27 @@ describe('cors origins', () => {
     expect(isAllowedOrigin(undefined, ['http://localhost:3000'])).toBe(true);
   });
 
+  it('requires Cloudflare email settings in production only when sending is enabled', () => {
+    expect(env({ NODE_ENV: 'production' }).cloudflareEmailEnabled).toBe(false);
+    expect(env({ NODE_ENV: 'development', CLOUDFLARE_EMAIL_ENABLED: 'true' }).cloudflareEmailEnabled).toBe(true);
+    expect(() => env({ NODE_ENV: 'production', CLOUDFLARE_EMAIL_ENABLED: 'true' })).toThrow(
+      'CLOUDFLARE_ACCOUNT_ID is required when CLOUDFLARE_EMAIL_ENABLED is true',
+    );
+    expect(() => env({
+      NODE_ENV: 'production',
+      CLOUDFLARE_EMAIL_ENABLED: 'true',
+      CLOUDFLARE_ACCOUNT_ID: 'account-1',
+    })).toThrow('CLOUDFLARE_EMAIL_API_TOKEN is required when CLOUDFLARE_EMAIL_ENABLED is true');
+    const ready = env({
+      NODE_ENV: 'production',
+      CLOUDFLARE_EMAIL_ENABLED: 'true',
+      CLOUDFLARE_ACCOUNT_ID: 'account-1',
+      CLOUDFLARE_EMAIL_API_TOKEN: 'cf-token',
+      CLOUDFLARE_EMAIL_FROM: 'noreply@yonababy.com',
+    });
+    expect(ready.cloudflareEmailFrom).toBe('noreply@yonababy.com');
+  });
+
   it('requires Quran Foundation client credentials only in production', () => {
     expect(env({ NODE_ENV: 'development' }).nodeEnv).toBe('development');
     expect(() => env({ NODE_ENV: 'production', QF_CLIENT_ID: '' })).toThrow('QF_CLIENT_ID is required in production');

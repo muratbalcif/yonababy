@@ -20,3 +20,4 @@ services:
     env_file:
       - path: apps/web/.env.production
         required: false
+ 

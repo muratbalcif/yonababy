@@ -33,6 +33,7 @@ Bu paket, yonababy için hazırlanan **2 Ekim 2026 tarihli Ürün Gereksinimleri
 - `09-design/DESIGN_SYSTEM.md`: deneyim ve görsel ilkeler
 - `09-design/UX_FLOWS.md`: mobil ekran envanteri ve akışlar
 - `10-security/SECURITY_PRIVACY.md`: güvenlik ve gizlilik
+- `10-security/CLOUDFLARE_EMAIL.md`: API e-posta gönderimi
 - `11-testing/TEST_STRATEGY.md`: test yaklaşımı
 - `12-devops/DEVOPS_RELEASE.md`: ortamlar ve yayın
 - `13-analytics/ANALYTICS_PLAN.md`: ölçüm planı

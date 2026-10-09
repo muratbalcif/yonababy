@@ -617,7 +617,7 @@ fun CoupleStatusWire.toStatus(): CoupleStatus {
 }
 
 fun CoupleInviteWire.toResult(): CoupleInviteResult {
-    return CoupleInviteResult(invitationId ?: missing(), token ?: missing(), delivery.orEmpty())
+    return CoupleInviteResult(invitationId ?: missing(), token.orEmpty(), delivery.orEmpty())
 }
 
 fun CouplePreviewWire.toPreview(): CouplePreview {

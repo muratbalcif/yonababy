@@ -65,6 +65,9 @@ fun CoupleScreen(
             }
             status?.ownedStatus == "pending" -> {
                 Text("Davet bekliyor: ${status.invitedEmail ?: ""}", color = Ink, fontSize = 16.sp)
+                if (state.mailSent) {
+                    Text("Davet e-postası gönderildi.", color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
+                }
                 state.tokenOnce?.let {
                     Text("E-posta gönderilemedi. Bu kodu yalnızca eşine ilet. Ekrandan çıkınca yeniden gösterilmez.", color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
                     Text(it, color = Ink, fontSize = 14.sp)

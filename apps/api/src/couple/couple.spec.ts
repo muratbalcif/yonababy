@@ -47,6 +47,13 @@ function service() {
   return { db, read, couple: new CoupleService(db, read) };
 }
 
+function token(created: { token?: string }): string {
+  if (!created.token) {
+    throw new Error('missing invite token');
+  }
+  return created.token;
+}
+
 async function code(promise: Promise<unknown>) {
   try {
     await promise;
@@ -62,10 +69,37 @@ describe('couple sharing', () => {
     const { db, couple } = service();
     const created = await couple.invite('owner', 'Partner@Example.com', 'gel', now);
     const stored = db.invitations[0];
-    expect(stored?.tokenHash).toBe(hashToken(created.token));
-    expect(stored?.tokenHash).not.toBe(created.token);
-    expect(JSON.stringify(await couple.status('owner'))).not.toContain(created.token);
     expect(created.delivery).toBe('unconfigured');
+    expect(token(created)).toEqual(expect.any(String));
+    expect(stored?.tokenHash).toBe(hashToken(token(created)));
+    expect(stored?.tokenHash).not.toBe(token(created));
+    expect(JSON.stringify(await couple.status('owner'))).not.toContain(token(created));
+  });
+
+  it('omits the token after the mailer accepts the invite', async () => {
+    const db = new MemoryCoupleDb();
+    const sent: Array<{ to: string; token: string }> = [];
+    const couple = new CoupleService(db, readers(), {
+      async sendInvite(message) {
+        sent.push({ to: message.to, token: message.token });
+        return true;
+      },
+    });
+    const created = await couple.invite('owner', 'partner@example.com', 'gel', now);
+    expect(created.delivery).toBe('sent');
+    expect(created.token).toBeUndefined();
+    expect(sent[0]?.to).toBe('partner@example.com');
+    expect(JSON.stringify(created)).not.toContain(sent[0]?.token);
+    expect(db.invitations[0]?.tokenHash).toBe(hashToken(sent[0]?.token ?? ''));
+  });
+
+  it('returns the token once when the mailer does not accept the message', async () => {
+    const couple = new CoupleService(new MemoryCoupleDb(), readers(), {
+      sendInvite: async () => false,
+    });
+    const created = await couple.invite('owner', 'partner@example.com', undefined, now);
+    expect(created.delivery).toBe('unconfigured');
+    expect(token(created)).toEqual(expect.any(String));
   });
 
   it('blocks a guest and a missing pregnancy', async () => {
@@ -77,10 +111,10 @@ describe('couple sharing', () => {
   it('accepts once for the invited email and then shares existing memories', async () => {
     const { couple, read } = service();
     const created = await couple.invite('owner', 'partner@example.com', undefined, now);
-    expect((await code(couple.accept('partner', created.invitationId, created.token, false, now))).code).toBe('couple_confirm');
-    expect((await code(couple.accept('other', created.invitationId, created.token, true, now))).code).toBe('couple_email');
-    await couple.accept('partner', created.invitationId, created.token, true, now);
-    expect((await code(couple.accept('partner', created.invitationId, created.token, true, now))).code).toBe('couple_not_found');
+    expect((await code(couple.accept('partner', created.invitationId, token(created), false, now))).code).toBe('couple_confirm');
+    expect((await code(couple.accept('other', created.invitationId, token(created), true, now))).code).toBe('couple_email');
+    await couple.accept('partner', created.invitationId, token(created), true, now);
+    expect((await code(couple.accept('partner', created.invitationId, token(created), true, now))).code).toBe('couple_not_found');
     const space = await couple.space('partner');
     expect(space.journal[0]?.body).toBe('Kişisel anı');
     expect(space.pregnancy?.week).toBe(16);
@@ -92,19 +126,19 @@ describe('couple sharing', () => {
   it('rejects an expired, revoked, or second invite', async () => {
     const { couple } = service();
     const created = await couple.invite('owner', 'partner@example.com', undefined, now);
-    expect((await code(couple.accept('partner', created.invitationId, created.token, true, new Date('2026-10-11T12:00:00.000Z')))).code).toBe('couple_expired');
+    expect((await code(couple.accept('partner', created.invitationId, token(created), true, new Date('2026-10-11T12:00:00.000Z')))).code).toBe('couple_expired');
     const again = await couple.invite('owner', 'partner@example.com', undefined, now);
     await couple.revoke('owner', again.invitationId, now);
-    expect((await code(couple.accept('partner', again.invitationId, again.token, true, now))).code).toBe('couple_not_found');
+    expect((await code(couple.accept('partner', again.invitationId, token(again), true, now))).code).toBe('couple_not_found');
     const open = await couple.invite('owner', 'partner@example.com', undefined, now);
     expect((await code(couple.invite('owner', 'other@example.com', undefined, now))).code).toBe('couple_taken');
-    await couple.decline('partner', open.invitationId, open.token, now);
+    await couple.decline('partner', open.invitationId, token(open), now);
   });
 
   it('stops access when the owner ends or the partner leaves', async () => {
     const { couple, db } = service();
     const created = await couple.invite('owner', 'partner@example.com', undefined, now);
-    await couple.accept('partner', created.invitationId, created.token, true, now);
+    await couple.accept('partner', created.invitationId, token(created), true, now);
     const memory = await couple.addMemory('owner', { body: 'Ortak not', entryDate: '2026-10-03' }, now);
     expect((await code(couple.changeMemory('partner', memory.id, { body: 'Değişti' }))).code).toBe('couple_not_found');
     const reminder = await couple.addReminder('partner', {
@@ -125,7 +159,7 @@ describe('couple sharing', () => {
   it('lets the partner leave without deleting the owner journal source', async () => {
     const { couple, read } = service();
     const created = await couple.invite('owner', 'partner@example.com', undefined, now);
-    await couple.accept('partner', created.invitationId, created.token, true, now);
+    await couple.accept('partner', created.invitationId, token(created), true, now);
     await couple.leave('partner', now);
     expect((await code(couple.space('partner'))).code).toBe('couple_not_found');
     expect(await read.journal('owner')).toHaveLength(1);
@@ -134,8 +168,8 @@ describe('couple sharing', () => {
   it('refuses a second pregnancy for the same partner', async () => {
     const { couple } = service();
     const first = await couple.invite('owner', 'partner@example.com', undefined, now);
-    await couple.accept('partner', first.invitationId, first.token, true, now);
+    await couple.accept('partner', first.invitationId, token(first), true, now);
     const second = await couple.invite('owner2', 'partner@example.com', undefined, now);
-    expect((await code(couple.accept('partner', second.invitationId, second.token, true, now))).code).toBe('couple_taken');
+    expect((await code(couple.accept('partner', second.invitationId, token(second), true, now))).code).toBe('couple_taken');
   });
 });
