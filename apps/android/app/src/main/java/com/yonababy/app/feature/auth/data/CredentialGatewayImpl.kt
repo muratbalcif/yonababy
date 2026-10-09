@@ -8,6 +8,7 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
@@ -17,6 +18,10 @@ import com.yonababy.app.BuildConfig
 import com.yonababy.app.feature.auth.model.CredentialGateway
 import com.yonababy.app.feature.auth.model.CredentialProof
 import com.yonababy.app.feature.auth.model.GoogleSignResult
+import com.yonababy.app.feature.auth.model.PASSWORD_RESET_ACCEPTED
+import com.yonababy.app.feature.auth.model.emailVerificationOutcome
+import com.yonababy.app.feature.auth.model.passwordResetOutcome
+import com.yonababy.app.logging.AppLogger
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -27,6 +32,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 @Singleton
 class CredentialGatewayImpl @Inject constructor(
     private val foreground: ForegroundActivity,
+    private val logger: AppLogger,
 ) : CredentialGateway {
     override suspend fun emailSignIn(email: String, password: String): CredentialProof = try {
         proof(auth().signInWithEmailAndPassword(email, password).await(), newUser = false)
@@ -46,19 +52,26 @@ class CredentialGatewayImpl @Inject constructor(
 
     override suspend fun sendPasswordReset(email: String): Pair<Int, String> = try {
         auth().sendPasswordResetEmail(email).await()
-        200 to "E-posta adresin kayıtlıysa sıfırlama bağlantısı gönderilir."
+        200 to PASSWORD_RESET_ACCEPTED
     } catch (error: Exception) {
-        failurePair(error)
+        val code = firebaseErrorCode(error)
+        logger.warn("auth", "Parola sıfırlama e-postası gönderilemedi: $code")
+        passwordResetOutcome(code)
     }
 
     override suspend fun sendEmailVerification(): Pair<Int, String> {
         val user = runCatching { auth().currentUser }.getOrNull()
-            ?: return 400 to "Doğrulama e-postası gönderilemedi."
+        if (user == null) {
+            logger.warn("auth", "Doğrulama e-postası gönderilemedi: MISSING_USER")
+            return emailVerificationOutcome("MISSING_USER")
+        }
         return try {
             user.sendEmailVerification().await()
             200 to "Doğrulama e-postası gönderildi."
         } catch (error: Exception) {
-            failurePair(error)
+            val code = firebaseErrorCode(error)
+            logger.warn("auth", "Doğrulama e-postası gönderilemedi: $code")
+            emailVerificationOutcome(code)
         }
     }
 
@@ -112,6 +125,12 @@ class CredentialGatewayImpl @Inject constructor(
         )
     }
 
+    private fun firebaseErrorCode(error: Exception): String = when (error) {
+        is FirebaseAuthException -> error.errorCode.ifBlank { "UNKNOWN" }
+        is FirebaseNetworkException, is IOException -> "ERROR_NETWORK_REQUEST_FAILED"
+        else -> "UNKNOWN"
+    }
+
     private fun failureKind(error: Exception): String = when (error) {
         is FirebaseAuthUserCollisionException -> "conflict"
         is FirebaseAuthWeakPasswordException -> "weak"
@@ -120,10 +139,6 @@ class CredentialGatewayImpl @Inject constructor(
         else -> if (error.message?.contains("network", ignoreCase = true) == true) "network" else "invalid"
     }
 
-    private fun failurePair(error: Exception): Pair<Int, String> = when (failureKind(error)) {
-        "network" -> 0 to "Bağlantı kurulamadı."
-        else -> 400 to "İşlem tamamlanamadı."
-    }
 }
 
 private suspend fun <T> com.google.android.gms.tasks.Task<T>.await(): T = suspendCancellableCoroutine { continuation ->

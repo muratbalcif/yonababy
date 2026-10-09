@@ -4,6 +4,7 @@ import { assertEmail, assertPasswordPolicy } from './identity-policy.js';
 import { identityErrors } from './identity.errors.js';
 import { IDENTITY_STORE, type IdentityStore } from './identity.store.js';
 import { AttemptLimiter, LOGIN_ATTEMPTS } from './attempt-limiter.js';
+import { CloudflareEmailError } from './cloudflare-email-sender.js';
 import { EMAIL_SENDER, type EmailSender } from './email-sender.js';
 import { PasswordService } from './password.service.js';
 import { hashToken } from './token.service.js';
@@ -25,6 +26,7 @@ export class PasswordResetService {
 
   async requestReset(emailInput: string): Promise<void> {
     if (!this.email.configured) {
+      this.logger.warn('Parola sıfırlama e-postası yapılandırılmadı: EmailSender kapalı');
       throw identityErrors.emailNotConfigured();
     }
     const email = assertEmail(emailInput);
@@ -48,8 +50,9 @@ export class PasswordResetService {
         });
         await this.email.sendPasswordReset({ to: email, token });
       });
-    } catch {
-      this.logger.warn('Parola sıfırlama e-postası gönderilemedi');
+    } catch (error) {
+      const kind = error instanceof CloudflareEmailError ? error.kind : 'unknown';
+      this.logger.warn(`Parola sıfırlama e-postası gönderilemedi: ${kind}`);
     }
   }
 
