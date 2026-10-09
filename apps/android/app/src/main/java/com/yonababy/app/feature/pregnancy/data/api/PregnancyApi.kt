@@ -6,6 +6,7 @@ import com.yonababy.app.api.PreferencesWire
 import com.yonababy.app.api.PregnancyBody
 import com.yonababy.app.api.PregnancyWire
 import com.yonababy.app.api.WeekWire
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.PATCH
@@ -14,7 +15,7 @@ import retrofit2.http.Path
 
 interface PregnancyApi {
     @GET("/api/v1/pregnancy")
-    suspend fun pregnancy(): PregnancyWire?
+    suspend fun pregnancy(): Response<PregnancyWire>
 
     @POST("/api/v1/pregnancy")
     suspend fun savePregnancy(@Body body: PregnancyBody): PregnancyWire

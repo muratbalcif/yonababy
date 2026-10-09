@@ -37,6 +37,7 @@ import com.yonababy.app.feature.reminder.model.ReminderWrite
 import com.yonababy.app.feature.spirit.data.api.SpiritApi
 import com.yonababy.app.network.messageOutcome
 import com.yonababy.app.network.networkCall
+import retrofit2.HttpException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -80,7 +81,12 @@ class YonababyApi @Inject constructor(
 
     suspend fun me(): UserGlance = required { auth.me() }.toGlance()
 
-    suspend fun pregnancy(): PregnancySnapshot? = networkCall { pregnancyApi.pregnancy() }?.toSnapshot()
+    suspend fun pregnancy(): PregnancySnapshot? = networkCall {
+        // Retrofit 2.11 treats a nullable suspend body as non-null, so an empty 204 must stay a Response.
+        val response = pregnancyApi.pregnancy()
+        if (!response.isSuccessful) throw HttpException(response)
+        response.body()?.toSnapshot()
+    }
 
     suspend fun closePregnancy() {
         skip { pregnancyApi.closePregnancy(empty) }
