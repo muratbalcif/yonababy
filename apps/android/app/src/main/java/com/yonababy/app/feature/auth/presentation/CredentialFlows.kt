@@ -83,8 +83,8 @@ class CredentialFlows(
             "registration_required" -> EmailOutcome.NeedRegistration(proof.idToken, email)
             "google_account_not_linked" -> {
                 val session = sessions.login(email, password)
-                val notice = if (proof.emailVerified) {
-                    runCatching { sessions.linkIdentity(proof.idToken) }
+                val linked = runCatching { sessions.linkIdentity(proof.idToken) }.isSuccess
+                val notice = if (linked) {
                     "Hesap bağlandı."
                 } else {
                     verificationNotice() ?: "Bu e-posta mevcut hesapta. Doğrulama e-postasını açıp yeniden giriş yap."
@@ -105,17 +105,16 @@ class CredentialFlows(
     }
 
     private suspend fun adopt(email: String, password: String): String? = when (val created = credentials.emailRegister(email, password)) {
-        is CredentialProof.Token -> verificationNotice() ?: "Hesap bağlandı. Doğrulama e-postasını aç."
+        is CredentialProof.Token -> verificationNotice() ?: "Doğrulama e-postası gönderilemedi."
         is CredentialProof.Failed -> if (created.kind == "conflict") linkExisting(email, password) else null
         else -> null
     }
 
     private suspend fun linkExisting(email: String, password: String): String? = when (val signed = credentials.emailSignIn(email, password)) {
-        is CredentialProof.Token -> if (signed.emailVerified) {
-            runCatching { sessions.linkIdentity(signed.idToken) }
+        is CredentialProof.Token -> if (runCatching { sessions.linkIdentity(signed.idToken) }.isSuccess) {
             null
         } else {
-            verificationNotice()
+            verificationNotice() ?: "Hesap bağlanamadı."
         }
         else -> null
     }

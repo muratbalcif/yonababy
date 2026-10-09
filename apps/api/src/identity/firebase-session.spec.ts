@@ -97,7 +97,11 @@ describe('firebase sessions', () => {
     ]);
     const sessions = service(store, identities);
     await expectCode(sessions.link(owner.id, 'firebase-token-unverified'), 'link_rejected');
+    expect(await store.findIdentity(IDENTITY_PROVIDER.firebase, 'uid-link')).toBeNull();
     const linked = await sessions.link(owner.id, 'firebase-token-verified01');
+    const again = await sessions.link(owner.id, 'firebase-token-verified01');
+    expect(again.user.id).toBe(owner.id);
+    expect((await store.listIdentities(owner.id)).filter((row) => row.provider === IDENTITY_PROVIDER.firebase)).toHaveLength(1);
     expect(linked.user.id).toBe(owner.id);
     expect((await store.findIdentity(IDENTITY_PROVIDER.firebase, 'uid-link'))?.userId).toBe(owner.id);
   });
@@ -108,6 +112,8 @@ describe('firebase sessions', () => {
     const identities = new Map([['firebase-token-guest-001', person('uid-guest', 'guest@example.com')]]);
     const sessions = service(store, identities);
     await expectCode(sessions.upgradeGuest(guest.id, 'firebase-token-guest-001'), 'registration_required');
+    expect((await store.findUserById(guest.id))?.status).toBe('guest');
+    expect(await store.findIdentity(IDENTITY_PROVIDER.firebase, 'uid-guest')).toBeNull();
     const upgraded = await sessions.upgradeGuest(guest.id, 'firebase-token-guest-001', 'Misafir Anne');
     expect(upgraded.user.id).toBe(guest.id);
     expect((await store.findUserById(guest.id))?.status).toBe('active');
@@ -136,6 +142,7 @@ describe('firebase sessions', () => {
     const store = new InMemoryIdentityStore();
     const sessions = service(store, new Map());
     await expectCode(sessions.signIn('firebase-token-missing01'), 'invalid_firebase_token');
+    expect(await store.findUserByEmail('ada@example.com')).toBeNull();
     const failing = new FirebaseSessionService(
       store,
       { issue: async () => { throw new Error('unused'); } } as unknown as TokenService,

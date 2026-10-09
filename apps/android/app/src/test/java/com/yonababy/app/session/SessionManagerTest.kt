@@ -59,6 +59,28 @@ class GuestSessionTest {
         assertEquals(SessionState.Authenticated("guest-1"), manager.state.value)
         assertEquals("upgraded", tokens.read()?.accessToken)
     }
+
+    @Test
+    fun switchingAccountsClearsThePreviousUserCache() = runBlocking {
+        val cache = MemoryCache()
+        val auth = FakeAuth()
+        val manager = SessionManager(MemoryTokens(), auth, cache, com.yonababy.app.network.SessionEvents(), RecordingDevices())
+        manager.login("a@b.co", "secret")
+        auth.account = auth.account.copy(userId = "u2", accessToken = "other")
+        manager.login("b@b.co", "secret")
+        assertEquals(listOf("u1"), cache.cleared)
+        assertEquals("u2", manager.userId())
+    }
+
+    @Test
+    fun guestUpgradeKeepsTheSameCache() = runBlocking {
+        val cache = MemoryCache()
+        val manager = SessionManager(MemoryTokens(), FakeAuth(), cache, com.yonababy.app.network.SessionEvents(), RecordingDevices())
+        manager.continueAsGuest()
+        manager.upgrade("a@b.co", "secret", "Ada")
+        assertEquals(emptyList<String>(), cache.cleared)
+        assertEquals("guest-1", manager.userId())
+    }
 }
 
 class AuthenticatedSessionTest {

@@ -122,6 +122,10 @@ class SessionManager @Inject constructor(
     }
 
     private fun accept(session: AuthSession): AuthSession {
+        val previous = userId()
+        if (previous.isNotBlank() && previous != session.userId) {
+            cache.clearUser(previous)
+        }
         tokens.save(session.accessToken, session.refreshToken)
         stateFlow.value = if (session.status == "guest") {
             SessionState.Guest(session.userId)
