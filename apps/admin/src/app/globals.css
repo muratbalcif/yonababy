@@ -1,29 +1,45 @@
+ 
 :root {
-  color: #2b3674;
-  background: #e9eef8;
-  --nur-bg: #f4f7fe;
-  --nur-canvas: #e9eef8;
-  --nur-surface: #ffffff;
-  --nur-text: #2b3674;
-  --nur-muted: #a3aed0;
-  --nur-primary: #4318ff;
-  --nur-primary-strong: #3311db;
-  --nur-soft: #f4f7fe;
-  --nur-line: #e9edf7;
-  --nur-success: #05cd99;
-  --nur-warning: #ffb547;
-  --nur-danger: #ee5d50;
-  --nur-info: #3965ff;
+  color: #2e2a30;
+  background: #FFFFFF;
+
+  /* Background & surfaces */
+  --nur-bg: #FFFFFF;
+  --nur-canvas: #FAF5F8;
+  --nur-surface: #FFFFFF;
+  --nur-soft: #F9EFF5;
+
+  /* Text */
+  --nur-text: #302B2A;
+  --nur-muted: #8D7D87;
+
+  /* Primary — Fuşya */
+  --nur-primary: #8C306D;
+  --nur-primary-strong: #702454;
+  --nur-primary-soft: #F5E7F0;
+
+  /* Borders */
+  --nur-line: #EFE3EB;
+
+  /* Status */
+  --nur-success: #16866A;
+  --nur-warning: #C88724;
+  --nur-danger: #D94F62;
+  --nur-info: #8C306D;
+
+  /* Shape & elevation */
   --nur-radius: 20px;
-  --nur-shadow: 0 18px 40px rgba(112, 144, 176, 0.12);
+  --nur-shadow: 0 18px 40px rgba(140, 48, 109, 0.08);
+
+  /* Compatibility aliases */
   --ink: var(--nur-text);
   --muted: var(--nur-muted);
   --line: var(--nur-line);
   --accent: var(--nur-primary);
   --error: var(--nur-danger);
+
   font-size: 15px;
 }
-
 * { box-sizing: border-box; }
 
 body {
