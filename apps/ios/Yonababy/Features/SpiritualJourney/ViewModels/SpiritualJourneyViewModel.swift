@@ -14,6 +14,10 @@ final class SpiritualJourneyViewModel {
     var notice: String?
     var refreshNotice: String?
     var refreshing: Set<String> = []
+    var favoritesOpen = false
+    var favorites: [SpiritCard] = []
+    var favoritesBusy = false
+    var favoritesNotice: String?
     private var shown: [String: [String]] = [:]
 
     init(journey: any SpiritualJourneyRepositoryProtocol) {
@@ -102,12 +106,32 @@ final class SpiritualJourneyViewModel {
         }
     }
 
+    func openFavorites() async {
+        favoritesOpen = true
+        favoritesBusy = true
+        favoritesNotice = nil
+        defer { favoritesBusy = false }
+        do {
+            favorites = try await journey.favorites()
+        } catch is CancellationError {
+            return
+        } catch let failure as APIFailure {
+            favoritesNotice = failure.message
+        } catch {
+            favoritesNotice = "Favoriler alınamadı."
+        }
+    }
+
     func reset() {
         generation += 1
         page = nil
         notice = nil
         refreshNotice = nil
         refreshing = []
+        favoritesOpen = false
+        favorites = []
+        favoritesBusy = false
+        favoritesNotice = nil
         shown = [:]
         busy = false
         userId = nil

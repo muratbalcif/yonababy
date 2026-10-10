@@ -61,6 +61,7 @@ model User {
   adminNotificationSends  AdminNotificationSend[]
   journalPhotoDays        JournalPhotoDay[]
   journalPhotoRewards     JournalPhotoReward[]
+  storyBookPurchases      StoryBookPurchase[]
 }
 
 model IdentityProviderAccount {
@@ -127,6 +128,7 @@ model Pregnancy {
   babyName  String?
   user      User           @relation(fields: [userId], references: [id], onDelete: Restrict)
   sharings  CoupleSharing[]
+  storyBookPurchases StoryBookPurchase[]
 
   // Tek aktif kayıt PostgreSQL kısmi benzersiz indeksiyle tutulur.
   @@index([userId, status])
@@ -708,6 +710,22 @@ model PurchaseTransaction {
   subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
 
   @@unique([store, transactionId])
+}
+
+model StoryBookPurchase {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @db.Uuid
+  pregnancyId   String    @db.Uuid
+  store         String
+  productId     String
+  transactionId String
+  status        String
+  createdAt     DateTime  @default(now())
+  user          User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  pregnancy     Pregnancy @relation(fields: [pregnancyId], references: [id], onDelete: Restrict)
+
+  @@unique([store, transactionId])
+  @@index([userId, pregnancyId])
 }
 
 model BabyName {

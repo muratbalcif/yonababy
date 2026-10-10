@@ -2,6 +2,7 @@ package com.yonababy.app
 
 import com.yonababy.app.feature.journal.model.JournalEntry
 import com.yonababy.app.feature.journal.model.storySections
+import com.yonababy.app.feature.pregnancy.model.birthDateBounds
 import com.yonababy.app.feature.pregnancy.model.birthDateIssue
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -18,6 +19,14 @@ class BirthStoryTest {
         assertEquals("Doğum tarihi gebelik başlangıcından önce olamaz.", birthDateIssue("2026-06-01", "2026-07-01", today))
         assertEquals("Bu tarih geçerli değil.", birthDateIssue("2026-02-31", "2026-07-01", today))
         assertNull(birthDateIssue("2026-10-10", "2026-07-01", today))
+    }
+
+    @Test
+    fun birthPickerRunsFromTheStartThroughToday() {
+        val bounds = birthDateBounds("2026-07-01", today)
+        assertEquals(LocalDate.of(2026, 7, 1), bounds.start)
+        assertEquals(today, bounds.endInclusive)
+        assertEquals(today.minusYears(1), birthDateBounds(null, today).start)
     }
 
     @Test

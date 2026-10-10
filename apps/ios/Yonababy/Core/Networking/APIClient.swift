@@ -25,6 +25,14 @@ struct APIClient: Sendable {
     var accessToken: @Sendable () -> String?
     var refreshGate = RefreshGate()
 
+    func bytes(_ path: String) async throws -> Data {
+        let (data, http) = try await perform(path, method: "GET", body: Optional<String>.none)
+        guard (200..<300).contains(http.statusCode) else {
+            throw APIFailure(status: http.statusCode, message: APIFailure.readMessage(data), code: APIFailure.readCode(data))
+        }
+        return data
+    }
+
     func get<T: Decodable>(_ path: String) async throws -> T {
         let (data, http) = try await perform(path, method: "GET", body: Optional<String>.none)
         return try decode(T.self, data: data, status: http.statusCode)

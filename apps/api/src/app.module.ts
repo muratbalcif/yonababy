@@ -7,6 +7,7 @@ import { EditorialModule } from './editorial/editorial.module.js';
 import { HealthModule } from './health/health.module.js';
 import { IdentityModule } from './identity/identity.module.js';
 import { JournalModule } from './journal/journal.module.js';
+import { StoryBookModule } from './story-book/story-book.module.js';
 import { PregnancyModule } from './pregnancy/pregnancy.module.js';
 import { CoupleModule } from './couple/couple.module.js';
 import { AccessModule } from './access/access.module.js';
@@ -28,6 +29,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     IdentityModule,
     PregnancyModule,
     JournalModule,
+    StoryBookModule,
     ReminderModule,
     CoupleModule,
     ForumModule,

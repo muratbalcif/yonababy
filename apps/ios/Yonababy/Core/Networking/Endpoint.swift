@@ -4,6 +4,10 @@ enum Endpoint {
     static let pregnancy = "/api/v1/pregnancy"
     static let pregnancyBirth = "/api/v1/pregnancy/birth"
     static let pregnancyBirthUndo = "/api/v1/pregnancy/birth/undo"
+    static let storyBookPurchase = "/api/v1/story-book/purchase"
+    static let storyBookVerify = "/api/v1/story-book/purchase/verify"
+    static let storyBookRestore = "/api/v1/story-book/purchase/restore"
+    static let storyBookPdf = "/api/v1/story-book/pdf"
     static let preferences = "/api/v1/preferences"
     static let daily = "/api/v1/daily"
     static let journal = "/api/v1/journal"
@@ -26,7 +30,12 @@ enum Endpoint {
     static func journalMedia(_ id: String) -> String {
         "/api/v1/journal/\(id)/media"
     }
+
+    static func journalMediaContent(_ entryId: String, _ mediaId: String) -> String {
+        "/api/v1/journal/\(entryId)/media/\(mediaId)/content"
+    }
     static let journey = "/api/v1/content/journey"
+    static let contentFavorites = "/api/v1/content/favorites"
 
     static func journeyRefresh(role: String, exclude: String) -> String {
         var path = "/api/v1/content/journey/refresh?role=\(query(role))"

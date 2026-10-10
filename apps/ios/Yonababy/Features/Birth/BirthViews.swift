@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct BirthSheetView: View {
     @Bindable var form: BirthFormModel
@@ -16,11 +17,25 @@ struct BirthSheetView: View {
                     Text("Doğum tarihi")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(YonababyColor.ink)
-                    TextField("2026-10-10", text: $form.birthDate)
-                        .yonababyField()
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
+                    if let range = BirthRules.selectableRange(startDate: form.startDate, today: form.today()) {
+                        DatePicker(
+                            "Doğum tarihi",
+                            selection: Binding(
+                                get: { BirthRules.date(iso: form.birthDate) ?? range.upperBound },
+                                set: {
+                                    form.birthDate = BirthRules.iso(from: $0)
+                                    form.notice = nil
+                                }
+                            ),
+                            in: range,
+                            displayedComponents: .date
+                        )
+                        .datePickerStyle(.graphical)
+                        .labelsHidden()
+                        .environment(\.locale, Locale(identifier: "tr_TR"))
+                        .environment(\.timeZone, TimeZone(identifier: "Europe/Istanbul") ?? .gmt)
                         .accessibilityIdentifier("birth.date")
+                    }
                     Text("Bebeğin adı")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(YonababyColor.ink)
@@ -57,12 +72,12 @@ struct BirthSheetView: View {
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(YonababyColor.ink)
                 if let start = form.startDate?.nilIfEmpty {
-                    Text("Başlangıç \(HomeCopy.dueLine(start) ?? start)")
+                    Text("Başlangıç \(JournalCopy.dateLabel(start))")
                         .font(.system(size: 15))
                         .foregroundStyle(YonababyColor.muted)
                 }
                 if let due = form.dueDate?.nilIfEmpty {
-                    Text("Tahmini doğum \(HomeCopy.dueLine(due) ?? due)")
+                    Text("Tahmini doğum \(JournalCopy.dateLabel(due))")
                         .font(.system(size: 15))
                         .foregroundStyle(YonababyColor.muted)
                 }
@@ -91,8 +106,8 @@ struct PostpartumCard: View {
             Text(greeting)
                 .font(.system(size: 16))
                 .foregroundStyle(YonababyColor.muted)
-            if let birthDate, let line = HomeCopy.dueLine(birthDate) {
-                Text("Doğum tarihi \(line)")
+            if let birthDate, !birthDate.isEmpty {
+                Text("Doğum tarihi \(JournalCopy.dateLabel(birthDate))")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(YonababyColor.ink)
             }
@@ -159,6 +174,9 @@ struct StoryView: View {
             .padding(20)
         }
         .background(YonababyColor.background)
+        .sheet(item: $story.sharedPdf) { pdf in
+            StoryShareSheet(url: pdf.url)
+        }
         .safeAreaInset(edge: .top) {
             HStack {
                 Button("Kapat", action: onClose)
@@ -183,16 +201,46 @@ struct StoryView: View {
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(YonababyColor.fuchsia)
             }
-            if let birthDate, let line = HomeCopy.dueLine(birthDate) {
-                Text("Doğum tarihi \(line)")
+            if let birthDate, !birthDate.isEmpty {
+                Text("Doğum tarihi \(JournalCopy.dateLabel(birthDate))")
                     .font(.system(size: 15))
                     .foregroundStyle(YonababyColor.muted)
             }
+            Text("\(story.items.count) anı")
+                .font(.system(size: 14))
+                .foregroundStyle(YonababyColor.muted)
+            purchase
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(YonababyColor.fuchsiaWash)
         .clipShape(RoundedRectangle(cornerRadius: 20))
+    }
+
+    private var purchase: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let purchaseNotice = story.purchaseNotice {
+                Text(purchaseNotice)
+                    .font(.system(size: 14))
+                    .foregroundStyle(YonababyColor.error)
+            }
+            if story.access.entitled {
+                PrimaryButton(title: story.purchaseBusy ? "Hazırlanıyor" : "PDF oluştur", enabled: !story.purchaseBusy) {
+                    Task { await story.createPdf() }
+                }
+            } else if story.access.configured {
+                PrimaryButton(title: "Kitabı satın al — \(story.access.priceLabel)", enabled: !story.purchaseBusy) {
+                    Task { await story.buy() }
+                }
+                SecondaryButton(title: "Satın almayı geri yükle", enabled: !story.purchaseBusy) {
+                    Task { await story.restorePurchases() }
+                }
+            } else {
+                Text("Satın alma henüz yapılandırılmadı.")
+                    .font(.system(size: 14))
+                    .foregroundStyle(YonababyColor.muted)
+            }
+        }
     }
 
     private func memory(_ entry: JournalEntry) -> some View {
@@ -219,6 +267,19 @@ struct StoryView: View {
                     .foregroundStyle(YonababyColor.ink)
                     .lineSpacing(4)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                if let images = story.photos[entry.id] {
+                    ForEach(Array(images.enumerated()), id: \.offset) { _, data in
+                        if let image = UIImage(data: data) {
+                            Text("Fotoğraf")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(YonababyColor.fuchsia)
+                            Image(uiImage: image)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                }
             }
         }
     }
@@ -227,4 +288,14 @@ struct StoryView: View {
         guard let week else { return "Haftası yazılmamış" }
         return "\(week). hafta"
     }
+}
+
+struct StoryShareSheet: UIViewControllerRepresentable {
+    var url: URL
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: [url], applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }

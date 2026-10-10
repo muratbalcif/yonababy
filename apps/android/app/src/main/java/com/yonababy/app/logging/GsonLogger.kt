@@ -34,6 +34,9 @@ object GsonLogger {
         "startdate",
         "duedate",
         "babyname",
+        "receipt",
+        "transactionid",
+        "purchasetoken",
     )
 
     private val personalPaths = listOf(
@@ -47,6 +50,7 @@ object GsonLogger {
         "/api/v1/couple-sharing",
         "/api/v1/reminders",
         "/api/v1/preferences",
+        "/api/v1/story-book",
         "/api/v1/forum",
     )
 

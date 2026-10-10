@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { IdentityModule } from '../identity/identity.module.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { UnconfiguredObjectStorage } from '../storage/object-storage.js';
+import { OBJECT_STORAGE, UnconfiguredObjectStorage, type ObjectStorage } from '../storage/object-storage.js';
 import { admobPublicKey, readSsvQuery, verifyAdmobSignature } from './journal-photo-ssv.js';
 import { JournalPhotoController, JournalPhotoSsvController } from './journal-photo.controller.js';
 import { JournalPhotoService } from './journal-photo.service.js';
@@ -18,10 +18,14 @@ import { JournalService } from './journal.service.js';
   controllers: [JournalPhotoController, JournalPhotoSsvController, JournalController, JournalMediaController],
   providers: [
     {
+      provide: OBJECT_STORAGE,
+      useFactory: () => new UnconfiguredObjectStorage(),
+    },
+    {
       provide: JournalMediaService,
-      inject: [PrismaService],
-      useFactory: (prisma: PrismaService) =>
-        new JournalMediaService(new PrismaJournalMediaStore(prisma), new UnconfiguredObjectStorage(), readDiaryMediaConfig(process.env)),
+      inject: [PrismaService, OBJECT_STORAGE],
+      useFactory: (prisma: PrismaService, storage: ObjectStorage) =>
+        new JournalMediaService(new PrismaJournalMediaStore(prisma), storage, readDiaryMediaConfig(process.env)),
     },
     {
       provide: JournalService,
@@ -38,6 +42,7 @@ import { JournalService } from './journal.service.js';
       },
     },
   ],
+  exports: [OBJECT_STORAGE],
 })
 export class JournalModule {}
 

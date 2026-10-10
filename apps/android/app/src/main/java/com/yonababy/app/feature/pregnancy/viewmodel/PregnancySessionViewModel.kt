@@ -111,7 +111,7 @@ class PregnancyViewModel @Inject constructor(
         birthFlow.value = BirthDraft(
             open = true,
             correcting = correcting,
-            date = if (correcting) pregnancy?.birthDate.orEmpty() else "",
+            date = if (correcting) pregnancy?.birthDate?.ifBlank { istanbulToday().toString() } ?: istanbulToday().toString() else istanbulToday().toString(),
             name = pregnancy?.babyName.orEmpty(),
         )
     }

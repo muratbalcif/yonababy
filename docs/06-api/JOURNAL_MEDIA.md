@@ -2,13 +2,14 @@
 
 Fotoğraf uçları `DIARY_PHOTO_ENABLED=false` iken 404 döner. Depolama sağlayıcısı seçilmediği için bayrak açılmaz. iOS ve Android kayıtlı anıda fotoğraf seçebilir; yükleme, özel kova ve bayrak olmadan tamamlanmaz. Admin paneli anı fotoğrafı göstermez.
 
-Kayıt `JournalEntry` üzerindedir. Fotoğraf ayrı bir albüm değildir; `JournalMedia.entryId` ile bir anıya bağlanır. İleride metin, mektup, duygu ve medya aynı anı zaman çizgisinden “Benim Hamilelik Hikâyem” hatıra kitabına seçilebilir. Bu akış V1'de yoktur.
+Kayıt `JournalEntry` üzerindedir. Fotoğraf ayrı bir albüm değildir; `JournalMedia.entryId` ile bir anıya bağlanır. Ultrason da aynı görsel kaydıdır. Anı kitabının PDF’i, nesne deposu bayt döndürürse JPEG ve PNG görselleri ilgili anının altına koyar. WebP bu üretimde atlanır; anının metni kalır. Depo bayt döndürmezse kitap metin olarak kalır ve sahte adres üretilmez.
 
 ## Bayrak
 
 `DIARY_PHOTO_ENABLED` ancak `true` ise yükleme kabul edilir. Varsayılan `false` iken şu uçlar 404 döner:
 
 - `GET /api/v1/journal/{id}/media`
+- `GET /api/v1/journal/{id}/media/{mediaId}/content`
 - `POST /api/v1/journal/{id}/media`
 - `DELETE /api/v1/journal/{id}/media/{mediaId}`
 
@@ -26,7 +27,7 @@ Kota ve ödül uçları bayraktan ayrıdır:
 
 ## Depolama
 
-Sağlayıcı seçilmedi. `ObjectStorage` şu işlemleri tanımlar: `put`, `delete`, `createSignedUrl`. Çalışan kurulum `UnconfiguredObjectStorage` kullanır ve nesne yazmaz. İleride özel bir S3 uyumlu kova bağlanabilir. Dosya gövdesi PostgreSQL'e yazılmaz.
+Sağlayıcı seçilmedi. `ObjectStorage` şu işlemleri tanımlar: `put`, `delete`, `createSignedUrl`, `read`. Çalışan kurulum `UnconfiguredObjectStorage` kullanır; nesne yazmaz ve `read` boş döner. İmzalı adres üretilmez. İleride özel bir S3 uyumlu kova bağlanabilir. Dosya gövdesi PostgreSQL'e yazılmaz. PDF üretimi geçici dosyayı kalıcı bir genel dizine yazmaz.
 
 Anahtar sunucuda üretilir. Kullanıcı dosya adı kullanılmaz.
 

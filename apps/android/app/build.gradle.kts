@@ -111,6 +111,7 @@ dependencies {
     implementation(libs.androidx.credentials.play)
     implementation(libs.googleid)
     implementation(libs.play.services.ads)
+    implementation(libs.billing)
     implementation(libs.user.messaging.platform)
     implementation(libs.hilt.android)
     implementation(libs.hilt.navigation.compose)

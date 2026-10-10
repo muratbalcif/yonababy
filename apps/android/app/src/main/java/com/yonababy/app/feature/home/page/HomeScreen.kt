@@ -107,7 +107,7 @@ fun HomeScreen(
                 Icon(Icons.Outlined.Notifications, contentDescription = "Bildirimler", tint = TextSecondary)
             }
         }
-        if (born && pregnancy != null) {
+        if (pregnancy != null && born) {
             CountedCard(cards, "home") { PostpartumHome(pregnancy, onOpenStory, onCorrectBirth, onUndoBirth) }
         } else if (weekLine == null) {
             if (state.busy && pregnancy == null) {

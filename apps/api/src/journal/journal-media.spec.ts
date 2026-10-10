@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { diaryStorageKey, isDiaryStorageKey } from '@yonababy/shared';
 import { ApiError } from '../common/api-error.js';
-import { MemoryObjectStorage } from '../storage/object-storage.js';
+import { MemoryObjectStorage, UnconfiguredObjectStorage } from '../storage/object-storage.js';
 import { MemoryPhotoBook } from './journal-photo-book.js';
 import { JournalMediaService, type JournalMediaRow, type JournalMediaStore } from './journal-media.service.js';
 
@@ -110,5 +110,18 @@ describe('journal media', () => {
     await media.releaseEntry(userA, entryA);
     expect(store.rows).toHaveLength(0);
     expect(storage.objects.size).toBe(0);
+  });
+
+  it('returns owned image bytes and nothing when the object cannot be read', async () => {
+    const { media, store } = service(true);
+    const saved = await media.attach(userA, entryA, jpeg, 'image/jpeg');
+    const opened = await media.open(userA, entryA, saved.id);
+    expect(opened?.mimeType).toBe('image/jpeg');
+    expect(opened?.bytes.byteLength).toBeGreaterThan(0);
+    expect(await media.open(userB, entryA, saved.id)).toBeNull();
+    const closed = new JournalMediaService(store, new UnconfiguredObjectStorage(), { enabled: true, maxBytes: 1024, urlTtlSeconds: 60 });
+    expect(await closed.open(userA, entryA, saved.id)).toBeNull();
+    expect(store.rows[0]?.deletedAt).toBeNull();
+    expect(store.rows).toHaveLength(1);
   });
 });

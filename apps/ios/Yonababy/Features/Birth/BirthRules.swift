@@ -15,12 +15,32 @@ enum BirthRules {
     static let required = "Doğum tarihi gerekli."
 
     static func todayIso(now: Date = Date()) -> String {
+        iso(from: now)
+    }
+
+    static func iso(from date: Date) -> String {
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = TimeZone(identifier: "Europe/Istanbul")
         formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: now)
+        return formatter.string(from: date)
+    }
+
+    static func date(iso: String) -> Date? {
+        calendarDate(iso)
+    }
+
+    static func selectableRange(startDate: String?, today: String) -> ClosedRange<Date>? {
+        guard let end = date(iso: today) else { return nil }
+        let start = startDate.flatMap { date(iso: $0) }
+        let lower: Date
+        if let start, start <= end {
+            lower = start
+        } else {
+            lower = Calendar(identifier: .gregorian).date(byAdding: .year, value: -1, to: end) ?? end
+        }
+        return lower...end
     }
 
     static func issue(birthDate: String, startDate: String?, today: String) -> String? {

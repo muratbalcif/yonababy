@@ -130,7 +130,7 @@ private fun KindButton(
     }
 }
 
-private fun LocalDate.pickerMillis(endOfDay: Boolean): Long {
+internal fun LocalDate.pickerMillis(endOfDay: Boolean): Long {
     val calendar = Calendar.getInstance(TimeZone.getTimeZone("Europe/Istanbul"))
     calendar.clear()
     if (endOfDay) {

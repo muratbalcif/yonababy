@@ -7,6 +7,11 @@ import com.yonababy.app.api.apiBaseUrl
 import com.yonababy.app.api.apiGson
 import com.yonababy.app.api.runningOnEmulator
 import com.yonababy.app.feature.auth.data.api.AuthApi
+import com.yonababy.app.feature.birth.data.PlayStoryCheckout
+import com.yonababy.app.feature.birth.data.StoryBookApi
+import com.yonababy.app.feature.birth.data.StoryBookRepository
+import com.yonababy.app.feature.birth.data.StoryBookRepositoryImpl
+import com.yonababy.app.feature.birth.data.StoryCheckout
 import com.yonababy.app.feature.babyname.data.api.BabyNameApi
 import com.yonababy.app.feature.couple.data.api.CoupleApi
 import com.yonababy.app.feature.daily.data.api.DailyApi
@@ -88,6 +93,9 @@ object AppModule {
     @Provides @Singleton fun babyNameApi(retrofit: Retrofit): BabyNameApi = retrofit.create(BabyNameApi::class.java)
     @Provides @Singleton fun spiritApi(retrofit: Retrofit): SpiritApi = retrofit.create(SpiritApi::class.java)
     @Provides @Singleton fun forumApi(retrofit: Retrofit): ForumApi = retrofit.create(ForumApi::class.java)
+    @Provides @Singleton fun storyBookApi(retrofit: Retrofit): StoryBookApi = retrofit.create(StoryBookApi::class.java)
+    @Provides @Singleton fun storyBooks(impl: StoryBookRepositoryImpl): StoryBookRepository = impl
+    @Provides @Singleton fun storyCheckout(impl: PlayStoryCheckout): StoryCheckout = impl
 
     @Provides
     @Singleton

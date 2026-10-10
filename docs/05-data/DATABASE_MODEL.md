@@ -57,6 +57,7 @@
 | ForumReport | id, reporterUserId, targetType, targetId, reason, note, status | Aynı hedefe ikinci şikâyet yoktur |
 | Subscription | id, userId, plan, status, expiresAt | Abonelik hakkı |
 | PurchaseTransaction | id, subscriptionId, store, transactionId, status | Mağaza işlemi |
+| StoryBookPurchase | id, userId, pregnancyId, store, productId, transactionId, status, createdAt | Tek seferlik anı kitabı PDF hakkı. Premium abonelik değildir. `(store, transactionId)` benzersizdir. Gebelik ve anı satırlarını silmez |
 | AuditLog | id, actorId, action, targetType, targetId, note, createdAt | İçerik işlemleri, hesap silme talebi, gebelik tarih değişikliği ve kapatma |
 
 ## Veri bütünlüğü

@@ -30,3 +30,15 @@ fun birthDateIssue(birthDate: String, startDate: String?, today: LocalDate = ist
     }
     return null
 }
+
+fun birthDateBounds(startDate: String?, today: LocalDate = istanbulToday()): ClosedRange<LocalDate> {
+    val start = startDate?.trim()?.takeIf { it.isNotEmpty() }?.let {
+        try {
+            LocalDate.parse(it)
+        } catch (_: DateTimeParseException) {
+            null
+        }
+    }
+    val lower = if (start != null && !start.isAfter(today)) start else today.minusYears(1)
+    return lower..today
+}

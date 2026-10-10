@@ -20,6 +20,7 @@ credentials = "1.3.0"
 googleid = "1.1.1"
 playServicesAds = "23.6.0"
 playServicesWearable = "19.0.0"
+billing = "7.1.1"
 userMessagingPlatform = "3.2.0"
 wearCompose = "1.4.1"
 
@@ -54,6 +55,7 @@ androidx-credentials-play = { group = "androidx.credentials", name = "credential
 googleid = { group = "com.google.android.libraries.identity.googleid", name = "googleid", version.ref = "googleid" }
 play-services-ads = { group = "com.google.android.gms", name = "play-services-ads", version.ref = "playServicesAds" }
 play-services-wearable = { group = "com.google.android.gms", name = "play-services-wearable", version.ref = "playServicesWearable" }
+billing = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "billing" }
 androidx-wear-compose-foundation = { group = "androidx.wear.compose", name = "compose-foundation", version.ref = "wearCompose" }
 androidx-wear-compose-material = { group = "androidx.wear.compose", name = "compose-material", version.ref = "wearCompose" }
 user-messaging-platform = { group = "com.google.android.ump", name = "user-messaging-platform", version.ref = "userMessagingPlatform" }

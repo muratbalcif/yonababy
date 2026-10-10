@@ -403,7 +403,7 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 4GJ9A7QFDT;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Yonababy/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = yonababy;
@@ -433,7 +433,7 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 4GJ9A7QFDT;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Yonababy/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = yonababy;
@@ -537,7 +537,7 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 4GJ9A7QFDT;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = yonababy;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.yonababy.app;
@@ -559,7 +559,7 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 4GJ9A7QFDT;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = yonababy;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.yonababy.app;

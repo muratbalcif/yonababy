@@ -101,6 +101,16 @@ final class SpiritualJourneyModelTests: XCTestCase {
         XCTAssertEqual(screen.refreshNotice, "Yeni içerik alınamadı.")
         XCTAssertNil(repository.remembered)
     }
+
+    func testOpeningFavoritesShowsTheSavedList() async {
+        let repository = FakeSpiritRepository()
+        repository.saved = [SpiritCard(id: "p1", title: "Sabah duası", summary: "Kısa metin", body: nil, type: "dua", arabicText: nil, quranVerse: nil)]
+        let screen = SpiritualJourneyViewModel(journey: repository)
+        await screen.openFavorites()
+        XCTAssertTrue(screen.favoritesOpen)
+        XCTAssertEqual(screen.favorites.map(\.title), ["Sabah duası"])
+        XCTAssertNil(screen.favoritesNotice)
+    }
 }
 
 final class SpiritualJourneyRepositoryTests: XCTestCase {
@@ -255,6 +265,14 @@ private final class FakeSpiritRepository: SpiritualJourneyRepositoryProtocol, @u
         refreshCalls.append((role, exclude))
         if let refreshFailure { throw refreshFailure }
         return nextRefresh
+    }
+
+    var saved: [SpiritCard] = []
+    var favoritesFailure: Error?
+
+    func favorites() async throws -> [SpiritCard] {
+        if let favoritesFailure { throw favoritesFailure }
+        return saved
     }
 
     func remember(userId: String, page: JourneyPage, now: Date) {

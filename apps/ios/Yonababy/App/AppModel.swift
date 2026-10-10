@@ -115,7 +115,7 @@ final class AppModel {
         self.journalDetail = JournalDetailViewModel(journal: container.journal)
         self.journalEditor = JournalEditorViewModel(journal: container.journal)
         self.birthForm = BirthFormModel(home: container.home)
-        self.storyScreen = StoryViewModel(journal: container.journal)
+        self.storyScreen = StoryViewModel(journal: container.journal, purchases: StoryPurchaseClient(api: container.api), checkout: StoreKitStoryCheckout())
         let ads = AdManager.live()
         self.ads = ads
         self.journalPhotos = JournalPhotoModel(journal: container.journal, rewards: PhotoRewardBridge(ads: ads))

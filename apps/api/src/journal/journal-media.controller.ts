@@ -1,5 +1,5 @@
-import { Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
-import type { Request } from 'express';
+import { Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Req, Res, UseGuards } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import { ApiError } from '../common/api-error.js';
 import { AccessTokenGuard } from '../identity/access-token.guard.js';
 import { CurrentAuth } from '../identity/current-auth.decorator.js';
@@ -15,6 +15,24 @@ export class JournalMediaController {
   list(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string) {
     this.requireEnabled();
     return this.media.list(principal.userId, id);
+  }
+
+  @Get(':id/media/:mediaId/content')
+  async content(
+    @CurrentAuth() principal: AccessPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('mediaId', ParseUUIDPipe) mediaId: string,
+    @Res() response: Response,
+  ) {
+    this.requireEnabled();
+    const file = await this.media.open(principal.userId, id, mediaId);
+    if (!file) {
+      throw new ApiError(404, 'journal_not_found', 'Anı bulunamadı.');
+    }
+    response.setHeader('Content-Type', file.mimeType);
+    response.setHeader('Cache-Control', 'private, no-store');
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.send(Buffer.from(file.bytes));
   }
 
   @Post(':id/media')

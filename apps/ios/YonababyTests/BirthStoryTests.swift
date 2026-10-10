@@ -21,6 +21,17 @@ final class BirthStoryTests: XCTestCase {
         XCTAssertNil(BirthRules.issue(birthDate: "2026-10-10", startDate: "2026-07-01", today: "2026-10-10"))
     }
 
+    func testNewBirthOffersTodayInsideThePregnancyWindow() {
+        let form = BirthFormModel(home: BirthHomeFake())
+        form.today = { "2026-10-10" }
+        let board = HomeBoard(week: 14, day: 2, startDate: "2026-07-01", development: "", dailyTitle: "", dailySummary: "", intentionTitle: "")
+        form.prepare(board: board, correcting: false)
+        XCTAssertEqual(form.birthDate, "2026-10-10")
+        let range = BirthRules.selectableRange(startDate: "2026-07-01", today: "2026-10-10")
+        XCTAssertEqual(range.map { BirthRules.iso(from: $0.lowerBound) }, "2026-07-01")
+        XCTAssertEqual(range.map { BirthRules.iso(from: $0.upperBound) }, "2026-10-10")
+    }
+
     func testStoryKeepsOriginalTextAndOrdersWeeks() {
         let later = entry("2", week: 20, day: 1, date: "2026-09-01", body: "İkinci metin")
         let earlier = entry("1", week: 8, day: 3, date: "2026-08-02", body: "İlk metin")
@@ -77,7 +88,7 @@ final class BirthStoryTests: XCTestCase {
         journal.page = JournalListPage(items: [
             entry("1", week: 12, day: 0, date: "2026-08-20", body: "Olduğu gibi kalan cümle."),
         ], page: 1, hasMore: false)
-        let story = StoryViewModel(journal: journal, titles: UserDefaults(suiteName: UUID().uuidString)!)
+        let story = StoryViewModel(journal: journal, titles: UserDefaults(suiteName: UUID().uuidString)!, checkout: UnavailableStoryCheckout())
         await story.load(userId: "ada")
         XCTAssertEqual(story.sections.first?.entries.first?.body, "Olduğu gibi kalan cümle.")
         XCTAssertEqual(story.title, BirthRules.defaultTitle)
@@ -92,7 +103,7 @@ final class BirthStoryTests: XCTestCase {
         form.babyName = "Ada"
         let sheet = BirthSheetView(form: form, onClose: {}, onSaved: { _ in })
         let card = PostpartumCard(babyName: "Ada", birthDate: "2026-10-10", onStory: {}, onCorrect: {}, onUndo: {})
-        let storyModel = StoryViewModel(journal: BirthJournalFake(), titles: UserDefaults(suiteName: UUID().uuidString)!)
+        let storyModel = StoryViewModel(journal: BirthJournalFake(), titles: UserDefaults(suiteName: UUID().uuidString)!, checkout: UnavailableStoryCheckout())
         storyModel.items = [entry("1", week: 12, day: 1, date: "2026-08-20", body: "Uzun bir anı metni burada olduğu gibi durur.")]
         let story = StoryView(story: storyModel, babyName: "Ada", birthDate: "2026-10-10", onClose: {}, onOpen: { _ in })
         writePreview(sheet, name: "yonababy-ios-birth-form", height: 760)
@@ -130,7 +141,7 @@ private final class BirthHomeFake: HomeRepositoryProtocol, @unchecked Sendable {
     func savePregnancy(kind: String, date: String) async throws -> PregnancyProfile { throw APIFailure(status: nil, message: "yok") }
     func recordBirth(birthDate: String, babyName: String?) async throws -> PregnancyProfile {
         if let failure { throw failure }
-        return saved ?? PregnancyProfile(status: "born", birthDate: birthDate, babyName: babyName)
+        return saved ?? PregnancyProfile(babyName: babyName, status: "born", birthDate: birthDate)
     }
     func correctBirth(birthDate: String, babyName: String?) async throws -> PregnancyProfile {
         try await recordBirth(birthDate: birthDate, babyName: babyName)

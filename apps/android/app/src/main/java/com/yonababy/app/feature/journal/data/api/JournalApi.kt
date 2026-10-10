@@ -5,6 +5,7 @@ import com.yonababy.app.api.JournalEntryWire
 import com.yonababy.app.api.JournalPageWire
 import com.yonababy.app.feature.journal.model.JournalWrite
 import okhttp3.RequestBody
+import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -34,6 +35,12 @@ interface JournalApi {
 
     @POST("/api/v1/journal/{id}/media")
     suspend fun uploadJournalMedia(@Path("id") id: String, @Body body: RequestBody): JournalMediaWire
+
+    @GET("/api/v1/journal/{id}/media")
+    suspend fun journalMedia(@Path("id") id: String): JournalMediaListWire
+
+    @GET("/api/v1/journal/{id}/media/{mediaId}/content")
+    suspend fun journalMediaContent(@Path("id") id: String, @Path("mediaId") mediaId: String): ResponseBody
 }
 
 data class PhotoAllowanceWire(
@@ -55,5 +62,13 @@ data class PhotoChallengeWire(
 )
 
 data class JournalMediaWire(
+    val id: String,
+)
+
+data class JournalMediaListWire(
+    val items: List<JournalMediaRefWire> = emptyList(),
+)
+
+data class JournalMediaRefWire(
     val id: String,
 )

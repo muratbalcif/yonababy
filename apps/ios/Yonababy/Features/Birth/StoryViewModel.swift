@@ -1,21 +1,40 @@
 import Foundation
 import Observation
 
+struct SharedPdf: Identifiable, Equatable {
+    var url: URL
+    var id: String { url.path }
+}
+
 @MainActor
 @Observable
 final class StoryViewModel {
     private let journal: any JournalRepositoryProtocol
+    private let purchases: any StoryPurchaseRepository
+    private let checkout: any StoryCheckout
     private let titles: UserDefaults
 
     var items: [JournalEntry] = []
     var title = BirthRules.defaultTitle
     var busy = false
     var notice: String?
+    var access = StoryAccess.locked
+    var purchaseBusy = false
+    var purchaseNotice: String?
+    var sharedPdf: SharedPdf?
+    var photos: [String: [Data]] = [:]
     private var userId = ""
 
-    init(journal: any JournalRepositoryProtocol, titles: UserDefaults = .standard) {
+    init(
+        journal: any JournalRepositoryProtocol,
+        titles: UserDefaults = .standard,
+        purchases: any StoryPurchaseRepository = UnavailableStoryPurchaseRepository(),
+        checkout: any StoryCheckout
+    ) {
         self.journal = journal
         self.titles = titles
+        self.purchases = purchases
+        self.checkout = checkout
     }
 
     var sections: [StorySection] { BirthRules.sections(items) }
@@ -29,12 +48,135 @@ final class StoryViewModel {
         defer { busy = false }
         do {
             items = try await pages()
+            await loadPhotos()
         } catch let failure as APIFailure {
             items = []
             notice = failure.message
         } catch {
             items = []
             notice = JournalCopy.failed
+        }
+        await refreshPurchase()
+    }
+
+    private func loadPhotos() async {
+        var loaded: [String: [Data]] = [:]
+        for entry in items {
+            do {
+                let refs = try await journal.mediaList(entryId: entry.id)
+                var images: [Data] = []
+                for ref in refs {
+                    if let data = try? await journal.mediaContent(entryId: entry.id, mediaId: ref.id), !data.isEmpty {
+                        images.append(data)
+                    }
+                }
+                if !images.isEmpty {
+                    loaded[entry.id] = images
+                }
+            } catch let failure as APIFailure where failure.status == 404 {
+                photos = [:]
+                return
+            } catch {
+                continue
+            }
+        }
+        photos = loaded
+    }
+
+    func buy() async {
+        guard !purchaseBusy else { return }
+        guard access.configured, let productId = access.productId, !productId.isEmpty else {
+            purchaseNotice = "Satın alma henüz yapılandırılmadı."
+            return
+        }
+        purchaseBusy = true
+        defer { purchaseBusy = false }
+        do {
+            let receipt = try await checkout.purchase(productId: productId)
+            access = try await purchases.verify(receipt)
+            purchaseNotice = access.entitled ? nil : "Satın alma doğrulanamadı."
+            if access.entitled {
+                await checkout.finish(transactionId: receipt.transactionId)
+            }
+        } catch StoryCheckoutError.cancelled {
+            purchaseNotice = nil
+        } catch StoryCheckoutError.notConfigured {
+            purchaseNotice = "Satın alma henüz yapılandırılmadı."
+        } catch StoryCheckoutError.pending {
+            purchaseNotice = "Satın alma bekliyor. Mağaza işlemi bitince yeniden dene."
+        } catch let failure as APIFailure {
+            purchaseNotice = failure.message
+        } catch let failure as StoryCheckoutError {
+            if case .failed(let message) = failure {
+                purchaseNotice = message
+            }
+        } catch {
+            purchaseNotice = "Satın alma doğrulanamadı."
+        }
+    }
+
+    func restorePurchases() async {
+        guard !purchaseBusy else { return }
+        guard access.configured, let productId = access.productId, !productId.isEmpty else {
+            purchaseNotice = "Satın alma henüz yapılandırılmadı."
+            return
+        }
+        purchaseBusy = true
+        defer { purchaseBusy = false }
+        do {
+            let receipts = try await checkout.restore(productId: productId)
+            guard !receipts.isEmpty else {
+                purchaseNotice = "Geri yüklenecek satın alma yok."
+                return
+            }
+            access = try await purchases.restore(receipts)
+            if access.entitled {
+                for receipt in receipts {
+                    await checkout.finish(transactionId: receipt.transactionId)
+                }
+                purchaseNotice = nil
+            }
+        } catch let failure as APIFailure {
+            purchaseNotice = failure.message
+        } catch {
+            purchaseNotice = "Satın alma doğrulanamadı."
+        }
+    }
+
+    func createPdf() async {
+        guard access.entitled, !purchaseBusy else { return }
+        purchaseBusy = true
+        defer { purchaseBusy = false }
+        do {
+            let data = try await purchases.downloadPdf(title: title)
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("benim-hamilelik-hikayem.pdf")
+            try data.write(to: url, options: .atomic)
+            sharedPdf = SharedPdf(url: url)
+            purchaseNotice = nil
+        } catch let failure as APIFailure {
+            purchaseNotice = failure.message
+        } catch {
+            purchaseNotice = "PDF oluşturulamadı. Satın alma hakkın duruyor."
+        }
+    }
+
+    private func refreshPurchase() async {
+        do {
+            let latest = try await purchases.status()
+            access = latest
+            guard latest.configured, let productId = latest.productId, !latest.entitled else { return }
+            let receipts = try await checkout.restore(productId: productId)
+            guard !receipts.isEmpty else { return }
+            access = try await purchases.restore(receipts)
+            if access.entitled {
+                for receipt in receipts {
+                    await checkout.finish(transactionId: receipt.transactionId)
+                }
+            }
+        } catch let failure as APIFailure {
+            purchaseNotice = failure.message
+        } catch {
+            purchaseNotice = "Satın alma durumu alınamadı."
         }
     }
 

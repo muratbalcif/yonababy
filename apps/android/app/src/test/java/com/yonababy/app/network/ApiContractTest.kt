@@ -1,6 +1,7 @@
 package com.yonababy.app.network
 
 import com.yonababy.app.feature.auth.data.api.AuthApi
+import com.yonababy.app.feature.birth.data.StoryBookApi
 import com.yonababy.app.feature.babyname.data.api.BabyNameApi
 import com.yonababy.app.feature.couple.data.api.CoupleApi
 import com.yonababy.app.feature.daily.data.api.DailyApi
@@ -91,6 +92,7 @@ class ApiContractTest {
         BabyNameApi::class.java,
         SpiritApi::class.java,
         ForumApi::class.java,
+        StoryBookApi::class.java,
     )
 }
 
@@ -117,6 +119,10 @@ private val expected = listOf(
     "POST /api/v1/pregnancy/birth",
     "PATCH /api/v1/pregnancy/birth",
     "POST /api/v1/pregnancy/birth/undo",
+    "GET /api/v1/story-book/purchase",
+    "POST /api/v1/story-book/purchase/verify",
+    "POST /api/v1/story-book/purchase/restore",
+    "GET /api/v1/story-book/pdf",
     "GET /api/v1/pregnancy/weeks/{week}",
     "GET /api/v1/preferences",
     "PATCH /api/v1/preferences",
@@ -138,6 +144,11 @@ private val expected = listOf(
     "POST /api/v1/journal",
     "PATCH /api/v1/journal/{id}",
     "DELETE /api/v1/journal/{id}",
+    "GET /api/v1/journal/photo-allowance",
+    "POST /api/v1/journal/photo-rewards/challenges",
+    "POST /api/v1/journal/{id}/media",
+    "GET /api/v1/journal/{id}/media",
+    "GET /api/v1/journal/{id}/media/{mediaId}/content",
     "GET /api/v1/reminders",
     "POST /api/v1/reminders",
     "PATCH /api/v1/reminders/{id}",

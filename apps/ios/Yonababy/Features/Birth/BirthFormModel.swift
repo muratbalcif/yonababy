@@ -27,7 +27,10 @@ final class BirthFormModel {
         dueDate = board?.dueDate
         weekLine = board?.status == "born" ? nil : HomeCopy.weekLine(week: board?.week, day: board?.day)
         if correcting {
-            birthDate = board?.birthDate ?? birthDate
+            let recorded = board?.birthDate?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            birthDate = recorded.isEmpty ? today() : recorded
+        } else if birthDate.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            birthDate = today()
         }
         if babyName.isEmpty {
             babyName = board?.babyName ?? ""

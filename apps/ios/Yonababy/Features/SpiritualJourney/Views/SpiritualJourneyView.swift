@@ -61,6 +61,9 @@ struct SpiritualJourneyView: View {
         }
         .background(YonababyColor.background)
         .task { await shell.loadSpirit() }
+        .sheet(isPresented: $spirit.favoritesOpen) {
+            SpiritFavoritesSheet(spirit: spirit)
+        }
     }
 
     private var weekPill: String? {
@@ -89,11 +92,15 @@ struct SpiritualJourneyView: View {
                 }
                 .accessibilityLabel("Geri")
                 Spacer()
-                Image(systemName: "heart")
-                    .font(.system(size: 20))
-                    .foregroundStyle(YonababyColor.deepFuchsia)
-                    .frame(width: 44, height: 44)
-                    .accessibilityHidden(true)
+                Button {
+                    Task { await spirit.openFavorites() }
+                } label: {
+                    Image(systemName: "heart")
+                        .font(.system(size: 20))
+                        .foregroundStyle(YonababyColor.deepFuchsia)
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Favoriler")
             }
         }
     }

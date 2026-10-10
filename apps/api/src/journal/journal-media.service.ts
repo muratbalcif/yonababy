@@ -108,6 +108,22 @@ export class JournalMediaService {
     return { items: await Promise.all(rows.map((row) => this.view(row))) };
   }
 
+  async open(userId: string, entryId: string, mediaId: string): Promise<{ mimeType: string; bytes: Uint8Array } | null> {
+    const row = await this.store.findOwned(mediaId, userId);
+    if (!row || row.entryId !== entryId || row.deletedAt || !diaryImageTypes.has(row.mimeType)) {
+      return null;
+    }
+    try {
+      const bytes = await this.storage.read(row.storageKey);
+      if (!bytes || bytes.byteLength === 0) {
+        return null;
+      }
+      return { mimeType: row.mimeType, bytes };
+    } catch {
+      return null;
+    }
+  }
+
   async remove(userId: string, entryId: string, mediaId: string): Promise<void> {
     this.requireEnabled();
     await this.ownedEntry(userId, entryId);
@@ -170,6 +186,8 @@ export class JournalMediaService {
     }
   }
 }
+
+const diaryImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 function positive(value: string | undefined, fallback: number): number {
   if (!value) {

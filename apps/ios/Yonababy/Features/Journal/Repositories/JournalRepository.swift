@@ -9,12 +9,21 @@ protocol JournalRepositoryProtocol: Sendable {
     func photoAllowance(entryId: String) async throws -> PhotoAllowance
     func photoChallenge() async throws -> PhotoChallenge
     func uploadPhoto(entryId: String, jpeg: Data) async throws -> JournalMediaItem
+    func mediaList(entryId: String) async throws -> [JournalMediaItem]
+    func mediaContent(entryId: String, mediaId: String) async throws -> Data
+}
+
+private struct JournalMediaPage: Decodable {
+    var items: [JournalMediaItem]
 }
 
 extension JournalRepositoryProtocol {
     func list(page: Int) async throws -> JournalListPage {
         try await list(page: page, limit: 20)
     }
+
+    func mediaList(entryId: String) async throws -> [JournalMediaItem] { [] }
+    func mediaContent(entryId: String, mediaId: String) async throws -> Data { Data() }
 }
 
 private struct PhotoChallengeBody: Encodable {}
@@ -52,5 +61,14 @@ struct JournalRepository: JournalRepositoryProtocol, Sendable {
 
     func uploadPhoto(entryId: String, jpeg: Data) async throws -> JournalMediaItem {
         try await api.postBytes(Endpoint.journalMedia(entryId), body: jpeg, contentType: "image/jpeg")
+    }
+
+    func mediaList(entryId: String) async throws -> [JournalMediaItem] {
+        let page: JournalMediaPage = try await api.get(Endpoint.journalMedia(entryId))
+        return page.items
+    }
+
+    func mediaContent(entryId: String, mediaId: String) async throws -> Data {
+        try await api.bytes(Endpoint.journalMediaContent(entryId, mediaId))
     }
 }
