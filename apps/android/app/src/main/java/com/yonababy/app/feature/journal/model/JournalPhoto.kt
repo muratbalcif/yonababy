@@ -1,0 +1,44 @@
+package com.yonababy.app.feature.journal.model
+
+data class PhotoAllowance(
+    val date: String,
+    val resetsOn: String,
+    val freeAvailable: Boolean,
+    val freeUsed: Boolean,
+    val rewardAvailable: Int,
+    val rewardRequired: Boolean,
+    val entryPhotoCount: Int,
+    val entryPhotoRemaining: Int,
+    val entryPhotoLimit: Int,
+    val rewardVerification: Boolean,
+)
+
+data class PhotoChallenge(
+    val challengeId: String,
+    val customData: String,
+)
+
+object JournalPhotoCopy {
+    const val free = "Bugünün ücretsiz fotoğraf hakkı kullanılabilir."
+    const val used = "Günlük ücretsiz fotoğraf hakkını kullandın."
+    const val needsAd = "Bu fotoğrafı eklemek için bir ödüllü reklam izle."
+    const val watch = "Reklamı tamamla, 1 fotoğraf ekleme hakkı kazan."
+    const val limit = "Bu anıya en fazla 3 fotoğraf ekleyebilirsin."
+    const val adUnavailable = "Reklam şu anda kullanılamıyor. Fotoğrafın seçili olarak kaldı."
+    const val kept = "Fotoğraf eklenemedi. Fotoğraf hakkın korunuyor."
+    const val saveFirst = "Fotoğraf eklemek için önce anıyı kaydet."
+}
+
+fun photoSummary(allowance: PhotoAllowance?): String {
+    val slot = allowance ?: return ""
+    if (slot.entryPhotoRemaining == 0) return JournalPhotoCopy.limit
+    if (slot.freeAvailable) return JournalPhotoCopy.free
+    if (slot.rewardRequired) return JournalPhotoCopy.needsAd
+    return JournalPhotoCopy.used
+}
+
+fun photoFailure(code: String?): String = when (code) {
+    "diary_photo_limit" -> JournalPhotoCopy.limit
+    "diary_photo_reward_required" -> JournalPhotoCopy.needsAd
+    else -> JournalPhotoCopy.kept
+}

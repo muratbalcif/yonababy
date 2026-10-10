@@ -27,7 +27,7 @@ export type JournalMediaView = {
 
 export interface JournalMediaStore {
   entryOwner(entryId: string): Promise<string | null>;
-  insert(row: JournalMediaRow): Promise<void>;
+  place(userId: string, entryId: string, row: JournalMediaRow, now: Date): Promise<void>;
   listActive(entryId: string, userId: string): Promise<JournalMediaRow[]>;
   findOwned(mediaId: string, userId: string): Promise<JournalMediaRow | null>;
   markDeleted(mediaId: string, userId: string, deletedAt: string): Promise<boolean>;
@@ -60,7 +60,7 @@ export class JournalMediaService {
     return this.config.enabled;
   }
 
-  async attach(userId: string, entryId: string, bytes: Uint8Array, declaredMime: string): Promise<JournalMediaView> {
+  async attach(userId: string, entryId: string, bytes: Uint8Array, declaredMime: string, now = new Date()): Promise<JournalMediaView> {
     this.requireEnabled();
     await this.ownedEntry(userId, entryId);
     let image;
@@ -90,7 +90,7 @@ export class JournalMediaService {
     };
     try {
       await this.storage.put({ storageKey, body: image.body, mimeType: image.mimeType });
-      await this.store.insert(row);
+      await this.store.place(userId, entryId, row, now);
     } catch (error) {
       await this.storage.delete(storageKey).catch(() => undefined);
       if (error instanceof StorageNotConfigured) {

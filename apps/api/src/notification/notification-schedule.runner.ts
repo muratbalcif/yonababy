@@ -93,10 +93,17 @@ async function runSchedule(runtime: ScheduleRuntime, row: ScheduleRecord, date: 
   runtime.log(`Failed: ${totals.failed}`);
   runtime.log(`Skipped: ${totals.skipped}`);
   runtime.log(`Duplicate: ${totals.duplicate}`);
-  if (!manual) {
+  if (!manual && !retrySameDay(totals)) {
     runtime.finish?.(row, date);
   }
   return totals;
+}
+
+function retrySameDay(totals: ScheduleTick): boolean {
+  if (totals.sent > 0 || totals.failed > 0 || totals.duplicate > 0 || totals.skipped === 0) {
+    return false;
+  }
+  return totals.skipReasons.every((item) => item.reason === 'NO_DAILY_CONTENT' || item.reason === 'NO_TARGET_USER');
 }
 
 async function countUser(

@@ -59,6 +59,8 @@ model User {
   notifications           Notification[] @relation("UserNotifications")
   authoredNotifications   Notification[] @relation("NotificationAuthor")
   adminNotificationSends  AdminNotificationSend[]
+  journalPhotoDays        JournalPhotoDay[]
+  journalPhotoRewards     JournalPhotoReward[]
 }
 
 model IdentityProviderAccount {
@@ -121,6 +123,7 @@ model Pregnancy {
   startDate DateTime  @db.Date
   status    String
   closedAt  DateTime?
+  birthDate DateTime? @db.Date
   babyName  String?
   user      User           @relation(fields: [userId], references: [id], onDelete: Restrict)
   sharings  CoupleSharing[]
@@ -331,6 +334,29 @@ model JournalMedia {
   entry      JournalEntry @relation(fields: [entryId], references: [id], onDelete: Restrict)
 
   @@index([entryId])
+}
+
+model JournalPhotoDay {
+  userId    String   @db.Uuid
+  localDate DateTime @db.Date
+  freeUsed  Boolean  @default(false)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([userId, localDate])
+}
+
+model JournalPhotoReward {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @db.Uuid
+  challengeId   String    @unique @db.Uuid
+  transactionId String?   @unique
+  status        String
+  mediaId       String?   @db.Uuid
+  createdAt     DateTime  @default(now())
+  consumedAt    DateTime?
+  user          User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, status])
 }
 
 model SpiritTheme {

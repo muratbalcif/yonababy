@@ -19,10 +19,10 @@ struct DhikrView: View {
                     Button { picking = true } label: {
                         VStack(spacing: 4) {
                             Text(session.name)
-                                .font(.title.weight(.semibold))
+                                .font(.system(size: 28, weight: .semibold))
                                 .foregroundStyle(YonababyColor.ink)
                             Text("\(session.target) hedef")
-                                .font(.subheadline)
+                                .font(.system(size: 15))
                                 .foregroundStyle(YonababyColor.muted)
                         }
                     }
@@ -46,9 +46,9 @@ struct DhikrView: View {
                             .frame(minHeight: 44)
                             .foregroundStyle(YonababyColor.accent)
                     }
-                    Text("Bugünkü zikir").font(.subheadline).foregroundStyle(YonababyColor.muted)
+                    Text("Bugünkü zikir").font(.system(size: 14)).foregroundStyle(YonababyColor.muted)
                     Text("\(DhikrPolicy.today(dhikr.saved, day: IstanbulDay.key(for: Date())))")
-                        .font(.title.weight(.semibold))
+                        .font(.system(size: 28, weight: .semibold))
                         .foregroundStyle(YonababyColor.ink)
                     Toggle("Titreşim", isOn: Binding(
                         get: { session.hapticEnabled },
@@ -57,6 +57,9 @@ struct DhikrView: View {
                     .tint(YonababyColor.accent)
                     if let notice = dhikr.notice {
                         Text(notice).font(.footnote).foregroundStyle(YonababyColor.ink)
+                    }
+                    if bannerVisible {
+                        BannerAdView(unitID: bannerUnitID)
                     }
                 }
                 .padding(20)
@@ -86,12 +89,6 @@ struct DhikrView: View {
                 Text("Bugünkü toplam silinmez.")
             }
             .task { dhikr.bind(userId: userId) }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if bannerVisible {
-                    BannerAdView(unitID: bannerUnitID)
-                        .background(YonababyColor.background)
-                }
-            }
         }
     }
 
@@ -99,22 +96,22 @@ struct DhikrView: View {
         Button { dhikr.tap() } label: {
             ZStack {
                 Circle()
-                    .stroke(YonababyColor.accentWash, lineWidth: 14)
+                    .stroke(YonababyColor.fuchsiaWash, lineWidth: 14)
                 Circle()
                     .trim(from: 0, to: session.target == 0 ? 0 : Double(session.count) / Double(session.target))
-                    .stroke(YonababyColor.accent, style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                    .stroke(YonababyColor.deepFuchsia, style: StrokeStyle(lineWidth: 14, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 VStack(spacing: 4) {
                     Text("\(session.count)")
-                        .font(.system(size: 56, weight: .semibold))
+                        .font(.system(size: 64, weight: .semibold))
                         .foregroundStyle(YonababyColor.ink)
                         .minimumScaleFactor(0.5)
-                    Text(session.completed ? "Tamamlandı" : "Kalan \(session.remaining)")
-                        .font(.body)
+                    Text("/\(session.target)")
+                        .font(.system(size: 18))
                         .foregroundStyle(YonababyColor.muted)
                 }
             }
-            .frame(width: 260, height: 260)
+            .frame(width: 280, height: 280)
             .contentShape(Circle())
         }
         .buttonStyle(.plain)

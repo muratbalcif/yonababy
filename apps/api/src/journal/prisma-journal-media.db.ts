@@ -1,5 +1,8 @@
+import { ApiError } from '../common/api-error.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
+import { utcDate } from '../content/daily.service.js';
 import type { JournalMediaRow, JournalMediaStore } from './journal-media.service.js';
+import { decidePhotoClaim, istanbulPhotoDate } from './journal-photo.js';
 
 export class PrismaJournalMediaStore implements JournalMediaStore {
   constructor(private readonly prisma: PrismaService) {}
@@ -9,17 +12,62 @@ export class PrismaJournalMediaStore implements JournalMediaStore {
     return row?.userId ?? null;
   }
 
-  async insert(row: JournalMediaRow): Promise<void> {
-    await this.prisma.journalMedia.create({
-      data: {
-        id: row.id,
-        entryId: row.entryId,
-        storageKey: row.storageKey,
-        mimeType: row.mimeType,
-        sizeBytes: row.sizeBytes,
-        width: row.width,
-        height: row.height,
-      },
+  async place(userId: string, entryId: string, row: JournalMediaRow, now: Date): Promise<void> {
+    const date = istanbulPhotoDate(now);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`journal-photo:${userId}`}))`;
+      const owner = await tx.journalEntry.findFirst({ where: { id: entryId, userId }, select: { id: true } });
+      if (!owner) {
+        throw new ApiError(404, 'journal_not_found', 'Anı bulunamadı.');
+      }
+      const entryCount = await tx.journalMedia.count({ where: { entryId, deletedAt: null } });
+      const day = await tx.journalPhotoDay.findUnique({
+        where: { userId_localDate: { userId, localDate: utcDate(date) } },
+      });
+      const reward = await tx.journalPhotoReward.findFirst({
+        where: { userId, status: 'available' },
+        orderBy: { createdAt: 'asc' },
+      });
+      const claim = decidePhotoClaim({
+        entryCount,
+        freeUsed: day?.freeUsed === true,
+        rewardId: reward?.id ?? null,
+      });
+      if (!claim.ok) {
+        throw new ApiError(
+          claim.code === 'diary_photo_limit' ? 409 : 403,
+          claim.code,
+          claim.code === 'diary_photo_limit'
+            ? 'Bu anıya en fazla 3 fotoğraf ekleyebilirsin.'
+            : 'Bu fotoğrafı eklemek için bir ödüllü reklam izle.',
+        );
+      }
+      if (claim.slot === 'free') {
+        await tx.journalPhotoDay.upsert({
+          where: { userId_localDate: { userId, localDate: utcDate(date) } },
+          create: { userId, localDate: utcDate(date), freeUsed: true },
+          update: { freeUsed: true },
+        });
+      } else {
+        const taken = await tx.journalPhotoReward.updateMany({
+          where: { id: claim.rewardId, userId, status: 'available' },
+          data: { status: 'consumed', mediaId: row.id, consumedAt: now },
+        });
+        if (taken.count !== 1) {
+          throw new ApiError(403, 'diary_photo_reward_required', 'Bu fotoğrafı eklemek için bir ödüllü reklam izle.');
+        }
+      }
+      await tx.journalMedia.create({
+        data: {
+          id: row.id,
+          entryId: row.entryId,
+          storageKey: row.storageKey,
+          mimeType: row.mimeType,
+          sizeBytes: row.sizeBytes,
+          width: row.width,
+          height: row.height,
+        },
+      });
     });
   }
 

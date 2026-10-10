@@ -42,6 +42,17 @@ class LocalCache @Inject constructor(@ApplicationContext context: Context) : Ses
         prefs.edit().remove(onboardingKey(userId)).apply()
     }
 
+    fun readStoryTitle(userId: String): String {
+        if (userId.isBlank()) return defaultStoryTitle
+        return prefs.getString(storyKey(userId), null)?.trim()?.ifBlank { null } ?: defaultStoryTitle
+    }
+
+    fun saveStoryTitle(userId: String, title: String) {
+        if (userId.isBlank()) return
+        val clean = title.trim().ifBlank { defaultStoryTitle }.take(80)
+        prefs.edit().putString(storyKey(userId), clean).apply()
+    }
+
     override fun clearUser(userId: String) {
         if (userId.isBlank()) {
             return
@@ -246,6 +257,8 @@ class LocalCache @Inject constructor(@ApplicationContext context: Context) : Ses
 
     private fun onboardingKey(userId: String) = "onboarding.$userId"
 
+    private fun storyKey(userId: String) = "story.$userId"
+
     private companion object {
         const val ENTERED = "app.entered"
     }
@@ -265,7 +278,8 @@ internal fun userScopedKey(key: String, userId: String): Boolean {
         key.startsWith("ads.$userId.") ||
         key.startsWith("dhikr.$userId") ||
         key == hiddenNoticeKey(userId) ||
-        key == "notice.choice.$userId"
+        key == "notice.choice.$userId" ||
+        key == "story.$userId"
 }
 
 internal fun weekCacheKey(userId: String, week: Int) = "week.$userId.$week"
@@ -275,6 +289,8 @@ internal fun spiritJourneyCacheKey(userId: String, date: String) = "spirit.journ
 internal fun journeyDoneKey(userId: String, date: String) = "spirit.journey.$userId.$date.done"
 
 internal fun hiddenNoticeKey(userId: String) = "notice.hidden.$userId"
+
+internal const val defaultStoryTitle = "Benim Hamilelik Hikâyem"
 
 internal fun parseHiddenNotices(raw: String?): Set<String> =
     raw.orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.take(200).toSet()
@@ -304,19 +320,22 @@ internal fun parseOnboarding(raw: String): Pair<PregnancySnapshot, ContentPrefer
         val profile = stored.profile ?: return null
         val startDate = profile.startDate ?: return null
         val dueDate = profile.dueDate ?: return null
-        if (profile.status != "active") {
+        if (profile.status != "active" && profile.status != "born") {
             return null
         }
+        val born = profile.status == "born"
         PregnancySnapshot(
             startDate = startDate,
             dueDate = dueDate,
-            week = profile.week,
-            day = profile.day,
+            week = if (born) null else profile.week,
+            day = if (born) null else profile.day,
             message = profile.message?.ifBlank { null },
-            totalDays = profile.totalDays,
-            daysRemaining = profile.daysRemaining,
-            trimester = profile.trimester,
+            totalDays = if (born) null else profile.totalDays,
+            daysRemaining = if (born) null else profile.daysRemaining,
+            trimester = if (born) null else profile.trimester,
             babyName = profile.babyName?.ifBlank { null },
+            status = if (born) "born" else "active",
+            birthDate = profile.birthDate?.ifBlank { null },
         ) to (stored.preferences ?: PreferencesWire()).toPreferences()
     } catch (_: Exception) {
         null
@@ -343,6 +362,7 @@ private data class StoredPregnancy(
     val daysRemaining: Int? = null,
     val trimester: Int? = null,
     val babyName: String? = null,
+    val birthDate: String? = null,
 )
 
 private data class StoredOnboarding(
@@ -357,12 +377,13 @@ private fun onboardingJson(pregnancy: PregnancySnapshot, preferences: ContentPre
             dueDate = pregnancy.dueDate,
             week = pregnancy.week,
             day = pregnancy.day,
-            status = "active",
+            status = pregnancy.status,
             message = pregnancy.message,
             totalDays = pregnancy.totalDays,
             daysRemaining = pregnancy.daysRemaining,
             trimester = pregnancy.trimester,
             babyName = pregnancy.babyName,
+            birthDate = pregnancy.birthDate,
         ),
         preferences = PreferencesWire(preferences.growth, preferences.spirit, preferences.care, preferences.journal, preferences.spiritTheme),
     )

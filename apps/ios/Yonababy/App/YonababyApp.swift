@@ -3,7 +3,7 @@ import UIKit
 
 @main
 struct YonababyApp: App {
-    @State private var model = AppModel()
+    @State private var model = AppModel(watch: WatchPhoneRelay())
 
     init() {
         let bar = UITabBarAppearance()
@@ -37,32 +37,32 @@ struct YonababyApp: App {
 struct RootView: View {
     @Bindable var model: AppModel
     @Environment(\.scenePhase) private var scenePhase
-    @State private var keyboard = KeyboardObserver()
 
     var body: some View {
         Group {
             if model.entered {
                 TabView(selection: $model.tab) {
                     HomeView(home: model.homeScreen, baby: model.babyScreen, shell: model)
-                        .tabItem { Label("Ana Sayfa", systemImage: "house") }
+                        .tabItem { Label("Ana Sayfa", image: "tab_home") }
                         .tag(ShellTab.home)
                     BabyView(home: model.homeScreen, baby: model.babyScreen, shell: model)
-                        .tabItem { Label("Bebeğim", systemImage: "heart") }
+                        .tabItem { Label("Bebeğim", image: "tab_heart") }
                         .tag(ShellTab.baby)
                     SpiritualJourneyView(spirit: model.spiritScreen, shell: model)
-                        .tabItem { Label("Manevi", systemImage: "book") }
+                        .tabItem { Label("Manevi", image: "tab_book") }
                         .tag(ShellTab.spirit)
                     CommunityView(
                         list: model.communityList,
                         detail: model.topicDetail,
                         composer: model.topicComposer,
                         ads: model.ads,
-                        guest: model.session?.status == "guest"
+                        guest: model.session?.status == "guest",
+                        onNotifications: { model.inboxOpen = true }
                     )
-                        .tabItem { Label("Topluluk", systemImage: "bubble.left.and.bubble.right") }
+                        .tabItem { Label("Topluluk", image: "tab_community") }
                         .tag(ShellTab.community)
                     ProfileView(profile: model.profileScreen, shell: model)
-                        .tabItem { Label("Profil", systemImage: "person") }
+                        .tabItem { Label("Profil", image: "tab_person") }
                         .tag(ShellTab.profile)
                 }
             } else {
@@ -91,12 +91,6 @@ struct RootView: View {
         .sheet(isPresented: $model.explainNotices) {
             NoticePromptView(model: model)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if model.entered, model.ads.bannerVisible, !keyboard.visible {
-                BannerAdView(unitID: model.ads.bannerUnitID)
-                    .background(YonababyColor.background)
-            }
-        }
         .onChange(of: scenePhase) { _, phase in
             model.foreground = phase == .active
             model.syncAds(active: phase == .active)
@@ -109,6 +103,32 @@ struct RootView: View {
         }
         .sheet(isPresented: $model.editingDate) {
             DateEditSheet(model: model)
+        }
+        .sheet(isPresented: $model.birthOpen) {
+            BirthSheetView(form: model.birthForm, onClose: { model.birthOpen = false }, onSaved: { model.finishBirth($0) })
+        }
+        .fullScreenCover(isPresented: $model.storyOpen) {
+            StoryView(
+                story: model.storyScreen,
+                babyName: model.board?.babyName,
+                birthDate: model.board?.birthDate,
+                onClose: {
+                    model.storyScreen.saveTitle(model.storyScreen.title)
+                    model.storyOpen = false
+                },
+                onOpen: { model.openStoryEntry($0) }
+            )
+            .task {
+                if let userId = model.session?.userId {
+                    await model.storyScreen.load(userId: userId)
+                }
+            }
+        }
+        .alert("Doğum kaydı geri alınsın mı?", isPresented: $model.undoBirthConfirm) {
+            Button("Geri al", role: .destructive) { Task { await model.undoBirth() } }
+            Button("Vazgeç", role: .cancel) {}
+        } message: {
+            Text("Gebelik yeniden açılır. Anıların silinmez.")
         }
         .fullScreenCover(isPresented: $model.namesOpen) {
             BabyNameFlowView(names: model.namesScreen, onClose: { model.namesOpen = false }, onSaved: { model.applyBabyName($0) })
@@ -123,11 +143,22 @@ struct RootView: View {
                 bannerUnitID: model.ads.bannerUnitID
             )
         }
+        .fullScreenCover(isPresented: $model.inboxOpen) {
+            InboxView(
+                inbox: model.inboxScreen,
+                onClose: { model.inboxOpen = false },
+                bannerVisible: model.ads.bannerVisible,
+                bannerUnitID: model.ads.bannerUnitID
+            ) { note in
+                Task { await model.openInbox(note) }
+            }
+        }
         .fullScreenCover(isPresented: $model.journalOpen) {
             JournalFlowView(
                 list: model.journalList,
                 detail: model.journalDetail,
                 editor: model.journalEditor,
+                photos: model.journalPhotos,
                 guest: model.session?.status == "guest",
                 babyName: model.board?.babyName,
                 onClose: { model.closeJournal() },

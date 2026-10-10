@@ -30,6 +30,7 @@ fun routeVisit(route: Route): RouteVisit? = when (route) {
     Route.Daily -> visit("daily", "Daily", AnalyticsEvent.DailyContentViewed)
     Route.Readings -> visit("readings", "Readings")
     Route.Journal -> visit("journal", "Journal")
+    Route.Story -> visit("story", "Story")
     Route.Reminders -> visit("reminders", "Reminders")
     Route.Couple -> visit("couple", "Couple")
     Route.Forum -> visit("forum", "Forum", AnalyticsEvent.CommunityOpened)

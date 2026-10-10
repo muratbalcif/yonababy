@@ -6,7 +6,7 @@ struct BabyNameResultsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Senin için seçtik 💗")
-                .font(.title.weight(.semibold))
+                .font(.system(size: 26, weight: .semibold))
                 .foregroundStyle(YonababyColor.ink)
                 .accessibilityAddTraits(.isHeader)
             Text("Seçtiğin özelliklere uygun isimler.")
@@ -14,9 +14,7 @@ struct BabyNameResultsView: View {
                 .foregroundStyle(YonababyColor.muted)
             TextField("İsim ara", text: $names.searchText)
                 .textInputAutocapitalization(.never)
-                .padding(12)
-                .background(YonababyColor.warmSurface)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .yonababyField()
                 .accessibilityLabel("İsim ara")
                 .onSubmit { Task { await names.applySearch() } }
             SecondaryButton(title: "Ara", enabled: !names.loading) {

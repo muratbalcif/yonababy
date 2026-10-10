@@ -33,6 +33,22 @@ export class PrismaPregnancyStore implements PregnancyStore {
     return toStored(row);
   }
 
+  async findLatestBorn(userId: string): Promise<StoredPregnancy | null> {
+    const row = await this.prisma.pregnancy.findFirst({
+      where: { userId, status: PREGNANCY_STATUS.closed, birthDate: { not: null } },
+      orderBy: { closedAt: 'desc' },
+    });
+    return row ? toStored(row) : null;
+  }
+
+  async findLatestClosed(userId: string): Promise<StoredPregnancy | null> {
+    const row = await this.prisma.pregnancy.findFirst({
+      where: { userId, status: PREGNANCY_STATUS.closed, birthDate: null },
+      orderBy: { closedAt: 'desc' },
+    });
+    return row ? toStored(row) : null;
+  }
+
   async createActive(
     row: Pick<StoredPregnancy, 'userId' | 'startDate' | 'dueDate'>,
   ): Promise<StoredPregnancy> {
@@ -78,6 +94,75 @@ export class PrismaPregnancyStore implements PregnancyStore {
       data: { babyName },
     });
     return updated.count === 1;
+  }
+
+  async recordBirth(
+    id: string,
+    userId: string,
+    birthDate: string,
+    babyName: string | null | undefined,
+    audit: PregnancyAuditWrite,
+  ): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.pregnancy.updateMany({
+        where: { id, userId, birthDate: null },
+        data: {
+          status: PREGNANCY_STATUS.closed,
+          closedAt: new Date(),
+          birthDate: utcDate(birthDate),
+          ...(babyName !== undefined ? { babyName } : {}),
+        },
+      });
+      if (updated.count !== 1) {
+        return false;
+      }
+      await tx.auditLog.create({ data: auditData(audit) });
+      return true;
+    });
+  }
+
+  async correctBirth(
+    id: string,
+    userId: string,
+    birthDate: string,
+    babyName: string | null | undefined,
+    audit: PregnancyAuditWrite,
+  ): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.pregnancy.updateMany({
+        where: { id, userId, status: PREGNANCY_STATUS.closed, birthDate: { not: null } },
+        data: {
+          birthDate: utcDate(birthDate),
+          ...(babyName !== undefined ? { babyName } : {}),
+        },
+      });
+      if (updated.count !== 1) {
+        return false;
+      }
+      await tx.auditLog.create({ data: auditData(audit) });
+      return true;
+    });
+  }
+
+  async undoBirth(id: string, userId: string, audit: PregnancyAuditWrite): Promise<boolean> {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const updated = await tx.pregnancy.updateMany({
+          where: { id, userId, status: PREGNANCY_STATUS.closed, birthDate: { not: null } },
+          data: { status: PREGNANCY_STATUS.active, birthDate: null, closedAt: null },
+        });
+        if (updated.count !== 1) {
+          return false;
+        }
+        await tx.auditLog.create({ data: auditData(audit) });
+        return true;
+      });
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new ActivePregnancyConflict();
+      }
+      throw error;
+    }
   }
 
   async closeActive(id: string, userId: string, audit: PregnancyAuditWrite): Promise<boolean> {
@@ -209,6 +294,7 @@ function toStored(row: {
   dueDate: Date;
   status: string;
   closedAt: Date | null;
+  birthDate: Date | null;
   babyName: string | null;
 }): StoredPregnancy {
   return {
@@ -218,6 +304,7 @@ function toStored(row: {
     dueDate: isoDate(row.dueDate),
     status: row.status === PREGNANCY_STATUS.closed ? PREGNANCY_STATUS.closed : PREGNANCY_STATUS.active,
     closedAt: row.closedAt ? row.closedAt.toISOString() : null,
+    birthDate: row.birthDate ? isoDate(row.birthDate) : null,
     babyName: row.babyName?.trim() || null,
   };
 }

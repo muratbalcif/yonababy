@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { diaryStorageKey, isDiaryStorageKey } from '@yonababy/shared';
 import { ApiError } from '../common/api-error.js';
 import { MemoryObjectStorage } from '../storage/object-storage.js';
+import { MemoryPhotoBook } from './journal-photo-book.js';
 import { JournalMediaService, type JournalMediaRow, type JournalMediaStore } from './journal-media.service.js';
 
 const userA = '11111111-1111-4111-8111-111111111111';
@@ -9,23 +10,29 @@ const userB = '22222222-2222-4222-8222-222222222222';
 const entryA = '33333333-3333-4333-8333-333333333333';
 
 class MemoryMediaStore implements JournalMediaStore {
-  rows: JournalMediaRow[] = [];
-  owners = new Map<string, string>([[entryA, userA]]);
-
-  async entryOwner(entryId: string) {
-    return this.owners.get(entryId) ?? null;
+  readonly book = new MemoryPhotoBook();
+  get rows(): JournalMediaRow[] {
+    return this.book.rows;
   }
 
-  async insert(row: JournalMediaRow) {
-    this.rows.push(row);
+  constructor() {
+    this.book.owners.set(entryA, userA);
+  }
+
+  async entryOwner(entryId: string) {
+    return this.book.entryOwner(entryId);
+  }
+
+  async place(userId: string, entryId: string, row: JournalMediaRow, now: Date) {
+    await this.book.place(userId, entryId, row, now);
   }
 
   async listActive(entryId: string, userId: string) {
-    return this.rows.filter((row) => row.entryId === entryId && row.userId === userId && row.deletedAt === null);
+    return this.book.rows.filter((row) => row.entryId === entryId && row.userId === userId && row.deletedAt === null);
   }
 
   async findOwned(mediaId: string, userId: string) {
-    return this.rows.find((row) => row.id === mediaId && row.userId === userId) ?? null;
+    return this.book.rows.find((row) => row.id === mediaId && row.userId === userId) ?? null;
   }
 
   async markDeleted(mediaId: string, userId: string, deletedAt: string) {
@@ -38,11 +45,11 @@ class MemoryMediaStore implements JournalMediaStore {
   }
 
   async removeRow(mediaId: string) {
-    this.rows = this.rows.filter((row) => row.id !== mediaId);
+    this.book.rows = this.book.rows.filter((row) => row.id !== mediaId);
   }
 
   async listEntry(entryId: string, userId: string) {
-    return this.rows.filter((row) => row.entryId === entryId && row.userId === userId);
+    return this.book.rows.filter((row) => row.entryId === entryId && row.userId === userId);
   }
 }
 

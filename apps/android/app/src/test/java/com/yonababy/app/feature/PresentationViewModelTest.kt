@@ -132,6 +132,25 @@ class PresentationViewModelTest {
     }
 
     @Test
+    fun failedBirthKeepsTheTypedValues() {
+        val repo = FakePregnancy()
+        repo.birthFailure = ApiException(500, "Doğum kaydı tamamlanamadı.")
+        val shell = ShellState()
+        shell.flow.value = shell.flow.value.copy(
+            pregnancy = PregnancySnapshot("2026-07-01", "2027-04-07", 14, 2, null),
+        )
+        val model = PregnancyViewModel(shell, harness().first, repo, WeekSession())
+        model.openBirth(false)
+        model.editBirthDate("2026-10-09")
+        model.editBirthName("Ada")
+        model.submitBirth()
+        assertEquals("2026-10-09", model.birth.value.date)
+        assertEquals("Ada", model.birth.value.name)
+        assertEquals("Doğum kaydı tamamlanamadı.", model.birth.value.error)
+        assertEquals(1, repo.birthCalls)
+    }
+
+    @Test
     fun pregnancyRejectsABadDateBeforeSaving() {
         val repo = FakePregnancy()
         val model = PregnancyViewModel(ShellState(), harness().first, repo, WeekSession())
@@ -345,6 +364,18 @@ private class FakePregnancy : PregnancyRepository {
     override suspend fun preferences(): ContentPreferences = ContentPreferences()
     override suspend fun savePreferences(preferences: ContentPreferences): ContentPreferences = preferences
     override suspend fun closePregnancy() = Unit
+    var birthFailure: ApiException? = null
+    var birthCalls = 0
+    override suspend fun recordBirth(birthDate: String, babyName: String?): PregnancySnapshot {
+        birthCalls += 1
+        birthFailure?.let { throw it }
+        return PregnancySnapshot(startDate = "2026-07-01", dueDate = "2027-04-07", week = null, day = null, message = null, status = "born", birthDate = birthDate, babyName = babyName)
+    }
+    override suspend fun correctBirth(birthDate: String, babyName: String?): PregnancySnapshot = recordBirth(birthDate, babyName)
+    override suspend fun undoBirth(): PregnancySnapshot =
+        PregnancySnapshot(startDate = "2026-07-01", dueDate = "2027-04-07", week = 14, day = 2, message = null)
+    override fun readStoryTitle(): String = "Benim Hamilelik Hikâyem"
+    override fun saveStoryTitle(title: String) = Unit
     override suspend fun week(week: Int): WeekPayload = throw ApiException(500, "hafta")
     override fun saveOnboarding(pregnancy: PregnancySnapshot, preferences: ContentPreferences) = Unit
     override fun readOnboarding(): Pair<PregnancySnapshot, ContentPreferences>? = null

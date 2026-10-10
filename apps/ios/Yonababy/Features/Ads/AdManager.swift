@@ -16,6 +16,7 @@ protocol AdServing: AnyObject {
     func finishTopic(rewarded: Bool)
     func finishReply(rewarded: Bool)
     func watchReward() async -> AdRewardResult
+    func watchPhotoReward(customData: String) async -> AdRewardResult
     func showPrivacyOptions() async
 }
 
@@ -34,6 +35,13 @@ protocol FullScreenAdClient: AnyObject {
     func preload()
     func showInterstitial() async -> Bool
     func showRewarded() async -> AdRewardResult
+    func showRewarded(customData: String, userId: String) async -> AdRewardResult
+}
+
+extension FullScreenAdClient {
+    func showRewarded(customData: String, userId: String) async -> AdRewardResult {
+        await showRewarded()
+    }
 }
 
 @MainActor
@@ -108,6 +116,10 @@ final class UnavailableAdClient: FullScreenAdClient {
     func preload() {}
     func showInterstitial() async -> Bool { false }
     func showRewarded() async -> AdRewardResult { .unavailable }
+
+    func showRewarded(customData: String, userId: String) async -> AdRewardResult {
+        await showRewarded()
+    }
 }
 
 @MainActor
@@ -137,6 +149,7 @@ final class QuietAds: AdServing {
     func finishTopic(rewarded: Bool) {}
     func finishReply(rewarded: Bool) {}
     func watchReward() async -> AdRewardResult { .unavailable }
+    func watchPhotoReward(customData: String) async -> AdRewardResult { .unavailable }
     func showPrivacyOptions() async {}
 }
 
@@ -155,6 +168,7 @@ final class AdManager: AdServing {
     private var initialized = false
     private var consentRequested = false
     private var consentTask: Task<Void, Never>?
+    private var presentTask: Task<Void, Never>?
     private var consentSettled = false
     private var pendingSession = true
     private var navigationReady = false
@@ -216,6 +230,10 @@ final class AdManager: AdServing {
         await consentTask?.value
     }
 
+    func waitForPresentation() async {
+        await presentTask?.value
+    }
+
     func scene(active: Bool, now: Date) {
         foreground = active
         if active {
@@ -261,6 +279,22 @@ final class AdManager: AdServing {
         client.preload()
         guard result == .earned else { return result }
         if rewardConsumed { return .dismissed }
+        rewardConsumed = true
+        return .earned
+    }
+
+    func watchPhotoReward(customData: String) async -> AdRewardResult {
+        guard allows, !presenting, !customData.isEmpty, !userId.isEmpty else { return .unavailable }
+        guard client.rewardedReady, AdsPolicy.hostUsable(finishing: !foreground, destroyed: false) else {
+            client.preload()
+            return .unavailable
+        }
+        presenting = true
+        rewardConsumed = false
+        let result = await client.showRewarded(customData: customData, userId: userId)
+        presenting = false
+        client.preload()
+        guard result == .earned, !rewardConsumed else { return result == .earned ? .dismissed : result }
         rewardConsumed = true
         return .earned
     }
@@ -338,7 +372,7 @@ final class AdManager: AdServing {
             return
         }
         presenting = true
-        Task {
+        presentTask = Task {
             _ = await client.showInterstitial()
             presenting = false
             client.preload()

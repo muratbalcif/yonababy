@@ -13,7 +13,11 @@ import com.yonababy.app.analytics.analyticsReason
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.feature.journal.model.JournalEntry
 import com.yonababy.app.feature.journal.model.journalErrorCopy
+import com.yonababy.app.feature.journal.domain.repository.JournalPhotoRepository
 import com.yonababy.app.feature.journal.domain.repository.JournalRepository
+import com.yonababy.app.feature.journal.model.PhotoAllowance
+import com.yonababy.app.feature.journal.model.PhotoChallenge
+import com.yonababy.app.feature.journal.model.photoSummary
 import com.yonababy.app.feature.journal.presentation.JournalEvent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +30,9 @@ import javax.inject.Inject
 class JournalViewModel @Inject constructor(
     private val journal: JournalRepository,
     private val analytics: Analytics = NoOpAnalytics,
+    photos: JournalPhotoRepository = DisabledJournalPhotos(),
 ) : ViewModel() {
+    private val photoSession = JournalPhotoSession(photos)
     private val stateFlow = MutableStateFlow(JournalUi())
     val state: StateFlow<JournalUi> = stateFlow
 
@@ -42,10 +48,13 @@ class JournalViewModel @Inject constructor(
             JournalEvent.AskDelete -> askDelete()
             JournalEvent.CancelDelete -> cancelDelete()
             JournalEvent.ConfirmDelete -> confirmDelete()
+            is JournalEvent.StagePhoto -> stagePhoto(event.bytes)
+            JournalEvent.AddPhoto -> addPhoto()
+            is JournalEvent.RewardClosed -> rewardClosed(event.earned)
         }
     }
 
-    fun load(reset: Boolean = true) {
+    fun load(reset: Boolean = true, open: JournalEntry? = null) {
         val page = if (reset) 1 else stateFlow.value.page + 1
         viewModelScope.launch {
             stateFlow.update {
@@ -66,6 +75,7 @@ class JournalViewModel @Inject constructor(
                         items = if (reset) result.items else current.items + result.items,
                         page = result.page,
                         hasMore = result.hasMore,
+                        selected = open ?: current.selected,
                     )
                 }
             } catch (error: ApiException) {
@@ -78,7 +88,18 @@ class JournalViewModel @Inject constructor(
 
     fun startCreate() = stateFlow.update { it.copy(selected = null, editing = true, error = null, confirmDelete = false) }
 
-    fun startEdit() = stateFlow.update { it.copy(editing = true, error = null) }
+    fun startEdit() {
+        stateFlow.update { it.copy(editing = true, error = null) }
+        val id = stateFlow.value.selected?.id ?: return
+        viewModelScope.launch {
+            try {
+                photoSession.refresh(id)
+            } catch (_: ApiException) {
+                Unit
+            }
+            publishPhoto()
+        }
+    }
 
     fun closeEditor() = stateFlow.update { it.copy(editing = false, error = null) }
 
@@ -109,6 +130,40 @@ class JournalViewModel @Inject constructor(
 
     fun cancelDelete() = stateFlow.update { it.copy(confirmDelete = false) }
 
+    private fun stagePhoto(bytes: ByteArray) {
+        photoSession.stage(bytes)
+        publishPhoto()
+    }
+
+    private fun addPhoto() {
+        val entryId = stateFlow.value.selected?.id
+        viewModelScope.launch {
+            photoSession.begin(entryId)
+            publishPhoto()
+        }
+    }
+
+    private fun rewardClosed(earned: Boolean) {
+        val entryId = stateFlow.value.selected?.id ?: return
+        viewModelScope.launch {
+            photoSession.finishReward(entryId, earned)
+            publishPhoto()
+        }
+    }
+
+    private fun publishPhoto() {
+        stateFlow.update {
+            it.copy(
+                photoNotice = photoSession.notice,
+                photoSummary = photoSummary(photoSession.allowance),
+                photoRemaining = photoSession.allowance?.entryPhotoRemaining ?: 3,
+                rewardRequired = photoSession.allowance?.rewardRequired == true,
+                hasStagedPhoto = photoSession.pending != null,
+                photoChallenge = photoSession.challengeId,
+            )
+        }
+    }
+
     fun confirmDelete() {
         val id = stateFlow.value.selected?.id ?: return
         viewModelScope.launch {
@@ -121,5 +176,15 @@ class JournalViewModel @Inject constructor(
                 stateFlow.update { it.copy(loading = false, error = journalErrorCopy(error.status, error.message)) }
             }
         }
+    }
+}
+
+private class DisabledJournalPhotos : JournalPhotoRepository {
+    override suspend fun allowance(entryId: String) = PhotoAllowance("", "", true, false, 0, false, 0, 3, 3, false)
+
+    override suspend fun challenge(): PhotoChallenge = throw ApiException(503, "Reklam doğrulaması hazır değil.", "reward_verification_unavailable")
+
+    override suspend fun upload(entryId: String, jpeg: ByteArray) {
+        throw ApiException(503, "Fotoğraf eklenemedi. Fotoğraf hakkın korunuyor.", "storage_not_configured")
     }
 }

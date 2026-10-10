@@ -16,6 +16,16 @@ interface PregnancyRepository {
 
     suspend fun closePregnancy()
 
+    suspend fun recordBirth(birthDate: String, babyName: String?): PregnancySnapshot
+
+    suspend fun correctBirth(birthDate: String, babyName: String?): PregnancySnapshot
+
+    suspend fun undoBirth(): PregnancySnapshot
+
+    fun readStoryTitle(): String
+
+    fun saveStoryTitle(title: String)
+
     suspend fun week(week: Int): WeekPayload
 
     fun saveOnboarding(pregnancy: PregnancySnapshot, preferences: ContentPreferences)

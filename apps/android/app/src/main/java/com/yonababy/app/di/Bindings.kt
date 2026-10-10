@@ -26,7 +26,9 @@ import com.yonababy.app.feature.daily.domain.repository.DailyRepository
 import com.yonababy.app.feature.forum.data.ForumRepositoryImpl
 import com.yonababy.app.feature.forum.domain.ForumRepository
 import com.yonababy.app.feature.forum.domain.ForumRewardGate
+import com.yonababy.app.feature.journal.data.repository.JournalPhotoRepositoryImpl
 import com.yonababy.app.feature.journal.data.repository.JournalRepositoryImpl
+import com.yonababy.app.feature.journal.domain.repository.JournalPhotoRepository
 import com.yonababy.app.feature.journal.domain.repository.JournalRepository
 import com.yonababy.app.feature.notification.data.DeviceLogout
 import com.yonababy.app.feature.notification.data.DeviceNotificationsImpl
@@ -44,8 +46,10 @@ import com.yonababy.app.feature.reminder.domain.ReminderScheduler
 import com.yonababy.app.feature.reminder.domain.repository.ReminderRepository
 import com.yonababy.app.feature.spirit.data.repository.SpiritRepositoryImpl
 import com.yonababy.app.feature.spirit.domain.repository.SpiritRepository
+import com.yonababy.app.feature.watch.WearDataRelay
 import com.yonababy.app.session.LocalCache
 import com.yonababy.app.session.SessionCache
+import com.yonababy.core.watchface.WatchFaceRelay
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -69,6 +73,7 @@ abstract class Bindings {
     @Binds @Singleton abstract fun dailyAlarm(impl: DailyReminder): DailyAlarm
     @Binds @Singleton abstract fun notificationRepository(impl: NotificationRepositoryImpl): NotificationRepository
     @Binds @Singleton abstract fun journalRepository(impl: JournalRepositoryImpl): JournalRepository
+    @Binds @Singleton abstract fun journalPhotos(impl: JournalPhotoRepositoryImpl): JournalPhotoRepository
     @Binds @Singleton abstract fun reminderRepository(impl: ReminderRepositoryImpl): ReminderRepository
     @Binds @Singleton abstract fun coupleRepository(impl: CoupleRepositoryImpl): CoupleRepository
     @Binds @Singleton abstract fun babyNameRepository(impl: BabyNameRepositoryImpl): BabyNameRepository
@@ -78,4 +83,5 @@ abstract class Bindings {
     @Binds @Singleton abstract fun analyticsSink(impl: FirebaseAnalyticsSink): AnalyticsSink
     @Binds @Singleton abstract fun analyticsConsent(impl: PreferencesAnalyticsConsent): AnalyticsConsent
     @Binds @Singleton abstract fun deviceLogout(impl: PushDeviceRegistration): DeviceLogout
+    @Binds @Singleton abstract fun watchRelay(impl: WearDataRelay): WatchFaceRelay
 }

@@ -3,22 +3,25 @@ import SwiftUI
 struct SpiritualJourneyView: View {
     @Bindable var spirit: SpiritualJourneyViewModel
     @Bindable var shell: AppModel
+    @State private var keyboard = KeyboardObserver()
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Manevi yolculuk")
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(YonababyColor.ink)
-                    .accessibilityAddTraits(.isHeader)
+                bar
+                if let pill = weekPill {
+                    Text(pill)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(YonababyColor.spiritual)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(YonababyColor.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 20))
+                }
+                hero
                 if spirit.busy && spirit.page == nil {
                     ProgressView("Yükleniyor")
                         .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                if let week = spirit.weekLine {
-                    Text(week)
-                        .font(.headline)
-                        .foregroundStyle(YonababyColor.accent)
                 }
                 if spirit.page != nil {
                     ForEach(Array(spirit.stops.enumerated()), id: \.element.id) { index, stop in
@@ -28,49 +31,229 @@ struct SpiritualJourneyView: View {
                         }
                     }
                 }
-                Button("Zikirmatik") { shell.dhikrOpen = true }
-                    .font(.body.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-                    .foregroundStyle(YonababyColor.accent)
-                    .accessibilityHint("Sayacı aç")
-                if spirit.page == nil, let notice = spirit.notice {
-                    Text(notice)
-                        .font(.body)
+                if let refreshNotice = spirit.refreshNotice {
+                    Text(refreshNotice)
+                        .font(.system(size: 14))
                         .foregroundStyle(YonababyColor.error)
-                    SecondaryButton(title: "Yeniden dene", enabled: !spirit.busy) {
+                }
+                Button("Zikirmatik") { shell.dhikrOpen = true }
+                    .font(.system(size: 14))
+                    .frame(minHeight: 44, alignment: .leading)
+                    .foregroundStyle(YonababyColor.muted)
+                if shell.ads.bannerVisible, !keyboard.visible {
+                    BannerAdView(unitID: shell.ads.bannerUnitID)
+                }
+                if spirit.page == nil, let notice = spirit.notice {
+                    Text("Bugün için sana ayrılmış bir manevi içerik bulunmuyor.")
+                        .font(.system(size: 16))
+                        .foregroundStyle(YonababyColor.ink)
+                    Text(notice)
+                        .font(.system(size: 14))
+                        .foregroundStyle(YonababyColor.muted)
+                    QuietLink(title: "Tekrar dene") {
                         guard let userId = shell.session?.userId else { return }
                         Task { await spirit.retry(userId: userId) }
                     }
                 }
             }
-            .padding(20)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 8)
         }
         .background(YonababyColor.background)
         .task { await shell.loadSpirit() }
     }
 
-    private func stopCard(_ stop: SpiritStop) -> some View {
-        YonababyCard(fill: YonababyColor.lavender) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(stop.label)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(YonababyColor.spiritual)
-                Text(stop.heading)
-                    .font(.headline)
-                    .foregroundStyle(YonababyColor.ink)
-                if !stop.detail.isEmpty {
-                    Text(stop.detail)
-                        .font(.body)
-                        .foregroundStyle(YonababyColor.muted)
-                }
-                if let arabic = stop.arabic {
-                    Text(arabic)
-                        .font(.body)
+    private var weekPill: String? {
+        let week = shell.board?.week ?? spirit.page?.week
+        guard let week else { return nil }
+        if let day = shell.board?.day {
+            return "\(week). Hafta · \(day). Gün"
+        }
+        return "\(week). Hafta"
+    }
+
+    private var bar: some View {
+        ZStack {
+            Text("Manevi Yolculuk")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(YonababyColor.ink)
+                .accessibilityAddTraits(.isHeader)
+            HStack {
+                Button {
+                    shell.tab = .home
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 18, weight: .semibold))
                         .foregroundStyle(YonababyColor.ink)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Geri")
+                Spacer()
+                Image(systemName: "heart")
+                    .font(.system(size: 20))
+                    .foregroundStyle(YonababyColor.deepFuchsia)
+                    .frame(width: 44, height: 44)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private var hero: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Bugünün\nmanevi yolculuğu")
+                    .font(.system(size: 32, weight: .semibold))
+                    .foregroundStyle(YonababyColor.ink)
+                    .lineSpacing(2)
+                Text("Bugün kendine ayırdığın birkaç dakika senin ve bebeğin için güzel bir mola olabilir.")
+                    .font(.system(size: 15))
+                    .foregroundStyle(YonababyColor.muted)
+                    .lineSpacing(4)
+            }
+            Spacer(minLength: 0)
+            heroArt
+        }
+    }
+
+    private var heroArt: some View {
+        Group {
+            if let image = YonababyArt.image("manevi_yolculuk") {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                YonababyColor.lavender
+            }
+        }
+        .frame(width: 108, height: 108)
+        .clipShape(RoundedRectangle(cornerRadius: 24))
+        .accessibilityLabel("Sakin bir anne çizimi")
+    }
+
+    private func stopCard(_ stop: SpiritStop) -> some View {
+        let wash = Self.wash(stop.id)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                Image(Self.icon(stop.id))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 18, height: 18)
+                    .frame(width: 36, height: 36)
+                    .background(wash)
+                    .clipShape(Circle())
+                Text(Self.cardTitle(stop))
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(YonababyColor.ink)
+                Spacer(minLength: 0)
+                if Self.canRefresh(stop.id) {
+                    Button {
+                        Task { await spirit.refresh(role: stop.id) }
+                    } label: {
+                        if spirit.refreshing.contains(stop.id) {
+                            ProgressView()
+                                .controlSize(.small)
+                        } else {
+                            Image(systemName: "arrow.clockwise")
+                                .font(.system(size: 16))
+                                .foregroundStyle(YonababyColor.muted)
+                        }
+                    }
+                    .frame(width: 40, height: 40)
+                    .disabled(spirit.refreshing.contains(stop.id))
+                    .accessibilityLabel(Self.refreshLabel(stop.id))
                 }
             }
-            .accessibilityElement(children: .combine)
+            if !stop.empty, stop.id == "intention", !stop.heading.isEmpty {
+                Text(stop.heading)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(YonababyColor.ink)
+                    .lineSpacing(4)
+            }
+            if let arabic = stop.arabic, !arabic.isEmpty {
+                Text(arabic)
+                    .font(.system(size: 18))
+                    .foregroundStyle(YonababyColor.ink)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            if !stop.detail.isEmpty {
+                Text(stop.detail)
+                    .font(.system(size: 14))
+                    .foregroundStyle(YonababyColor.ink)
+                    .lineSpacing(6)
+                    .lineLimit(stop.id == "intention" ? 4 : 3)
+            } else if stop.empty {
+                Text(stop.heading)
+                    .font(.system(size: 14))
+                    .foregroundStyle(YonababyColor.ink)
+                    .lineSpacing(6)
+            }
+            if stop.id != "intention" {
+                follow(stop)
+            }
         }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(YonababyColor.white)
+        .clipShape(RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(wash, lineWidth: 1))
+        .accessibilityElement(children: .contain)
+    }
+
+    private static func canRefresh(_ id: String) -> Bool {
+        ["intention", "prayer", "reading", "reflection"].contains(id)
+    }
+
+    private static func refreshLabel(_ id: String) -> String {
+        switch id {
+        case "prayer": "Duayı yenile"
+        case "reading": "Ayeti yenile"
+        case "intention": "Niyeti yenile"
+        case "reflection": "Bugün düşün içeriğini yenile"
+        default: "İçeriği yenile"
+        }
+    }
+
+    @ViewBuilder
+    private func follow(_ stop: SpiritStop) -> some View {
+        if stop.id == "dhikr" {
+            Button("Zikirmatiği aç →") { shell.dhikrOpen = true }
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(YonababyColor.deepFuchsia)
+        } else if stop.id == "reflection" {
+            Button("Anı defterine yaz →") { shell.journalOpen = true }
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(YonababyColor.deepFuchsia)
+        } else {
+            Text("Devamını oku →")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(YonababyColor.deepFuchsia)
+        }
+    }
+
+    private static func cardTitle(_ stop: SpiritStop) -> String {
+        switch stop.id {
+        case "intention": "Bugünün niyeti"
+        case "prayer": "Bugünün duası"
+        case "reading": stop.label == "Ayet" ? "Bugünün ayeti" : "Bugünün okuması"
+        case "reflection": "Bugün düşün"
+        case "dhikr": "Zikir"
+        case "baby": "Bebeğe not"
+        default: stop.label
+        }
+    }
+
+    private static func icon(_ id: String) -> String {
+        switch id {
+        case "prayer": "ic_hands"
+        case "reading": "ic_book"
+        case "reflection", "baby": "ic_heart"
+        case "dhikr": "ic_beads"
+        default: "ic_filiz"
+        }
+    }
+
+    private static func wash(_ id: String) -> Color {
+        id == "prayer" || id == "reflection" ? YonababyColor.lavender : YonababyColor.sageWash
     }
 }

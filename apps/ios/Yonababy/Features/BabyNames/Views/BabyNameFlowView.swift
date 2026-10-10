@@ -64,7 +64,7 @@ struct BabyNameFlowView: View {
     private var introStep: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(names.currentName?.nilIfEmpty == nil ? "Bebeğine bir isim ver 💗" : "İsmi değiştir")
-                .font(.title.weight(.semibold))
+                .font(.system(size: 26, weight: .semibold))
                 .foregroundStyle(YonababyColor.ink)
                 .accessibilityAddTraits(.isHeader)
             Text(names.currentName?.nilIfEmpty == nil
@@ -74,9 +74,7 @@ struct BabyNameFlowView: View {
                 .foregroundStyle(YonababyColor.muted)
             TextField("İsim", text: Binding(get: { names.typed }, set: { names.type($0) }))
                 .textInputAutocapitalization(.words)
-                .padding(12)
-                .background(YonababyColor.warmSurface)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .yonababyField()
                 .accessibilityLabel("İsim")
             if names.loading && names.traits.isEmpty {
                 ProgressView("Yükleniyor")
@@ -96,7 +94,7 @@ struct BabyNameFlowView: View {
     private var traitStep: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Bebeğini nasıl hayal ediyorsun?")
-                .font(.title.weight(.semibold))
+                .font(.system(size: 26, weight: .semibold))
                 .foregroundStyle(YonababyColor.ink)
                 .accessibilityAddTraits(.isHeader)
             Text("Sana en yakın gelen özellikleri seç. Buna göre isimler önereceğiz.")
@@ -137,7 +135,7 @@ struct BabyNameFlowView: View {
     private var chosenStep: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("\(names.chosen ?? "") bebeğin için seçildi 💗")
-                .font(.title.weight(.semibold))
+                .font(.system(size: 26, weight: .semibold))
                 .foregroundStyle(YonababyColor.ink)
                 .accessibilityAddTraits(.isHeader)
             if let saved = names.saved {
@@ -165,13 +163,14 @@ struct BabyNameChipStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.body)
-            .foregroundStyle(selected ? YonababyColor.accent : YonababyColor.ink)
+            .font(.system(size: 15))
+            .foregroundStyle(selected ? YonababyColor.fuchsia : YonababyColor.ink)
             .padding(.horizontal, 14)
+            .padding(.vertical, 10)
             .frame(minHeight: 44)
-            .background(selected ? YonababyColor.accentWash : YonababyColor.background)
-            .clipShape(Capsule())
-            .overlay(Capsule().stroke(selected ? YonababyColor.accent : YonababyColor.muted, lineWidth: 1))
+            .background(selected ? YonababyColor.fuchsiaWash : YonababyColor.white)
+            .clipShape(RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(selected ? YonababyColor.fuchsia : YonababyColor.border, lineWidth: 1))
     }
 }
 

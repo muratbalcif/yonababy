@@ -127,6 +127,18 @@ private final class FakeHomeRepository: HomeRepositoryProtocol, @unchecked Senda
         throw APIFailure(status: nil, message: "kullanılmadı")
     }
 
+    func recordBirth(birthDate: String, babyName: String?) async throws -> PregnancyProfile {
+        throw APIFailure(status: nil, message: "kullanılmadı")
+    }
+
+    func correctBirth(birthDate: String, babyName: String?) async throws -> PregnancyProfile {
+        throw APIFailure(status: nil, message: "kullanılmadı")
+    }
+
+    func undoBirth() async throws -> PregnancyProfile {
+        throw APIFailure(status: nil, message: "kullanılmadı")
+    }
+
     func week(_ number: Int) async throws -> WeekPayload {
         weeks.append(number)
         if let failure { throw failure }

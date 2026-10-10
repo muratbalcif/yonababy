@@ -23,14 +23,17 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | GET/PATCH | `/api/v1/users/me` | Görünen ad, avatar adresi, `emailVerified`, `hasPassword` ve `hasGoogle`. E-posta değişmez. Ad ve soyad tek `displayName` alanındadır |
 | GET | `/api/v1/account-deletion-requests/me` | Açık silme talebi. Talep yoksa gövde JSON `null` |
 | POST | `/api/v1/account-deletion-requests/me/cancel` | Bekleyen talebi iptal. Audit eylemi `account_deletion_cancelled`. Açık talep varken yeni satır açılmaz |
-| GET/POST | `/api/v1/pregnancy` | Aktif gebelik. Gövde `kind` (`lastPeriod` veya `due`) ve `YYYY-MM-DD` tarih. Yanıt hafta, gün, `totalDays`, `daysRemaining`, `trimester` ve varsa `babyName` içerir. Kayıt yoksa GET 204 döner. Aktif kayıt varsa tarih aynı satırda güncellenir. Yoksa yeni satır açılır. Aynı tarihte denetim yazılmaz. Aynı günün günlük ataması bu değişiklikle yenilenmez |
+| GET/POST | `/api/v1/pregnancy` | Aktif gebelik. Gövde `kind` (`lastPeriod` veya `due`) ve `YYYY-MM-DD` tarih. Yanıt hafta, gün, `totalDays`, `daysRemaining`, `trimester`, `status: active` ve varsa `babyName` içerir. Aktif kayıt yoksa ve doğum tarihi olan kapanış varsa yanıt `status: born`, `birthDate` ve boş hafta alanlarıdır. İkisi de yoksa GET 204 döner. Aktif kayıt varsa tarih aynı satırda güncellenir. Doğum kaydı varken yeni satır 409 döner. Aynı tarihte denetim yazılmaz. Aynı günün günlük ataması bu değişiklikle yenilenmez |
 | PATCH | `/api/v1/pregnancy/baby-name` | Aktif gebeliğe `babyName` yazar. Boş değer ismi siler. 2–40 harf. Katalogda olmayan isim de yazılır. Aktif gebelik yoksa 404 `Aktif gebelik yok.` İsim denetim notuna yazılmaz |
 | GET | `/api/v1/baby-names/traits` | İsim karakterleri. `key` ve Türkçe `name` |
 | GET | `/api/v1/baby-names` | Yalnız `isActive` isimler. `limit` en fazla 20. `cursor`, `gender`, `traits` (en fazla 3), `search`, `seed`. Cinsiyet gönderilmezse kız, erkek ve unisex birlikte gelir. Sıra eşleşme puanı, sonra oturum tohumudur. Yanıt `items`, `nextCursor`, `hasMore`. Kaydırma imi geçersizse 400 |
 | PUT | `/api/v1/baby-names/{id}/favorite` | `{ favorite: boolean }`. Misafir ve hesap aynı kullanıcı satırına yazar. Yayında olmayan isim 404 |
 | GET/POST/PATCH | `/api/v1/admin/baby-names` | İsim taslağı. `content.view` listeler, `content.edit` yazar. `GET /{id}` tek kaydı okur. Yeni kayıt yayında değildir. Anlam boşsa null kalır. Aynı normalize isim 409 |
 | POST | `/api/v1/admin/baby-names/{id}/publish` ve `/archive` | `content.publish` yayına alır, `content.archive` yayından çeker |
-| POST | `/api/v1/pregnancy/close` | Aktif gebeliği neden sormadan kapatır. Gövde yok. Kayıt silinmez ve yeniden açılmaz. Aktif kayıt yoksa 404 `Aktif gebelik yok.` İkinci aktif kayıt 409 `Aktif gebelik zaten var.` |
+| POST | `/api/v1/pregnancy/close` | Aktif gebeliği neden sormadan kapatır. Gövde yok. Kayıt silinmez ve yeniden açılmaz. Doğum tarihi yazılmaz. Aktif kayıt yoksa 404 `Aktif gebelik yok.` İkinci aktif kayıt 409 `Aktif gebelik zaten var.` |
+| POST | `/api/v1/pregnancy/birth` | Doğum bildirimi. Gövde `birthDate` (`YYYY-MM-DD`, zorunlu) ve isteğe bağlı `babyName`. İstanbul gününden sonrası ve gebelik başlangıcından öncesi 400. Aynı kullanıcının aktif satırı, yoksa doğum tarihi olmayan son kapanışı güncellenir; yeni satır açılmaz. Anılar silinmez. Aynı doğum tarihi ve isimle tekrar aynı kaydı döner. Farklı tarih 409 `Doğum kaydı zaten var.` Kayıt yoksa 404 `Aktif gebelik yok.` Misafir ve hesap, gebeliğin sahibi ise aynı ucu kullanır |
+| PATCH | `/api/v1/pregnancy/birth` | Doğum tarihi olan kaydın tarihini ve isteğe bağlı ismini düzeltir. Doğrulama POST ile aynıdır. Doğum kaydı yoksa 404 `Doğum kaydı yok.` |
+| POST | `/api/v1/pregnancy/birth/undo` | Yalnız doğum tarihi olan kaydı yeniden aktif eder, doğum tarihini ve kapanış zamanını temizler. Anılar silinmez. Doğum tarihi olmayan kapanış açılmaz. Doğum kaydı yoksa 404 `Doğum kaydı yok.` |
 | GET/PATCH | `/api/v1/preferences` | İçerik tercihleri: `growth`, `spirit`, `care`, `journal`. `spiritTheme` boşsa tema seçilmemiştir. Doluysa aktif manevi kategori kısa adıdır. Gönderilmezse kayıtlı tema durur |
 | GET | `/api/v1/pregnancy/weeks/{week}` | 0–41. Gövde `week`, `currentWeek`, `timing`, `content`, `size`. Not yalnız `published` `week_development` ve kaynaklıysa doludur. `size` yalnız `published` `week_size` ve zorunlu alanları geçerliyse doludur. Boy `cm`, ağırlık `g` döner. Geçersiz ağırlık `weight` alanını düşürür. Gebelik haftası yoksa `timing` `unknown` kalır ve seçilen haftanın içeriği okunur. Aralık dışı hafta 400 |
 | GET | `/api/v1/admin/content/access` | Oturumdaki kullanıcının içerik yetkileri |
@@ -146,7 +149,10 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | GET | `/api/v1/journal/{id}` | Sahibin anı ayrıntısı. Başkasının kaydı 404 |
 | PATCH | `/api/v1/journal/{id}` | Sahibin anısını günceller. Tarih değişmezse kayıtlı hafta korunur |
 | DELETE | `/api/v1/journal/{id}` | Sahibin anısını siler. 204. Bağlı medya önce yumuşak silinir, nesne deposundan kalkınca satır da kalkar |
-| GET/POST | `/api/v1/journal/{id}/media` | Sahibin anı fotoğrafı. `DIARY_PHOTO_ENABLED` kapalıyken 404. Başkasının anısı 404 |
+| GET | `/api/v1/journal/photo-allowance?entryId=` | Günlük ücretsiz hak, bekleyen ödül ve anıdaki 3 görsel sınırı |
+| POST | `/api/v1/journal/photo-rewards/challenges` | SSV challenge. `ADMOB_SSV_ENABLED` kapalıyken 503 |
+| GET | `/api/v1/journal/photo-rewards/ssv` | AdMob SSV geri çağrısı. Kimlik doğrulaması yok. İmza geçersizse hak yazılmaz |
+| GET/POST | `/api/v1/journal/{id}/media` | Sahibin anı fotoğrafı. `DIARY_PHOTO_ENABLED` kapalıyken 404. Başkasının anısı 404. Kota veya 3 sınırı aşılırsa dosya kalmaz |
 | DELETE | `/api/v1/journal/{id}/media/{mediaId}` | Sahibin fotoğrafını siler. Kapalıyken ve başkasının kaydında 404 |
 | GET | `/api/v1/subscriptions/plans` | Paketler |
 | GET | `/api/v1/subscriptions/me` | Abonelik durumu |

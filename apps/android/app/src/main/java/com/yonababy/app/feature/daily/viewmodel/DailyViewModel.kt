@@ -6,7 +6,11 @@ import com.yonababy.app.api.ApiException
 import com.yonababy.app.feature.daily.domain.DailyAlarm
 import com.yonababy.app.feature.daily.domain.repository.DailyRepository
 import com.yonababy.app.feature.notification.domain.repository.NotificationRepository
+import com.yonababy.core.watchface.NoOpWatchFaceRelay
+import com.yonababy.core.watchface.WatchFaceBook
+import com.yonababy.core.watchface.watchSyncedLabel
 import com.yonababy.app.session.ShellSignal
+import java.time.Instant
 import com.yonababy.app.session.ShellState
 import com.yonababy.app.session.SessionManager
 import com.yonababy.app.session.launchOnShell
@@ -24,6 +28,7 @@ class DailyViewModel @Inject constructor(
     private val daily: DailyRepository,
     private val notices: NotificationRepository,
     private val dailyReminder: DailyAlarm,
+    private val watch: WatchFaceBook = WatchFaceBook(NoOpWatchFaceRelay()),
 ) : ViewModel() {
     init {
         viewModelScope.launch {
@@ -127,7 +132,16 @@ class DailyViewModel @Inject constructor(
                     dailyCategories = categories,
                 )
             }
+            watch.publishDaily(
+                userId = sessions.userId(),
+                title = page.item?.title.orEmpty(),
+                summary = page.item?.summary.orEmpty(),
+                syncedAt = Instant.now().toString(),
+                syncedLabel = watchSyncedLabel(),
+            )
         } catch (error: ApiException) {
+            val userId = sessions.userId()
+            if (userId.isNotBlank()) watch.fail(userId)
             shell.flow.update {
                 it.copy(dailyNotice = if (error.status == null) "Bağlantı yok. Bugünün içeriği alınamadı." else error.message)
             }

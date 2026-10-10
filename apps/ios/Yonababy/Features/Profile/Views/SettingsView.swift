@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @Bindable var profile: ProfileViewModel
     @Bindable var shell: AppModel
+    @State private var keyboard = KeyboardObserver()
 
     var body: some View {
         ScrollView {
@@ -51,6 +52,9 @@ struct SettingsView: View {
                 }
                 if let notice = profile.notice {
                     Text(notice).font(.footnote).foregroundStyle(YonababyColor.ink)
+                }
+                if shell.ads.bannerVisible, !keyboard.visible {
+                    BannerAdView(unitID: shell.ads.bannerUnitID)
                 }
             }
             .padding(20)

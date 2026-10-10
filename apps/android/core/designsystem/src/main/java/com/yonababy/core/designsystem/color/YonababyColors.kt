@@ -16,6 +16,10 @@ val SageWash = Color(0xFFEEF2EB)
 val White = Color(0xFFFFFFFF)
 val TextPrimary = Color(0xFF30262E)
 val TextSecondary = Color(0xFF746A71)
+val WatchCanvas = Color(0xFFFAF5F1)
+val WatchInk = Color(0xFF302B2A)
+val WatchMuted = Color(0xFF71635F)
+val WatchWash = Color(0xFFF5E7F0)
 val Border = Color(0xFFE9DDE5)
 
 val WarmSand = White

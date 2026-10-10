@@ -12,6 +12,8 @@ data class PregnancySnapshot(
     val daysRemaining: Int? = null,
     val trimester: Int? = null,
     val babyName: String? = null,
+    val status: String = "active",
+    val birthDate: String? = null,
 )
 
 data class ContentPreferences(
@@ -120,6 +122,14 @@ fun homeCopy(profile: PregnancySnapshot?): HomeCopy {
             kicker = "Gebelik haftan",
             title = "Tarihini eklediğinde",
             note = "Hafta, gün ve tahmini doğum tarihi burada görünecek.",
+        )
+    }
+    if (profile.status == "born") {
+        val named = profile.babyName?.takeIf { it.isNotBlank() }
+        return HomeCopy(
+            kicker = "Doğum kaydı",
+            title = named ?: "Hoş geldin",
+            note = profile.birthDate?.let { "Doğum tarihi ${formatIsoDateTr(it)}" } ?: "Hamilelik anıların duruyor.",
         )
     }
     if (profile.week == null || profile.day == null) {

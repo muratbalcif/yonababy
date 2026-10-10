@@ -1,6 +1,7 @@
 package com.yonababy.app.feature.pregnancy.data.api
 
 import com.yonababy.app.api.BabyNameBody
+import com.yonababy.app.api.BirthBody
 import com.yonababy.app.api.EmptyBody
 import com.yonababy.app.api.PreferencesWire
 import com.yonababy.app.api.PregnancyBody
@@ -25,6 +26,15 @@ interface PregnancyApi {
 
     @POST("/api/v1/pregnancy/close")
     suspend fun closePregnancy(@Body body: EmptyBody): EmptyBody?
+
+    @POST("/api/v1/pregnancy/birth")
+    suspend fun recordBirth(@Body body: BirthBody): PregnancyWire
+
+    @PATCH("/api/v1/pregnancy/birth")
+    suspend fun correctBirth(@Body body: BirthBody): PregnancyWire
+
+    @POST("/api/v1/pregnancy/birth/undo")
+    suspend fun undoBirth(@Body body: EmptyBody): PregnancyWire
 
     @GET("/api/v1/pregnancy/weeks/{week}")
     suspend fun week(@Path("week") week: Int): WeekWire?

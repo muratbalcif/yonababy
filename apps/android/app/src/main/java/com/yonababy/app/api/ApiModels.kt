@@ -76,6 +76,8 @@ data class PregnancyWire(
     val daysRemaining: Int? = null,
     val trimester: Int? = null,
     val babyName: String? = null,
+    val status: String? = null,
+    val birthDate: String? = null,
 )
 
 data class BabyTraitWire(val key: String? = null, val name: String? = null)
@@ -404,16 +406,19 @@ fun PreferencesWire.toPreferences() = ContentPreferences(
 )
 
 fun PregnancyWire.toSnapshot(): PregnancySnapshot {
+    val born = status == "born"
     return PregnancySnapshot(
         startDate = startDate ?: missing(),
         dueDate = dueDate ?: missing(),
-        week = week,
-        day = day,
+        week = if (born) null else week,
+        day = if (born) null else day,
         message = message.blankToNull(),
-        totalDays = totalDays,
-        daysRemaining = daysRemaining,
-        trimester = trimester,
+        totalDays = if (born) null else totalDays,
+        daysRemaining = if (born) null else daysRemaining,
+        trimester = if (born) null else trimester,
         babyName = babyName.blankToNull(),
+        status = if (born) "born" else "active",
+        birthDate = birthDate.blankToNull(),
     )
 }
 

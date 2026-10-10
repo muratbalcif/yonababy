@@ -28,7 +28,8 @@ export type PregnancyProfile = {
   totalDays: number | null;
   daysRemaining: number | null;
   trimester: GestationalTrimester | null;
-  status: 'active';
+  status: 'active' | 'born';
+  birthDate: string | null;
   message: string | null;
   babyName: string | null;
 };
@@ -78,6 +79,31 @@ export const pregnancyDateMessages: Record<PregnancyDateError, string> = {
     'Bu tarih bugünden sonraki bir gebelik olur. Devam eden gebelik için daha erken bir tarih seç.',
   outOfRange: 'Bu tarih devam eden gebelik aralığının dışında.',
 };
+
+export type BirthDateError = 'invalid' | 'future' | 'beforeStart';
+
+export const birthDateMessages: Record<BirthDateError, string> = {
+  invalid: 'Bu tarih geçerli değil.',
+  future: 'Doğum tarihi bugünden sonra olamaz.',
+  beforeStart: 'Doğum tarihi gebelik başlangıcından önce olamaz.',
+};
+
+export function birthDateIssue(birthIso: string, startIso: string, today: CalendarDate): BirthDateError | null {
+  const birth = parseIsoDate(birthIso);
+  const start = parseIsoDate(startIso);
+  if (!birth || !start) {
+    return 'invalid';
+  }
+  const birthKey = formatIsoDate(birth);
+  const todayKey = formatIsoDate(today);
+  if (birthKey > todayKey) {
+    return 'future';
+  }
+  if (birthKey < formatIsoDate(start)) {
+    return 'beforeStart';
+  }
+  return null;
+}
 
 export function istanbulToday(now: Date): CalendarDate {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -235,6 +261,7 @@ export function pregnancyProfileFromDates(
       totalDays: null,
       daysRemaining: null,
       trimester: null,
+      birthDate: null,
       message: pregnancyDateMessages.outOfRange,
       babyName: null,
     };
@@ -247,6 +274,7 @@ export function pregnancyProfileFromDates(
     totalDays,
     daysRemaining: calendarDaysBetween(today, dueDate),
     trimester: gestationalTrimester(week),
+    birthDate: null,
     message: null,
     babyName: null,
   };

@@ -173,7 +173,11 @@ class AppViewModel @Inject constructor(
 
     fun openProfile() = move(Route.Profile)
     fun openProfileEdit() = move(Route.ProfileEdit)
-    fun openPregnancyDates() = move(Route.PregnancyDates)
+    fun openPregnancyDates() {
+        if (stateFlow.value.pregnancy?.status == "born") openStory() else move(Route.PregnancyDates)
+    }
+
+    fun openStory() = move(Route.Story)
     fun openSettings() = move(Route.Settings)
     fun openAccount() = move(Route.Account)
     fun openPassword() = move(Route.Password)

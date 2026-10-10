@@ -32,6 +32,7 @@ export function parseOnboardingCache(raw: string | null): OnboardingCache | null
         daysRemaining: numberOrNull(value.profile.daysRemaining),
         trimester: value.profile.trimester === 1 || value.profile.trimester === 2 || value.profile.trimester === 3 ? value.profile.trimester : null,
         status: 'active',
+        birthDate: null,
         message: typeof value.profile.message === 'string' ? value.profile.message : null,
         babyName: typeof value.profile.babyName === 'string' ? value.profile.babyName : null,
       },

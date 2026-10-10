@@ -49,6 +49,7 @@ fun ProfileHubScreen(
     onLogin: () -> Unit,
     onSupport: () -> Unit,
     onSignOut: () -> Unit,
+    onStory: () -> Unit = {},
 ) {
     val pregnancy = state.pregnancy
     val week = pregnancy?.week
@@ -78,7 +79,10 @@ fun ProfileHubScreen(
             dueDate = pregnancy?.dueDate,
             message = pregnancy?.message,
             enabled = !state.busy,
-            onClick = onPregnancy,
+            born = pregnancy?.status == "born",
+            birthDate = pregnancy?.birthDate,
+            babyName = pregnancy?.babyName,
+            onClick = if (pregnancy?.status == "born") onStory else onPregnancy,
         )
 
         SectionTitle("Profilim")
@@ -155,6 +159,9 @@ private fun PregnancyCard(
     dueDate: String?,
     message: String?,
     enabled: Boolean,
+    born: Boolean = false,
+    birthDate: String? = null,
+    babyName: String? = null,
     onClick: () -> Unit,
 ) {
     Card(
@@ -182,7 +189,11 @@ private fun PregnancyCard(
                         letterSpacing = 1.sp,
                     )
                     Text(
-                        if (week != null && day != null) "${week}. hafta, ${day}. gün" else "Gebelik bilgilerin",
+                        when {
+                            born -> babyName?.takeIf { it.isNotBlank() } ?: "Doğum kaydı"
+                            week != null && day != null -> "${week}. hafta, ${day}. gün"
+                            else -> "Gebelik bilgilerin"
+                        },
                         color = Ink,
                         fontSize = 22.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -200,7 +211,12 @@ private fun PregnancyCard(
                 }
             }
 
-            if (week != null) {
+            if (born) {
+                birthDate?.let {
+                    Text("Doğum tarihi ${formatIsoDateTr(it)}", color = MutedInk, fontSize = 14.sp)
+                }
+                Text("Hamilelik hikâyesi  ›", color = DeepRose, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            } else if (week != null) {
                 val progress = week.coerceIn(0, 40) / 40f
                 LinearProgressIndicator(
                     progress = progress,
@@ -228,12 +244,14 @@ private fun PregnancyCard(
                 )
             }
 
-            Text(
-                "Gebelik bilgilerini düzenle  ›",
-                color = DeepRose,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
+            if (!born) {
+                Text(
+                    "Gebelik bilgilerini düzenle  ›",
+                    color = DeepRose,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
     }
 }

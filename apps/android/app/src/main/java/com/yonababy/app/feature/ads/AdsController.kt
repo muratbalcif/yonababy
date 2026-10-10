@@ -16,4 +16,12 @@ interface AdsController {
     fun showPrivacyOptions(activity: Activity?)
 
     fun showRewarded(activity: Activity?, onReward: () -> Unit, onDismiss: () -> Unit, onUnavailable: () -> Unit)
+
+    fun showPhotoReward(
+        activity: Activity?,
+        customData: String,
+        onReward: () -> Unit,
+        onDismiss: () -> Unit,
+        onUnavailable: () -> Unit,
+    )
 }

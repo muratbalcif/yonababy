@@ -10,11 +10,20 @@ import com.yonababy.app.feature.journal.viewmodel.JournalViewModel
 import com.yonababy.app.navigation.LaunchInbox
 
 @Composable
-fun JournalRoute(guest: Boolean, babyName: String?, onBack: () -> Unit) {
+fun JournalRoute(
+    guest: Boolean,
+    babyName: String?,
+    onBack: () -> Unit,
+    playPhoto: (String, (Boolean) -> Unit) -> Unit = { _, done -> done(false) },
+) {
     val model: JournalViewModel = hiltViewModel()
     val state by model.state.collectAsStateWithLifecycle()
     val tick by LaunchInbox.ticks.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { model.onEvent(JournalEvent.Load()) }
+    LaunchedEffect(Unit) {
+        val pending = LaunchInbox.journalEntry
+        LaunchInbox.journalEntry = null
+        model.load(reset = true, open = pending)
+    }
     LaunchedEffect(tick) {
         if (LaunchInbox.journalCreate) {
             LaunchInbox.journalCreate = false
@@ -23,6 +32,12 @@ fun JournalRoute(guest: Boolean, babyName: String?, onBack: () -> Unit) {
         LaunchInbox.journalEntry?.let { entry ->
             LaunchInbox.journalEntry = null
             model.open(entry)
+        }
+    }
+    LaunchedEffect(state.photoChallenge) {
+        val challenge = state.photoChallenge ?: return@LaunchedEffect
+        playPhoto(challenge) { earned ->
+            model.onEvent(JournalEvent.RewardClosed(earned))
         }
     }
     JournalScreen(state, guest, babyName, onBack, model::onEvent)

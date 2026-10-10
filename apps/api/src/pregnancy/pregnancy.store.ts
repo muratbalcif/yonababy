@@ -15,6 +15,7 @@ export type StoredPregnancy = {
   dueDate: string;
   status: 'active' | 'closed';
   closedAt: string | null;
+  birthDate: string | null;
   babyName: string | null;
 };
 
@@ -27,6 +28,8 @@ export type PregnancyAuditWrite = {
 
 export interface PregnancyStore {
   findActive(userId: string): Promise<StoredPregnancy | null>;
+  findLatestBorn(userId: string): Promise<StoredPregnancy | null>;
+  findLatestClosed(userId: string): Promise<StoredPregnancy | null>;
   createActive(row: Pick<StoredPregnancy, 'userId' | 'startDate' | 'dueDate'>): Promise<StoredPregnancy>;
   updateActiveDates(
     id: string,
@@ -35,6 +38,21 @@ export interface PregnancyStore {
     audit: PregnancyAuditWrite,
   ): Promise<void>;
   closeActive(id: string, userId: string, audit: PregnancyAuditWrite): Promise<boolean>;
+  recordBirth(
+    id: string,
+    userId: string,
+    birthDate: string,
+    babyName: string | null | undefined,
+    audit: PregnancyAuditWrite,
+  ): Promise<boolean>;
+  correctBirth(
+    id: string,
+    userId: string,
+    birthDate: string,
+    babyName: string | null | undefined,
+    audit: PregnancyAuditWrite,
+  ): Promise<boolean>;
+  undoBirth(id: string, userId: string, audit: PregnancyAuditWrite): Promise<boolean>;
   updateBabyName(id: string, userId: string, babyName: string | null): Promise<boolean>;
   readPreferences(userId: string): Promise<ContentPreferences | null>;
   savePreferences(userId: string, preferences: ContentPreferences): Promise<void>;

@@ -114,7 +114,7 @@ export function readApiEnv(source: Record<string, unknown>): ApiEnv {
     authIpMaxAttempts,
     authIpWindowSeconds,
     passwordResetTtlSeconds,
-    notificationJobs: source.NOTIFICATION_JOBS === 'true',
+    notificationJobs: source.NOTIFICATION_JOBS === 'true' || (nodeEnv === 'production' && source.NOTIFICATION_JOBS == null),
     notificationJobSecret: readOptionalString(source.NOTIFICATION_JOB_SECRET),
     notificationRetentionDays: readRetentionDays(source.NOTIFICATION_RETENTION_DAYS),
     fcmProjectId: readOptionalString(source.FIREBASE_PROJECT_ID) || readOptionalString(source.FCM_PROJECT_ID),

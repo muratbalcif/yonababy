@@ -46,13 +46,18 @@ struct Session: Equatable {
 }
 
 struct PregnancyProfile: Decodable, Equatable {
-    var startDate: String?
-    var week: Int?
-    var day: Int?
-    var dueDate: String?
-    var babyName: String?
-    var trimester: Int?
-    var message: String?
+    var startDate: String? = nil
+    var week: Int? = nil
+    var day: Int? = nil
+    var dueDate: String? = nil
+    var daysRemaining: Int? = nil
+    var babyName: String? = nil
+    var trimester: Int? = nil
+    var message: String? = nil
+    var status: String? = nil
+    var birthDate: String? = nil
+
+    var isBorn: Bool { status == "born" }
 }
 
 struct ContentPreferences: Decodable, Equatable {
@@ -155,8 +160,11 @@ struct HomeBoard: Equatable {
     var day: Int? = nil
     var startDate: String? = nil
     var dueDate: String? = nil
+    var daysRemaining: Int? = nil
     var babyName: String? = nil
     var message: String? = nil
+    var status: String? = nil
+    var birthDate: String? = nil
     var development: String
     var developmentFailed = false
     var dailyTitle: String
@@ -296,4 +304,23 @@ struct LoginBody: Encodable {
 struct PregnancyBody: Encodable {
     var kind: String
     var date: String
+}
+
+struct BirthBody: Encodable {
+    var birthDate: String
+    var babyName: String?
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(birthDate, forKey: .birthDate)
+        if let babyName {
+            try container.encode(babyName, forKey: .babyName)
+        } else {
+            try container.encodeNil(forKey: .babyName)
+        }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case birthDate, babyName
+    }
 }

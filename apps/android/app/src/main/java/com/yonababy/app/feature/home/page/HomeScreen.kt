@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -31,6 +32,7 @@ import com.yonababy.app.feature.home.model.homeSpiritPick
 import com.yonababy.app.feature.home.model.homeWeekLine
 import com.yonababy.app.feature.home.model.showBirthOnHome
 import com.yonababy.app.feature.home.state.HomeDash
+import com.yonababy.app.feature.birth.page.PostpartumHome
 import com.yonababy.app.feature.journal.model.JournalEntry
 import com.yonababy.app.feature.pregnancy.model.approachingBirth
 import com.yonababy.app.feature.pregnancy.model.formatIsoDateTr
@@ -73,12 +75,17 @@ fun HomeScreen(
     onRetryJournal: () -> Unit,
     onRetrySpirit: () -> Unit,
     onRetryBirth: () -> Unit,
+    onAskBirth: () -> Unit,
+    onCorrectBirth: () -> Unit,
+    onUndoBirth: () -> Unit,
+    onOpenStory: () -> Unit,
 ) {
     val spiritOn = state.preferences.spirit
-    val birthOn = spiritOn && approachingBirth(state.pregnancy?.trimester)
-    val hour = ZonedDateTime.now(ZoneId.of("Europe/Istanbul")).hour
     val pregnancy = state.pregnancy
-    val weekLine = homeWeekLine(pregnancy?.week, pregnancy?.day)
+    val born = pregnancy?.status == "born"
+    val birthOn = spiritOn && !born && approachingBirth(pregnancy?.trimester)
+    val hour = ZonedDateTime.now(ZoneId.of("Europe/Istanbul")).hour
+    val weekLine = if (born) null else homeWeekLine(pregnancy?.week, pregnancy?.day)
     val copy = homeCopy(pregnancy)
     val cards = CardCounter()
 
@@ -100,7 +107,9 @@ fun HomeScreen(
                 Icon(Icons.Outlined.Notifications, contentDescription = "Bildirimler", tint = TextSecondary)
             }
         }
-        if (weekLine == null) {
+        if (born && pregnancy != null) {
+            CountedCard(cards, "home") { PostpartumHome(pregnancy, onOpenStory, onCorrectBirth, onUndoBirth) }
+        } else if (weekLine == null) {
             if (state.busy && pregnancy == null) {
                 CountedCard(cards, "home") { TodaySkeleton(120.dp) }
             } else {
@@ -114,6 +123,9 @@ fun HomeScreen(
                     "Tahmini doğum ${formatIsoDateTr(pregnancy?.dueDate.orEmpty())}",
                     onEditDate,
                 )
+            }
+            if (pregnancy != null) {
+                CountedCard(cards, "home") { QuietBirthAction(onAskBirth) }
             }
         }
         if (pregnancy != null) {
@@ -172,5 +184,12 @@ fun HomeScreen(
         }
         state.notice?.let { Text(it, color = TextPrimary, fontSize = 15.sp) }
         state.error?.let { Text(it, color = ErrorRed, fontSize = 15.sp) }
+    }
+}
+
+@Composable
+private fun QuietBirthAction(onAskBirth: () -> Unit) {
+    TextButton(onClick = onAskBirth, modifier = Modifier.fillMaxWidth()) {
+        Text("Doğum yaptım", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
     }
 }

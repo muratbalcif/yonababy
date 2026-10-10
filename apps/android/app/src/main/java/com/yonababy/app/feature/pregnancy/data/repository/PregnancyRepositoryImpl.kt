@@ -32,6 +32,20 @@ class PregnancyRepositoryImpl @Inject constructor(
         cache.clearOnboarding(session.userId())
     }
 
+    override suspend fun recordBirth(birthDate: String, babyName: String?): PregnancySnapshot =
+        session.requireSession { api.recordBirth(birthDate, babyName) }
+
+    override suspend fun correctBirth(birthDate: String, babyName: String?): PregnancySnapshot =
+        session.requireSession { api.correctBirth(birthDate, babyName) }
+
+    override suspend fun undoBirth(): PregnancySnapshot = session.requireSession { api.undoBirth() }
+
+    override fun readStoryTitle(): String = cache.readStoryTitle(session.userId())
+
+    override fun saveStoryTitle(title: String) {
+        cache.saveStoryTitle(session.userId(), title)
+    }
+
     override suspend fun week(week: Int): WeekPayload = session.requireSession { api.week(week) }
 
     override fun saveOnboarding(pregnancy: PregnancySnapshot, preferences: ContentPreferences) {

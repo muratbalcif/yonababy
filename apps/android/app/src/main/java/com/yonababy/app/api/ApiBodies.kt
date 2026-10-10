@@ -22,6 +22,8 @@ data class PregnancyBody(val kind: String, val date: String)
 
 data class BabyNameBody(val babyName: String?)
 
+data class BirthBody(val birthDate: String, val babyName: String?)
+
 data class FavoriteBody(val favorite: Boolean)
 
 data class NotificationBody(val enabled: Boolean, val time: String?)

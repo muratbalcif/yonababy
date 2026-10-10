@@ -11,6 +11,7 @@ import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
+import com.google.android.gms.ads.rewarded.ServerSideVerificationOptions
 import com.yonababy.app.feature.ads.model.AdUnits
 import com.yonababy.app.feature.ads.model.AdsEligibility
 import com.yonababy.app.feature.ads.model.AgeStatus
@@ -125,7 +126,27 @@ class AdsRuntime @Inject constructor(
         write("reply", userId, premium, rewarded, AdsConfig.replyRewardedEvery)
     }
 
+    override fun showPhotoReward(
+        activity: Activity?,
+        customData: String,
+        onReward: () -> Unit,
+        onDismiss: () -> Unit,
+        onUnavailable: () -> Unit,
+    ) {
+        presentRewarded(activity, customData, onReward, onDismiss, onUnavailable)
+    }
+
     override fun showRewarded(activity: Activity?, onReward: () -> Unit, onDismiss: () -> Unit, onUnavailable: () -> Unit) {
+        presentRewarded(activity, null, onReward, onDismiss, onUnavailable)
+    }
+
+    private fun presentRewarded(
+        activity: Activity?,
+        customData: String?,
+        onReward: () -> Unit,
+        onDismiss: () -> Unit,
+        onUnavailable: () -> Unit,
+    ) {
         if (!allows()) {
             log("REWARDED_FAILED")
             onUnavailable()
@@ -163,6 +184,16 @@ class AdsRuntime @Inject constructor(
                 preloadRewarded()
                 onUnavailable()
             }
+        }
+        if (!customData.isNullOrBlank()) {
+            if (accountId.isBlank()) {
+                log("REWARDED_FAILED")
+                onUnavailable()
+                return
+            }
+            ad.setServerSideVerificationOptions(
+                ServerSideVerificationOptions.Builder().setCustomData(customData).setUserId(accountId).build(),
+            )
         }
         try {
             ad.show(host) { earned = true }

@@ -10,14 +10,14 @@ struct JournalListView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Anne günlüğüm")
-                    .font(.title2.weight(.semibold))
+                Text("Anne Günlüğüm")
+                    .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(YonababyColor.ink)
                     .accessibilityAddTraits(.isHeader)
                 Text("Bu yolculuğun güzel anları burada.")
-                    .font(.body)
+                    .font(.system(size: 16))
                     .foregroundStyle(YonababyColor.muted)
-                PrimaryButton(title: "Yeni anı ekle", enabled: !list.busy, action: onCreate)
+                PrimaryButton(title: "+ Yeni anı ekle", enabled: !list.busy, action: onCreate)
                 if guest {
                     Text(JournalCopy.guestNote)
                         .font(.body)
@@ -36,21 +36,14 @@ struct JournalListView: View {
                     Text(JournalCopy.emptyTitle).font(.headline).foregroundStyle(YonababyColor.ink)
                     Text(JournalCopy.emptyNote).font(.body).foregroundStyle(YonababyColor.muted)
                 }
-                ForEach(list.items) { entry in
+                ForEach(Array(list.items.enumerated()), id: \.element.id) { index, entry in
                     Button { onOpen(entry) } label: {
-                        YonababyCard {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(JournalCopy.dateLabel(entry.entryDate))
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(YonababyColor.accent)
-                                Text(entry.displayTitle).font(.headline).foregroundStyle(YonababyColor.ink)
-                                Text(entry.preview.nilIfEmpty ?? entry.body)
-                                    .font(.body)
-                                    .foregroundStyle(YonababyColor.muted)
-                                    .lineLimit(3)
-                            }
-                            .accessibilityElement(children: .combine)
-                        }
+                        JournalMemoryCard(
+                            title: entry.displayTitle,
+                            date: JournalCopy.dateLabel(entry.entryDate),
+                            preview: entry.preview.nilIfEmpty ?? entry.body,
+                            art: index % 3
+                        )
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(entry.displayTitle)
@@ -66,5 +59,75 @@ struct JournalListView: View {
         }
         .background(YonababyColor.background)
         .task { await list.load() }
+    }
+}
+
+struct JournalMemoryCard: View {
+    var title: String
+    var date: String
+    var preview: String
+    var art: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                HStack(spacing: 6) {
+                    Image("ic_date")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 14, height: 14)
+                    Text(date).font(.system(size: 12, weight: .semibold))
+                }
+                .foregroundStyle(YonababyColor.fuchsia)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(YonababyColor.fuchsiaWash)
+                .clipShape(Capsule())
+                Spacer()
+                Image("ic_favorite")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
+                    .accessibilityHidden(true)
+            }
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(YonababyColor.ink)
+                        .lineLimit(2)
+                    if !preview.isEmpty {
+                        Text(preview)
+                            .font(.system(size: 14))
+                            .foregroundStyle(YonababyColor.muted)
+                            .lineLimit(2)
+                    }
+                }
+                Spacer(minLength: 0)
+                Image(JournalArt.name(art))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 72, height: 72)
+                    .accessibilityHidden(true)
+                Image(systemName: "chevron.right")
+                    .foregroundStyle(YonababyColor.muted)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(YonababyColor.white)
+        .clipShape(RoundedRectangle(cornerRadius: 22))
+        .overlay(RoundedRectangle(cornerRadius: 22).stroke(YonababyColor.border, lineWidth: 1))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+enum JournalArt {
+    static func name(_ index: Int) -> String {
+        switch index % 3 {
+        case 0: "journal_art_hearts"
+        case 1: "journal_art_feet"
+        default: "journal_art_letter"
+        }
     }
 }

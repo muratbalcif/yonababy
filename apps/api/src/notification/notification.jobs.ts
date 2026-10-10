@@ -55,6 +55,11 @@ export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
   }
 
   async run(now = new Date()): Promise<void> {
+    try {
+      await this.schedules.tick(now);
+    } catch (error) {
+      this.logger.error(error instanceof Error ? error.message : 'notification_schedule_failed');
+    }
     const date = formatIsoDate(istanbulToday(now));
     if (this.lastDaily !== date) {
       this.lastDaily = date;
@@ -66,11 +71,6 @@ export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
       await this.notices.prune(now, Number(this.config.get<string>('NOTIFICATION_RETENTION_DAYS') ?? '90'));
     }
     await this.notices.dispatchDue(now);
-    try {
-      await this.schedules.tick(now);
-    } catch (error) {
-      this.logger.error(error instanceof Error ? error.message : 'notification_schedule_failed');
-    }
     await this.notices.retryDeliveries(now);
   }
 

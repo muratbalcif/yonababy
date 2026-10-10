@@ -15,6 +15,16 @@ export class SaveBabyNameDto {
   babyName?: string | null;
 }
 
+export class RecordBirthDto {
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  birthDate!: string;
+
+  @IsOptional()
+  @IsString()
+  babyName?: string | null;
+}
+
 export class SavePreferencesDto {
   @IsBoolean()
   growth!: boolean;

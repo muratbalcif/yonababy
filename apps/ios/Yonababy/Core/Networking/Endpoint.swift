@@ -2,6 +2,8 @@ import Foundation
 
 enum Endpoint {
     static let pregnancy = "/api/v1/pregnancy"
+    static let pregnancyBirth = "/api/v1/pregnancy/birth"
+    static let pregnancyBirthUndo = "/api/v1/pregnancy/birth/undo"
     static let preferences = "/api/v1/preferences"
     static let daily = "/api/v1/daily"
     static let journal = "/api/v1/journal"
@@ -14,7 +16,29 @@ enum Endpoint {
     static func journalEntry(_ id: String) -> String {
         "/api/v1/journal/\(id)"
     }
+
+    static func journalPhotoAllowance(_ id: String) -> String {
+        "/api/v1/journal/photo-allowance?entryId=\(id)"
+    }
+
+    static let journalPhotoChallenge = "/api/v1/journal/photo-rewards/challenges"
+
+    static func journalMedia(_ id: String) -> String {
+        "/api/v1/journal/\(id)/media"
+    }
     static let journey = "/api/v1/content/journey"
+
+    static func journeyRefresh(role: String, exclude: String) -> String {
+        var path = "/api/v1/content/journey/refresh?role=\(query(role))"
+        if !exclude.isEmpty {
+            path += "&exclude=\(query(exclude))"
+        }
+        return path
+    }
+
+    private static func query(_ value: String) -> String {
+        value.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? value
+    }
     static let me = "/api/v1/me"
     static let userProfile = "/api/v1/users/me"
     static let deletionCancel = "/api/v1/account-deletion-requests/me/cancel"
@@ -27,8 +51,20 @@ enum Endpoint {
     static let passwordResetRequest = "/api/v1/auth/password-reset/request"
     static let passwordResetConfirm = "/api/v1/auth/password-reset/confirm"
     static let devices = "/api/v1/notifications/devices"
+    static let notifications = "/api/v1/notifications"
+    static let notificationsReadAll = "/api/v1/notifications/read-all"
     static let babyNameTraits = "/api/v1/baby-names/traits"
     static let babyNameSave = "/api/v1/pregnancy/baby-name"
+
+    static func notificationRead(_ id: String) -> String {
+        "/api/v1/notifications/\(id)/read"
+    }
+
+    static func notifications(page: Int, unread: Bool) -> String {
+        var path = "/api/v1/notifications?page=\(page)&limit=20"
+        if unread { path += "&unread=true" }
+        return path
+    }
 
     static func device(_ id: String) -> String {
         "/api/v1/notifications/devices/\(id)"

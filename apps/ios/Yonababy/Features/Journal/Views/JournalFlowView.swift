@@ -4,6 +4,7 @@ struct JournalFlowView: View {
     @Bindable var list: JournalListViewModel
     @Bindable var detail: JournalDetailViewModel
     @Bindable var editor: JournalEditorViewModel
+    @Bindable var photos: JournalPhotoModel
     var guest: Bool
     var babyName: String?
     var onClose: () -> Void
@@ -37,7 +38,14 @@ struct JournalFlowView: View {
     }
 
     private var editorScreen: some View {
-        JournalEditorView(editor: editor, babyName: babyName, onSave: { Task { await save() } }, onClose: closeEditor)
+        JournalEditorView(
+            editor: editor,
+            photos: photos,
+            babyName: babyName,
+            onSave: { Task { await save() } },
+            onClose: closeEditor,
+            onAddPhoto: { Task { await addPhoto() } }
+        )
     }
 
     private func closeEditor() {
@@ -46,6 +54,11 @@ struct JournalFlowView: View {
         } else {
             editor.close()
         }
+    }
+
+    private func addPhoto() async {
+        guard let id = editor.existing?.id else { return }
+        await photos.submit(entryId: id)
     }
 
     private func save() async {

@@ -22,6 +22,28 @@ struct JournalListPage: Decodable, Equatable {
     var hasMore: Bool
 }
 
+struct PhotoAllowance: Decodable, Equatable {
+    var date: String
+    var resetsOn: String
+    var freeAvailable: Bool
+    var freeUsed: Bool
+    var rewardAvailable: Int
+    var rewardRequired: Bool
+    var entryPhotoCount: Int
+    var entryPhotoRemaining: Int
+    var entryPhotoLimit: Int
+    var rewardVerification: Bool
+}
+
+struct PhotoChallenge: Decodable, Equatable {
+    var challengeId: String
+    var customData: String
+}
+
+struct JournalMediaItem: Decodable, Equatable {
+    var id: String
+}
+
 struct JournalWriteBody: Encodable, Equatable {
     var title: String?
     var body: String
@@ -58,6 +80,14 @@ enum JournalCopy {
     static let emptyNote = "Bugününü yazmaya ne dersin?"
     static let failed = "Anılar alınamadı."
     static let saveFailed = "Anı kaydedilemedi."
+    static let photoFree = "Bugünün ücretsiz fotoğraf hakkı kullanılabilir."
+    static let photoUsed = "Günlük ücretsiz fotoğraf hakkını kullandın."
+    static let photoNeedsAd = "Bu fotoğrafı eklemek için bir ödüllü reklam izle."
+    static let photoWatch = "Reklamı tamamla, 1 fotoğraf ekleme hakkı kazan."
+    static let photoLimit = "Bu anıya en fazla 3 fotoğraf ekleyebilirsin."
+    static let photoAdUnavailable = "Reklam şu anda kullanılamıyor. Fotoğrafın seçili olarak kaldı."
+    static let photoKept = "Fotoğraf eklenemedi. Fotoğraf hakkın korunuyor."
+    static let photoSaveFirst = "Fotoğraf eklemek için önce anıyı kaydet."
     static let disclaimer = "Bu kayıt tıbbi takip değildir. Hafta, gebelik tarihin varsa kayıt sırasında hesaplanır."
     static let guestNote = "Anılar bu misafir hesabında durur. Hesabını oluşturursan aynı kayıtlar kalır."
 

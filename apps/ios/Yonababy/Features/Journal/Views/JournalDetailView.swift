@@ -11,23 +11,26 @@ struct JournalDetailView: View {
             if let entry = detail.entry {
                 VStack(alignment: .leading, spacing: 16) {
                     Text(entry.entryType == "letter" ? JournalCopy.letterHeading(babyName) : entry.displayTitle)
-                        .font(.title2.weight(.semibold))
+                        .font(.system(size: 28, weight: .semibold))
                         .foregroundStyle(YonababyColor.ink)
                         .accessibilityAddTraits(.isHeader)
                     Text(JournalCopy.dateLabel(entry.entryDate))
-                        .font(.body)
+                        .font(.system(size: 14))
                         .foregroundStyle(YonababyColor.muted)
                     if let week = JournalCopy.weekLine(week: entry.pregnancyWeek, day: entry.pregnancyDay) {
                         Text(week).font(.body).foregroundStyle(YonababyColor.muted)
                     }
                     Text(JournalCopy.badge(type: entry.entryType, mood: entry.mood))
-                        .font(.headline)
+                        .font(.system(size: 18, weight: .semibold))
                         .foregroundStyle(YonababyColor.ink)
                     if !entry.body.isEmpty {
-                        Text(entry.body).font(.body).foregroundStyle(YonababyColor.ink)
+                        Text(entry.body)
+                            .font(.system(size: 16))
+                            .lineSpacing(8)
+                            .foregroundStyle(YonababyColor.ink)
                     }
                     Text("Bu kayıt tıbbi takip değildir.")
-                        .font(.footnote)
+                        .font(.system(size: 13))
                         .foregroundStyle(YonababyColor.muted)
                     if let notice = detail.notice {
                         Text(notice).font(.body).foregroundStyle(YonababyColor.error)
@@ -37,7 +40,7 @@ struct JournalDetailView: View {
                     }
                     PrimaryButton(title: "Düzenle", enabled: !detail.busy, action: onEdit)
                     SecondaryButton(title: "Sil", enabled: !detail.busy) { detail.askDelete() }
-                    SecondaryButton(title: "Listeye dön", enabled: !detail.busy, action: onBack)
+                    QuietLink(title: "İçeriklere dön", action: onBack)
                 }
                 .padding(20)
             }

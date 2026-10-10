@@ -92,6 +92,14 @@ class YonababyApi @Inject constructor(
         skip { pregnancyApi.closePregnancy(empty) }
     }
 
+    suspend fun recordBirth(birthDate: String, babyName: String?): PregnancySnapshot =
+        required { pregnancyApi.recordBirth(BirthBody(birthDate, babyName)) }.toSnapshot()
+
+    suspend fun correctBirth(birthDate: String, babyName: String?): PregnancySnapshot =
+        required { pregnancyApi.correctBirth(BirthBody(birthDate, babyName)) }.toSnapshot()
+
+    suspend fun undoBirth(): PregnancySnapshot = required { pregnancyApi.undoBirth(empty) }.toSnapshot()
+
     suspend fun preferences(): ContentPreferences = required { pregnancyApi.preferences() }.toPreferences()
 
     suspend fun savePreferences(preferences: ContentPreferences): ContentPreferences {
@@ -198,6 +206,31 @@ class YonababyApi @Inject constructor(
 
     suspend fun deleteJournal(id: String) {
         skip { journalApi.deleteJournal(id) }
+    }
+
+    suspend fun photoAllowance(entryId: String): com.yonababy.app.feature.journal.model.PhotoAllowance {
+        val body = required { journalApi.photoAllowance(entryId) }
+        return com.yonababy.app.feature.journal.model.PhotoAllowance(
+            body.date,
+            body.resetsOn,
+            body.freeAvailable,
+            body.freeUsed,
+            body.rewardAvailable,
+            body.rewardRequired,
+            body.entryPhotoCount,
+            body.entryPhotoRemaining,
+            body.entryPhotoLimit,
+            body.rewardVerification,
+        )
+    }
+
+    suspend fun photoChallenge(): com.yonababy.app.feature.journal.model.PhotoChallenge {
+        val body = required { journalApi.photoChallenge() }
+        return com.yonababy.app.feature.journal.model.PhotoChallenge(body.challengeId, body.customData)
+    }
+
+    suspend fun uploadJournalPhoto(entryId: String, body: okhttp3.RequestBody) {
+        required { journalApi.uploadJournalMedia(entryId, body) }
     }
 
     suspend fun reminders(): List<ReminderPlan> = required { reminderApi.reminders() }.toPlans()

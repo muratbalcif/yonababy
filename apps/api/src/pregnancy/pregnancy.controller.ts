@@ -3,7 +3,7 @@ import type { Response } from 'express';
 import { AccessTokenGuard } from '../identity/access-token.guard.js';
 import { CurrentAuth } from '../identity/current-auth.decorator.js';
 import type { AccessPrincipal } from '../identity/token.service.js';
-import { SaveBabyNameDto, SavePregnancyDto } from './dto/pregnancy.dto.js';
+import { RecordBirthDto, SaveBabyNameDto, SavePregnancyDto } from './dto/pregnancy.dto.js';
 import { PregnancyService } from './pregnancy.service.js';
 
 @Controller('pregnancy')
@@ -36,6 +36,23 @@ export class PregnancyController {
   @HttpCode(200)
   close(@CurrentAuth() principal: AccessPrincipal) {
     return this.pregnancy.close(principal.userId);
+  }
+
+  @Post('birth')
+  @HttpCode(200)
+  recordBirth(@CurrentAuth() principal: AccessPrincipal, @Body() dto: RecordBirthDto) {
+    return this.pregnancy.recordBirth(principal.userId, dto);
+  }
+
+  @Patch('birth')
+  correctBirth(@CurrentAuth() principal: AccessPrincipal, @Body() dto: RecordBirthDto) {
+    return this.pregnancy.correctBirth(principal.userId, dto);
+  }
+
+  @Post('birth/undo')
+  @HttpCode(200)
+  undoBirth(@CurrentAuth() principal: AccessPrincipal) {
+    return this.pregnancy.undoBirth(principal.userId);
   }
 
   @Get('weeks/:week')

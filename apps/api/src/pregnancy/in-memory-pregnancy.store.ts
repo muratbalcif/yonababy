@@ -37,6 +37,14 @@ export class InMemoryPregnancyStore implements PregnancyStore {
     return this.rows.find((row) => row.userId === userId && row.status === PREGNANCY_STATUS.active) ?? null;
   }
 
+  async findLatestBorn(userId: string): Promise<StoredPregnancy | null> {
+    return latest(this.rows.filter((row) => row.userId === userId && row.status === PREGNANCY_STATUS.closed && row.birthDate));
+  }
+
+  async findLatestClosed(userId: string): Promise<StoredPregnancy | null> {
+    return latest(this.rows.filter((row) => row.userId === userId && row.status === PREGNANCY_STATUS.closed && !row.birthDate));
+  }
+
   async createActive(
     row: Pick<StoredPregnancy, 'userId' | 'startDate' | 'dueDate'>,
   ): Promise<StoredPregnancy> {
@@ -51,6 +59,7 @@ export class InMemoryPregnancyStore implements PregnancyStore {
         dueDate: row.dueDate,
         status: PREGNANCY_STATUS.active,
         closedAt: null,
+        birthDate: null,
         babyName: null,
       };
       this.rows.push(created);
@@ -79,6 +88,67 @@ export class InMemoryPregnancyStore implements PregnancyStore {
     }
     row.babyName = babyName;
     return true;
+  }
+
+  async recordBirth(
+    id: string,
+    userId: string,
+    birthDate: string,
+    babyName: string | null | undefined,
+    audit: PregnancyAuditWrite,
+  ): Promise<boolean> {
+    return this.transaction(() => {
+      const row = this.owned(id, userId);
+      if (!row || row.birthDate) {
+        return false;
+      }
+      row.status = PREGNANCY_STATUS.closed;
+      row.closedAt = new Date().toISOString();
+      row.birthDate = birthDate;
+      if (babyName !== undefined) {
+        row.babyName = babyName;
+      }
+      this.audits.push(this.auditRow(audit));
+      return true;
+    });
+  }
+
+  async correctBirth(
+    id: string,
+    userId: string,
+    birthDate: string,
+    babyName: string | null | undefined,
+    audit: PregnancyAuditWrite,
+  ): Promise<boolean> {
+    return this.transaction(() => {
+      const row = this.owned(id, userId);
+      if (!row || row.status !== PREGNANCY_STATUS.closed || !row.birthDate) {
+        return false;
+      }
+      row.birthDate = birthDate;
+      if (babyName !== undefined) {
+        row.babyName = babyName;
+      }
+      this.audits.push(this.auditRow(audit));
+      return true;
+    });
+  }
+
+  async undoBirth(id: string, userId: string, audit: PregnancyAuditWrite): Promise<boolean> {
+    return this.transaction(() => {
+      const row = this.owned(id, userId);
+      if (!row?.birthDate) {
+        return false;
+      }
+      if (this.rows.some((item) => item.userId === userId && item.status === PREGNANCY_STATUS.active)) {
+        throw new ActivePregnancyConflict();
+      }
+      row.status = PREGNANCY_STATUS.active;
+      row.birthDate = null;
+      row.closedAt = null;
+      this.audits.push(this.auditRow(audit));
+      return true;
+    });
   }
 
   async closeActive(id: string, userId: string, audit: PregnancyAuditWrite): Promise<boolean> {
@@ -134,6 +204,10 @@ export class InMemoryPregnancyStore implements PregnancyStore {
     return row.size;
   }
 
+  private owned(id: string, userId: string): StoredPregnancy | undefined {
+    return this.rows.find((item) => item.id === id && item.userId === userId);
+  }
+
   private ownedActive(id: string, userId: string): StoredPregnancy {
     const row = this.rows.find((item) => item.id === id && item.userId === userId && item.status === PREGNANCY_STATUS.active);
     if (!row) {
@@ -162,4 +236,8 @@ export class InMemoryPregnancyStore implements PregnancyStore {
       throw error;
     }
   }
+}
+
+function latest(rows: StoredPregnancy[]): StoredPregnancy | null {
+  return [...rows].sort((left, right) => (right.closedAt ?? '').localeCompare(left.closedAt ?? ''))[0] ?? null;
 }

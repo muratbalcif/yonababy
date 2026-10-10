@@ -83,7 +83,7 @@ export class DailyService {
     const row = await this.prisma.notificationPreference.findUnique({
       where: { userId_type: { userId, type: 'daily' } },
     });
-    return { enabled: row?.enabled === true, time: row?.time ?? null };
+    return { enabled: row?.enabled !== false, time: row?.time ?? null };
   }
 
   async saveNotification(

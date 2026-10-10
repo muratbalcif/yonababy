@@ -57,6 +57,7 @@ import com.yonababy.app.feature.daily.presentation.ReadingsRoute
 import com.yonababy.app.feature.dhikr.presentation.DhikrRoute
 import com.yonababy.app.feature.forum.presentation.ForumRoute
 import com.yonababy.app.feature.babyname.presentation.BabyNameRoute
+import com.yonababy.app.feature.birth.page.StoryRoute
 import com.yonababy.app.feature.home.presentation.HomeRoute
 import com.yonababy.app.feature.journal.presentation.JournalRoute
 import com.yonababy.app.feature.pregnancy.presentation.ContentPreferencesRoute
@@ -196,6 +197,9 @@ fun AppNavHost() {
                                 playReward = { onReward, onDismiss, onUnavailable ->
                                     ads.showRewarded(activity, onReward, onDismiss, onUnavailable)
                                 },
+                                playPhoto = { customData, done ->
+                                    ads.showPhotoReward(activity, customData, { done(true) }, { done(false) }, { done(false) })
+                                },
                                 onAdChoices = if (gate.privacyOptions) {
                                     { ads.showPrivacyOptions(activity) }
                                 } else {
@@ -273,6 +277,7 @@ private fun ShellRoutes(
     onMeasurement: (Boolean) -> Unit,
     analytics: Analytics,
     playReward: (onReward: () -> Unit, onDismiss: () -> Unit, onUnavailable: () -> Unit) -> Unit,
+    playPhoto: (String, (Boolean) -> Unit) -> Unit,
     onAdChoices: (() -> Unit)?,
 ) {
     when (state.route) {
@@ -297,7 +302,13 @@ private fun ShellRoutes(
             onSpiritItem = { id -> LaunchInbox.spiritStart = "item:$id"; LaunchInbox.publish(); model.openSpirit() },
             onNotifications = model::openInbox,
             onBabyName = model::openBabyName,
+            onOpenStory = model::openStory,
         )
+        Route.Story -> StoryRoute(state, model::backWithinShell) { entry ->
+            LaunchInbox.journalEntry = entry
+            LaunchInbox.publish()
+            model.openJournal()
+        }
         Route.BabyName -> BabyNameRoute(
             state.pregnancy?.babyName,
             model::backWithinShell,
@@ -318,7 +329,7 @@ private fun ShellRoutes(
             if (state.dailyMissing) "Bu içerik artık yayında değil." else state.dailyNotice,
         )
         Route.Readings -> ReadingsRoute(state.dailyReadings, state.dailyDate, state.dailyNotice, model::backWithinShell)
-        Route.Journal -> JournalRoute(state.role == "guest", state.pregnancy?.babyName, model::openContent)
+        Route.Journal -> JournalRoute(state.role == "guest", state.pregnancy?.babyName, model::openContent, playPhoto)
         Route.Reminders -> ReminderRoute(
             state.role == "guest",
             state.dailyNotify,
@@ -351,6 +362,7 @@ private fun ShellRoutes(
             { model.openLoginReturning(Route.Profile) },
             onSupport = { model.openSupport() },
             onSignOut = model::releaseSession,
+            onStory = model::openStory,
         )
         Route.ProfileEdit -> ProfileEditRoute(state)
         Route.PregnancyDates -> PregnancyDatesRoute(state)

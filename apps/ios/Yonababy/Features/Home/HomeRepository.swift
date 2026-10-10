@@ -3,6 +3,9 @@ import Foundation
 protocol HomeRepositoryProtocol: Sendable {
     func pregnancy() async throws -> PregnancyProfile?
     func savePregnancy(kind: String, date: String) async throws -> PregnancyProfile
+    func recordBirth(birthDate: String, babyName: String?) async throws -> PregnancyProfile
+    func correctBirth(birthDate: String, babyName: String?) async throws -> PregnancyProfile
+    func undoBirth() async throws -> PregnancyProfile
     func week(_ number: Int) async throws -> WeekPayload
     func load(userId: String, now: Date) async throws -> HomeBoard
 }
@@ -23,6 +26,18 @@ struct HomeRepository: HomeRepositoryProtocol, Sendable {
 
     func savePregnancy(kind: String, date: String) async throws -> PregnancyProfile {
         try await api.post(Endpoint.pregnancy, body: PregnancyBody(kind: kind, date: date))
+    }
+
+    func recordBirth(birthDate: String, babyName: String?) async throws -> PregnancyProfile {
+        try await api.post(Endpoint.pregnancyBirth, body: BirthBody(birthDate: birthDate, babyName: babyName))
+    }
+
+    func correctBirth(birthDate: String, babyName: String?) async throws -> PregnancyProfile {
+        try await api.patch(Endpoint.pregnancyBirth, body: BirthBody(birthDate: birthDate, babyName: babyName))
+    }
+
+    func undoBirth() async throws -> PregnancyProfile {
+        try await api.post(Endpoint.pregnancyBirthUndo, body: EmptyJSON())
     }
 
     func week(_ number: Int) async throws -> WeekPayload {
@@ -56,13 +71,17 @@ struct HomeRepository: HomeRepositoryProtocol, Sendable {
             }
         }
         let entry = journal.entry
+        let born = profile?.isBorn == true
         return HomeBoard(
-            week: profile?.week,
-            day: profile?.day,
+            week: born ? nil : profile?.week,
+            day: born ? nil : profile?.day,
             startDate: profile?.startDate,
             dueDate: profile?.dueDate,
+            daysRemaining: born ? nil : profile?.daysRemaining,
             babyName: profile?.babyName,
             message: profile?.message,
+            status: profile?.status,
+            birthDate: profile?.birthDate,
             development: development,
             developmentFailed: developmentFailed,
             dailyTitle: daily.title,

@@ -19,6 +19,29 @@ final class KeyboardObserver {
     }
 }
 
+extension View {
+    func screenBanner(visible: Bool, unitID: String, hideForKeyboard: Bool = false) -> some View {
+        modifier(ScreenBannerModifier(visible: visible, unitID: unitID, hideForKeyboard: hideForKeyboard))
+    }
+}
+
+private struct ScreenBannerModifier: ViewModifier {
+    var visible: Bool
+    var unitID: String
+    var hideForKeyboard: Bool
+    @State private var keyboard = KeyboardObserver()
+
+    func body(content: Content) -> some View {
+        let show = visible && !unitID.isEmpty && (!hideForKeyboard || !keyboard.visible)
+        return content.safeAreaInset(edge: .bottom, spacing: 0) {
+            if show {
+                BannerAdView(unitID: unitID)
+                    .background(YonababyColor.background)
+            }
+        }
+    }
+}
+
 struct BannerAdView: View {
     var unitID: String
     @State private var height: CGFloat = 0

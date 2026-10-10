@@ -11,7 +11,7 @@ enum class TopLevelDestination(val label: String) {
 }
 
 fun Route.mainTab(): TopLevelDestination? = when (this) {
-    Route.Home, Route.Readings -> TopLevelDestination.Home
+    Route.Home, Route.Readings, Route.Story -> TopLevelDestination.Home
     Route.Pregnancy, Route.BabyName, is Route.Week -> TopLevelDestination.Pregnancy
     Route.Content, Route.Spirit, Route.Dhikr, Route.Daily, Route.Journal -> TopLevelDestination.Content
     Route.Forum -> TopLevelDestination.Community
@@ -39,7 +39,7 @@ fun routeMemoryKey(route: Route): String = when (route) {
 }
 
 fun shellBackTarget(route: Route): Route? = when (route) {
-    Route.Pregnancy, Route.Content, Route.Spirit, Route.Profile, Route.Readings -> Route.Home
+    Route.Pregnancy, Route.Content, Route.Spirit, Route.Profile, Route.Readings, Route.Story -> Route.Home
     is Route.Week, Route.BabyName -> Route.Home
     Route.Daily, Route.Journal -> Route.Content
     Route.Dhikr -> Route.Spirit

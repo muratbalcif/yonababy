@@ -1,5 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  birthDateIssue,
+  birthDateMessages,
   defaultContentPreferences,
   isContentPreferences,
   parseIsoDate,
@@ -20,6 +22,7 @@ import {
 import { ApiError } from '../common/api-error.js';
 import {
   PREGNANCY_AUDIT,
+  pregnancyBirthAuditNote,
   pregnancyCloseAuditNote,
   pregnancyDateAuditNote,
   samePregnancyDates,
@@ -36,15 +39,11 @@ export class PregnancyService {
 
   async read(userId: string, now = new Date()): Promise<PregnancyProfile | null> {
     const row = await this.store.findActive(userId);
-    if (!row) {
-      return null;
+    if (row) {
+      return this.activeProfile(row, now);
     }
-    const startDate = parseIsoDate(row.startDate);
-    const dueDate = parseIsoDate(row.dueDate);
-    if (!startDate || !dueDate) {
-      return null;
-    }
-    return { ...pregnancyProfileFromDates(startDate, dueDate, istanbulToday(now)), babyName: row.babyName };
+    const born = await this.store.findLatestBorn(userId);
+    return born ? this.bornProfile(born) : null;
   }
 
   async save(
@@ -56,6 +55,9 @@ export class PregnancyService {
     const today = istanbulToday(now);
     if (!date) {
       throw new ApiError(400, 'validation_error', pregnancyDateMessages.invalid);
+    }
+    if (await this.store.findLatestBorn(userId)) {
+      throw new ApiError(409, 'conflict', 'Doğum kaydı var. Yeni gebelik için önce doğum kaydını geri al.');
     }
     const result = pregnancyTimeline({ kind: input.kind, date }, today);
     if (!result.ok) {
@@ -134,6 +136,96 @@ export class PregnancyService {
     return { status: 'closed' };
   }
 
+  async recordBirth(
+    userId: string,
+    input: { birthDate: string; babyName?: string | null },
+    now = new Date(),
+  ): Promise<PregnancyProfile> {
+    const babyName = this.babyName(input.babyName);
+    const born = await this.store.findLatestBorn(userId);
+    if (born) {
+      this.assertBirthDate(input.birthDate, born.startDate, now);
+      if (born.birthDate === input.birthDate && (babyName === undefined || babyName === born.babyName)) {
+        return this.bornProfile(born);
+      }
+      throw new ApiError(409, 'conflict', 'Doğum kaydı zaten var.');
+    }
+    const target = (await this.store.findActive(userId)) ?? (await this.store.findLatestClosed(userId));
+    if (!target) {
+      throw new ApiError(404, 'not_found', 'Aktif gebelik yok.');
+    }
+    this.assertBirthDate(input.birthDate, target.startDate, now);
+    const saved = await this.store.recordBirth(target.id, userId, input.birthDate, babyName, {
+      actorId: userId,
+      action: PREGNANCY_AUDIT.birthRecorded,
+      targetId: target.id,
+      note: pregnancyBirthAuditNote(input.birthDate, null),
+    });
+    if (!saved) {
+      throw new ApiError(404, 'not_found', 'Aktif gebelik yok.');
+    }
+    const row = await this.store.findLatestBorn(userId);
+    if (!row) {
+      throw new ApiError(404, 'not_found', 'Aktif gebelik yok.');
+    }
+    return this.bornProfile(row);
+  }
+
+  async correctBirth(
+    userId: string,
+    input: { birthDate: string; babyName?: string | null },
+    now = new Date(),
+  ): Promise<PregnancyProfile> {
+    const born = await this.store.findLatestBorn(userId);
+    if (!born) {
+      throw new ApiError(404, 'not_found', 'Doğum kaydı yok.');
+    }
+    this.assertBirthDate(input.birthDate, born.startDate, now);
+    const babyName = this.babyName(input.babyName);
+    const saved = await this.store.correctBirth(born.id, userId, input.birthDate, babyName, {
+      actorId: userId,
+      action: PREGNANCY_AUDIT.birthCorrected,
+      targetId: born.id,
+      note: pregnancyBirthAuditNote(input.birthDate, born.birthDate),
+    });
+    if (!saved) {
+      throw new ApiError(404, 'not_found', 'Doğum kaydı yok.');
+    }
+    return this.bornProfile({
+      ...born,
+      birthDate: input.birthDate,
+      babyName: babyName === undefined ? born.babyName : babyName,
+    });
+  }
+
+  async undoBirth(userId: string, now = new Date()): Promise<PregnancyProfile> {
+    const born = await this.store.findLatestBorn(userId);
+    if (!born) {
+      throw new ApiError(404, 'not_found', 'Doğum kaydı yok.');
+    }
+    try {
+      const saved = await this.store.undoBirth(born.id, userId, {
+        actorId: userId,
+        action: PREGNANCY_AUDIT.birthUndone,
+        targetId: born.id,
+        note: pregnancyBirthAuditNote('', born.birthDate),
+      });
+      if (!saved) {
+        throw new ApiError(404, 'not_found', 'Doğum kaydı yok.');
+      }
+    } catch (error) {
+      if (error instanceof ActivePregnancyConflict) {
+        throw new ApiError(409, 'conflict', 'Aktif gebelik zaten var.');
+      }
+      throw error;
+    }
+    const profile = await this.read(userId, now);
+    if (!profile || profile.status !== 'active') {
+      throw new ApiError(404, 'not_found', 'Doğum kaydı yok.');
+    }
+    return profile;
+  }
+
   async readWeek(userId: string, rawWeek: string, now = new Date()): Promise<WeekDevelopmentView> {
     const week = Number(rawWeek);
     if (!isGestationalWeek(week)) {
@@ -173,5 +265,51 @@ export class PregnancyService {
     };
     await this.store.savePreferences(userId, next);
     return this.readPreferences(userId);
+  }
+
+  private activeProfile(row: { startDate: string; dueDate: string; babyName: string | null }, now: Date): PregnancyProfile | null {
+    const startDate = parseIsoDate(row.startDate);
+    const dueDate = parseIsoDate(row.dueDate);
+    if (!startDate || !dueDate) {
+      return null;
+    }
+    return { ...pregnancyProfileFromDates(startDate, dueDate, istanbulToday(now)), babyName: row.babyName };
+  }
+
+  private bornProfile(row: { startDate: string; dueDate: string; birthDate: string | null; babyName: string | null }): PregnancyProfile {
+    return {
+      startDate: row.startDate,
+      dueDate: row.dueDate,
+      week: null,
+      day: null,
+      totalDays: null,
+      daysRemaining: null,
+      trimester: null,
+      status: 'born',
+      birthDate: row.birthDate,
+      message: null,
+      babyName: row.babyName,
+    };
+  }
+
+  private assertBirthDate(birthDate: string, startDate: string, now: Date): void {
+    const issue = birthDateIssue(birthDate, startDate, istanbulToday(now));
+    if (issue) {
+      throw new ApiError(400, 'validation_error', birthDateMessages[issue]);
+    }
+  }
+
+  private babyName(raw: string | null | undefined): string | null | undefined {
+    if (raw === undefined) {
+      return undefined;
+    }
+    if (raw == null || raw.trim() === '') {
+      return null;
+    }
+    const parsed = parseBabyNameInput(raw);
+    if (!parsed) {
+      throw new ApiError(400, 'validation_error', 'İsim 2-40 harf olabilir.');
+    }
+    return parsed;
   }
 }

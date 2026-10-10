@@ -73,6 +73,34 @@ final class SpiritualJourneyModelTests: XCTestCase {
         XCTAssertEqual(denied.notice, "Oturum doğrulanamadı.")
         XCTAssertTrue(denied.stops.isEmpty)
     }
+
+    func testRefreshReplacesOnlyTheChosenCard() async {
+        let repository = FakeSpiritRepository()
+        repository.pages["user"] = sampleJourney()
+        repository.nextRefresh = SpiritCard(id: "p2", title: "Yeni dua", summary: nil, body: "Yeni gövde", type: "dua", arabicText: nil, quranVerse: nil)
+        let screen = SpiritualJourneyViewModel(journey: repository)
+        await screen.load(userId: "user", now: istanbul(10))
+        await screen.refresh(role: "prayer", now: istanbul(10))
+        XCTAssertEqual(screen.stops.first { $0.id == "prayer" }?.heading, "Yeni dua")
+        XCTAssertEqual(screen.stops.first { $0.id == "prayer" }?.detail, "Yeni gövde")
+        XCTAssertEqual(screen.stops.first { $0.id == "intention" }?.heading, "Niyet")
+        XCTAssertEqual(repository.refreshCalls.map(\.0), ["prayer"])
+        XCTAssertEqual(repository.refreshCalls.map(\.1), ["p1"])
+        XCTAssertNil(screen.refreshNotice)
+        XCTAssertEqual(repository.remembered?.prayer?.id, "p2")
+    }
+
+    func testRefreshFailureKeepsTheCard() async {
+        let repository = FakeSpiritRepository()
+        repository.pages["user"] = sampleJourney()
+        repository.refreshFailure = APIFailure(status: 404, message: "Yeni içerik alınamadı.")
+        let screen = SpiritualJourneyViewModel(journey: repository)
+        await screen.load(userId: "user", now: istanbul(10))
+        await screen.refresh(role: "intention", now: istanbul(10))
+        XCTAssertEqual(screen.stops.first { $0.id == "intention" }?.heading, "Niyet")
+        XCTAssertEqual(screen.refreshNotice, "Yeni içerik alınamadı.")
+        XCTAssertNil(repository.remembered)
+    }
 }
 
 final class SpiritualJourneyRepositoryTests: XCTestCase {
@@ -146,6 +174,22 @@ final class SpiritualJourneyRepositoryTests: XCTestCase {
         XCTAssertEqual(again?.intention?.title, "Niyet")
         XCTAssertEqual(transport.calls.count, calls)
     }
+
+    func testRefreshWritesTheNewCardIntoTheDayCache() async throws {
+        let transport = SpiritTransport()
+        let path = Endpoint.journeyRefresh(role: "prayer", exclude: "p1")
+        transport.handlers["GET " + path] = (Data(#"{"item":{"id":"p2","title":"Yeni dua","body":"Yeni gövde"}}"#.utf8), 200)
+        let repository = makeRepository(transport)
+        let item = try await repository.refresh(userId: "ada", role: "prayer", exclude: "p1")
+        XCTAssertEqual(item?.title, "Yeni dua")
+        var page = sampleJourney()
+        page.prayer = item
+        repository.remember(userId: "ada", page: page, now: istanbul(10))
+        let cached = try await repository.journey(userId: "ada", now: istanbul(10))
+        XCTAssertEqual(cached.prayer?.id, "p2")
+        XCTAssertEqual(cached.intention?.title, "Niyet")
+        XCTAssertEqual(transport.calls.filter { $0.contains("/api/v1/content/journey") && !$0.contains("refresh") }.count, 0)
+    }
 }
 
 private func sampleJourney() -> JourneyPage {
@@ -194,6 +238,10 @@ private final class FakeSpiritRepository: SpiritualJourneyRepositoryProtocol, @u
     var calls: [(String, String)] = []
     var pause: SpiritPause?
     var onLoad: (@Sendable () -> Void)?
+    var nextRefresh: SpiritCard?
+    var refreshFailure: Error?
+    var refreshCalls: [(String, String)] = []
+    var remembered: JourneyPage?
 
     func journey(userId: String, now: Date) async throws -> JourneyPage {
         calls.append((userId, IstanbulDay.key(for: now)))
@@ -201,6 +249,16 @@ private final class FakeSpiritRepository: SpiritualJourneyRepositoryProtocol, @u
         await pause?.wait()
         if let failure { throw failure }
         return pages[userId] ?? JourneyPage(date: IstanbulDay.key(for: now))
+    }
+
+    func refresh(userId: String, role: String, exclude: String) async throws -> SpiritCard? {
+        refreshCalls.append((role, exclude))
+        if let refreshFailure { throw refreshFailure }
+        return nextRefresh
+    }
+
+    func remember(userId: String, page: JourneyPage, now: Date) {
+        remembered = page
     }
 }
 

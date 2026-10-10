@@ -24,7 +24,9 @@
 | UserRole | userId, roleId, assignedBy, reason | Kullanıcıya atanmış rol |
 | DailyContent | id, contentId, publishDate | Günlük içerik |
 | JournalEntry | id, userId, title, body, entryDate, pregnancyWeek, pregnancyDay, mood, entryType, createdAt, updatedAt | Özel kayıt. Başlık boş olabilir. Hafta ve gün kayıt anının anlık görüntüsüdür. `entryType` günlük, mektup veya duygudur; eski türler durur. Fotoğraf gövdesi bu satırda durmaz |
-| JournalMedia | id, entryId, storageKey, mimeType, sizeBytes, width, height, createdAt, updatedAt, deletedAt | Anıya bağlı özel medya. Dosya gövdesi tutulmaz. `storageKey` tektir. `deletedAt` doluysa listelenmez |
+| JournalMedia | id, entryId, storageKey, mimeType, sizeBytes, width, height, createdAt, updatedAt, deletedAt | Anıya bağlı özel medya. Dosya gövdesi tutulmaz. `storageKey` tektir. `deletedAt` doluysa listelenmez. Fotoğraf ve ultrason aynı 3 sınırına girer |
+| JournalPhotoDay | userId, localDate, freeUsed | İstanbul gününde ücretsiz fotoğraf hakkı. Silinen fotoğraf hakkı geri vermez |
+| JournalPhotoReward | id, userId, challengeId, transactionId, status, mediaId, createdAt, consumedAt | Doğrulanmış ödüllü reklam. `challengeId` ve `transactionId` tektir. Bir satır bir fotoğraftır |
 | Favorite | id, userId, contentId | Favori ilişkisi. Misafir de sunucu kullanıcısıdır |
 | SpiritTheme | id, slug, label, kind, active | Tematik kategori. Sonuç vaadi değildir |
 | SpiritMeta | contentId, lineageId, arabicText, transliteration, mealSource, surahName, surahNumber, ayahNumber, weekStart, weekEnd, purpose, priority, publishDate, themeId, quranVerseId, createdAt | Ayet ve dua ayrıntısı. `purpose` günlük rolü tutar; boşsa türden türetilir. Sürüm `lineageId` ile bağlanır. `quranVerseId` isteğe bağlıdır |

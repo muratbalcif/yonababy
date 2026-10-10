@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { Logger, ValidationPipe, VersioningType } from '@nestjs/common';
+import { raw, type NextFunction, type Request, type Response } from 'express';
 import { ApiExceptionFilter } from './common/api-exception.filter.js';
 import { RequestLoggingInterceptor } from './common/request-logging.interceptor.js';
 import { requestIdMiddleware } from './common/request-id.middleware.js';
@@ -14,6 +15,7 @@ export function configureApp(
     defaultVersion: '1',
   });
   app.use(requestIdMiddleware);
+  app.use('/api/v1/journal', diaryImageParser(8_388_608));
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -43,6 +45,17 @@ export function configureApp(
     credentials: true,
   });
   app.enableShutdownHooks();
+}
+
+export function diaryImageParser(maxBytes: number) {
+  const parser = raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: maxBytes });
+  return (request: Request, response: Response, next: NextFunction) => {
+    if (request.method !== 'POST' || !request.path.endsWith('/media')) {
+      next();
+      return;
+    }
+    parser(request, response, next);
+  };
 }
 
 export function isAllowedOrigin(origin: string | undefined, allowed: readonly string[]): boolean {

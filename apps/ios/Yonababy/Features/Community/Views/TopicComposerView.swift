@@ -34,6 +34,7 @@ struct TopicComposerView: View {
                     Text(notice).foregroundStyle(YonababyColor.ink)
                 }
             }
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Yeni konu")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

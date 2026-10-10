@@ -38,8 +38,12 @@ final class AppModel {
     var session: Session?
     var editingDate = false
     var journalOpen = false
+    var birthOpen = false
+    var storyOpen = false
+    var undoBirthConfirm = false
     var dhikrOpen = false
     var namesOpen = false
+    var inboxOpen = false
     var tab: ShellTab = .home
     var pendingLink: AppLink?
 
@@ -49,13 +53,18 @@ final class AppModel {
     let journalList: JournalListViewModel
     let journalDetail: JournalDetailViewModel
     let journalEditor: JournalEditorViewModel
+    let journalPhotos: JournalPhotoModel
+    let birthForm: BirthFormModel
+    let storyScreen: StoryViewModel
     let communityList: CommunityListViewModel
     let topicDetail: TopicDetailViewModel
     let topicComposer: TopicComposerViewModel
     let profileScreen: ProfileViewModel
     let dhikrScreen: DhikrViewModel
     let namesScreen: BabyNameListViewModel
+    let inboxScreen: InboxViewModel
     let ads: AdManager
+    let watch: any WatchPublishing
 
     private let tokens: any TokenStore
     private let api: APIClient
@@ -83,7 +92,8 @@ final class AppModel {
         transport: any HTTPTransport = URLSessionTransport(),
         identity: any IdentityGateway = UnavailableIdentity(clientID: GoogleServiceInfo.clientID(), urlSchemes: GoogleServiceInfo.urlSchemes()),
         notices: any NoticePreferences = DefaultsNoticePreferences(),
-        push: any PushClient = SystemPushClient()
+        push: any PushClient = SystemPushClient(),
+        watch: any WatchPublishing = IdleWatch()
     ) {
         if ProcessInfo.processInfo.arguments.contains("-reset-session") {
             tokens.clear()
@@ -104,17 +114,33 @@ final class AppModel {
         self.journalList = JournalListViewModel(journal: container.journal)
         self.journalDetail = JournalDetailViewModel(journal: container.journal)
         self.journalEditor = JournalEditorViewModel(journal: container.journal)
+        self.birthForm = BirthFormModel(home: container.home)
+        self.storyScreen = StoryViewModel(journal: container.journal)
         let ads = AdManager.live()
         self.ads = ads
+        self.journalPhotos = JournalPhotoModel(journal: container.journal, rewards: PhotoRewardBridge(ads: ads))
         self.communityList = CommunityListViewModel(community: container.community)
         self.topicDetail = TopicDetailViewModel(community: container.community, ads: ads)
         self.topicComposer = TopicComposerViewModel(community: container.community, ads: ads)
         self.profileScreen = ProfileViewModel(profile: container.profile)
         self.dhikrScreen = DhikrViewModel(store: container.dhikr)
         self.namesScreen = BabyNameListViewModel(names: container.babyNames)
+        self.inboxScreen = InboxViewModel(api: container.api)
+        self.watch = watch
+        watch.onOpen = { [weak self] url in
+            self?.open(url: url)
+        }
+        watch.activate()
         if tokens.read() != nil {
             entered = true
         }
+    }
+
+    func openInbox(_ note: InboxNote) async {
+        await inboxScreen.markRead(note.id)
+        guard note.deepLink.hasPrefix("nur://"), let url = URL(string: note.deepLink) else { return }
+        inboxOpen = false
+        open(url: url)
     }
 
     func open(url: URL) {
@@ -274,7 +300,11 @@ final class AppModel {
             await restoreSession()
         }
         guard let session else { return }
+        let already = homeScreen.board != nil && homeScreen.notice == nil
         await homeScreen.loadIfNeeded(userId: session.userId)
+        if !already {
+            publishWatch(session)
+        }
     }
 
     func loadSpirit() async {
@@ -293,6 +323,7 @@ final class AppModel {
         }
         guard let session else { return }
         await homeScreen.reload(userId: session.userId)
+        publishWatch(session)
     }
 
     func openNames() {
@@ -309,6 +340,59 @@ final class AppModel {
         }
         namesOpen = false
         tab = .home
+    }
+
+    func openBirth(correcting: Bool) {
+        birthForm.prepare(board: board, correcting: correcting)
+        birthOpen = true
+    }
+
+    func finishBirth(_ profile: PregnancyProfile) {
+        applyBirth(profile)
+        birthOpen = false
+        Task { await reloadHome() }
+    }
+
+    func applyBirth(_ profile: PregnancyProfile) {
+        guard var next = board else { return }
+        next.status = profile.status
+        next.birthDate = profile.birthDate
+        next.babyName = profile.babyName ?? next.babyName
+        next.startDate = profile.startDate ?? next.startDate
+        next.dueDate = profile.dueDate ?? next.dueDate
+        if profile.isBorn {
+            next.week = nil
+            next.day = nil
+            next.daysRemaining = nil
+        } else {
+            next.week = profile.week
+            next.day = profile.day
+        }
+        board = next
+    }
+
+    func undoBirth() async {
+        busy = true
+        notice = nil
+        defer { busy = false }
+        do {
+            applyBirth(try await homeRepository.undoBirth())
+            await reloadHome()
+        } catch let failure as APIFailure {
+            notice = failure.message
+        } catch {
+            notice = "Doğum kaydı geri alınamadı."
+        }
+    }
+
+    func openStory() {
+        storyOpen = true
+    }
+
+    func openStoryEntry(_ entry: JournalEntry) {
+        journalDetail.open(entry)
+        storyOpen = false
+        journalOpen = true
     }
 
     func openJournal() {
@@ -393,6 +477,7 @@ final class AppModel {
     }
 
     func signOut() {
+        watch.clear()
         tokens.clear()
         session = nil
         homeScreen.reset()
@@ -410,6 +495,7 @@ final class AppModel {
         journalOpen = false
         dhikrOpen = false
         namesOpen = false
+        inboxOpen = false
         editingDate = false
         explainNotices = false
         banner = nil
@@ -417,6 +503,14 @@ final class AppModel {
         entered = false
         step = .welcome
         notice = nil
+    }
+
+    private func publishWatch(_ session: Session) {
+        if let board = homeScreen.board, homeScreen.notice == nil {
+            watch.publish(userId: session.userId, status: session.status, board: board)
+        } else if homeScreen.notice != nil {
+            watch.fail(userId: session.userId)
+        }
     }
 
     func syncAds(active: Bool, now: Date = Date()) {

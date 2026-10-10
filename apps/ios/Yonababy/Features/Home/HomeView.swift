@@ -8,10 +8,20 @@ struct HomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text(home.headline(displayName: shell.session?.displayName))
-                    .font(.system(size: 28, weight: .semibold))
-                    .foregroundStyle(YonababyColor.ink)
-                    .accessibilityAddTraits(.isHeader)
+                HStack(alignment: .center) {
+                    Text(home.headline(displayName: shell.session?.displayName))
+                        .font(.system(size: 28, weight: .semibold))
+                        .foregroundStyle(YonababyColor.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Button { shell.inboxOpen = true } label: {
+                        Image(systemName: "bell")
+                            .font(.system(size: 22))
+                            .foregroundStyle(YonababyColor.muted)
+                            .frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Bildirimler")
+                }
                 if home.busy && home.board == nil {
                     ProgressView("Yükleniyor")
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -58,7 +68,15 @@ struct HomeView: View {
 
     @ViewBuilder
     private func pregnancyCard(_ board: HomeBoard) -> some View {
-        if let week = board.week, let line = HomeCopy.weekLine(week: week, day: board.day) {
+        if board.status == "born" {
+            PostpartumCard(
+                babyName: board.babyName,
+                birthDate: board.birthDate,
+                onStory: { shell.openStory() },
+                onCorrect: { shell.openBirth(correcting: true) },
+                onUndo: { shell.undoBirthConfirm = true }
+            )
+        } else if let week = board.week, let line = HomeCopy.weekLine(week: week, day: board.day) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
@@ -88,6 +106,11 @@ struct HomeView: View {
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(minHeight: 48, alignment: .leading)
+                Button("Doğum yaptım") { shell.openBirth(correcting: false) }
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(minHeight: 48, alignment: .leading)
+                    .accessibilityIdentifier("birth.open")
             }
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)

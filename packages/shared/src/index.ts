@@ -33,6 +33,7 @@ export type { FirebaseAccountAction } from './identity.js';
 export type {
   CalendarDate,
   ContentPreferences,
+  BirthDateError,
   PregnancyDateError,
   PregnancyDateKind,
   GestationalTrimester,
@@ -260,6 +261,8 @@ export {
   onboardingRequestsNotificationPermission,
   onboardingSteps,
   parseIsoDate,
+  birthDateIssue,
+  birthDateMessages,
   pregnancyDateMessages,
   pregnancyProfileFromDates,
   approachingBirth,

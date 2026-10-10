@@ -6,6 +6,9 @@ protocol JournalRepositoryProtocol: Sendable {
     func create(_ body: JournalWriteBody) async throws -> JournalEntry
     func update(id: String, body: JournalWriteBody) async throws -> JournalEntry
     func remove(id: String) async throws
+    func photoAllowance(entryId: String) async throws -> PhotoAllowance
+    func photoChallenge() async throws -> PhotoChallenge
+    func uploadPhoto(entryId: String, jpeg: Data) async throws -> JournalMediaItem
 }
 
 extension JournalRepositoryProtocol {
@@ -13,6 +16,8 @@ extension JournalRepositoryProtocol {
         try await list(page: page, limit: 20)
     }
 }
+
+private struct PhotoChallengeBody: Encodable {}
 
 struct JournalRepository: JournalRepositoryProtocol, Sendable {
     var api: APIClient
@@ -35,5 +40,17 @@ struct JournalRepository: JournalRepositoryProtocol, Sendable {
 
     func remove(id: String) async throws {
         try await api.delete(Endpoint.journalEntry(id))
+    }
+
+    func photoAllowance(entryId: String) async throws -> PhotoAllowance {
+        try await api.get(Endpoint.journalPhotoAllowance(entryId))
+    }
+
+    func photoChallenge() async throws -> PhotoChallenge {
+        try await api.post(Endpoint.journalPhotoChallenge, body: PhotoChallengeBody())
+    }
+
+    func uploadPhoto(entryId: String, jpeg: Data) async throws -> JournalMediaItem {
+        try await api.postBytes(Endpoint.journalMedia(entryId), body: jpeg, contentType: "image/jpeg")
     }
 }

@@ -12,6 +12,9 @@ final class SpiritualJourneyViewModel {
     var page: JourneyPage?
     var busy = false
     var notice: String?
+    var refreshNotice: String?
+    var refreshing: Set<String> = []
+    private var shown: [String: [String]] = [:]
 
     init(journey: any SpiritualJourneyRepositoryProtocol) {
         self.journey = journey
@@ -31,6 +34,9 @@ final class SpiritualJourneyViewModel {
         if self.userId != userId || self.day != day {
             page = nil
             notice = nil
+            refreshNotice = nil
+            refreshing = []
+            shown = [:]
             self.userId = userId
             self.day = day
         }
@@ -66,12 +72,76 @@ final class SpiritualJourneyViewModel {
         await load(userId: userId, now: now)
     }
 
+    func refresh(role: String, now: Date = Date()) async {
+        guard ["intention", "prayer", "reading", "reflection"].contains(role) else { return }
+        guard page != nil, let userId, !refreshing.contains(role) else { return }
+        let owner = userId
+        let day = self.day
+        let current = Self.card(page, role)?.id
+        let exclude = Self.exclude(shown[role] ?? [], current)
+        refreshing.insert(role)
+        refreshNotice = nil
+        defer { refreshing.remove(role) }
+        do {
+            let item = try await journey.refresh(userId: userId, role: role, exclude: exclude.joined(separator: ","))
+            guard self.userId == owner, self.day == day, var latest = page else { return }
+            guard Self.card(latest, role)?.id == current else { return }
+            guard let item, item.id != current else {
+                refreshNotice = "Yeni içerik alınamadı."
+                return
+            }
+            shown[role] = exclude
+            latest = Self.replace(latest, role, item)
+            page = latest
+            journey.remember(userId: owner, page: latest, now: now)
+        } catch is CancellationError {
+            return
+        } catch {
+            guard self.userId == owner, self.day == day else { return }
+            refreshNotice = "Yeni içerik alınamadı."
+        }
+    }
+
     func reset() {
         generation += 1
         page = nil
         notice = nil
+        refreshNotice = nil
+        refreshing = []
+        shown = [:]
         busy = false
         userId = nil
         day = nil
+    }
+
+    private static func card(_ page: JourneyPage?, _ role: String) -> SpiritCard? {
+        switch role {
+        case "intention": page?.intention
+        case "prayer": page?.prayer
+        case "reading": page?.reading
+        case "reflection": page?.reflection
+        default: nil
+        }
+    }
+
+    private static func replace(_ page: JourneyPage, _ role: String, _ item: SpiritCard) -> JourneyPage {
+        var next = page
+        switch role {
+        case "intention": next.intention = item
+        case "prayer": next.prayer = item
+        case "reading": next.reading = item
+        case "reflection": next.reflection = item
+        default: break
+        }
+        return next
+    }
+
+    private static func exclude(_ shown: [String], _ current: String?) -> [String] {
+        var ids = shown
+        if let current, !current.isEmpty { ids.append(current) }
+        var unique: [String] = []
+        for id in ids where !unique.contains(id) { unique.append(id) }
+        if unique.count > 12 { unique = Array(unique.suffix(12)) }
+        return unique
     }
 }

@@ -7,7 +7,13 @@ import com.yonababy.app.feature.journal.state.JournalUi
 import com.yonababy.app.ui.*
 
 import android.app.DatePickerDialog
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -43,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.journal.model.JournalEntry
+import com.yonababy.app.feature.journal.model.JournalPhotoCopy
 import com.yonababy.app.feature.journal.model.istanbulTodayIso
 import com.yonababy.app.feature.journal.model.journalComposerTypes
 import com.yonababy.app.feature.journal.model.journalDateLabel
@@ -77,11 +84,11 @@ fun JournalScreen(
             state.editing -> key(state.selected?.id ?: "new") {
                 JournalEditor(
                     state.selected,
-                    state.loading,
-                    state.error,
+                    state,
                     babyName,
                     onSave = { title, body, date, mood, type -> onEvent(JournalEvent.Save(title, body, date, mood, type)) },
                     onClose = { onEvent(JournalEvent.CloseEditor) },
+                    onEvent = onEvent,
                 )
             }
             state.selected != null -> JournalDetail(state, guest, babyName, onEvent, onBack)
@@ -136,11 +143,11 @@ private fun JournalDetail(state: JournalUi, guest: Boolean, babyName: String?, o
 @Composable
 private fun JournalEditor(
     existing: JournalEntry?,
-    loading: Boolean,
-    error: String?,
+    state: JournalUi,
     babyName: String?,
     onSave: (String, String, String, String?, String) -> Unit,
     onClose: () -> Unit,
+    onEvent: (JournalEvent) -> Unit,
 ) {
     val context = LocalContext.current
     var title by rememberSaveable { mutableStateOf(existing?.title.orEmpty()) }
@@ -150,7 +157,13 @@ private fun JournalEditor(
     var entryType by rememberSaveable { mutableStateOf(existing?.entryType ?: "note") }
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
     val dirty = title != existing?.title.orEmpty() || body != existing?.body.orEmpty() || entryDate != (existing?.entryDate ?: istanbulTodayIso()) || mood != existing?.mood || entryType != (existing?.entryType ?: "note")
+    val loading = state.loading
+    val error = state.error
     val canSave = if (entryType == "feeling") !mood.isNullOrBlank() else body.isNotBlank()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        val jpeg = uri?.let { journalJpeg(context, it) } ?: return@rememberLauncherForActivityResult
+        onEvent(JournalEvent.StagePhoto(jpeg))
+    }
     val hint = if (entryType == "letter") journalLetterHeading(babyName) else "Aklından geçenleri buraya yaz..."
     fun leave() {
         if (dirty) confirmLeave = true else onClose()
@@ -192,6 +205,24 @@ private fun JournalEditor(
         }
         Text(journalDateLabel(entryDate, true), color = JournalMuted, fontSize = 14.sp)
         Text("Bu kayıt tıbbi takip değildir. Hafta, gebelik tarihin varsa kayıt sırasında hesaplanır.", color = JournalMuted, fontSize = 13.sp, lineHeight = 18.sp)
+        if (existing == null) {
+            Text(JournalPhotoCopy.saveFirst, color = JournalMuted, fontSize = 13.sp)
+        } else {
+            Text(state.photoSummary.ifBlank { JournalPhotoCopy.free }, color = JournalInk, fontSize = 14.sp)
+            Text("Fotoğraf ve ultrason aynı hakka girer. Bir anıda en fazla 3 görsel durur.", color = JournalMuted, fontSize = 13.sp)
+            SecondaryButton("Fotoğraf veya ultrason seç", enabled = state.photoRemaining > 0) {
+                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }
+            if (state.hasStagedPhoto) {
+                Text(if (state.rewardRequired) JournalPhotoCopy.watch else "Seçilen görsel duruyor.", color = JournalMuted, fontSize = 13.sp)
+                PrimaryButton(
+                    if (state.rewardRequired) "Reklam izle ve fotoğraf ekle" else "Fotoğrafı ekle",
+                    enabled = !loading && state.photoRemaining > 0,
+                    onClick = { onEvent(JournalEvent.AddPhoto) },
+                )
+            }
+            state.photoNotice?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
+        }
         error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         if (loading) {
             CircularProgressIndicator(color = JournalClay)
@@ -243,6 +274,15 @@ private fun FeelingRow(values: List<String>, selected: String?, onSelect: (Strin
                 )
             }
         }
+    }
+}
+
+private fun journalJpeg(context: android.content.Context, uri: Uri): ByteArray? {
+    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+    val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+    return java.io.ByteArrayOutputStream().use { out ->
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)
+        out.toByteArray()
     }
 }
 

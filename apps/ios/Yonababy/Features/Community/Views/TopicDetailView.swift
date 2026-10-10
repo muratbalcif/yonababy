@@ -23,10 +23,11 @@ struct TopicDetailView: View {
                     }
                     topicCard(topic)
                     Text("Yanıtlar")
-                        .font(.title3.weight(.semibold))
+                        .font(.system(size: 18, weight: .semibold))
                         .foregroundStyle(YonababyColor.ink)
                     if detail.replies.isEmpty {
                         Text("Henüz yorum yok.")
+                            .font(.system(size: 15))
                             .foregroundStyle(YonababyColor.muted)
                     } else {
                         ForEach(detail.replies) { reply in
@@ -50,6 +51,7 @@ struct TopicDetailView: View {
             }
             .padding(20)
         }
+        .scrollDismissesKeyboard(.interactively)
         .background(YonababyColor.background)
         .navigationTitle("Konu")
         .navigationBarTitleDisplayMode(.inline)
@@ -73,9 +75,11 @@ struct TopicDetailView: View {
     private func topicCard(_ topic: ForumTopic) -> some View {
         YonababyCard {
             VStack(alignment: .leading, spacing: 8) {
-                Text(topic.title).font(.title3.weight(.semibold)).foregroundStyle(YonababyColor.ink)
-                Text(topic.author.nickname).font(.subheadline).foregroundStyle(YonababyColor.muted)
+                Text(topic.title).font(.system(size: 20, weight: .semibold)).foregroundStyle(YonababyColor.ink)
+                Text(topic.author.nickname).font(.system(size: 14)).foregroundStyle(YonababyColor.muted)
                 Text(topic.body ?? topic.preview ?? "")
+                    .font(.system(size: 16))
+                    .lineSpacing(8)
                     .foregroundStyle(YonababyColor.ink)
                 HStack {
                     Button(topic.liked ? "Beğeniyi geri al" : "Beğen") {
@@ -106,7 +110,7 @@ struct TopicDetailView: View {
     private func replyCard(_ reply: ForumReply) -> some View {
         YonababyCard {
             VStack(alignment: .leading, spacing: 8) {
-                Text(reply.author.nickname).font(.subheadline).foregroundStyle(YonababyColor.muted)
+                Text(reply.author.nickname).font(.system(size: 13)).foregroundStyle(YonababyColor.muted)
                 if detail.editingReplyId == reply.id {
                     TextField("Yanıt", text: $detail.editReplyText, axis: .vertical)
                         .lineLimit(3...8)
@@ -123,7 +127,10 @@ struct TopicDetailView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(YonababyColor.accent)
                 } else {
-                    Text(reply.body).foregroundStyle(YonababyColor.ink)
+                    Text(reply.body)
+                        .font(.system(size: 15))
+                        .lineSpacing(6)
+                        .foregroundStyle(YonababyColor.ink)
                 }
                 HStack {
                     Button(reply.liked ? "Beğeniyi geri al" : "Beğen") {

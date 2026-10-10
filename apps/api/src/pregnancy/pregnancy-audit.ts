@@ -6,6 +6,9 @@ export const PREGNANCY_STATUS = {
 export const PREGNANCY_AUDIT = {
   datesUpdated: 'pregnancy.dates_updated',
   closed: 'pregnancy.closed',
+  birthRecorded: 'pregnancy.birth_recorded',
+  birthCorrected: 'pregnancy.birth_corrected',
+  birthUndone: 'pregnancy.birth_undone',
 } as const;
 
 export type PregnancyDates = {
@@ -23,6 +26,12 @@ export function pregnancyDateAuditNote(previous: PregnancyDates, next: Pregnancy
 export function pregnancyCloseAuditNote(): string {
   return JSON.stringify({
     status: { from: PREGNANCY_STATUS.active, to: PREGNANCY_STATUS.closed },
+  });
+}
+
+export function pregnancyBirthAuditNote(birthDate: string, previous: string | null): string {
+  return JSON.stringify({
+    birthDate: { from: previous, to: birthDate },
   });
 }
 

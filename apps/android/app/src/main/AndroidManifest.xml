@@ -65,6 +65,17 @@
             </intent-filter>
         </activity>
         <service
+            android:name=".feature.watch.WatchOpenListener"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/yonababy/open"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
+        <service
             android:name=".feature.notification.YonababyMessagingService"
             android:exported="false">
             <intent-filter>

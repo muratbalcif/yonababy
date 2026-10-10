@@ -11,4 +11,10 @@ data class JournalUi(
     val selected: JournalEntry? = null,
     val editing: Boolean = false,
     val confirmDelete: Boolean = false,
+    val photoNotice: String? = null,
+    val photoSummary: String = "",
+    val photoRemaining: Int = 3,
+    val rewardRequired: Boolean = false,
+    val hasStagedPhoto: Boolean = false,
+    val photoChallenge: String? = null,
 )

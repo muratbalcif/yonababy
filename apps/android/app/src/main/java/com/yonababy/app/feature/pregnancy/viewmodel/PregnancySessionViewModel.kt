@@ -12,16 +12,24 @@ import com.yonababy.app.feature.auth.model.closeFailureMessage
 import com.yonababy.app.feature.pregnancy.WeekSession
 import com.yonababy.app.feature.pregnancy.domain.repository.PregnancyRepository
 import com.yonababy.app.feature.pregnancy.model.ContentPreferences
+import com.yonababy.app.feature.pregnancy.model.birthDateIssue
+import com.yonababy.app.feature.pregnancy.model.istanbulToday
 import com.yonababy.app.feature.pregnancy.model.PregnancySnapshot
 import com.yonababy.app.feature.pregnancy.model.WeekContent
+import com.yonababy.app.feature.pregnancy.model.formatIsoDateTr
 import com.yonababy.app.feature.pregnancy.model.WeekFailure
 import com.yonababy.app.feature.pregnancy.model.WeekPayload
 import com.yonababy.app.feature.pregnancy.model.sizeCard
 import com.yonababy.app.feature.pregnancy.offlineWeekPayload
 import com.yonababy.app.feature.profile.model.pregnancyDateError as profileDateError
+import com.yonababy.app.session.SessionState
 import com.yonababy.app.session.ShellSignal
 import com.yonababy.app.session.ShellState
 import com.yonababy.app.session.SessionManager
+import com.yonababy.core.watchface.NoOpWatchFaceRelay
+import com.yonababy.core.watchface.WatchFaceBook
+import com.yonababy.core.watchface.watchSyncedLabel
+import java.time.Instant
 import com.yonababy.app.session.launchOnShell
 import com.yonababy.app.state.WeekUi
 import com.yonababy.app.ui.Route
@@ -31,6 +39,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 
 @HiltViewModel
@@ -40,8 +50,11 @@ class PregnancyViewModel @Inject constructor(
     private val pregnancyRepo: PregnancyRepository,
     private val weekSession: WeekSession,
     private val analytics: Analytics = NoOpAnalytics,
+    private val watch: WatchFaceBook = WatchFaceBook(NoOpWatchFaceRelay()),
 ) : ViewModel() {
     private val homeLock = Mutex()
+    private val birthFlow = MutableStateFlow(BirthDraft())
+    val birth: StateFlow<BirthDraft> = birthFlow
 
     init {
         viewModelScope.launch {
@@ -92,6 +105,57 @@ class PregnancyViewModel @Inject constructor(
             }
         }
     }
+
+    fun openBirth(correcting: Boolean) {
+        val pregnancy = shell.flow.value.pregnancy
+        birthFlow.value = BirthDraft(
+            open = true,
+            correcting = correcting,
+            date = if (correcting) pregnancy?.birthDate.orEmpty() else "",
+            name = pregnancy?.babyName.orEmpty(),
+        )
+    }
+
+    fun editBirthDate(value: String) = birthFlow.update { it.copy(date = value, error = null) }
+
+    fun editBirthName(value: String) = birthFlow.update { it.copy(name = value) }
+
+    fun dismissBirth() = birthFlow.update { it.copy(open = false) }
+
+    fun submitBirth() {
+        val draft = birthFlow.value
+        val pregnancy = shell.flow.value.pregnancy
+        val issue = birthDateIssue(draft.date, pregnancy?.startDate, istanbulToday())
+        if (issue != null) {
+            birthFlow.update { it.copy(date = draft.date, name = draft.name, error = issue, open = true) }
+            return
+        }
+        val babyName = draft.name.trim().ifBlank { null }
+        launchOnShell(shell, sessions) {
+            try {
+                val saved = if (draft.correcting) {
+                    pregnancyRepo.correctBirth(draft.date, babyName)
+                } else {
+                    pregnancyRepo.recordBirth(draft.date, babyName)
+                }
+                writeHome(saved, shell.flow.value.preferences)
+                birthFlow.value = BirthDraft()
+            } catch (error: ApiException) {
+                birthFlow.update {
+                    it.copy(date = draft.date, name = draft.name, open = true, error = error.message ?: "Doğum kaydı tamamlanamadı.")
+                }
+            }
+        }
+    }
+
+    fun undoBirth() = launchOnShell(shell, sessions) {
+        val saved = pregnancyRepo.undoBirth()
+        writeHome(saved, shell.flow.value.preferences)
+    }
+
+    fun storyTitle(): String = pregnancyRepo.readStoryTitle()
+
+    fun saveStoryTitle(title: String) = pregnancyRepo.saveStoryTitle(title)
 
     fun closePregnancy() = launchOnShell(shell, sessions) {
         try {
@@ -177,7 +241,12 @@ class PregnancyViewModel @Inject constructor(
     }
 
     private fun openFromTab() {
-        val week = shell.flow.value.pregnancy?.week
+        val pregnancy = shell.flow.value.pregnancy
+        if (pregnancy?.status == "born") {
+            shell.flow.update { it.copy(route = Route.Home, error = null, notice = null) }
+            return
+        }
+        val week = pregnancy?.week
         if (week == null) {
             shell.flow.update {
                 it.copy(route = Route.BabyName, error = null, notice = null)
@@ -193,15 +262,16 @@ class PregnancyViewModel @Inject constructor(
             if (!shell.flow.value.awaitingHome) return
             try {
                 val loaded = loadHome()
-                val note = homeNote(loaded.first, loaded.second)
+                val note = homeNote(loaded.pregnancy, loaded.preferences)
                 shell.flow.update {
                     it.copy(
-                        pregnancy = loaded.first,
-                        preferences = loaded.second,
+                        pregnancy = loaded.pregnancy,
+                        preferences = loaded.preferences,
                         awaitingHome = false,
                     ).copyNote(note)
                 }
-                shell.homeGate?.complete(loaded.first == null)
+                publishWatch(loaded.pregnancy, note, loaded.fresh)
+                shell.homeGate?.complete(loaded.pregnancy == null)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: ApiException) {
@@ -220,6 +290,7 @@ class PregnancyViewModel @Inject constructor(
         notice: String? = null,
     ) {
         val note = homeNote(saved, preferences)
+        publishWatch(saved, note, fresh = true)
         shell.flow.update {
             it.copy(
                 pregnancy = saved,
@@ -230,18 +301,45 @@ class PregnancyViewModel @Inject constructor(
         }
     }
 
-    private suspend fun loadHome(): Pair<PregnancySnapshot?, ContentPreferences> {
+    private suspend fun loadHome(): LoadedHome {
         return try {
             val pregnancy = pregnancyRepo.pregnancy()
             val preferences = pregnancyRepo.preferences()
             if (pregnancy != null) {
                 pregnancyRepo.saveOnboarding(pregnancy, preferences)
             }
-            pregnancy to preferences
+            LoadedHome(pregnancy, preferences, fresh = true)
         } catch (error: ApiException) {
             if (error.status != null) throw error
-            pregnancyRepo.readOnboarding()?.let { it.first to it.second } ?: (null to ContentPreferences())
+            val cached = pregnancyRepo.readOnboarding()
+            LoadedHome(cached?.first, cached?.second ?: ContentPreferences(), fresh = false)
         }
+    }
+
+    private fun publishWatch(pregnancy: PregnancySnapshot?, note: HomeNote, fresh: Boolean) {
+        val userId = sessions.userId()
+        if (userId.isBlank()) return
+        if (!fresh) {
+            watch.fail(userId)
+            return
+        }
+        val development = note.article?.babyDevelopment?.takeIf { it.isNotBlank() }
+            ?: note.article?.summary.orEmpty()
+        val week = pregnancy?.week
+        val day = pregnancy?.day
+        watch.publishPregnancy(
+            userId = userId,
+            accountStatus = if (sessions.state.value is SessionState.Guest) "guest" else "registered",
+            week = week,
+            day = day,
+            weekLine = if (week != null && day != null) "$week. hafta, $day. gün" else null,
+            dueLine = pregnancy?.dueDate?.takeIf { it.isNotBlank() }?.let { "Tahmini doğum ${formatIsoDateTr(it)}" },
+            daysRemaining = pregnancy?.daysRemaining,
+            development = development,
+            developmentMissing = development.isBlank(),
+            syncedAt = Instant.now().toString(),
+            syncedLabel = watchSyncedLabel(),
+        )
     }
 
     private fun showWeek(week: Int, force: Boolean = false) {
@@ -307,6 +405,9 @@ class PregnancyViewModel @Inject constructor(
     }
 
     private suspend fun homeNote(pregnancy: PregnancySnapshot?, preferences: ContentPreferences): HomeNote {
+        if (pregnancy?.status == "born") {
+            return HomeNote("Hamilelik anıların duruyor.", null)
+        }
         val week = pregnancy?.week
         if (week == null || pregnancy.day == null) {
             return HomeNote("Haftalık not, gebelik tarihi eklendiğinde hazırlanacak.", null)
@@ -344,6 +445,20 @@ class PregnancyViewModel @Inject constructor(
         )
     }
 }
+
+private data class LoadedHome(
+    val pregnancy: PregnancySnapshot?,
+    val preferences: ContentPreferences,
+    val fresh: Boolean,
+)
+
+data class BirthDraft(
+    val open: Boolean = false,
+    val correcting: Boolean = false,
+    val date: String = "",
+    val name: String = "",
+    val error: String? = null,
+)
 
 private data class HomeNote(
     val text: String,

@@ -48,7 +48,21 @@ final class GoogleFullScreenClient: NSObject, FullScreenAdClient, FullScreenCont
     }
 
     func showRewarded() async -> AdRewardResult {
+        await presentRewarded(customData: nil, userId: nil)
+    }
+
+    func showRewarded(customData: String, userId: String) async -> AdRewardResult {
+        await presentRewarded(customData: customData, userId: userId)
+    }
+
+    private func presentRewarded(customData: String?, userId: String?) async -> AdRewardResult {
         guard let rewarded, let host = AdHost.controller() else { return .unavailable }
+        if let customData, let userId, !customData.isEmpty, !userId.isEmpty {
+            let options = ServerSideVerificationOptions()
+            options.customRewardText = customData
+            options.userIdentifier = userId
+            rewarded.serverSideVerificationOptions = options
+        }
         self.rewarded = nil
         earned = false
         rewardFinished = false

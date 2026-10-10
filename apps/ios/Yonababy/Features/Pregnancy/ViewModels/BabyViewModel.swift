@@ -75,6 +75,14 @@ final class BabyViewModel {
         "\(measure(weight.value)) \(weight.unit)"
     }
 
+    func amount(_ value: Double, _ unit: String) -> String {
+        "\(measure(value)) \(unit)"
+    }
+
+    func measurementShort(_ type: String) -> String {
+        type == "crown_heel" ? "Baş-topuk" : "Baş-popo"
+    }
+
     private func measure(_ value: Double) -> String {
         value.rounded() == value ? String(Int(value)) : String(value)
     }

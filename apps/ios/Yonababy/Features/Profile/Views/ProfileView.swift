@@ -88,7 +88,21 @@ struct ProfileView: View {
                 Text("Gebelik")
                     .font(.headline)
                     .foregroundStyle(YonababyColor.ink)
-                if let pregnancy = profile.pregnancy, let week = pregnancy.week, let day = pregnancy.day {
+                if let pregnancy = profile.pregnancy, pregnancy.isBorn {
+                    Text("Doğum kaydı")
+                        .foregroundStyle(YonababyColor.ink)
+                    if let birth = pregnancy.birthDate?.nilIfEmpty {
+                        Text("Doğum tarihi \(birth)")
+                            .font(.subheadline)
+                            .foregroundStyle(YonababyColor.muted)
+                    }
+                    if let baby = pregnancy.babyName?.nilIfEmpty {
+                        Text(baby).font(.subheadline).foregroundStyle(YonababyColor.muted)
+                    }
+                    Button(BirthRules.defaultTitle) { shell.openStory() }
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(YonababyColor.accent)
+                } else if let pregnancy = profile.pregnancy, let week = pregnancy.week, let day = pregnancy.day {
                     Text("\(week). hafta, \(day). gün")
                         .foregroundStyle(YonababyColor.ink)
                     if let due = pregnancy.dueDate?.nilIfEmpty {
@@ -102,10 +116,12 @@ struct ProfileView: View {
                 } else if profile.pregnancyMissing {
                     Text(ProfileCopy.missingPregnancy).foregroundStyle(YonababyColor.muted)
                 }
-                Button("Gebelik tarihi") { shell.prepareDateEdit() }
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(YonababyColor.accent)
-                    .accessibilityLabel("Gebelik tarihini düzenle")
+                if profile.pregnancy?.isBorn != true {
+                    Button("Gebelik tarihi") { shell.prepareDateEdit() }
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(YonababyColor.accent)
+                        .accessibilityLabel("Gebelik tarihini düzenle")
+                }
             }
         }
     }

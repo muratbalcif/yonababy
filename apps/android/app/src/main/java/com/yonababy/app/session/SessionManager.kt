@@ -7,6 +7,8 @@ import com.yonababy.app.feature.auth.domain.repository.AuthRepository
 import com.yonababy.app.feature.auth.model.CredentialGateway
 import com.yonababy.app.feature.notification.data.DeviceLogout
 import com.yonababy.app.network.SessionEvents
+import com.yonababy.core.watchface.NoOpWatchFaceRelay
+import com.yonababy.core.watchface.WatchFaceBook
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -23,6 +25,7 @@ class SessionManager @Inject constructor(
     private val events: SessionEvents,
     private val devices: DeviceLogout,
     private val credentials: CredentialGateway = CredentialGateway.Unavailable,
+    private val watch: WatchFaceBook = WatchFaceBook(NoOpWatchFaceRelay()),
 ) {
     private val stateFlow = MutableStateFlow(initialState())
     val state: StateFlow<SessionState> = stateFlow
@@ -114,6 +117,7 @@ class SessionManager @Inject constructor(
         } catch (_: Exception) {
         } finally {
             runCatching { credentials.signOut() }
+            watch.clear()
             cache.sealSession(id)
             closedUserId = id
             tokens.clear()
@@ -127,6 +131,7 @@ class SessionManager @Inject constructor(
 
     fun clear() {
         runCatching { credentials.signOut() }
+        watch.clear()
         cache.clearUser(userId())
         tokens.clear()
         stateFlow.value = SessionState.LoggedOut
@@ -143,6 +148,7 @@ class SessionManager @Inject constructor(
         val previous = userId().ifBlank { closedUserId }
         if (previous.isNotBlank() && previous != session.userId) {
             cache.clearUser(previous)
+            watch.clear()
         }
         closedUserId = ""
         cache.markEntered()
@@ -157,6 +163,7 @@ class SessionManager @Inject constructor(
 
     private fun expire() {
         runCatching { credentials.signOut() }
+        watch.clear()
         cache.clearUser(userId())
         tokens.clear()
         stateFlow.value = SessionState.LoggedOut

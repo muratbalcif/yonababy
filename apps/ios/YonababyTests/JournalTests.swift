@@ -192,6 +192,44 @@ private final class FakeJournalRepository: JournalRepositoryProtocol, @unchecked
         removed.append(id)
         if let failure { throw failure }
     }
+
+    var allowance = PhotoAllowance(
+        date: "2026-10-10",
+        resetsOn: "2026-10-11",
+        freeAvailable: true,
+        freeUsed: false,
+        rewardAvailable: 0,
+        rewardRequired: false,
+        entryPhotoCount: 0,
+        entryPhotoRemaining: 3,
+        entryPhotoLimit: 3,
+        rewardVerification: true
+    )
+    var uploads = 0
+    var challenges = 0
+
+    func photoAllowance(entryId: String) async throws -> PhotoAllowance {
+        if let failure { throw failure }
+        return allowance
+    }
+
+    func photoChallenge() async throws -> PhotoChallenge {
+        challenges += 1
+        if let failure { throw failure }
+        return PhotoChallenge(challengeId: "c\(challenges)", customData: "c\(challenges)")
+    }
+
+    func uploadPhoto(entryId: String, jpeg: Data) async throws -> JournalMediaItem {
+        uploads += 1
+        if let failure { throw failure }
+        allowance.entryPhotoCount += 1
+        allowance.entryPhotoRemaining = max(0, 3 - allowance.entryPhotoCount)
+        allowance.freeAvailable = false
+        allowance.freeUsed = true
+        allowance.rewardRequired = allowance.entryPhotoRemaining > 0 && allowance.rewardAvailable < 1
+        allowance.rewardAvailable = max(0, allowance.rewardAvailable - 1)
+        return JournalMediaItem(id: "m\(uploads)")
+    }
 }
 
 private final class JournalPause: @unchecked Sendable {

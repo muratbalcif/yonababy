@@ -64,6 +64,13 @@ describe('cors origins', () => {
     expect(ready.cloudflareEmailFrom).toBe('noreply@yonababy.com');
   });
 
+  it('runs notification jobs in production unless they are turned off', () => {
+    expect(env({ NODE_ENV: 'development' }).notificationJobs).toBe(false);
+    expect(env({ NODE_ENV: 'production' }).notificationJobs).toBe(true);
+    expect(env({ NODE_ENV: 'production', NOTIFICATION_JOBS: 'false' }).notificationJobs).toBe(false);
+    expect(env({ NODE_ENV: 'development', NOTIFICATION_JOBS: 'true' }).notificationJobs).toBe(true);
+  });
+
   it('requires Quran Foundation client credentials only in production', () => {
     expect(env({ NODE_ENV: 'development' }).nodeEnv).toBe('development');
     expect(() => env({ NODE_ENV: 'production', QF_CLIENT_ID: '' })).toThrow('QF_CLIENT_ID is required in production');

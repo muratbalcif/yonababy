@@ -132,6 +132,28 @@ describe('notification schedules', () => {
     }]);
   });
 
+  it('retries the same day when no daily content was written', async () => {
+    let closed = 0;
+    const result = await runNotificationSchedules(harness({
+      compose: async () => ({ draft: null, reason: 'NO_DAILY_CONTENT', message: 'Bugün için günlük içerik bulunamadı' }),
+      finish: () => {
+        closed += 1;
+      },
+    }), nine);
+    expect(result.skipped).toBe(1);
+    expect(closed).toBe(0);
+  });
+
+  it('closes the slot after a send and leaves a manual run open', async () => {
+    let closed = 0;
+    const finish = () => {
+      closed += 1;
+    };
+    await runNotificationSchedules(harness({ finish }), nine);
+    await runNotificationSchedules(harness({ finish }), nine, row.id);
+    expect(closed).toBe(1);
+  });
+
   it('names a missing daily item as the skip reason', async () => {
     const result = await runNotificationSchedules(harness({
       compose: async () => ({ draft: null, reason: 'NO_DAILY_CONTENT', message: 'Bugün için günlük içerik bulunamadı' }),
@@ -219,9 +241,11 @@ function harness(overrides: {
   compose?: Parameters<typeof runNotificationSchedules>[0]['compose'];
   publish?: (draft: { userId: string; deduplicationKey?: string }) => Promise<{ outcome: 'created' | 'skipped' | 'duplicate'; id?: string }>;
   status?: (id: string) => Promise<string | null>;
+  finish?: (row: ScheduleRecord, date: string) => void;
 }): Parameters<typeof runNotificationSchedules>[0] {
   return {
     due: overrides.due ?? (async () => [row]),
+    finish: overrides.finish,
     schedule: async () => row,
     countEligible: overrides.countEligible ?? (async () => 1),
     pageEligible: overrides.pageEligible ?? (async () => ['user-1']),

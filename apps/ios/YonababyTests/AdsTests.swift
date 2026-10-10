@@ -123,6 +123,7 @@ final class AdManagerTests: XCTestCase {
         XCTAssertEqual(client.shownInterstitials, 0)
         ads.scene(active: false, now: start.addingTimeInterval(AdsPolicy.sessionTimeout))
         ads.scene(active: true, now: start.addingTimeInterval(AdsPolicy.sessionTimeout * 2))
+        await ads.waitForPresentation()
         XCTAssertEqual(client.shownInterstitials, 1)
     }
 
@@ -135,6 +136,7 @@ final class AdManagerTests: XCTestCase {
         ads.bind(userId: "user")
         ads.markNavigationReady()
         await ads.waitForConsent()
+        await ads.waitForPresentation()
         XCTAssertEqual(client.shownInterstitials, 1)
         ads.scene(active: false, now: start)
         ads.scene(active: true, now: start.addingTimeInterval(10))

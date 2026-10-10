@@ -1,10 +1,17 @@
 package com.yonababy.app.feature.home.presentation
 
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yonababy.app.feature.birth.page.BirthDialog
 import com.yonababy.app.feature.daily.viewmodel.DailyViewModel
 import com.yonababy.app.feature.home.page.HomeScreen
 import com.yonababy.app.feature.home.viewmodel.HomeViewModel
@@ -31,13 +38,16 @@ fun HomeRoute(
     onSpiritItem: (String) -> Unit,
     onNotifications: () -> Unit,
     onBabyName: () -> Unit,
+    onOpenStory: () -> Unit,
 ) {
     val home: HomeViewModel = hiltViewModel()
     val pregnancy: PregnancyViewModel = hiltViewModel()
     val daily: DailyViewModel = hiltViewModel()
     val dash by home.state.collectAsStateWithLifecycle()
+    val birth by pregnancy.birth.collectAsStateWithLifecycle()
+    var undoAsk by remember { mutableStateOf(false) }
     val spiritOn = state.preferences.spirit
-    val birthOn = spiritOn && approachingBirth(state.pregnancy?.trimester)
+    val birthOn = spiritOn && state.pregnancy?.status != "born" && approachingBirth(state.pregnancy?.trimester)
     LaunchedEffect(state.userId) {
         if (state.userId.isNotBlank()) daily.loadForHome()
         home.loadJournal()
@@ -71,5 +81,33 @@ fun HomeRoute(
         onRetryJournal = home::loadJournal,
         onRetrySpirit = { home.loadSpirit(true) },
         onRetryBirth = { home.loadBirth(true) },
+        onAskBirth = { pregnancy.openBirth(false) },
+        onCorrectBirth = { pregnancy.openBirth(true) },
+        onUndoBirth = { undoAsk = true },
+        onOpenStory = onOpenStory,
     )
+    if (birth.open) {
+        BirthDialog(
+            birth,
+            state.pregnancy,
+            pregnancy::editBirthDate,
+            pregnancy::editBirthName,
+            pregnancy::submitBirth,
+            pregnancy::dismissBirth,
+        )
+    }
+    if (undoAsk) {
+        AlertDialog(
+            onDismissRequest = { undoAsk = false },
+            title = { Text("Doğum kaydı geri alınsın mı?") },
+            text = { Text("Gebelik yeniden açılır. Anıların silinmez.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    undoAsk = false
+                    pregnancy.undoBirth()
+                }) { Text("Geri al") }
+            },
+            dismissButton = { TextButton(onClick = { undoAsk = false }) { Text("Vazgeç") } },
+        )
+    }
 }

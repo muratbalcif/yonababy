@@ -1,6 +1,6 @@
 # Anne Günlüğü medya
 
-V1'de fotoğraf kapalıdır. Mobil uygulamada fotoğraf ekleme, galeri, kamera veya izin isteği yoktur. Admin paneli anı fotoğrafı göstermez.
+Fotoğraf uçları `DIARY_PHOTO_ENABLED=false` iken 404 döner. Depolama sağlayıcısı seçilmediği için bayrak açılmaz. iOS ve Android kayıtlı anıda fotoğraf seçebilir; yükleme, özel kova ve bayrak olmadan tamamlanmaz. Admin paneli anı fotoğrafı göstermez.
 
 Kayıt `JournalEntry` üzerindedir. Fotoğraf ayrı bir albüm değildir; `JournalMedia.entryId` ile bir anıya bağlanır. İleride metin, mektup, duygu ve medya aynı anı zaman çizgisinden “Benim Hamilelik Hikâyem” hatıra kitabına seçilebilir. Bu akış V1'de yoktur.
 
@@ -13,6 +13,16 @@ Kayıt `JournalEntry` üzerindedir. Fotoğraf ayrı bir albüm değildir; `Journ
 - `DELETE /api/v1/journal/{id}/media/{mediaId}`
 
 Bayrak yalnız mobil düğmeyi gizlemez. API de reddeder.
+
+Kota ve ödül uçları bayraktan ayrıdır:
+
+- `GET /api/v1/journal/photo-allowance?entryId=`
+- `POST /api/v1/journal/photo-rewards/challenges`
+- `GET /api/v1/journal/photo-rewards/ssv`
+
+İstanbul takvim gününde ilk başarılı fotoğraf ücretsizdir. Sonrakiler, doğrulanmış bir ödüllü reklam hakkı ister. Bir reklam bir fotoğraftır. Aynı `transaction_id` ikinci hak vermez. Bir anıda fotoğraf ve ultrason birlikte en fazla 3 görseldir. Premium kota yoktur. Hak `JournalPhotoDay` ve `JournalPhotoReward` satırındadır; cihaz sayacı kullanılmaz.
+
+`ADMOB_SSV_ENABLED=false` iken challenge 503 `reward_verification_unavailable` döner ve SSV geri çağrısı hak yazmaz. İstemcinin “izledim” demesi hak vermez. Açmak için `ADMOB_SSV_ENABLED=true` ve `ADMOB_SSV_KEYS_URL` (varsayılan `https://www.gstatic.com/admob/reward/verifier-keys.json`) API sürecine konur. AdMob konsolundaki SSV URL’si `GET /api/v1/journal/photo-rewards/ssv` olur. Anahtar ve imza sırrı repoya yazılmaz.
 
 ## Depolama
 
@@ -37,5 +47,6 @@ Anı silinince bağlı medya önce `deletedAt` alır, nesne depodan silinir, son
 ## V2'de açmak
 
 1. Özel kova ve `ObjectStorage` gerçeklemesi seçilir. Kimlik repoya yazılmaz.
-2. `DIARY_PHOTO_ENABLED=true` yalnız API sürecine konur. Görüntü gövdesi için `image/jpeg`, `image/png` ve `image/webp` türlerinde ham gövde ayrıştırıcısı aynı bayrakla eklenir. Ayrıştırıcı V1'de yüklü değildir.
-3. Mobil fotoğraf yüzeyi ve izin isteği ancak bu bayrakla ayrıca açılır.
+2. `DIARY_PHOTO_ENABLED=true` yalnız API sürecine konur. Ham gövde ayrıştırıcısı `image/jpeg`, `image/png` ve `image/webp` için yüklüdür. HEIC sunucuda reddedilir; istemci JPEG’e çevirir.
+3. `ADMOB_SSV_ENABLED=true` ve AdMob SSV URL’si üretimde bağlanır. Bayrak kapalıyken ödül hakkı yazılmaz.
+4. `20261010170000_journal_photo_allowance` migration’ı uygulanır. Bu turda üretim veritabanına uygulanmadı.

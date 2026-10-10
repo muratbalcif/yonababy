@@ -41,6 +41,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3200
+      NOTIFICATION_JOBS: "true"
 
     depends_on:
       postgres:
