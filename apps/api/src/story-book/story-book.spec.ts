@@ -5,7 +5,7 @@ import { Logger } from '@nestjs/common';
 import { getDocument } from 'pdfjs-dist';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../common/api-error.js';
-import { StorageNotConfigured, UnconfiguredObjectStorage } from '../storage/object-storage.js';
+import { StorageNotConfigured, UnconfiguredObjectStorage, type ObjectStorage } from '../storage/object-storage.js';
 import { InMemoryStoryBookStore } from './in-memory-story-book.store.js';
 import { readStoryBookConfig } from './story-book-config.js';
 import type { StoryPhotoSource } from './story-book-photos.js';
@@ -285,7 +285,7 @@ describe('story book', () => {
   });
 
   it('does not invent a public media url when object storage is unconfigured', async () => {
-    const storage = new UnconfiguredObjectStorage();
+    const storage: ObjectStorage = new UnconfiguredObjectStorage();
     await expect(storage.read('users/ada/journal/earlier/scan.png')).resolves.toBeNull();
     await expect(storage.createSignedUrl('users/ada/journal/earlier/scan.png', 30)).rejects.toBeInstanceOf(StorageNotConfigured);
   });
