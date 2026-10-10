@@ -63,7 +63,12 @@ internal fun SpiritThemePicker(
     if (themes.isEmpty()) {
         return
     }
-    Text("Seçtiğin tema bir sonraki günden itibaren eşlik eder.", color = SpiritMuted, fontSize = 14.sp, lineHeight = 20.sp)
+    Text(
+        "Seçtiğin tema bir sonraki günden itibaren eşlik eder.",
+        color = SpiritMuted,
+        fontSize = 14.sp,
+        lineHeight = 20.sp
+    )
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         themes.forEach { theme ->
             val on = selected == theme.slug
@@ -94,28 +99,16 @@ internal fun SpiritTabShell(
     onPage: (String) -> Unit,
     content: @Composable () -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().background(White).verticalScroll(rememberScrollState())) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(White)
+            .verticalScroll(rememberScrollState())
+    ) {
         SpiritMast(onBack)
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .background(White, Sheet)
-                .padding(horizontal = 20.dp, vertical = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(
-                if (selected == "hub") {
-                    "Bugün kendine ve bebeğine biraz zaman ayır."
-                } else {
-                    "Bu özel yolculukta, sana ve bebeğine eşlik edecek manevi içerikler, dualar ve ilham verici yazılar burada durur. Yalnız onaylanmış ve kaynaklı metin gösterilir."
-                },
-                color = SpiritInk,
-                fontSize = (16 * scale).sp,
-                lineHeight = (24 * scale).sp,
-            )
-            SpiritPills(selected, onPage)
-            content()
-        }
+
+        SpiritPills(selected, onPage)
+        content()
     }
 }
 
@@ -125,22 +118,53 @@ private fun SpiritMast(onBack: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .height(210.dp)
-            .background(Brush.verticalGradient(listOf(Color(0xFF3C2A55), Color(0xFF7A4E6E), Color(0xFFE7B48C)))),
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color(0xFF3C2A55),
+                        Color(0xFF7A4E6E),
+                        Color(0xFFE7B48C)
+                    )
+                )
+            ),
     ) {
         Canvas(
-            Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
         ) {
             val ground = size.height * 0.72f
             val center = size.width * 0.5f
             val moon = Offset(size.width * 0.58f, size.height * 0.34f)
             drawCircle(Moon, 26.dp.toPx(), moon)
-            drawCircle(Color.Black, 22.dp.toPx(), moon + Offset(14.dp.toPx(), -8.dp.toPx()), blendMode = BlendMode.Clear)
+            drawCircle(
+                Color.Black,
+                22.dp.toPx(),
+                moon + Offset(14.dp.toPx(), -8.dp.toPx()),
+                blendMode = BlendMode.Clear
+            )
             drawCircle(Color.White, 2.5.dp.toPx(), Offset(size.width * 0.72f, size.height * 0.24f))
-            drawRect(Night, topLeft = Offset(0f, ground), size = androidx.compose.ui.geometry.Size(size.width, size.height - ground))
+            drawRect(
+                Night,
+                topLeft = Offset(0f, ground),
+                size = androidx.compose.ui.geometry.Size(size.width, size.height - ground)
+            )
             drawCircle(Night, 34.dp.toPx(), Offset(center, ground))
-            drawRect(Night, topLeft = Offset(center - 8.dp.toPx(), ground - 78.dp.toPx()), size = androidx.compose.ui.geometry.Size(6.dp.toPx(), 78.dp.toPx()))
-            drawRect(Night, topLeft = Offset(center - 92.dp.toPx(), ground - 70.dp.toPx()), size = androidx.compose.ui.geometry.Size(5.dp.toPx(), 70.dp.toPx()))
-            drawRect(Night, topLeft = Offset(center + 86.dp.toPx(), ground - 70.dp.toPx()), size = androidx.compose.ui.geometry.Size(5.dp.toPx(), 70.dp.toPx()))
+            drawRect(
+                Night,
+                topLeft = Offset(center - 8.dp.toPx(), ground - 78.dp.toPx()),
+                size = androidx.compose.ui.geometry.Size(6.dp.toPx(), 78.dp.toPx())
+            )
+            drawRect(
+                Night,
+                topLeft = Offset(center - 92.dp.toPx(), ground - 70.dp.toPx()),
+                size = androidx.compose.ui.geometry.Size(5.dp.toPx(), 70.dp.toPx())
+            )
+            drawRect(
+                Night,
+                topLeft = Offset(center + 86.dp.toPx(), ground - 70.dp.toPx()),
+                size = androidx.compose.ui.geometry.Size(5.dp.toPx(), 70.dp.toPx())
+            )
             val leaf = Path().apply {
                 moveTo(18.dp.toPx(), size.height * 0.2f)
                 quadraticTo(42.dp.toPx(), size.height * 0.08f, 28.dp.toPx(), size.height * 0.55f)
@@ -148,7 +172,11 @@ private fun SpiritMast(onBack: () -> Unit) {
             }
             drawPath(leaf, Color(0xFF24182C).copy(alpha = 0.55f))
         }
-        Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+        ) {
             IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart)) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri", tint = White)
             }
@@ -166,32 +194,37 @@ private fun SpiritMast(onBack: () -> Unit) {
 @Composable
 internal fun SpiritPills(selected: String, onPage: (String) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("hub" to "Bu Hafta", "categories" to "Kategoriler", "favorites" to "Favoriler").forEach { (id, label) ->
-            val on = selected == id
-            Surface(
-                onClick = { onPage(id) },
-                shape = RoundedCornerShape(20.dp),
-                color = if (on) SpiritRoseWash else White,
-                border = BorderStroke(1.dp, if (on) SpiritRose else com.yonababy.app.ui.Border),
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 44.dp)
-                    .semantics {
-                        role = Role.Tab
-                        this.selected = on
-                        contentDescription = if (on) "$label seçili" else label
-                    },
+        val id = "favorites"
+        val label = "Favoriler"
+        val on = selected == id
+        Surface(
+            onClick = { onPage("favorites") },
+            shape = RoundedCornerShape(20.dp),
+            color = if (on) SpiritRoseWash else White,
+            border = BorderStroke(1.dp, if (on) SpiritRose else com.yonababy.app.ui.Border),
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 44.dp)
+                .semantics {
+                    role = Role.Tab
+                    this.selected = on
+                    contentDescription = if (on) "$label seçili" else label
+                },
+        ) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Box(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
-                    Text(
-                        label,
-                        color = if (on) SpiritRose else SpiritInk,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                Text(
+                    label,
+                    color = if (on) SpiritRose else SpiritInk,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

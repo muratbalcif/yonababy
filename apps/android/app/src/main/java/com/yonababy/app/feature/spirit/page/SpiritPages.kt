@@ -172,7 +172,7 @@ private fun SpiritCategories(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (themes.isEmpty()) {
             Text(
-                "Yayımlanmış kategori yok. Liste yönetici panelindeki temalardan gelir.",
+                "Yayımlanmış kategori yok.",
                 color = palette.muted,
                 fontSize = (16 * scale).sp,
                 lineHeight = (24 * scale).sp,
@@ -263,35 +263,6 @@ private fun SpiritDhikr(item: SpiritItem?, palette: SpiritPalette, scale: Float,
             SpiritLink("Azalt", palette) { if (count > 0) onCount(count - 1) }
             Text("$count", color = palette.ink, fontSize = (32 * scale).sp, fontWeight = FontWeight.SemiBold)
             SpiritLink("Arttır", palette) { onCount(count + 1) }
-        }
-    }
-}
-
-@Composable
-private fun SpiritFavorites(
-    items: List<SpiritItem>,
-    palette: SpiritPalette,
-    scale: Float,
-    filter: String,
-    onFilter: (String) -> Unit,
-    onPage: (String) -> Unit,
-    onRemove: (String) -> Unit,
-) {
-    val filters = listOf("Tümü" to "", "Dualar" to "dua", "Ayetler" to "ayet", "Yazılar" to "editorial", "Zikirler" to "zikir")
-    val visible = items.filter { filter == "Tümü" || filters.firstOrNull { name -> name.first == filter }?.second == it.type }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Kaydettiklerim", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            filters.forEach { (name, _) ->
-                SpiritLink(if (name == filter) "$name seçili" else name, palette) { onFilter(name) }
-            }
-        }
-        if (visible.isEmpty()) {
-            Text("Henüz kaydettiğin bir içerik yok.", color = palette.muted, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp)
-        }
-        visible.forEach { item ->
-            SpiritRow(item.title, item.theme.ifBlank { "Kaynaklı metin" }, palette, scale) { onPage("item:${item.id}") }
-            SpiritLink("Kaldır", palette) { onRemove(item.id) }
         }
     }
 }

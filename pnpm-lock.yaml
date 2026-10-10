@@ -81,6 +81,9 @@ importers:
       class-validator:
         specifier: ^0.14.3
         version: 0.14.4
+      express:
+        specifier: ^5.2.1
+        version: 5.2.1(supports-color@8.1.1)
       firebase-admin:
         specifier: ^14.5.0
         version: 14.5.0(supports-color@8.1.1)
