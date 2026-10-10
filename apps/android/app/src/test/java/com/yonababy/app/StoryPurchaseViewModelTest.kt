@@ -69,6 +69,31 @@ class StoryPurchaseViewModelTest {
     }
 
     @Test
+    fun pendingPurchaseDoesNotVerifyOrAcknowledge() {
+        books.access = StoryAccess(entitled = false, configured = true, productId = "story.book")
+        checkout.result = CheckoutResult.Pending
+        val model = StoryPurchaseViewModel(books, checkout)
+        model.refresh()
+        model.buy()
+        assertFalse(model.ui.value.entitled)
+        assertEquals("Satın alma bekliyor. Mağaza işlemi bitince yeniden dene.", model.ui.value.notice)
+        assertEquals(0, books.verifies)
+        assertTrue(checkout.acked.isEmpty())
+    }
+
+    @Test
+    fun alreadyOwnedWithoutAServerPurchaseStaysLocked() {
+        books.access = StoryAccess(entitled = false, configured = true, productId = "story.book")
+        checkout.result = CheckoutResult.AlreadyOwned
+        val model = StoryPurchaseViewModel(books, checkout)
+        model.refresh()
+        model.buy()
+        assertFalse(model.ui.value.entitled)
+        assertEquals("Geri yüklenecek satın alma yok.", model.ui.value.notice)
+        assertEquals(0, books.verifies)
+    }
+
+    @Test
     fun cancelledPurchaseStaysLocked() {
         books.access = StoryAccess(entitled = false, configured = true, productId = "story.book", priceLabel = "19,90 TL")
         checkout.result = CheckoutResult.Cancelled

@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.journal.page
 
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -51,23 +53,24 @@ import com.yonababy.app.ui.TextSecondary
 
 @Composable
 internal fun JournalBoard(state: JournalUi, guest: Boolean, onEvent: (JournalEvent) -> Unit, onBack: () -> Unit) {
+    val copyCommonRetry = stringResource(R.string.common_retry)
     val empty = !state.loading && state.error == null && state.items.isEmpty()
     Column(Modifier.fillMaxSize().background(Page)) {
-        ScreenToolbar("Anne Günlüğüm", onBack, inset = false)
+        ScreenToolbar(stringResource(R.string.my_journal), onBack, inset = false)
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
-                "Bu yolculuğun güzel anları burada.",
+                stringResource(R.string.gentle_moments_journey_live_here),
                 color = TextSecondary,
                 fontSize = 16.sp,
                 lineHeight = 22.sp,
             )
-            PrimaryButton("+\u2009 Yeni anı ekle", enabled = !state.loading) { onEvent(JournalEvent.StartCreate) }
+            PrimaryButton(stringResource(R.string.add_new_memory), enabled = !state.loading) { onEvent(JournalEvent.StartCreate) }
             if (guest) {
                 Text(
-                    "Anılar bu misafir hesabında durur. Hesabını oluşturursan aynı kayıtlar kalır. Başka bir hesapla giriş bu anıları taşımaz.",
+                    stringResource(R.string.memories_stay_guest_account_if_create),
                     color = TextSecondary,
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
@@ -78,11 +81,11 @@ internal fun JournalBoard(state: JournalUi, guest: Boolean, onEvent: (JournalEve
             }
             state.error?.let {
                 Text(it, color = ErrorRed, fontSize = 16.sp)
-                SecondaryButton("Tekrar dene") { onEvent(JournalEvent.Load()) }
+                SecondaryButton(copyCommonRetry) { onEvent(JournalEvent.Load()) }
             }
             if (empty) {
-                Text("Henüz bir anın yok.", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                Text("Bugününü yazmaya ne dersin?", color = TextSecondary, fontSize = 16.sp, lineHeight = 24.sp)
+                Text(stringResource(R.string.do_not_have_memory_yet), color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.would_like_write_about_day), color = TextSecondary, fontSize = 16.sp, lineHeight = 24.sp)
             }
             state.items.forEachIndexed { index, entry ->
                 JournalMemoryCard(entry.displayTitle, journalListDate(entry.entryDate), entry.body.ifBlank { entry.preview }, index) {
@@ -90,7 +93,7 @@ internal fun JournalBoard(state: JournalUi, guest: Boolean, onEvent: (JournalEve
                 }
             }
             if (state.hasMore) {
-                SecondaryButton("Daha fazla", enabled = !state.loading) { onEvent(JournalEvent.Load(false)) }
+                SecondaryButton(stringResource(R.string.see_more), enabled = !state.loading) { onEvent(JournalEvent.Load(false)) }
             }
         }
     }

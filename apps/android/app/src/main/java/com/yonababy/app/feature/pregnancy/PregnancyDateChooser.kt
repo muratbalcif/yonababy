@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.pregnancy
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import android.app.DatePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -62,7 +65,7 @@ fun PregnancyDateChooser(
             }
         }
         Text(
-            "Haftayı sunucu hesaplar. Seçilmeyen tarih 280 günle türetilir.",
+            stringResource(R.string.server_calculates_week_date_leave_empty),
             color = MutedInk,
             fontSize = 13.sp,
             lineHeight = 18.sp,

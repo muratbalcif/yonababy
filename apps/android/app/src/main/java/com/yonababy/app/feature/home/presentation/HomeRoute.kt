@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.home.presentation
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -99,15 +102,15 @@ fun HomeRoute(
     if (undoAsk) {
         AlertDialog(
             onDismissRequest = { undoAsk = false },
-            title = { Text("Doğum kaydı geri alınsın mı?") },
-            text = { Text("Gebelik yeniden açılır. Anıların silinmez.") },
+            title = { Text(stringResource(R.string.undo_birth_record)) },
+            text = { Text(stringResource(R.string.pregnancy_opens_again_memories_not_deleted)) },
             confirmButton = {
                 TextButton(onClick = {
                     undoAsk = false
                     pregnancy.undoBirth()
-                }) { Text("Geri al") }
+                }) { Text(stringResource(R.string.common_undo)) }
             },
-            dismissButton = { TextButton(onClick = { undoAsk = false }) { Text("Vazgeç") } },
+            dismissButton = { TextButton(onClick = { undoAsk = false }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
 }

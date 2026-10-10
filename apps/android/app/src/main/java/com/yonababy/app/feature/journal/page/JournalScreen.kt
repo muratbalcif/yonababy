@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.journal.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import com.yonababy.app.feature.journal.presentation.JournalEvent
 
 import com.yonababy.app.feature.journal.state.JournalUi
@@ -103,10 +106,10 @@ private fun JournalDetail(state: JournalUi, guest: Boolean, babyName: String?, o
     if (state.confirmDelete) {
         AlertDialog(
             onDismissRequest = { onEvent(JournalEvent.CancelDelete) },
-            title = { Text("Bu anı silinsin mi?") },
-            text = { Text("Bu anıyı silmek istediğine emin misin?") },
-            confirmButton = { TextButton(onClick = { onEvent(JournalEvent.ConfirmDelete) }) { Text("Sil") } },
-            dismissButton = { TextButton(onClick = { onEvent(JournalEvent.CancelDelete) }) { Text("Vazgeç") } },
+            title = { Text(stringResource(R.string.delete_memory)) },
+            text = { Text(stringResource(R.string.sure_want_delete_memory)) },
+            confirmButton = { TextButton(onClick = { onEvent(JournalEvent.ConfirmDelete) }) { Text(stringResource(R.string.common_delete)) } },
+            dismissButton = { TextButton(onClick = { onEvent(JournalEvent.CancelDelete) }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
     Column(Modifier.fillMaxSize().background(JournalPaper)) {
@@ -125,17 +128,17 @@ private fun JournalDetail(state: JournalUi, guest: Boolean, babyName: String?, o
         if (entry.body.isNotBlank()) {
             Text(entry.body, color = JournalInk, fontSize = 16.sp, lineHeight = 24.sp)
         }
-        Text("Bu kayıt tıbbi takip değildir.", color = JournalMuted, fontSize = 13.sp)
+        Text(stringResource(R.string.record_not_medical_follow_up), color = JournalMuted, fontSize = 13.sp)
         if (guest) {
-            Text("Bu anı misafir hesabına bağlıdır.", color = JournalMuted, fontSize = 13.sp)
+            Text(stringResource(R.string.memory_belongs_guest_account), color = JournalMuted, fontSize = 13.sp)
         }
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         if (state.loading) {
             CircularProgressIndicator(color = JournalClay)
         }
-        PrimaryButton("Düzenle", enabled = !state.loading, onClick = { onEvent(JournalEvent.StartEdit) })
-        SecondaryButton("Sil", enabled = !state.loading, onClick = { onEvent(JournalEvent.AskDelete) })
-        QuietLink("İçeriklere dön", onClick = onBack)
+        PrimaryButton(stringResource(R.string.common_edit), enabled = !state.loading, onClick = { onEvent(JournalEvent.StartEdit) })
+        SecondaryButton(stringResource(R.string.common_delete), enabled = !state.loading, onClick = { onEvent(JournalEvent.AskDelete) })
+        QuietLink(stringResource(R.string.back_readings), onClick = onBack)
         }
     }
 }
@@ -172,9 +175,9 @@ private fun JournalEditor(
     if (confirmLeave) {
         AlertDialog(
             onDismissRequest = { confirmLeave = false },
-            title = { Text("Değişiklikler kaydedilmedi") },
-            text = { Text("Çıkmak istiyor musun?") },
-            confirmButton = { TextButton(onClick = onClose) { Text("Çık") } },
+            title = { Text(stringResource(R.string.changes_were_not_saved)) },
+            text = { Text(stringResource(R.string.do_want_leave)) },
+            confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.common_leave)) } },
             dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Kal") } },
         )
     }
@@ -183,12 +186,12 @@ private fun JournalEditor(
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(if (existing == null) "Bugününü yaz" else "Anıyı düzenle", color = JournalInk, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
         ChoiceRow(journalComposerTypes(existing?.entryType), entryType, ::journalTypeLabel) { entryType = it }
-        Text("Bugün nasıl hissediyorsun?", color = JournalInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.how_feeling_today), color = JournalInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         FeelingRow(journalFeelingChoices(mood), mood) { mood = if (mood == it) null else it }
         if (entryType == "moment") {
             ChoiceRow(journalSuggestions, title, { it }) { title = it }
         }
-        OutlinedTextField(title, { title = it }, modifier = Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Başlık") }, singleLine = true)
+        OutlinedTextField(title, { title = it }, modifier = Modifier.fillMaxWidth().aboveKeyboard(), label = { Text(stringResource(R.string.title)) }, singleLine = true)
         OutlinedTextField(
             body,
             { body = it },
@@ -197,20 +200,20 @@ private fun JournalEditor(
             placeholder = { Text(hint, color = JournalMuted) },
             minLines = 4,
         )
-        SecondaryButton("Tarih seç") {
+        SecondaryButton(stringResource(R.string.choose_date)) {
             val date = runCatching { LocalDate.parse(entryDate) }.getOrElse { LocalDate.parse(istanbulTodayIso()) }
             DatePickerDialog(context, { _, year, month, day ->
                 entryDate = "%04d-%02d-%02d".format(year, month + 1, day)
             }, date.year, date.monthValue - 1, date.dayOfMonth).show()
         }
         Text(journalDateLabel(entryDate, true), color = JournalMuted, fontSize = 14.sp)
-        Text("Bu kayıt tıbbi takip değildir. Hafta, gebelik tarihin varsa kayıt sırasında hesaplanır.", color = JournalMuted, fontSize = 13.sp, lineHeight = 18.sp)
+        Text(stringResource(R.string.record_not_medical_follow_up_if), color = JournalMuted, fontSize = 13.sp, lineHeight = 18.sp)
         if (existing == null) {
             Text(JournalPhotoCopy.saveFirst, color = JournalMuted, fontSize = 13.sp)
         } else {
             Text(state.photoSummary.ifBlank { JournalPhotoCopy.free }, color = JournalInk, fontSize = 14.sp)
-            Text("Fotoğraf ve ultrason aynı hakka girer. Bir anıda en fazla 3 görsel durur.", color = JournalMuted, fontSize = 13.sp)
-            SecondaryButton("Fotoğraf veya ultrason seç", enabled = state.photoRemaining > 0) {
+            Text(stringResource(R.string.photos_ultrasound_images_use_same_allowance), color = JournalMuted, fontSize = 13.sp)
+            SecondaryButton(stringResource(R.string.choose_photo_ultrasound), enabled = state.photoRemaining > 0) {
                 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }
             if (state.hasStagedPhoto) {
@@ -227,7 +230,7 @@ private fun JournalEditor(
         if (loading) {
             CircularProgressIndicator(color = JournalClay)
         }
-        PrimaryButton("Kaydet", enabled = !loading && canSave, onClick = { onSave(title, body, entryDate, mood, entryType) })
+        PrimaryButton(stringResource(R.string.common_save), enabled = !loading && canSave, onClick = { onSave(title, body, entryDate, mood, entryType) })
         }
     }
 }

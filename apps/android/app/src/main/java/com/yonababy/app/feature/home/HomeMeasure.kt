@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.home
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,20 +49,20 @@ fun HomeMeasure(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Bu haftanın ölçüsü", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.weeks_measurement), color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         when {
             week == null -> {
                 Text(
-                    "Gebelik tarihi eklendiğinde yayımlanmış ölçü burada görünür.",
+                    stringResource(R.string.when_pregnancy_date_added_published_measurement),
                     color = MutedInk,
                     fontSize = 15.sp,
                     lineHeight = 22.sp,
                 )
                 MeasureAction("Gebelik tarihi ekle", onEditDate)
             }
-            !growthOpen -> Text("Gebelik gelişimi kapalı.", color = MutedInk, fontSize = 15.sp)
+            !growthOpen -> Text(stringResource(R.string.pregnancy_development_turned_off), color = MutedInk, fontSize = 15.sp)
             length == null && weight == null -> {
-                Text("Bu haftanın yayımlanmış ölçüsü yok.", color = MutedInk, fontSize = 15.sp, lineHeight = 22.sp)
+                Text(stringResource(R.string.there_no_published_measurement_week), color = MutedInk, fontSize = 15.sp, lineHeight = 22.sp)
                 MeasureAction("Haftalık gelişimi aç", onOpenWeek)
             }
             else -> {
@@ -69,7 +72,7 @@ fun HomeMeasure(
                 length?.let { Text(it, color = Ink, fontSize = 15.sp) }
                 weight?.let { Text(it, color = Ink, fontSize = 15.sp) }
                 Text(
-                    "Ortalama benzetmedir. Tıbbi ölçüm değildir.",
+                    stringResource(R.string.average_likeness_not_medical_measurement),
                     color = MutedInk,
                     fontSize = 12.sp,
                     lineHeight = 18.sp,

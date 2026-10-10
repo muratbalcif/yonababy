@@ -88,13 +88,13 @@ class DailyReminderReceiver : BroadcastReceiver() {
             return
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(NotificationChannel("daily", "Günlük içerik", NotificationManager.IMPORTANCE_DEFAULT))
+            manager.createNotificationChannel(NotificationChannel("daily", context.getString(R.string.daily_reading), NotificationManager.IMPORTANCE_DEFAULT))
         }
         val open = Intent(context, MainActivity::class.java).putExtra("dailyId", prefs.getString("id", null))
         val notification = NotificationCompat.Builder(context, "daily")
             .setSmallIcon(R.drawable.ic_mark)
             .setContentTitle(title)
-            .setContentText(prefs.getString("summary", null) ?: "Bugünün içeriği hazır.")
+            .setContentText(prefs.getString("summary", null) ?: context.getString(R.string.todays_reading_ready))
             .setContentIntent(PendingIntent.getActivity(context, 2, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             .setAutoCancel(true)
             .build()

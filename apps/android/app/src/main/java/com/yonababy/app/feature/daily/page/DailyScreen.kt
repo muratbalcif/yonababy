@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.daily.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import com.yonababy.app.ui.*
 
 import android.content.Intent
@@ -26,10 +29,12 @@ import com.yonababy.app.feature.daily.model.dailyCategoryLabel
 fun DailyHomeCard(item: DailyItem?, date: String?, notice: String?, onOpen: () -> Unit) {
     Surface(onClick = onOpen, shape = RoundedCornerShape(24.dp), color = androidx.compose.ui.graphics.Color.White, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Günün içeriği", color = DeepSage, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-            Text(date ?: "Bugün", color = MutedInk, fontSize = 13.sp)
+            Text(stringResource(R.string.todays_reading), color = DeepSage, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            val todayLabel = stringResource(R.string.common_today)
+            val missingDaily = stringResource(R.string.there_no_published_daily_reading_today)
+            Text(date ?: todayLabel, color = MutedInk, fontSize = 13.sp)
             if (item == null) {
-                Text(notice ?: "Bugün için yayımlanmış bir günlük içerik yok.", color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
+                Text(notice ?: missingDaily, color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
             } else {
                 Text(dailyCategoryLabel(item.category), color = MutedInk, fontSize = 13.sp)
                 Text(item.title, color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
@@ -46,7 +51,8 @@ fun DailyScreen(item: DailyItem?, notice: String?) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (item == null) {
-            Text(notice ?: "Bugün için yayımlanmış bir günlük içerik yok.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+            val missingDaily = stringResource(R.string.there_no_published_daily_reading_today)
+            Text(notice ?: missingDaily, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
         } else {
             Text(item.date, color = MutedInk, fontSize = 14.sp)
             Text(dailyCategoryLabel(item.category), color = DeepSage, fontSize = 14.sp)
@@ -58,8 +64,8 @@ fun DailyScreen(item: DailyItem?, notice: String?) {
             item.sources.forEach { source ->
                 Text(listOfNotNull(source.title, source.organization).joinToString(" · "), color = MutedInk, fontSize = 14.sp)
             }
-            Text("Bu metin teşhis, tedavi veya dinî hüküm değildir.", color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
-            SecondaryButton("Paylaş") {
+            Text(stringResource(R.string.text_not_diagnosis_treatment_religious_ruling), color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
+            SecondaryButton(stringResource(R.string.common_share)) {
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${item.title}\n${item.summary}")
                 context.startActivity(Intent.createChooser(send, "Paylaş"))
             }

@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.spirit.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -95,6 +98,8 @@ internal fun SpiritFavorites(
     onPage: (String) -> Unit,
     onRemove: (String) -> Unit,
 ) {
+    val copySpiritFavoritesRemoved = stringResource(R.string.spirit_favorites_removed)
+    val copyCommonUndo1 = stringResource(R.string.common_undo)
     val key = favoriteFilterKey(filter)
     val pending = remember { mutableStateMapOf<String, Job>() }
     val snackbar = remember { SnackbarHostState() }
@@ -128,7 +133,7 @@ internal fun SpiritFavorites(
             FavoriteCard(item, palette, scale, onOpen = { onPage("item:${item.id}") }) {
                 if (pending.containsKey(item.id)) return@FavoriteCard
                 pending[item.id] = scope.launch {
-                    val result = snackbar.showSnackbar("Kaydettiklerinden çıkarıldı", actionLabel = "Geri al")
+                    val result = snackbar.showSnackbar(copySpiritFavoritesRemoved, actionLabel = copyCommonUndo1)
                     if (pending.remove(item.id) != null && result != SnackbarResult.ActionPerformed) onRemove(item.id)
                 }
             }
@@ -141,8 +146,8 @@ private fun FavoriteHeading(palette: SpiritPalette, scale: Float) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Outlined.Favorite, contentDescription = null, tint = Clay, modifier = Modifier.size(22.dp))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Kaydettiklerim", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
-            Text("Kalbine dokunan içerikler, hep yanında.", color = palette.muted, fontSize = (14 * scale).sp, lineHeight = (20 * scale).sp)
+            Text(stringResource(R.string.spirit_favorites_title), color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.spirit_favorites_subtitle), color = palette.muted, fontSize = (14 * scale).sp, lineHeight = (20 * scale).sp)
         }
     }
 }
@@ -195,7 +200,7 @@ private fun FavoriteCard(item: SpiritItem, palette: SpiritPalette, scale: Float,
                 }
             }
             IconButton(onClick = onRemove, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Outlined.Favorite, contentDescription = "Kaydettiklerinden çıkar", tint = Plum)
+                Icon(Icons.Outlined.Favorite, contentDescription = stringResource(R.string.spirit_favorites_remove), tint = Plum)
             }
         }
     }
@@ -211,9 +216,9 @@ private fun FavoriteEmpty(key: String, palette: SpiritPalette, scale: Float, onF
     ) {
         Icon(Icons.Outlined.FavoriteBorder, contentDescription = null, tint = Clay, modifier = Modifier.size(28.dp))
         if (key.isEmpty()) {
-            Text("Henüz kaydettiğin bir içerik yok", color = palette.ink, fontSize = (18 * scale).sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.spirit_favorites_empty_title), color = palette.ink, fontSize = (18 * scale).sp, fontWeight = FontWeight.SemiBold)
             Text(
-                "Beğendiğin dua, ayet ve yazıları daha sonra kolayca bulmak için kaydedebilirsin.",
+                stringResource(R.string.save_prayers_verses_writings_love_so),
                 color = palette.muted,
                 fontSize = (14 * scale).sp,
                 lineHeight = (20 * scale).sp,
@@ -221,7 +226,7 @@ private fun FavoriteEmpty(key: String, palette: SpiritPalette, scale: Float, onF
             FavoriteChipButton("İçeriklere göz at", false, palette, scale) { onPage("categories") }
         } else {
             Text("${label ?: "Bu kategori"} içinde kayıtlı içerik yok", color = palette.ink, fontSize = (18 * scale).sp, fontWeight = FontWeight.SemiBold)
-            Text("Başka bir filtre seçebilir veya tüm kayıtlarına dönebilirsin.", color = palette.muted, fontSize = (14 * scale).sp, lineHeight = (20 * scale).sp)
+            Text(stringResource(R.string.spirit_favorites_filtered_empty), color = palette.muted, fontSize = (14 * scale).sp, lineHeight = (20 * scale).sp)
             FavoriteChipButton("Tümünü göster", false, palette, scale) { onFilter("") }
         }
     }

@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.pregnancy.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,7 +42,7 @@ fun PregnancyDatesScreen(state: UiState, onSave: (String, String) -> Unit) {
             Text("Kaydediliyor.", color = MutedInk, fontSize = 16.sp)
         }
         if (pregnancy == null) {
-            Text("Kayıtlı gebelik tarihi yok.", color = MutedInk, fontSize = 16.sp)
+            Text(stringResource(R.string.there_no_saved_pregnancy_date), color = MutedInk, fontSize = 16.sp)
         } else {
             Text("Başlangıç ${formatIsoDateTr(pregnancy.startDate)}", color = Ink, fontSize = 16.sp)
             Text("Tahmini doğum ${formatIsoDateTr(pregnancy.dueDate)}", color = Ink, fontSize = 16.sp)
@@ -49,7 +52,7 @@ fun PregnancyDatesScreen(state: UiState, onSave: (String, String) -> Unit) {
             pregnancy.message?.let { Text(it, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp) }
         }
         state.notice?.let { Text(it, color = Ink, fontSize = 16.sp) }
-        Text("Bir tarihi seç. Diğeri ve hafta, kayıtlı gebelik hesabıyla güncellenir.", color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
+        Text(stringResource(R.string.choose_one_date_other_date_week), color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
         PregnancyDateChooser(
             kind,
             date,
@@ -61,6 +64,6 @@ fun PregnancyDatesScreen(state: UiState, onSave: (String, String) -> Unit) {
             onDate = { date = it },
         )
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
-        PrimaryButton("Kaydet", enabled = !state.busy) { onSave(kind, date.trim()) }
+        PrimaryButton(stringResource(R.string.common_save), enabled = !state.busy) { onSave(kind, date.trim()) }
     }
 }

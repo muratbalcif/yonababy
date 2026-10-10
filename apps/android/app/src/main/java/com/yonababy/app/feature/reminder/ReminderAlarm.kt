@@ -82,7 +82,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         val late = slot > 0 && System.currentTimeMillis() - slot > 30 * 60 * 1000
         if (manager.areNotificationsEnabled() && !late) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                manager.createNotificationChannel(NotificationChannel(CHANNEL, "Hatırlatmalar", NotificationManager.IMPORTANCE_DEFAULT))
+                manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.reminders), NotificationManager.IMPORTANCE_DEFAULT))
             }
             val open = Intent(context, MainActivity::class.java).putExtra("reminderId", id)
             val showPreview = prefs.getBoolean("showPreview", false)

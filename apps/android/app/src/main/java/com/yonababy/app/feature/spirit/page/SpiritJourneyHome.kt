@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.spirit.page
 
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -152,7 +154,7 @@ internal fun SpiritJourneyHome(
             )
         }*/
         if (finished) {
-            Text("Bugünkü yolculuğunu tamamladın.", color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
+            Text(stringResource(R.string.have_completed_todays_journey), color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
         }
         when {
             loading && journey == null -> JourneySkeleton()
@@ -202,11 +204,11 @@ internal fun SpiritJourneyHome(
             BabyNote(journey.prompt, journey.babyNote, noteSaving, onSaveNote)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            QuietLink("Keşfet", onThemes)
-            QuietLink("Kaydettiklerim", onFavorites)
-            QuietLink("Geçmiş", onHistory)
-            QuietLink("Zikirmatik", onCounter)
-            QuietLink("Okuma ayarları", onReading)
+            QuietLink(stringResource(R.string.explore), onThemes)
+            QuietLink(stringResource(R.string.spirit_favorites_title), onFavorites)
+            QuietLink(stringResource(R.string.history), onHistory)
+            QuietLink(stringResource(R.string.dhikr_counter), onCounter)
+            QuietLink(stringResource(R.string.reading_settings), onReading)
         }
     }
 }
@@ -215,11 +217,11 @@ internal fun SpiritJourneyHome(
 private fun JourneyBar(onBack: () -> Unit, onFavorites: () -> Unit) {
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri", tint = Ink)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = Ink)
         }
-        Text("Manevi Yolculuk", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.spiritual_journey), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         IconButton(onClick = onFavorites, modifier = Modifier.align(Alignment.CenterEnd)) {
-            Icon(ImageVector.vectorResource(R.drawable.ic_heart), contentDescription = "Favoriler", tint = Clay, modifier = Modifier.size(22.dp))
+            Icon(ImageVector.vectorResource(R.drawable.ic_heart), contentDescription = stringResource(R.string.favorites), tint = Clay, modifier = Modifier.size(22.dp))
         }
     }
 }
@@ -228,9 +230,9 @@ private fun JourneyBar(onBack: () -> Unit, onFavorites: () -> Unit) {
 private fun JourneyHero() {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Bugünün\nmanevi yolculuğu", color = Ink, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.todays_spiritual_journey), color = Ink, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                "Bugün kendine ayırdığın birkaç dakika senin ve bebeğin için güzel bir mola olabilir.",
+                stringResource(R.string.few_quiet_minutes_yourself_today_can),
                 color = Muted,
                 fontSize = 15.sp,
                 lineHeight = 22.sp,
@@ -238,7 +240,7 @@ private fun JourneyHero() {
         }
         Image(
             painter = painterResource(R.drawable.manevi_yolculuk),
-            contentDescription = "Sakin bir anne çizimi",
+            contentDescription = stringResource(R.string.calm_drawing_mother),
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(108.dp)
@@ -411,9 +413,9 @@ private fun IntentionEmpty(refreshing: Boolean, onRefresh: () -> Unit) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(36.dp).background(SageWash, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(ImageVector.vectorResource(R.drawable.ic_filiz), contentDescription = "Bugünün niyeti", tint = Sage, modifier = Modifier.size(18.dp))
+                    Icon(ImageVector.vectorResource(R.drawable.ic_filiz), contentDescription = stringResource(R.string.todays_intention), tint = Sage, modifier = Modifier.size(18.dp))
                 }
-                Text("Bugünün niyeti", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.todays_intention), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 RefreshMark("intention", refreshing, onRefresh)
             }
             Text(intentionEmpty, color = Ink, fontSize = 14.sp, lineHeight = 22.sp)
@@ -424,10 +426,10 @@ private fun IntentionEmpty(refreshing: Boolean, onRefresh: () -> Unit) {
 @Composable
 private fun JourneyEmpty(error: String?, onRetry: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Bugün için sana ayrılmış bir manevi içerik bulunmuyor.", color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
+        Text(stringResource(R.string.there_no_spiritual_reading_set_aside), color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
         Text(spiritCalmNotice(error), color = Muted, fontSize = 14.sp, lineHeight = 20.sp)
         if (!error.isNullOrBlank()) {
-            QuietLink("Tekrar dene", onRetry)
+            QuietLink(stringResource(R.string.common_retry), onRetry)
         }
     }
 }

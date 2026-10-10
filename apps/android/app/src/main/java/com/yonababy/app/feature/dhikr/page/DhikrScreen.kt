@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.dhikr.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -91,6 +94,7 @@ fun DhikrScreen(
     onDeleteCustom: (String) -> Unit,
     onReset: () -> Unit,
 ) {
+    val copyVibration = stringResource(R.string.vibration)
     val session = saved.session
     val context = LocalContext.current
     var sheet by remember { mutableStateOf("") }
@@ -124,12 +128,12 @@ fun DhikrScreen(
             IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart)) {
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Geri",
+                    contentDescription = stringResource(R.string.common_back),
                     tint = TextPrimary
                 )
             }
             Text(
-                "Zikirmatik",
+                stringResource(R.string.dhikr_counter),
                 color = TextPrimary,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold
@@ -140,7 +144,7 @@ fun DhikrScreen(
             ) {
                 Icon(
                     Icons.AutoMirrored.Outlined.List,
-                    contentDescription = "İstatistik",
+                    contentDescription = stringResource(R.string.statistics),
                     tint = DeepFuchsia
                 )
             }
@@ -233,12 +237,12 @@ fun DhikrScreen(
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold
             )
-            Text("Maşallah", color = TextSecondary, fontSize = 16.sp)
-            PrimaryButton("Yeni zikre başla") { onAgain() }
+            Text(stringResource(R.string.mashallah), color = TextSecondary, fontSize = 16.sp)
+            PrimaryButton(stringResource(R.string.start_new_dhikr)) { onAgain() }
         } else {
-            TextButton(onClick = { confirmReset = true }) { Text("Sıfırla") }
+            TextButton(onClick = { confirmReset = true }) { Text(stringResource(R.string.reset)) }
         }
-        Text("Bugünkü zikir", color = TextSecondary, fontSize = 14.sp)
+        Text(stringResource(R.string.todays_dhikr), color = TextSecondary, fontSize = 14.sp)
         Text(
             "${todayTotal(saved, today.toString())}",
             color = TextPrimary,
@@ -250,11 +254,11 @@ fun DhikrScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("Titreşim", color = TextPrimary, fontSize = 16.sp)
+            Text(stringResource(R.string.vibration), color = TextPrimary, fontSize = 16.sp)
             Switch(
                 checked = session.hapticEnabled,
                 onCheckedChange = onHaptic,
-                modifier = Modifier.semantics { contentDescription = "Titreşim" },
+                modifier = Modifier.semantics { contentDescription = copyVibration },
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = Color.White,
                     checkedTrackColor = Color(0xFF8C306D),

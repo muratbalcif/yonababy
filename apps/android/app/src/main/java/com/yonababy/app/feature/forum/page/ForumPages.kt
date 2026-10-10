@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.forum.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import com.yonababy.app.feature.forum.presentation.ForumActions
 
 import androidx.compose.foundation.BorderStroke
@@ -36,6 +39,7 @@ import com.yonababy.core.designsystem.color.FuchsiaWash
 
 @Composable
 fun ForumCategoryPage(state: ForumUi, guest: Boolean, model: ForumActions, onBack: () -> Unit) {
+    val copyCommonRetry = stringResource(R.string.common_retry)
     Column(Modifier.fillMaxSize()) {
         ScreenToolbar(state.categoryName.ifBlank { "Kategori" }, onBack, inset = false)
         Column(
@@ -51,7 +55,7 @@ fun ForumCategoryPage(state: ForumUi, guest: Boolean, model: ForumActions, onBac
             }
             state.error?.let {
                 Text(it, color = ErrorRed, fontSize = 16.sp)
-                SecondaryButton("Tekrar dene", onClick = { model.loadTopics(reset = true) })
+                SecondaryButton(copyCommonRetry, onClick = { model.loadTopics(reset = true) })
             }
             TopicList(
                 state.topics,
@@ -63,7 +67,7 @@ fun ForumCategoryPage(state: ForumUi, guest: Boolean, model: ForumActions, onBac
                 onMore = { model.loadTopics(reset = false) },
             )
             PrimaryButton(
-                "Bu kategoride konu aç",
+                stringResource(R.string.start_topic_category),
                 enabled = !state.busy,
                 onClick = { model.requestCompose(guest) })
         }
@@ -87,7 +91,7 @@ private fun TopicList(
         ForumTopicCard(topic, onOpen)
     }
     if (hasMore) {
-        SecondaryButton("Daha fazla", enabled = !loading, onClick = onMore)
+        SecondaryButton(stringResource(R.string.see_more), enabled = !loading, onClick = onMore)
     }
 }
 

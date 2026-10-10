@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.forum.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import com.yonababy.app.feature.forum.presentation.ForumActions
 
 import androidx.compose.foundation.background
@@ -95,6 +98,7 @@ fun ForumHomePage(
     onLogin: () -> Unit,
     onRegister: () -> Unit,
 ) {
+    val copyCommonRetry = stringResource(R.string.common_retry)
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var raw by rememberSaveable { mutableStateOf(state.query) }
 
@@ -137,7 +141,7 @@ fun ForumHomePage(
                         .aboveKeyboard()
                         .padding(bottom = 8.dp),
                     singleLine = true,
-                    label = { Text("Konu ara") },
+                    label = { Text(stringResource(R.string.search_topics)) },
                     trailingIcon = {
                         if (raw.isNotEmpty()) {
                             IconButton(
@@ -145,7 +149,7 @@ fun ForumHomePage(
                             ) {
                                 Icon(
                                     Icons.Outlined.Close,
-                                    contentDescription = "Aramayı temizle"
+                                    contentDescription = stringResource(R.string.clear_search)
                                 )
                             }
                         }
@@ -153,7 +157,7 @@ fun ForumHomePage(
                 )
 
                 Text(
-                    "Başlık ve metinde aranır. Gizli ve silinmiş konular listelenmez.",
+                    stringResource(R.string.title_text_searched_hidden_deleted_topics),
                     color = Muted,
                     fontSize = 12.sp,
                     lineHeight = 16.sp
@@ -163,7 +167,7 @@ fun ForumHomePage(
 
         item {
             Text(
-                "Bu yolculukta yalnız değilsin. Deneyimlerini paylaş, birbirine destek ol.",
+                stringResource(R.string.not_alone_journey_share_what_living),
                 color = Muted,
                 fontSize = 15.sp,
                 lineHeight = 22.sp,
@@ -188,7 +192,7 @@ fun ForumHomePage(
                 !state.loading
             ) {
                 QuietLink(
-                    "Rumuz belirle",
+                    stringResource(R.string.choose_nickname),
                     onClick = {
                         model.requestNickname(false)
                     }
@@ -238,7 +242,7 @@ fun ForumHomePage(
                 )
 
                 SecondaryButton(
-                    "Tekrar dene",
+                    copyCommonRetry,
                     onClick = model::loadHome
                 )
             }
@@ -300,26 +304,26 @@ fun ForumHomePage(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                "Takip için hesap gerekir.",
+                                stringResource(R.string.account_needed_follow),
                                 color = Ink,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
 
                             Text(
-                                "Konu takibi kayıtlı hesapla açılır. Okuma misafir oturumuyla sürer.",
+                                stringResource(R.string.following_topic_opens_saved_account_reading),
                                 color = Muted,
                                 fontSize = 15.sp,
                                 lineHeight = 22.sp
                             )
 
                             PrimaryButton(
-                                "Giriş yap",
+                                stringResource(R.string.common_sign_in),
                                 onClick = onLogin
                             )
 
                             SecondaryButton(
-                                "Hesap oluştur",
+                                stringResource(R.string.create_account),
                                 onClick = onRegister
                             )
                         }
@@ -351,7 +355,7 @@ fun ForumHomePage(
                             )
 
                             PrimaryButton(
-                                "Konuları keşfet",
+                                stringResource(R.string.explore_topics),
                                 onClick = {
                                     model.selectTab(ForumTab.Latest)
                                 }
@@ -388,19 +392,19 @@ fun ForumHomePage(
 @Composable
 private fun CommunityHeader(onBack: () -> Unit, onNotifications: () -> Unit, onSearch: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        QuietLink("Geri", onClick = onBack)
+        QuietLink(stringResource(R.string.common_back), onClick = onBack)
         Text(
-            "Topluluk",
+            stringResource(R.string.community),
             color = Ink,
             fontSize = 22.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.weight(1f).padding(start = 8.dp),
         )
         IconButton(onClick = onSearch) {
-            Icon(Icons.Outlined.Search, contentDescription = "Ara")
+            Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.common_search))
         }
         IconButton(onClick = onNotifications) {
-            Icon(Icons.Outlined.Notifications, contentDescription = "Bildirimler")
+            Icon(Icons.Outlined.Notifications, contentDescription = stringResource(R.string.notifications))
         }
     }
 }
@@ -448,7 +452,7 @@ private fun TopicList(
 
         if (hasMore && onMore != null) {
             SecondaryButton(
-                "Daha fazla",
+                stringResource(R.string.see_more),
                 enabled = !loading,
                 onClick = onMore
             )
@@ -462,7 +466,7 @@ private fun CategoryList(
 ) {
     if (categories.isEmpty()) {
         Text(
-            "Açık kategori yok.",
+            stringResource(R.string.there_no_open_category),
             color = Muted,
             fontSize = 16.sp,
             lineHeight = 24.sp
@@ -531,9 +535,9 @@ private fun AskCard(enabled: Boolean, onCompose: () -> Unit) {
         border = BorderStroke(1.dp, Border),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Aklında bir soru mu var?", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text("Diğer anne adaylarına sor, deneyimlerini paylaş.", color = Muted, fontSize = 14.sp, lineHeight = 20.sp)
-            PrimaryButton("Konu oluştur", enabled = enabled, onClick = onCompose)
+            Text(stringResource(R.string.there_question_mind), color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.ask_other_expectant_mothers_share_what), color = Muted, fontSize = 14.sp, lineHeight = 20.sp)
+            PrimaryButton(stringResource(R.string.create_topic), enabled = enabled, onClick = onCompose)
         }
     }
 }
@@ -590,7 +594,7 @@ internal fun ForumTopicCard(topic: ForumTopic, onOpen: (String) -> Unit) {
                 Text(marks.joinToString(" · "), color = Clay, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
             if (topic.status == "hidden") {
-                Text("Bu konu yayından alındı.", color = Muted, fontSize = 13.sp)
+                Text(stringResource(R.string.topic_was_withdrawn), color = Muted, fontSize = 13.sp)
             }
             preview?.let {
                 Text(it, color = Muted, fontSize = 15.sp, lineHeight = 22.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)

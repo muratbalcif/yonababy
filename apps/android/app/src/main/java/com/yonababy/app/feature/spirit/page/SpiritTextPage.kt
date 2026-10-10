@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.spirit.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -117,7 +120,7 @@ private fun SpiritDetailBar(title: String, palette: SpiritPalette, onBack: () ->
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Geri", tint = palette.ink)
+            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = palette.ink)
         }
         Text(
             title,
@@ -130,7 +133,7 @@ private fun SpiritDetailBar(title: String, palette: SpiritPalette, onBack: () ->
             modifier = Modifier.weight(1f),
         )
         IconButton(onClick = onReading) {
-            Icon(Icons.Outlined.Settings, contentDescription = "Okuma ayarları", tint = palette.ink)
+            Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.reading_settings), tint = palette.ink)
         }
     }
 }
@@ -225,7 +228,7 @@ private fun SpiritEditorialNote(lines: List<String>, palette: SpiritPalette, sca
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(Icons.Outlined.Info, contentDescription = null, tint = palette.muted, modifier = Modifier.size(16.dp))
-            Text("Editoryal not", color = palette.muted, fontSize = (14 * scale).sp, fontWeight = FontWeight.Medium)
+            Text(stringResource(R.string.editorial_note), color = palette.muted, fontSize = (14 * scale).sp, fontWeight = FontWeight.Medium)
         }
         lines.forEach { line ->
             Text(line, color = palette.muted, fontSize = (14 * scale).sp, lineHeight = (20 * scale).sp)
@@ -316,7 +319,7 @@ private fun RelatedHadiths(
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("İlgili Hadisler", color = palette.ink, fontSize = (18 * scale).sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.related_hadith), color = palette.ink, fontSize = (18 * scale).sp, fontWeight = FontWeight.SemiBold)
         items.forEach { row ->
             val label = listOf(row.title, row.collection, row.hadithNumber).filter { it.isNotBlank() }.joinToString(" · ")
             Text(

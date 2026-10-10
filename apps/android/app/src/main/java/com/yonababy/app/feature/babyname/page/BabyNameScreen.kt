@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.babyname.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -54,7 +57,7 @@ fun BabyNameScreen(
         if (!actions.backStep()) onLeave()
     }
     Column(Modifier.fillMaxSize().background(Page)) {
-        ScreenToolbar("İsim keşfi", { if (!actions.backStep()) onLeave() }, inset = false)
+        ScreenToolbar(stringResource(R.string.discovering_names), { if (!actions.backStep()) onLeave() }, inset = false)
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -98,7 +101,7 @@ private fun IntroStep(state: BabyNameUi, actions: BabyNameActions) {
         value = state.typed,
         onValueChange = actions::type,
         modifier = Modifier.fillMaxWidth().aboveKeyboard(),
-        label = { Text("İsim") },
+        label = { Text(stringResource(R.string.name)) },
         singleLine = true,
     )
     PrimaryButton(
@@ -106,14 +109,14 @@ private fun IntroStep(state: BabyNameUi, actions: BabyNameActions) {
         enabled = state.typed.trim().length >= 2 && !state.loading,
         onClick = actions::saveTyped,
     )
-    SecondaryButton("İsim keşfet", enabled = !state.loading, onClick = actions::traitsStep)
+    SecondaryButton(stringResource(R.string.explore_names), enabled = !state.loading, onClick = actions::traitsStep)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TraitStep(state: BabyNameUi, actions: BabyNameActions) {
-    Text("Bebeğini nasıl hayal ediyorsun?", color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
-    Text("Sana en yakın gelen özellikleri seç. Buna göre isimler önereceğiz.", color = TextSecondary, fontSize = 16.sp, lineHeight = 24.sp)
+    Text(stringResource(R.string.how_do_picture_baby), color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+    Text(stringResource(R.string.choose_qualities_feel_closest_names_will), color = TextSecondary, fontSize = 16.sp, lineHeight = 24.sp)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         state.traits.forEach { trait ->
             val selected = state.selected.contains(trait.key)
@@ -129,7 +132,7 @@ private fun TraitStep(state: BabyNameUi, actions: BabyNameActions) {
             )
         }
     }
-    Text("Cinsiyet", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    Text(stringResource(R.string.gender), color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         genders.forEach { (key, label) ->
             val selected = state.gender == key
@@ -144,23 +147,23 @@ private fun TraitStep(state: BabyNameUi, actions: BabyNameActions) {
             )
         }
     }
-    PrimaryButton("İsimleri gör", enabled = state.selected.isNotEmpty() && !state.loading, onClick = actions::discover)
+    PrimaryButton(stringResource(R.string.see_names), enabled = state.selected.isNotEmpty() && !state.loading, onClick = actions::discover)
 }
 
 @Composable
 private fun ResultStep(state: BabyNameUi, actions: BabyNameActions) {
-    Text("Senin için seçtik 💗", color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
-    Text("Seçtiğin özelliklere uygun isimler.", color = TextSecondary, fontSize = 16.sp)
+    Text(stringResource(R.string.chosen), color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+    Text(stringResource(R.string.names_fit_qualities_chose), color = TextSecondary, fontSize = 16.sp)
     if (state.loading && state.names.isEmpty()) {
         CircularProgressIndicator(color = Fuchsia)
-        Text("Yeni isimler geliyor...", color = TextSecondary, fontSize = 15.sp)
+        Text(stringResource(R.string.new_names_coming), color = TextSecondary, fontSize = 15.sp)
     }
     state.names.forEach { card -> NameCard(card, state.currentName, actions) }
     when {
-        state.loadingMore -> Text("Yeni isimler geliyor...", color = TextSecondary, fontSize = 15.sp)
-        state.hasMore -> SecondaryButton("Daha fazla isim", onClick = actions::more)
-        state.names.isNotEmpty() -> Text("Şimdilik tüm önerileri gördün.", color = TextSecondary, fontSize = 15.sp)
-        !state.loading -> Text("Bu seçime uygun yayındaki isim yok.", color = TextSecondary, fontSize = 15.sp)
+        state.loadingMore -> Text(stringResource(R.string.new_names_coming), color = TextSecondary, fontSize = 15.sp)
+        state.hasMore -> SecondaryButton(stringResource(R.string.more_names), onClick = actions::more)
+        state.names.isNotEmpty() -> Text(stringResource(R.string.have_seen_every_suggestion_now), color = TextSecondary, fontSize = 15.sp)
+        !state.loading -> Text(stringResource(R.string.no_published_name_matches_choice), color = TextSecondary, fontSize = 15.sp)
     }
 }
 

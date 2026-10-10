@@ -1,5 +1,8 @@
 package com.yonababy.core.designsystem.component
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.core.designsystem.R
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -44,7 +47,7 @@ fun ScreenToolbar(
         navigationIcon = {
             if (onBack != null) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri", tint = MutedInk)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = MutedInk)
                 }
             }
         },

@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.notification.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -118,6 +121,10 @@ fun NotificationInboxScreen(
     onBack: () -> Unit,
     onSettings: () -> Unit,
 ) {
+    val copyDeleteNotification = stringResource(R.string.delete_notification)
+    val copySureWantDeleteNotification1 = stringResource(R.string.sure_want_delete_notification)
+    val copyCommonDelete2 = stringResource(R.string.common_delete)
+    val copyCommonCancel3 = stringResource(R.string.common_cancel)
     val visible = state.items.filter { inboxMatchesType(it.type, state.typeFilter) }
     val detail = state.items.find { it.id == state.detailId }
     var pendingDelete by remember { mutableStateOf<String?>(null) }
@@ -158,8 +165,8 @@ fun NotificationInboxScreen(
     pendingDelete?.let { id ->
         AlertDialog(
             onDismissRequest = { if (!deleteBusy) pendingDelete = null },
-            title = { Text("Bildirimi sil?") },
-            text = { Text("Bu bildirimi silmek istediğine emin misin?") },
+            title = { Text(copyDeleteNotification) },
+            text = { Text(copySureWantDeleteNotification1) },
             confirmButton = {
                 TextButton(
                     enabled = !deleteBusy,
@@ -170,17 +177,17 @@ fun NotificationInboxScreen(
                         deleteBusy = false
                         pendingDelete = null
                     },
-                ) { Text("Sil") }
+                ) { Text(copyCommonDelete2) }
             },
             dismissButton = {
-                TextButton(enabled = !deleteBusy, onClick = { pendingDelete = null }) { Text("Vazgeç") }
+                TextButton(enabled = !deleteBusy, onClick = { pendingDelete = null }) { Text(copyCommonCancel3) }
             },
         )
     }
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { if (!deleteBusy) confirmClear = false },
-            title = { Text("Tüm bildirimler silinsin mi?") },
+            title = { Text(stringResource(R.string.delete_all_notifications)) },
             text = { Text(inboxClearPrompt(visible.size)) },
             confirmButton = {
                 TextButton(
@@ -192,10 +199,10 @@ fun NotificationInboxScreen(
                         deleteBusy = false
                         confirmClear = false
                     },
-                ) { Text("Sil") }
+                ) { Text(stringResource(R.string.common_delete)) }
             },
             dismissButton = {
-                TextButton(enabled = !deleteBusy, onClick = { confirmClear = false }) { Text("Vazgeç") }
+                TextButton(enabled = !deleteBusy, onClick = { confirmClear = false }) { Text(stringResource(R.string.common_cancel)) }
             },
         )
     }
@@ -214,10 +221,10 @@ private fun InboxHeader(
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri", tint = Ink)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = Ink)
         }
         Text(
-            "Bildirimler",
+            stringResource(R.string.notifications),
             color = Ink,
             fontSize = 20.sp,
             fontWeight = FontWeight.SemiBold,
@@ -243,11 +250,11 @@ private fun InboxHeader(
         Spacer(Modifier.weight(1f))
         Box {
             IconButton(onClick = { menu = true }, enabled = canMarkAll || canClear) {
-                Icon(Icons.Filled.MoreVert, contentDescription = "Bildirim işlemleri", tint = Ink)
+                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.notification_actions), tint = Ink)
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(
-                    text = { Text("Tümünü okundu işaretle") },
+                    text = { Text(stringResource(R.string.mark_all_read)) },
                     enabled = canMarkAll,
                     onClick = {
                         menu = false
@@ -255,7 +262,7 @@ private fun InboxHeader(
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text("Tümünü temizle") },
+                    text = { Text(stringResource(R.string.clear_all)) },
                     enabled = canClear,
                     onClick = {
                         menu = false
@@ -265,7 +272,7 @@ private fun InboxHeader(
             }
         }
         IconButton(onClick = onSettings) {
-            Icon(Icons.Outlined.Settings, contentDescription = "Bildirim ayarları", tint = Ink)
+            Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.notification_settings), tint = Ink)
         }
     }
 }
@@ -335,8 +342,8 @@ private fun ReadSegment(unreadOnly: Boolean, onSelect: (Boolean) -> Unit, modifi
             .border(1.dp, Border, chipShape)
             .height(32.dp),
     ) {
-        SegmentLabel("Tümü", chosen = !unreadOnly) { onSelect(false) }
-        SegmentLabel("Okunmamış", chosen = unreadOnly) { onSelect(true) }
+        SegmentLabel(stringResource(R.string.common_all), chosen = !unreadOnly) { onSelect(false) }
+        SegmentLabel(stringResource(R.string.unread), chosen = unreadOnly) { onSelect(true) }
     }
 }
 
@@ -398,8 +405,9 @@ private fun InboxList(
 
 @Composable
 private fun InboxSkeleton() {
+    val copyLoadingNotifications = stringResource(R.string.loading_notifications)
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp).semantics { contentDescription = "Bildirimler yükleniyor" },
+        Modifier.fillMaxSize().padding(horizontal = 16.dp).semantics { contentDescription = copyLoadingNotifications },
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         repeat(3) {
@@ -421,9 +429,9 @@ private fun InboxError(onRetry: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text("Bildirimler yüklenemedi", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.notifications_could_not_loaded), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(8.dp))
-        QuietLink("Tekrar dene", onClick = onRetry)
+        QuietLink(stringResource(R.string.common_retry), onClick = onRetry)
     }
 }
 
@@ -454,6 +462,7 @@ private fun EmptyInbox(filtered: Boolean) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SwipeNotice(onAskDelete: () -> Unit, content: @Composable () -> Unit) {
+    val copyCommonDelete = stringResource(R.string.common_delete)
     val askDelete = rememberUpdatedState(onAskDelete)
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
@@ -471,7 +480,7 @@ private fun SwipeNotice(onAskDelete: () -> Unit, content: @Composable () -> Unit
                 Modifier.fillMaxSize().clip(cardShape).background(ErrorRed).padding(end = 20.dp),
                 contentAlignment = Alignment.CenterEnd,
             ) {
-                Text("Sil", color = White, fontWeight = FontWeight.SemiBold)
+                Text(copyCommonDelete, color = White, fontWeight = FontWeight.SemiBold)
             }
         },
         content = { content() },
@@ -522,11 +531,11 @@ private fun NoticeCard(item: InboxNote, onOpen: () -> Unit, onDelete: () -> Unit
                         )
                         Box {
                             IconButton(onClick = { menu = true }) {
-                                Icon(Icons.Filled.MoreVert, contentDescription = "Sil", tint = MutedInk)
+                                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.common_delete), tint = MutedInk)
                             }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 DropdownMenuItem(
-                                    text = { Text("Sil") },
+                                    text = { Text(stringResource(R.string.common_delete)) },
                                     onClick = {
                                         menu = false
                                         onDelete()
@@ -551,7 +560,7 @@ private fun NoticeCard(item: InboxNote, onOpen: () -> Unit, onDelete: () -> Unit
 private fun NoticeDetail(item: InboxNote, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().background(White).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri", tint = Ink)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = Ink)
         }
         Text(noticeKindLabel(item.type), color = Fuchsia, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         Text(item.title, color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)

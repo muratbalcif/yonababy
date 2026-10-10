@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.home.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -66,6 +69,7 @@ private val shape = RoundedCornerShape(20.dp)
 
 @Composable
 fun TodayHero(week: Int, weekLine: String, dueNote: String, onEditDate: () -> Unit) {
+    val copyChangePregnancyDate = stringResource(R.string.change_pregnancy_date)
     val art = weekBabyDrawable(week)
     Column(
         Modifier
@@ -103,14 +107,14 @@ fun TodayHero(week: Int, weekLine: String, dueNote: String, onEditDate: () -> Un
             Text(dueNote, color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp, lineHeight = 20.sp)
         }
         Text(
-            "Gebelik tarihini değiştir",
+            stringResource(R.string.change_pregnancy_date),
             color = Color.White,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .clickable(onClick = onEditDate)
-                .semantics { role = Role.Button; contentDescription = "Gebelik tarihini değiştir" }
+                .semantics { role = Role.Button; contentDescription = copyChangePregnancyDate }
                 .padding(top = 12.dp),
         )
     }
@@ -118,20 +122,21 @@ fun TodayHero(week: Int, weekLine: String, dueNote: String, onEditDate: () -> Un
 
 @Composable
 fun TodayDatePrompt(message: String, onEditDate: () -> Unit) {
+    val copyAddPregnancyDate = stringResource(R.string.add_pregnancy_date)
     Column(
         Modifier.fillMaxWidth().shadow(1.dp, shape).clip(shape).background(Card).border(1.dp, Border, shape).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(message, color = Ink, fontSize = 18.sp, lineHeight = 26.sp)
         Text(
-            "Gebelik tarihi ekle",
+            stringResource(R.string.add_pregnancy_date),
             color = Clay,
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .clickable(onClick = onEditDate)
-                .semantics { role = Role.Button; contentDescription = "Gebelik tarihi ekle" }
+                .semantics { role = Role.Button; contentDescription = copyAddPregnancyDate }
                 .padding(top = 8.dp),
         )
     }
@@ -139,11 +144,13 @@ fun TodayDatePrompt(message: String, onEditDate: () -> Unit) {
 
 @Composable
 fun TodayBabyCard(article: WeekContent, onOpen: () -> Unit) {
+    val copyBabyThisWeek = stringResource(R.string.baby_this_week)
+    val copyRead1 = stringResource(R.string.read)
     val preview = article.babyDevelopment.ifBlank { article.summary }
     TodayCard(onOpen, "Bebeğin bu hafta, devamını oku") {
-        Text("Bebeğin bu hafta", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text(copyBabyThisWeek, color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         Text(preview, color = Muted, fontSize = 15.sp, lineHeight = 22.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
-        Text("Devamını oku", color = Clay, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(copyRead1, color = Clay, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -154,11 +161,13 @@ fun TodayQuiet(text: String) {
 
 @Composable
 fun TodaySpiritCard(item: SpiritItem, onOpen: () -> Unit) {
+    val copyTodaysSpiritualJourneyPhrase = stringResource(R.string.todays_spiritual_journey_phrase)
+    val copyRead1 = stringResource(R.string.read)
     val kind = homeSpiritKind(item)
     val arabic = homeSpiritArabic(item)
     val preview = homeSpiritPreview(item)
     TodayCard(onOpen, "Bugünün manevi yolculuğu, devamını oku", Lavender) {
-        Text("Bugünün manevi yolculuğu", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text(copyTodaysSpiritualJourneyPhrase, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         Text(kind, color = Plum, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         if ((kind == "Bir Ayet" || kind == "Bir Dua") && arabic.isNotBlank()) {
             Text(
@@ -176,12 +185,14 @@ fun TodaySpiritCard(item: SpiritItem, onOpen: () -> Unit) {
         if (preview.isNotBlank()) {
             Text(preview, color = Muted, fontSize = 15.sp, lineHeight = 22.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
-        Text("Devamını oku", color = Clay, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(copyRead1, color = Clay, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
 @Composable
 fun TodayDailyCard(item: DailyItem, onOpenList: () -> Unit, onOpenDetail: () -> Unit) {
+    val copyTodaysReadings = stringResource(R.string.todays_readings)
+    val copyRead1 = stringResource(R.string.read)
     val preview = item.summary.ifBlank { item.body }
     Column(
         Modifier.fillMaxWidth().shadow(1.dp, shape).clip(shape).background(Card).border(1.dp, Border, shape).padding(16.dp),
@@ -191,11 +202,11 @@ fun TodayDailyCard(item: DailyItem, onOpenList: () -> Unit, onOpenDetail: () -> 
             Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onOpenList)
-                .semantics { role = Role.Button; contentDescription = "Günün içerikleri" },
+                .semantics { role = Role.Button; contentDescription = copyTodaysReadings },
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Günlük içerik", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.daily_reading), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Muted, modifier = Modifier.size(22.dp))
             }
             Text(dailyCategoryLabel(item.category), color = Plum, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -205,14 +216,14 @@ fun TodayDailyCard(item: DailyItem, onOpenList: () -> Unit, onOpenDetail: () -> 
             }
         }
         Text(
-            "Devamını oku",
+            stringResource(R.string.read),
             color = Clay,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .clickable(onClick = onOpenDetail)
-                .semantics { role = Role.Button; contentDescription = "Devamını oku" }
+                .semantics { role = Role.Button; contentDescription = copyRead1 }
                 .padding(top = 4.dp),
         )
     }
@@ -220,6 +231,9 @@ fun TodayDailyCard(item: DailyItem, onOpenList: () -> Unit, onOpenDetail: () -> 
 
 @Composable
 fun TodayJournalCard(preview: String?, onWrite: () -> Unit, onOpen: (() -> Unit)?, onOpenJournal: () -> Unit) {
+    val copyMyJournal = stringResource(R.string.my_journal)
+    val copyLatestMemory1 = stringResource(R.string.latest_memory)
+    val copyWriteAboutDay2 = stringResource(R.string.write_about_day)
     Column(
         Modifier.fillMaxWidth().shadow(1.dp, shape).clip(shape).background(Card).border(1.dp, Border, shape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -229,35 +243,35 @@ fun TodayJournalCard(preview: String?, onWrite: () -> Unit, onOpen: (() -> Unit)
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .clickable(onClick = onOpenJournal)
-                .semantics { role = Role.Button; contentDescription = "Anne Günlüğüm" },
+                .semantics { role = Role.Button; contentDescription = copyMyJournal },
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Anne Günlüğüm", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.my_journal), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Muted, modifier = Modifier.size(22.dp))
         }
-        Text("Bugün nasıl hissediyorsun?", color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
+        Text(stringResource(R.string.how_feeling_today), color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
         if (!preview.isNullOrBlank() && onOpen != null) {
             Column(
                 Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onOpen)
-                    .semantics { role = Role.Button; contentDescription = "Son anın" },
+                    .semantics { role = Role.Button; contentDescription = copyLatestMemory1 },
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Text("Son anın", color = Plum, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.latest_memory), color = Plum, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Text(preview, color = Ink, fontSize = 15.sp, lineHeight = 22.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         }
         Text(
-            "Bugününü yaz",
+            stringResource(R.string.write_about_day),
             color = Clay,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .clickable(onClick = onWrite)
-                .semantics { role = Role.Button; contentDescription = "Bugününü yaz" }
+                .semantics { role = Role.Button; contentDescription = copyWriteAboutDay2 }
                 .padding(top = 8.dp),
         )
     }
@@ -265,47 +279,55 @@ fun TodayJournalCard(preview: String?, onWrite: () -> Unit, onOpen: (() -> Unit)
 
 @Composable
 fun TodayNameCard(babyName: String?, weekLine: String?, onOpen: () -> Unit) {
+    val copyMyBaby = stringResource(R.string.my_baby)
+    val copyWouldLikeGiveBabyName1 = stringResource(R.string.would_like_give_baby_name)
+    val copyExploreNames2 = stringResource(R.string.explore_names)
+    val copyChangeName3 = stringResource(R.string.change_name)
     val named = babyName?.trim().orEmpty()
     TodayCard(onOpen, if (named.isEmpty()) "İsim keşfet" else "İsmi değiştir") {
-        Text("Bebeğim", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        Text(copyMyBaby, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         if (named.isEmpty()) {
-            Text("Bebeğine bir isim vermek ister misin?", color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
-            Text("İsim keşfet", color = Clay, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(copyWouldLikeGiveBabyName1, color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
+            Text(copyExploreNames2, color = Clay, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         } else {
             Text("Bebeğim $named 💗", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             weekLine?.let { Text(it, color = Muted, fontSize = 15.sp) }
-            Text("İsmi değiştir", color = Clay, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(copyChangeName3, color = Clay, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
 
 @Composable
 fun TodayBirthCard(onOpen: () -> Unit) {
+    val copyWhilePrepareBirth = stringResource(R.string.while_prepare_birth)
+    val copySetAsideFewMinutesFeelGood1 = stringResource(R.string.set_aside_few_minutes_feel_good)
+    val copyBirthPreparation2 = stringResource(R.string.birth_preparation)
     TodayCard(onOpen, "Doğuma hazırlık") {
-        Text("Doğuma hazırlanırken", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        Text(copyWhilePrepareBirth, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         Text(
-            "Kalbine iyi gelen birkaç dakikayı kendine ayır.",
+            copySetAsideFewMinutesFeelGood1,
             color = Muted,
             fontSize = 15.sp,
             lineHeight = 22.sp,
         )
-        Text("Doğuma Hazırlık", color = Clay, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(copyBirthPreparation2, color = Clay, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
 @Composable
 fun TodayRetry(onRetry: () -> Unit) {
+    val copyCommonRetry = stringResource(R.string.common_retry)
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text("Şu anda yüklenemiyor.", color = Muted, fontSize = 15.sp)
+        Text(stringResource(R.string.cannot_loaded_right_now), color = Muted, fontSize = 15.sp)
         Text(
-            "Tekrar dene",
+            stringResource(R.string.common_retry),
             color = Clay,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .clickable(onClick = onRetry)
-                .semantics { role = Role.Button; contentDescription = "Tekrar dene" }
+                .semantics { role = Role.Button; contentDescription = copyCommonRetry }
                 .padding(top = 4.dp),
         )
     }

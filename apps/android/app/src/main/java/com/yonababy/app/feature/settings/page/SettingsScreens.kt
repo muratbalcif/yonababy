@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.settings.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import com.yonababy.app.feature.profile.model.emailVerificationLabel
 import com.yonababy.app.state.UiState
 import com.yonababy.app.ui.*
@@ -78,12 +81,12 @@ fun SettingsHomeScreen(
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        MenuRow("Hesap ve güvenlik", onClick = onAccount)
-        MenuRow("Bildirimler", onClick = onNotifications)
-        MenuRow("Uygulama tercihleri", onClick = onPreferences)
-        MenuRow("Gizlilik", onClick = onPrivacy)
-        MenuRow("Yardım ve destek", onClick = onSupport)
-        MenuRow("Hakkında", onClick = onAbout)
+        MenuRow(stringResource(R.string.account_security), onClick = onAccount)
+        MenuRow(stringResource(R.string.notifications), onClick = onNotifications)
+        MenuRow(stringResource(R.string.app_preferences), onClick = onPreferences)
+        MenuRow(stringResource(R.string.privacy), onClick = onPrivacy)
+        MenuRow(stringResource(R.string.help_support), onClick = onSupport)
+        MenuRow(stringResource(R.string.about), onClick = onAbout)
         if (!isKeyboardVisible()) BannerAd()
 
     }
@@ -117,49 +120,50 @@ fun AccountScreen(
     ) {
         if (state.role == "guest") {
             Text(
-                "Misafir oturumu açık. E-posta, parola ve Google kaydı bu oturumda yok.",
+                stringResource(R.string.guest_session_open_session_has_no),
                 color = MutedInk,
                 fontSize = 16.sp,
                 lineHeight = 24.sp
             )
-            PrimaryButton("Hesap oluştur", onClick = onRegister)
-            SecondaryButton("Giriş yap", onClick = onLogin)
-            SecondaryButton("Çıkış Yap", enabled = !state.busy, onClick = onSignOut)
+            PrimaryButton(stringResource(R.string.create_account), onClick = onRegister)
+            SecondaryButton(stringResource(R.string.common_sign_in), onClick = onLogin)
+            SecondaryButton(stringResource(R.string.sign_out), enabled = !state.busy, onClick = onSignOut)
         } else {
-            Text(state.email ?: "E-posta kayıtlı değil", color = Ink, fontSize = 16.sp)
+            val missingEmail = stringResource(R.string.email_not_registered)
+            Text(state.email ?: missingEmail, color = Ink, fontSize = 16.sp)
             emailVerificationLabel(state.emailVerified)?.let {
                 Text(it, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
             }
             if (state.hasGoogle) {
                 Text(
-                    "Google ile giriş bu hesapta kayıtlı. Ayırma işlemi yok.",
+                    stringResource(R.string.google_sign_already_saved_account_cannot),
                     color = MutedInk,
                     fontSize = 16.sp,
                     lineHeight = 24.sp
                 )
             }
             if (state.hasPassword) {
-                MenuRow("Parola değiştir", enabled = !state.busy, onClick = onPassword)
+                MenuRow(stringResource(R.string.change_password), enabled = !state.busy, onClick = onPassword)
             } else if (state.hasGoogle) {
-                Text("Bu hesapta parola yok.", color = MutedInk, fontSize = 16.sp)
+                Text(stringResource(R.string.account_has_no_password), color = MutedInk, fontSize = 16.sp)
             }
             if (!state.email.isNullOrBlank()) {
-                MenuRow("Parola sıfırlama", enabled = !state.busy, onClick = onPasswordReset)
+                MenuRow(stringResource(R.string.password_reset), enabled = !state.busy, onClick = onPasswordReset)
             }
             if (state.emailVerified == false) {
                 MenuRow(
-                    "Doğrulama e-postasını yeniden gönder",
+                    stringResource(R.string.send_verification_email_again),
                     enabled = !state.busy,
                     onClick = onVerify
                 )
             }
             if (!state.hasGoogle && !state.email.isNullOrBlank()) {
-                MenuRow("Google hesabını bağla", enabled = !state.busy, onClick = onLinkGoogle)
+                MenuRow(stringResource(R.string.link_google_account), enabled = !state.busy, onClick = onLinkGoogle)
             }
             state.notice?.let { Text(it, color = Ink, fontSize = 16.sp) }
             state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
-            MenuRow("Hesap silme talebi", onClick = onDeletion)
-            SecondaryButton("Çıkış Yap", enabled = !state.busy, onClick = onSignOut)
+            MenuRow(stringResource(R.string.account_deletion_request), onClick = onDeletion)
+            SecondaryButton(stringResource(R.string.sign_out), enabled = !state.busy, onClick = onSignOut)
         }
     }
 }
@@ -183,7 +187,7 @@ fun PasswordChangeScreen(state: UiState, onSave: (String, String, String) -> Uni
             Modifier
                 .fillMaxWidth()
                 .aboveKeyboard(),
-            label = { Text("Mevcut parola") },
+            label = { Text(stringResource(R.string.current_password)) },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation()
         )
@@ -193,7 +197,7 @@ fun PasswordChangeScreen(state: UiState, onSave: (String, String, String) -> Uni
             Modifier
                 .fillMaxWidth()
                 .aboveKeyboard(),
-            label = { Text("Yeni parola") },
+            label = { Text(stringResource(R.string.new_password)) },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation()
         )
@@ -203,18 +207,18 @@ fun PasswordChangeScreen(state: UiState, onSave: (String, String, String) -> Uni
             Modifier
                 .fillMaxWidth()
                 .aboveKeyboard(),
-            label = { Text("Yeni parola, yeniden") },
+            label = { Text(stringResource(R.string.new_password_again)) },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation()
         )
         Text(
-            "Diğer cihazlardaki oturumlar kapanır. Bu cihazdaki oturum yenilenir.",
+            stringResource(R.string.sessions_other_devices_will_close_session),
             color = MutedInk,
             fontSize = 14.sp,
             lineHeight = 20.sp
         )
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
-        PrimaryButton("Kaydet", enabled = !state.busy) { onSave(current, next, again) }
+        PrimaryButton(stringResource(R.string.common_save), enabled = !state.busy) { onSave(current, next, again) }
     }
 }
 
@@ -227,18 +231,19 @@ fun PasswordResetRequestScreen(state: UiState, onRequest: () -> Unit) {
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(state.email ?: "E-posta kayıtlı değil", color = Ink, fontSize = 16.sp)
+        val missingEmail = stringResource(R.string.email_not_registered)
+        Text(state.email ?: missingEmail, color = Ink, fontSize = 16.sp)
         Text(
-            "İstek, kayıtlı adres için aynı genel yanıtı verir. E-posta göndericisi yoksa bağlantı iletilmez.",
+            stringResource(R.string.request_gives_same_general_reply_saved),
             color = MutedInk,
             fontSize = 16.sp,
             lineHeight = 24.sp
         )
-        if (state.busy) Text("Gönderiliyor.", color = MutedInk, fontSize = 16.sp)
+        if (state.busy) Text(stringResource(R.string.sending), color = MutedInk, fontSize = 16.sp)
         state.notice?.let { Text(it, color = Ink, fontSize = 16.sp, lineHeight = 24.sp) }
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         PrimaryButton(
-            "Sıfırlama iste",
+            stringResource(R.string.request_reset),
             enabled = !state.busy && !state.email.isNullOrBlank()
         ) { onRequest() }
     }
@@ -294,7 +299,7 @@ fun NotificationSettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            "Uygulama izni ile kayıtlı tercih ayrıdır. Sessiz saat 22:00–08:00 arasındadır.",
+            stringResource(R.string.app_permission_saved_preference_separate_quiet),
             color = MutedInk,
             fontSize = 16.sp,
             lineHeight = 24.sp
@@ -317,7 +322,7 @@ fun NotificationSettingsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "Günlük içerikler",
+                stringResource(R.string.daily_readings),
                 color = MutedInk,
                 fontSize = 16.sp,
                 modifier = Modifier.weight(1f)
@@ -362,11 +367,11 @@ fun NotificationSettingsScreen(
             Modifier
                 .fillMaxWidth()
                 .aboveKeyboard(),
-            label = { Text("Saat (SS:dd)") },
+            label = { Text(stringResource(R.string.time_hh_mm)) },
             singleLine = true
         )
         SecondaryButton(
-            "Bildirim saatini kaydet",
+            stringResource(R.string.save_notification_time),
             enabled = !state.busy && notify
         ) { onDailyNotification(true, time) }
         dailyUserCategories.forEach { category ->
@@ -395,13 +400,13 @@ fun NotificationSettingsScreen(
             }
         }
         Text(
-            "Kategorilerin hepsi kapalı olsa da genel karşılama ana sayfada kalır.",
+            stringResource(R.string.welcome_home_page_stays_even_if),
             color = MutedInk,
             fontSize = 14.sp,
             lineHeight = 20.sp
         )
         types()
-        SecondaryButton("Kişisel hatırlatmalar", onClick = onReminders)
+        SecondaryButton(stringResource(R.string.personal_reminders), onClick = onReminders)
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         if (!isKeyboardVisible()) BannerAd()
 
@@ -422,7 +427,7 @@ fun AppPreferencesScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            "Uygulama dili Türkçedir. Aydınlık tema kullanılır. Ayrı dil veya tema seçeneği yoktur.",
+            stringResource(R.string.app_language_turkish_light_theme_used),
             color = MutedInk,
             fontSize = 16.sp,
             lineHeight = 24.sp
@@ -493,13 +498,13 @@ fun PrivacyScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            "Hesap silme bir taleptir; hesap bu ekrandan silinmez.",
+            stringResource(R.string.deleting_account_request_account_not_deleted),
             color = MutedInk,
             fontSize = 16.sp,
             lineHeight = 24.sp
         )
         if (policyUrl != null) {
-            MenuRow("Gizlilik politikası") {
+            MenuRow(stringResource(R.string.privacy_policy)) {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(policyUrl)))
             }
         }
@@ -509,9 +514,9 @@ fun PrivacyScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Kullanım ölçümü", color = MutedInk, fontSize = 16.sp)
+                Text(stringResource(R.string.usage_measurement), color = MutedInk, fontSize = 16.sp)
                 Text(
-                    "Kapalı başlar. Açılınca ekran ve işlem adları ölçülür. Ad, e-posta, gebelik tarihi ve yazdığın metin gönderilmez.",
+                    stringResource(R.string.stays_off_until_turn_then_screen),
                     color = MutedInk,
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
@@ -529,10 +534,10 @@ fun PrivacyScreen(
             )
         }
         if (onAdChoices != null) {
-            MenuRow("Reklam gizlilik seçenekleri", onClick = onAdChoices)
+            MenuRow(stringResource(R.string.ad_privacy_choices), onClick = onAdChoices)
         }
         if (!guest) {
-            MenuRow("Hesap silme talebi", onClick = onDeletion)
+            MenuRow(stringResource(R.string.account_deletion_request), onClick = onDeletion)
         }
     }
 }
@@ -572,14 +577,14 @@ fun SupportScreen() {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
-            "Sıkça sorulan sorular",
+            stringResource(R.string.frequently_asked_questions),
             color = Ink,
             fontSize = 24.sp,
             fontWeight = FontWeight.SemiBold,
         )
 
         Text(
-            "yonababy kullanımı ve gebelik yolculuğunla ilgili sık sorulan soruların cevapları.",
+            stringResource(R.string.answers_common_questions_about_yonababy_pregnancy),
             color = MutedInk,
             fontSize = 14.sp,
             lineHeight = 20.sp,
@@ -649,7 +654,7 @@ fun AboutScreen() {
         Text("yonababy", color = Ink, fontSize = 16.sp)
         Text("Sürüm ${BuildConfig.VERSION_NAME}", color = MutedInk, fontSize = 16.sp)
         Text(
-            "Sağlık hizmeti veya dinî otorite değildir.",
+            stringResource(R.string.not_health_service_religious_authority),
             color = MutedInk,
             fontSize = 16.sp,
             lineHeight = 24.sp

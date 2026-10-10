@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.notification.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -52,7 +55,7 @@ fun NotificationTypeSwitches(state: NotificationCenterState, actions: Notificati
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Güvenlik ve hesap bildirimleri açık kalır.", color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
+        Text(stringResource(R.string.safety_account_notifications_stay), color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
         switches.forEach { (type, label) ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(label, color = MutedInk, fontSize = 16.sp, modifier = Modifier.weight(1f))

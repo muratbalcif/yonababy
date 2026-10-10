@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.home.components
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -80,7 +83,7 @@ fun HomeHeader(name: String, greeting: String, onNotifications: () -> Unit) {
         IconButton(onClick = onNotifications) {
             Icon(
                 Icons.Outlined.Notifications,
-                contentDescription = "Bildirimler",
+                contentDescription = stringResource(R.string.notifications),
                 tint = DeepFuchsia
             )
         }
@@ -115,7 +118,7 @@ fun HomeHero(
                 lineHeight = 26.sp,
             )
             Text(
-                "Gebelik tarihi ekle",
+                stringResource(R.string.add_pregnancy_date),
                 color = Color.White,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
@@ -189,7 +192,7 @@ fun HomeHero(
                 weight?.let { Text(it, color = Color.White, fontSize = 14.sp) }
             }
             Text(
-                "Ortalama benzetmedir. Tıbbi ölçüm değildir.",
+                stringResource(R.string.average_likeness_not_medical_measurement),
                 color = Color.White.copy(alpha = 0.75f),
                 fontSize = 12.sp,
             )
@@ -231,10 +234,18 @@ fun HomeDevelopment(
     article: WeekContent?,
     onOpenWeek: () -> Unit,
 ) {
+    val copyBabysDevelopment = stringResource(R.string.babys_development)
+    val copyWeekByWeek1 = stringResource(R.string.week_by_week)
+    val copyPregnancyDevelopmentTurnedOff2 = stringResource(R.string.pregnancy_development_turned_off)
+    val copyCommonWeek3 = stringResource(R.string.common_week)
+    val copyWeek4 = stringResource(R.string.week)
+    val copyThereNoPublishedDevelopmentNote5 = stringResource(R.string.there_no_published_development_note)
+    val copyDevelopmentDiffersPersonPersonNoteNot6 = stringResource(R.string.development_differs_person_person_note_not)
+    val copyReadDevelopmentNote7 = stringResource(R.string.read_development_note)
     SectionCard {
-        SectionTitle("Bebeğin gelişimi", "Hafta hafta", onOpenWeek)
+        SectionTitle(copyBabysDevelopment, copyWeekByWeek1, onOpenWeek)
         if (!growthOpen) {
-            Text("Gebelik gelişimi kapalı.", color = MutedInk, fontSize = 15.sp)
+            Text(copyPregnancyDevelopmentTurnedOff2, color = MutedInk, fontSize = 15.sp)
             return@SectionCard
         }
         Row(
@@ -258,7 +269,7 @@ fun HomeDevelopment(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        comparison ?: "Hafta",
+                        comparison ?: copyCommonWeek3,
                         color = DeepFuchsia,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold
@@ -267,14 +278,14 @@ fun HomeDevelopment(
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    "BU HAFTA",
+                    copyWeek4,
                     color = Fuchsia,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     article?.babyDevelopment?.ifBlank { null } ?: note
-                    ?: "Yayımlanmış gelişim notu yok.",
+                    ?: copyThereNoPublishedDevelopmentNote5,
                     color = Ink,
                     fontSize = 15.sp,
                     lineHeight = 22.sp,
@@ -284,7 +295,7 @@ fun HomeDevelopment(
             }
         }
         Text(
-            "Gelişim kişiden kişiye değişebilir. Bu not teşhis veya tedavi önerisi değildir.",
+            copyDevelopmentDiffersPersonPersonNoteNot6,
             color = MutedInk,
             fontSize = 12.sp,
             lineHeight = 18.sp,
@@ -293,7 +304,7 @@ fun HomeDevelopment(
             Text(article?.notes.orEmpty(), color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
         }
         Text(
-            "Gelişim notunu oku",
+            copyReadDevelopmentNote7,
             color = DeepFuchsia,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
@@ -320,10 +331,14 @@ fun HomeTodaySpirit(
 
 @Composable
 fun HomeRituals(rituals: List<ReminderPlan>, onOpen: () -> Unit) {
+    val copyRitualsToday = stringResource(R.string.rituals_today)
+    val copyCommonEdit1 = stringResource(R.string.common_edit)
+    val copyThereNoReminderWaterWalkCare2 = stringResource(R.string.there_no_reminder_water_walk_care)
+    val copyCommonAdd3 = stringResource(R.string.common_add)
     SectionCard {
-        SectionTitle("Bugünkü ritüellerin", "Düzenle", onOpen)
+        SectionTitle(copyRitualsToday, copyCommonEdit1, onOpen)
         if (rituals.isEmpty()) {
-            Text("Su, yürüyüş veya bakım hatırlatması yok.", color = MutedInk, fontSize = 15.sp)
+            Text(copyThereNoReminderWaterWalkCare2, color = MutedInk, fontSize = 15.sp)
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 rituals.take(3).forEach { plan ->
@@ -351,7 +366,7 @@ fun HomeRituals(rituals: List<ReminderPlan>, onOpen: () -> Unit) {
             }
         }
         Text(
-            "Ekle",
+            copyCommonAdd3,
             color = DeepFuchsia,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
@@ -370,9 +385,13 @@ fun HomeFeeling(
     onSave: () -> Unit,
     onJournal: () -> Unit
 ) {
+    val copyHowFeeling = stringResource(R.string.how_feeling)
+    val copyMemoryBook1 = stringResource(R.string.memory_book)
+    val copyTodaysNoteWrittenMemoryBook2 = stringResource(R.string.todays_note_written_memory_book)
+    val copyCommonSave3 = stringResource(R.string.common_save)
     SectionCard {
-        SectionTitle("Nasıl hissediyorsun?", "Anı defteri", onJournal)
-        Text("Bugünkü not anı defterine yazılır.", color = MutedInk, fontSize = 13.sp)
+        SectionTitle(copyHowFeeling, copyMemoryBook1, onJournal)
+        Text(copyTodaysNoteWrittenMemoryBook2, color = MutedInk, fontSize = 13.sp)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -401,7 +420,7 @@ fun HomeFeeling(
             minLines = 2,
         )
         dash.saved?.let { Text(it, color = Ink, fontSize = 14.sp) }
-        PrimaryButton("Kaydet", enabled = !dash.saving, onClick = onSave)
+        PrimaryButton(copyCommonSave3, enabled = !dash.saving, onClick = onSave)
     }
 }
 
@@ -470,10 +489,14 @@ fun HomeVisitCard(
 
 @Composable
 fun HomeTasks(tasks: List<HomeVisit>, onOpen: () -> Unit) {
+    val copyWeeksTasks = stringResource(R.string.weeks_tasks)
+    val copyCommonAll1 = stringResource(R.string.common_all)
+    val copyNoTasksNextSevenDays2 = stringResource(R.string.no_tasks_next_seven_days)
+    val copyAddNewTask3 = stringResource(R.string.add_new_task)
     SectionCard {
-        SectionTitle("Bu haftanın görevleri", "Tümü", onOpen)
+        SectionTitle(copyWeeksTasks, copyCommonAll1, onOpen)
         if (tasks.isEmpty()) {
-            Text("Önümüzdeki yedi günde görev yok.", color = MutedInk, fontSize = 15.sp)
+            Text(copyNoTasksNextSevenDays2, color = MutedInk, fontSize = 15.sp)
         } else {
             tasks.forEach { task ->
                 Row(
@@ -495,7 +518,7 @@ fun HomeTasks(tasks: List<HomeVisit>, onOpen: () -> Unit) {
             }
         }
         Text(
-            "Yeni görev ekle",
+            copyAddNewTask3,
             color = DeepFuchsia,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
@@ -515,11 +538,14 @@ fun HomeArticles(
     onDaily: () -> Unit,
     onSpirit: () -> Unit,
 ) {
+    val copyWritingsChosen = stringResource(R.string.writings_chosen)
+    val copyCommonAll1 = stringResource(R.string.common_all)
+    val copyThereNoPublishedWritingToday2 = stringResource(R.string.there_no_published_writing_today)
     val writings = readings.ifEmpty { listOfNotNull(item) }
     SectionCard {
-        SectionTitle("Sana özel yazılar", "Tümü", onDaily)
+        SectionTitle(copyWritingsChosen, copyCommonAll1, onDaily)
         if (writings.isEmpty()) {
-            Text("Bugün için yayımlanmış bir yazı yok.", color = MutedInk, fontSize = 15.sp)
+            Text(copyThereNoPublishedWritingToday2, color = MutedInk, fontSize = 15.sp)
         } else {
             writings.forEach { writing ->
                 ArticleRow(
@@ -568,10 +594,13 @@ private fun ArticleRow(kicker: String, title: String, body: String, onClick: () 
 
 @Composable
 fun HomeCommunity(onForum: () -> Unit) {
+    val copyCommunity = stringResource(R.string.community)
+    val copyOpen1 = stringResource(R.string.open)
+    val copyForumNicknamesReadingOpensGuestSession2 = stringResource(R.string.forum_nicknames_reading_opens_guest_session)
     SectionCard {
-        SectionTitle("Topluluk", "Aç", onForum)
+        SectionTitle(copyCommunity, copyOpen1, onForum)
         Text(
-            "Rumuzlu forum. Okuma misafir oturumuyla açılır.",
+            copyForumNicknamesReadingOpensGuestSession2,
             color = MutedInk,
             fontSize = 15.sp,
             lineHeight = 22.sp

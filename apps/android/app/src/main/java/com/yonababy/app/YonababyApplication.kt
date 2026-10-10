@@ -61,10 +61,10 @@ class YonababyApplication : Application() {
         })
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel("NUR_DEFAULT", "Bildirimler", NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel("NUR_DEFAULT", getString(R.string.notifications), NotificationManager.IMPORTANCE_DEFAULT),
         )
         manager.createNotificationChannel(
-            NotificationChannel("NUR_HIGH_PRIORITY", "Önemli bildirimler", NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel("NUR_HIGH_PRIORITY", getString(R.string.important_notifications), NotificationManager.IMPORTANCE_HIGH),
         )
     }
 }

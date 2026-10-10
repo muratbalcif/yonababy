@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.spirit.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,14 +67,14 @@ internal fun BirthPreparationPage(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text("Geri", color = Ink, fontSize = 16.sp)
+            Text(stringResource(R.string.common_back), color = Ink, fontSize = 16.sp)
         }
-        Text("Doğuma Hazırlık", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-        Text("Bu özel ana yaklaşırken kendine sakin bir an ayır.", color = Muted, fontSize = 16.sp, lineHeight = 24.sp)
+        Text(stringResource(R.string.birth_preparation), color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.special_moment_comes_closer_take_quiet), color = Muted, fontSize = 16.sp, lineHeight = 24.sp)
         Surface(shape = CardShape, color = Wash, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Doğuma yaklaşırken", color = Plum, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-                Text("Kalbine iyi gelen birkaç dakikayı kendine ayır.", color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
+                Text(stringResource(R.string.birth_draws_near), color = Plum, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.set_aside_few_minutes_feel_good), color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
             }
         }
         when {
@@ -82,7 +85,7 @@ internal fun BirthPreparationPage(
             error != null && !birthHasContent(journey) -> {
                 Text(error, color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
                 TextButton(onClick = onLoad, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("Tekrar dene", color = Clay, fontSize = 16.sp)
+                    Text(stringResource(R.string.common_retry), color = Clay, fontSize = 16.sp)
                 }
             }
             !birthHasContent(journey) -> Text(birthPreparationEmpty, color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
@@ -116,7 +119,7 @@ private fun BirthVerseCard(item: SpiritItem, onOpen: () -> Unit) {
     val meaning = verse?.translationText?.ifBlank { null } ?: item.body
     Surface(onClick = onOpen, shape = CardShape, color = Color.White, shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Bir Ayet", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.verse), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             if (!arabic.isNullOrBlank()) {
                 Text(
                     arabic,
@@ -134,7 +137,7 @@ private fun BirthVerseCard(item: SpiritItem, onOpen: () -> Unit) {
             if (meaning.isNotBlank()) {
                 Text(previewSpiritText(meaning), color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
             }
-            Text("Ayeti oku", color = Clay, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.read_verse), color = Clay, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.spirit.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -64,7 +67,7 @@ internal fun SpiritThemePicker(
         return
     }
     Text(
-        "Seçtiğin tema bir sonraki günden itibaren eşlik eder.",
+        stringResource(R.string.theme_choose_stays_next_day),
         color = SpiritMuted,
         fontSize = 14.sp,
         lineHeight = 20.sp
@@ -178,10 +181,10 @@ private fun SpiritMast(onBack: () -> Unit) {
                 .padding(top = 8.dp)
         ) {
             IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri", tint = White)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = White)
             }
             Text(
-                "Manevi Yolculuk",
+                stringResource(R.string.spiritual_journey),
                 color = White,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.SemiBold,

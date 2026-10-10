@@ -2,6 +2,9 @@
 
 package com.yonababy.app.feature.spirit.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import com.yonababy.app.feature.spirit.model.SpiritPalette
 import com.yonababy.app.feature.spirit.model.SpiritReading
 
@@ -86,6 +89,8 @@ internal fun SpiritPages(
     onSelectTheme: (String?) -> Unit,
     onRetry: () -> Unit = {},
 ) {
+    val copyCommonBack = stringResource(R.string.common_back)
+    val copyChoiceStaysNextDay1 = stringResource(R.string.choice_stays_next_day)
     val scale = reading.scale
     when {
         page == "categories" -> SpiritTabShell("categories", scale, onBack, onPage) {
@@ -99,9 +104,9 @@ internal fun SpiritPages(
         page == "history" -> SpiritHistory(history, palette, scale, onPage, onBack)
         page == "reading" -> SpiritReadingPage(reading, palette, onScale, onTheme, onArabic, onAwake, onBack)
         page == "themes" -> SpiritColumn(palette) {
-            SpiritLink("Geri", palette, onBack)
+            SpiritLink(copyCommonBack, palette, onBack)
             Text("Tema", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
-            Text("Seçimin bir sonraki günden itibaren eşlik eder.", color = palette.muted, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp)
+            Text(copyChoiceStaysNextDay1, color = palette.muted, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp)
             SpiritThemePicker(themes, themeSlug, themeSaving, onSelectTheme)
         }
         page == "dhikr" -> SpiritDhikr(
@@ -154,10 +159,13 @@ internal fun SpiritPages(
 
 @Composable
 internal fun SpiritClosed(palette: SpiritPalette, scale: Float, onBack: () -> Unit) {
+    val copyCommonBack = stringResource(R.string.common_back)
+    val copySpiritualJourneyLabel1 = stringResource(R.string.spiritual_journey_label)
+    val copySpiritualReadingsOff2 = stringResource(R.string.spiritual_readings_off)
     SpiritColumn(palette) {
-        SpiritLink("Geri", palette, onBack)
-        Text("Manevi yolculuk", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
-        Text("Manevi içerikler kapalı.", color = palette.ink, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp)
+        SpiritLink(copyCommonBack, palette, onBack)
+        Text(copySpiritualJourneyLabel1, color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
+        Text(copySpiritualReadingsOff2, color = palette.ink, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp)
     }
 }
 
@@ -172,7 +180,7 @@ private fun SpiritCategories(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (themes.isEmpty()) {
             Text(
-                "Yayımlanmış kategori yok.",
+                stringResource(R.string.there_no_published_category),
                 color = palette.muted,
                 fontSize = (16 * scale).sp,
                 lineHeight = (24 * scale).sp,
@@ -196,11 +204,13 @@ private fun SpiritThemeItems(
     onBack: () -> Unit,
     onPage: (String) -> Unit,
 ) {
+    val copyCommonBack = stringResource(R.string.common_back)
+    val copyCategory1 = stringResource(R.string.category)
     val theme = themes.firstOrNull { it.slug == slug }
     val published = items.filter { theme != null && it.theme == theme.label }
     SpiritColumn(palette) {
-        SpiritLink("Geri", palette, onBack)
-        Text(theme?.label ?: "Kategori", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
+        SpiritLink(copyCommonBack, palette, onBack)
+        Text(theme?.label ?: copyCategory1, color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
         if (published.isEmpty()) {
             Text(unpublishedSpirit, color = palette.ink, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp)
         }
@@ -212,11 +222,14 @@ private fun SpiritThemeItems(
 
 @Composable
 private fun SpiritDaily(item: SpiritItem?, palette: SpiritPalette, scale: Float, onBack: () -> Unit, onOpen: (String) -> Unit) {
+    val copyCommonBack = stringResource(R.string.common_back)
+    val copyDailyReadingList1 = stringResource(R.string.daily_reading_list)
+    val copyThereNoPublishedSpiritualAssignmentToday2 = stringResource(R.string.there_no_published_spiritual_assignment_today)
     SpiritColumn(palette) {
-        SpiritLink("Geri", palette, onBack)
-        Text("Günlük okumalar", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
+        SpiritLink(copyCommonBack, palette, onBack)
+        Text(copyDailyReadingList1, color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
         if (item == null) {
-            Text("Bugünün yayımlanmış manevi ataması yok.", color = palette.muted, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp)
+            Text(copyThereNoPublishedSpiritualAssignmentToday2, color = palette.muted, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp)
         } else {
             SpiritRow(item.title, item.summary.ifBlank { "Günün yayımlanmış içeriği" }, palette, scale) { onOpen("item:${item.id}") }
         }
@@ -234,11 +247,14 @@ private fun SpiritDetail(
     onReading: () -> Unit,
     onBack: () -> Unit,
 ) {
+    val copyCommonBack = stringResource(R.string.common_back)
+    val copyReadingSettings1 = stringResource(R.string.reading_settings)
+    val copyTitleNotDiagnosisTreatmentReligiousRuling2 = stringResource(R.string.title_not_diagnosis_treatment_religious_ruling)
     val published = place?.let { spiritOfferItems(items, week, it.group) }.orEmpty()
     val title = place?.title ?: "İçerik"
     SpiritColumn(palette) {
-        SpiritLink("Geri", palette, onBack)
-        SpiritLink("Okuma ayarları", palette, onReading)
+        SpiritLink(copyCommonBack, palette, onBack)
+        SpiritLink(copyReadingSettings1, palette, onReading)
         Text(title, color = palette.ink, fontSize = (28 * reading.scale).sp, fontWeight = FontWeight.SemiBold)
         if (published.isEmpty()) {
             Text(place?.let { publishedSpiritText(it.id) } ?: unpublishedSpirit, color = palette.ink, fontSize = (16 * reading.scale).sp, lineHeight = (24 * reading.scale).sp)
@@ -248,32 +264,38 @@ private fun SpiritDetail(
             }
         }
         if (place?.group == "note") {
-            Text("Bu başlık teşhis, tedavi veya dinî hüküm değildir.", color = palette.muted, fontSize = (14 * reading.scale).sp, lineHeight = (20 * reading.scale).sp)
+            Text(copyTitleNotDiagnosisTreatmentReligiousRuling2, color = palette.muted, fontSize = (14 * reading.scale).sp, lineHeight = (20 * reading.scale).sp)
         }
     }
 }
 
 @Composable
 private fun SpiritDhikr(item: SpiritItem?, palette: SpiritPalette, scale: Float, count: Int, onCount: (Int) -> Unit, onBack: () -> Unit) {
+    val copyCommonBack = stringResource(R.string.common_back)
+    val copyDhikrDay1 = stringResource(R.string.dhikr_day)
+    val copyIncrease2 = stringResource(R.string.increase)
     SpiritColumn(palette) {
-        SpiritLink("Geri", palette, onBack)
-        Text(item?.title ?: "Günün zikri", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        SpiritLink(copyCommonBack, palette, onBack)
+        Text(item?.title ?: copyDhikrDay1, color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Text(item?.body ?: unpublishedSpirit, color = palette.muted, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
             SpiritLink("Azalt", palette) { if (count > 0) onCount(count - 1) }
             Text("$count", color = palette.ink, fontSize = (32 * scale).sp, fontWeight = FontWeight.SemiBold)
-            SpiritLink("Arttır", palette) { onCount(count + 1) }
+            SpiritLink(copyIncrease2, palette) { onCount(count + 1) }
         }
     }
 }
 
 @Composable
 private fun SpiritHistory(items: List<SpiritItem>, palette: SpiritPalette, scale: Float, onPage: (String) -> Unit, onBack: () -> Unit) {
+    val copyCommonBack = stringResource(R.string.common_back)
+    val copyHistory1 = stringResource(R.string.history)
+    val copyNothingHasBeenOpenedYet2 = stringResource(R.string.nothing_has_been_opened_yet)
     SpiritColumn(palette) {
-        SpiritLink("Geri", palette, onBack)
-        Text("Geçmiş", color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
+        SpiritLink(copyCommonBack, palette, onBack)
+        Text(copyHistory1, color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
         if (items.isEmpty()) {
-            Text("Henüz açılmış bir içerik yok.", color = palette.muted, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp)
+            Text(copyNothingHasBeenOpenedYet2, color = palette.muted, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp)
         }
         items.forEach { item ->
             SpiritRow(item.title, item.summary.ifBlank { "Kaynaklı metin" }, palette, scale) { onPage("item:${item.id}") }
@@ -291,10 +313,16 @@ private fun SpiritReadingPage(
     onAwake: (Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
+    val copyCommonBack = stringResource(R.string.common_back)
+    val copyReadingSettings1 = stringResource(R.string.reading_settings)
+    val copyTextSize2 = stringResource(R.string.text_size)
+    val copyShowArabicScriptVersesPrayers3 = stringResource(R.string.show_arabic_script_verses_prayers)
+    val copyKeepScreenAwakeWhileRead4 = stringResource(R.string.keep_screen_awake_while_read)
+    val copyTheseSettingsOnlyChangeHowRead5 = stringResource(R.string.these_settings_only_change_how_read)
     SpiritColumn(palette) {
-        SpiritLink("Geri", palette, onBack)
-        Text("Okuma ayarları", color = palette.ink, fontSize = (28 * reading.scale).sp, fontWeight = FontWeight.SemiBold)
-        Text("Metin boyutu", color = palette.ink, fontSize = (16 * reading.scale).sp, fontWeight = FontWeight.SemiBold)
+        SpiritLink(copyCommonBack, palette, onBack)
+        Text(copyReadingSettings1, color = palette.ink, fontSize = (28 * reading.scale).sp, fontWeight = FontWeight.SemiBold)
+        Text(copyTextSize2, color = palette.ink, fontSize = (16 * reading.scale).sp, fontWeight = FontWeight.SemiBold)
         Slider(value = reading.scale, onValueChange = onScale, valueRange = 0.9f..1.4f)
         Text("Tema", color = palette.ink, fontSize = (16 * reading.scale).sp, fontWeight = FontWeight.SemiBold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -302,10 +330,10 @@ private fun SpiritReadingPage(
                 SpiritLink(if (reading.theme == id) "$label seçili" else label, palette) { onTheme(id) }
             }
         }
-        SettingRow("Ayet ve dualarda Arapça yazıyı göster", reading.showArabic, palette, reading.scale, onArabic)
-        SettingRow("Okuma sırasında ekranın kapanmasını engelle", reading.keepAwake, palette, reading.scale, onAwake)
+        SettingRow(copyShowArabicScriptVersesPrayers3, reading.showArabic, palette, reading.scale, onArabic)
+        SettingRow(copyKeepScreenAwakeWhileRead4, reading.keepAwake, palette, reading.scale, onAwake)
         Text(
-            "Bu ayarlar yalnız bu alandaki okuma düzenini değiştirir. İçerik metni eklemez.",
+            copyTheseSettingsOnlyChangeHowRead5,
             color = palette.muted,
             fontSize = (14 * reading.scale).sp,
             lineHeight = (20 * reading.scale).sp,

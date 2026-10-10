@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.auth.page
 
+import androidx.compose.ui.res.stringResource
+
 import com.yonababy.app.state.UiState
 import com.yonababy.app.ui.*
 
@@ -156,6 +158,17 @@ fun CredentialsScreen(
     onGoogle: (String, String) -> Unit,
     onCompleteGoogle: (String, String) -> Unit,
 ) {
+    val copyCommonBack = stringResource(R.string.common_back)
+    val copyGuestRecordLinkedAccountDataStays1 = stringResource(R.string.guest_record_linked_account_data_stays)
+    val copySigningExistingAccountDoesNotMove2 = stringResource(R.string.signing_existing_account_does_not_move)
+    val copyCommonGivenName3 = stringResource(R.string.common_given_name)
+    val copyCommonFamilyName4 = stringResource(R.string.common_family_name)
+    val copyEmailAddress5 = stringResource(R.string.email_address)
+    val copyPassword6 = stringResource(R.string.password)
+    val copyPasswordAgain7 = stringResource(R.string.password_again)
+    val copyAtLeast12CharactersUsingBoth8 = stringResource(R.string.at_least_12_characters_using_both)
+    val copyForgotMyPassword9 = stringResource(R.string.forgot_my_password)
+    val copyContinueAsGuest10 = stringResource(R.string.continue_as_guest)
     var given by rememberSaveable { mutableStateOf("") }
     var family by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf(if (state.googlePending) state.draftEmail else "") }
@@ -171,7 +184,7 @@ fun CredentialsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (!(login && state.setupComplete && state.userId.isBlank())) {
-            QuietLink("Geri", enabled = !state.busy, onClick = onBack)
+            QuietLink(copyCommonBack, enabled = !state.busy, onClick = onBack)
         }
         Text(
             if (login) "Giriş yap" else "Hesabını oluştur",
@@ -187,14 +200,14 @@ fun CredentialsScreen(
         )
         if (!login && state.role == "guest" && state.userId.isNotBlank()) {
             Text(
-                "Misafir kaydın bu hesaba bağlanır. Veriler aynı kullanıcıda kalır.",
+                copyGuestRecordLinkedAccountDataStays1,
                 color = MutedInk,
                 fontSize = 16.sp
             )
         }
         if (login && state.role == "guest" && state.userId.isNotBlank()) {
             Text(
-                "Var olan bir hesaba giriş, misafir verisini o hesaba taşımaz.",
+                copySigningExistingAccountDoesNotMove2,
                 color = MutedInk,
                 fontSize = 16.sp
             )
@@ -211,7 +224,7 @@ fun CredentialsScreen(
                 given,
                 { given = it },
                 Modifier.fillMaxWidth().aboveKeyboard(),
-                label = { Text("Ad") },
+                label = { Text(copyCommonGivenName3) },
                 singleLine = true,
                 isError = state.fields.given != null,
                 supportingText = { state.fields.given?.let { Text(it) } })
@@ -219,7 +232,7 @@ fun CredentialsScreen(
                 family,
                 { family = it },
                 Modifier.fillMaxWidth().aboveKeyboard(),
-                label = { Text("Soyad") },
+                label = { Text(copyCommonFamilyName4) },
                 singleLine = true,
                 isError = state.fields.family != null,
                 supportingText = { state.fields.family?.let { Text(it) } })
@@ -228,7 +241,7 @@ fun CredentialsScreen(
             email,
             { if (!state.googlePending) email = it },
             Modifier.fillMaxWidth().aboveKeyboard(),
-            label = { Text("E-posta adresi") },
+            label = { Text(copyEmailAddress5) },
             singleLine = true,
             readOnly = state.googlePending,
             isError = state.fields.email != null,
@@ -237,7 +250,7 @@ fun CredentialsScreen(
             password,
             { password = it },
             Modifier.fillMaxWidth().aboveKeyboard(),
-            label = { Text("Parola") },
+            label = { Text(copyPassword6) },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             isError = state.fields.password != null,
@@ -247,14 +260,14 @@ fun CredentialsScreen(
                 again,
                 { again = it },
                 Modifier.fillMaxWidth().aboveKeyboard(),
-                label = { Text("Parola, yeniden") },
+                label = { Text(copyPasswordAgain7) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 isError = state.fields.passwordAgain != null,
                 supportingText = { state.fields.passwordAgain?.let { Text(it) } })
-            Text("En az 12 karakter; harf ve rakam birlikte.", color = MutedInk, fontSize = 14.sp)
+            Text(copyAtLeast12CharactersUsingBoth8, color = MutedInk, fontSize = 14.sp)
         }
-        if (login) QuietLink("Parolamı unuttum", enabled = !state.busy, onClick = onForgot)
+        if (login) QuietLink(copyForgotMyPassword9, enabled = !state.busy, onClick = onForgot)
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         PrimaryButton(
             when {
@@ -276,7 +289,7 @@ fun CredentialsScreen(
                 )
             }
         }
-        if (login) QuietLink("Misafir olarak devam et", enabled = !state.busy, onClick = onGuest)
+        if (login) QuietLink(copyContinueAsGuest10, enabled = !state.busy, onClick = onGuest)
         QuietLink(
             if (login) "Hesabın yok mu? Hesap oluştur" else "Zaten hesabın var mı? Giriş yap",
             enabled = !state.busy,
@@ -287,14 +300,18 @@ fun CredentialsScreen(
 
 @Composable
 fun ForgotScreen(state: UiState, onSubmit: (String) -> Unit, onBack: () -> Unit) {
+    val copyPasswordReset = stringResource(R.string.password_reset)
+    val copyResetLinkSentByEmailIf1 = stringResource(R.string.reset_link_sent_by_email_if)
+    val copyRequestReset2 = stringResource(R.string.request_reset)
+    val copyBackSign3 = stringResource(R.string.back_sign)
     var email by rememberSaveable { mutableStateOf("") }
     KeyboardForm(
         contentPadding = PaddingValues(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Parola sıfırlama", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+        Text(copyPasswordReset, color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
         Text(
-            "Sıfırlama bağlantısı e-posta ile gönderilir. Eski parola hesabı henüz bağlı değilse önce mevcut parolanla bir kez giriş yap.",
+            copyResetLinkSentByEmailIf1,
             color = MutedInk,
             fontSize = 16.sp,
             lineHeight = 24.sp
@@ -308,8 +325,8 @@ fun ForgotScreen(state: UiState, onSubmit: (String) -> Unit, onBack: () -> Unit)
         )
         state.notice?.let { Text(it, color = Ink, fontSize = 16.sp) }
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
-        PrimaryButton("Sıfırlama iste", enabled = !state.busy) { onSubmit(email) }
-        SecondaryButton("Girişe dön", onClick = onBack)
+        PrimaryButton(copyRequestReset2, enabled = !state.busy) { onSubmit(email) }
+        SecondaryButton(copyBackSign3, onClick = onBack)
     }
 }
 
@@ -322,7 +339,7 @@ fun DeletionScreen(state: UiState, onRequest: () -> Unit, onCancel: () -> Unit) 
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            "Bu işlem hesabı silmez. Talep kaydedilir ve operasyonel süreçle tamamlanır.",
+            stringResource(R.string.does_not_delete_account_request_saved),
             color = MutedInk,
             fontSize = 16.sp,
             lineHeight = 24.sp
@@ -335,9 +352,9 @@ fun DeletionScreen(state: UiState, onRequest: () -> Unit, onCancel: () -> Unit) 
             )
         }
         state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
-        SecondaryButton("Silme talebi oluştur", enabled = !state.busy, onClick = onRequest)
+        SecondaryButton(stringResource(R.string.create_deletion_request), enabled = !state.busy, onClick = onRequest)
         if (state.deletion?.status == "pending") SecondaryButton(
-            "Talebi iptal et",
+            stringResource(R.string.cancel_request),
             enabled = !state.busy,
             onClick = onCancel
         )
@@ -353,13 +370,13 @@ fun LinkScreen() {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            "Google hesabı yalnızca bu oturumun doğrulanmış e-postasıyla eşleşirse bağlanır. E-posta eşleşmesi tek başına hesap birleştirmez.",
+            stringResource(R.string.google_account_linked_only_when_matches),
             color = MutedInk,
             fontSize = 16.sp,
             lineHeight = 24.sp
         )
         Text(
-            "Bağlama, hesap ekranındaki Google düğmesiyle ve doğrulanmış e-postayla yapılır.",
+            stringResource(R.string.linking_done_google_button_account_screen),
             color = MutedInk,
             fontSize = 16.sp,
             lineHeight = 24.sp,

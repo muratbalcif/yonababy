@@ -14,7 +14,7 @@
             android:id="@+id/ad_attribution"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Reklam"
+            android:text="@string/ads_attribution"
             android:textColor="#8F5648"
             android:textSize="12sp" />
 

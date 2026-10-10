@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.home.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -104,7 +107,7 @@ fun HomeScreen(
                 weekLine?.let { Text(it, color = TextSecondary, fontSize = 16.sp) }
             }
             IconButton(onClick = onNotifications) {
-                Icon(Icons.Outlined.Notifications, contentDescription = "Bildirimler", tint = TextSecondary)
+                Icon(Icons.Outlined.Notifications, contentDescription = stringResource(R.string.notifications), tint = TextSecondary)
             }
         }
         if (pregnancy != null && born) {
@@ -190,6 +193,6 @@ fun HomeScreen(
 @Composable
 private fun QuietBirthAction(onAskBirth: () -> Unit) {
     TextButton(onClick = onAskBirth, modifier = Modifier.fillMaxWidth()) {
-        Text("Doğum yaptım", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.have_given_birth), color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
     }
 }

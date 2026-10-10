@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.dhikr.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,6 +48,8 @@ internal fun DhikrCustomForm(
     onCancel: () -> Unit,
     onSave: (String, Int) -> String?,
 ) {
+    val copyDhikrName = stringResource(R.string.dhikr_name)
+    val copySaveDhikr1 = stringResource(R.string.save_dhikr)
     var name by rememberSaveable(editing?.id) { mutableStateOf(editing?.name.orEmpty()) }
     var target by rememberSaveable(editing?.id) { mutableIntStateOf(editing?.defaultTarget ?: 33) }
     var error by rememberSaveable(editing?.id) { mutableStateOf("") }
@@ -72,9 +77,9 @@ internal fun DhikrCustomForm(
                 name = it
                 error = ""
             },
-            modifier = Modifier.fillMaxWidth().aboveKeyboard().semantics { contentDescription = "Zikir adı" },
-            label = { Text("Zikir adı") },
-            placeholder = { Text("Örn. Hasbünallah") },
+            modifier = Modifier.fillMaxWidth().aboveKeyboard().semantics { contentDescription = copyDhikrName },
+            label = { Text(stringResource(R.string.dhikr_name)) },
+            placeholder = { Text(stringResource(R.string.example_hasbunallah)) },
             singleLine = true,
             isError = error.isNotBlank(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
@@ -92,9 +97,9 @@ internal fun DhikrCustomForm(
                 }
             }
         }
-        Box(Modifier.semantics(mergeDescendants = true) { contentDescription = "Zikri kaydet" }) {
-            PrimaryButton("Kaydet") { submit() }
+        Box(Modifier.semantics(mergeDescendants = true) { contentDescription = copySaveDhikr1 }) {
+            PrimaryButton(stringResource(R.string.common_save)) { submit() }
         }
-        TextButton(onClick = onCancel) { Text("Vazgeç") }
+        TextButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) }
     }
 }

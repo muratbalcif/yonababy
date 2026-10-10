@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.profile.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,6 +54,9 @@ fun ProfileHubScreen(
     onSignOut: () -> Unit,
     onStory: () -> Unit = {},
 ) {
+    val copyEditProfile = stringResource(R.string.edit_profile)
+    val copySettings1 = stringResource(R.string.settings)
+    val copyFrequentlyAskedQuestions2 = stringResource(R.string.frequently_asked_questions)
     val pregnancy = state.pregnancy
     val week = pregnancy?.week
     val day = pregnancy?.day
@@ -63,7 +69,7 @@ fun ProfileHubScreen(
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         if (state.busy) {
-            Text("Yükleniyor.", color = MutedInk, fontSize = 14.sp)
+            Text(stringResource(R.string.common_loading_done), color = MutedInk, fontSize = 14.sp)
         }
 
         ProfileHeader(state)
@@ -71,7 +77,7 @@ fun ProfileHubScreen(
         state.notice?.let { InfoCard(it) }
         state.error?.let { Text(it, color = ErrorRed, fontSize = 14.sp, lineHeight = 20.sp) }
 
-        SectionTitle("Gebelik yolculuğum")
+        SectionTitle(stringResource(R.string.my_pregnancy_journey))
 
         PregnancyCard(
             week = week,
@@ -85,21 +91,21 @@ fun ProfileHubScreen(
             onClick = if (pregnancy?.status == "born") onStory else onPregnancy,
         )
 
-        SectionTitle("Profilim")
+        SectionTitle(stringResource(R.string.my_profile))
 
         SettingsCard {
-            MenuRow("Profili düzenle", enabled = !state.busy, onClick = onEdit)
-            MenuRow("Ayarlar", enabled = !state.busy, onClick = onSettings)
+            MenuRow(copyEditProfile, enabled = !state.busy, onClick = onEdit)
+            MenuRow(copySettings1, enabled = !state.busy, onClick = onSettings)
         }
 
         SectionTitle("Aile")
 
         CoupleCard(enabled = !state.busy, onClick = onCouple)
 
-        SectionTitle("Yardım")
+        SectionTitle(stringResource(R.string.help))
 
         SettingsCard {
-            MenuRow("Sıkça sorulan sorular", enabled = !state.busy, onClick = onSupport)
+            MenuRow(copyFrequentlyAskedQuestions2, enabled = !state.busy, onClick = onSupport)
         }
 
         SectionTitle("Hesap")
@@ -110,7 +116,7 @@ fun ProfileHubScreen(
             onLogin = onLogin,
         )
 
-        SecondaryButton("Çıkış Yap", enabled = !state.busy, onClick = onSignOut)
+        SecondaryButton(stringResource(R.string.sign_out), enabled = !state.busy, onClick = onSignOut)
     }
 }
 
@@ -144,7 +150,7 @@ private fun ProfileHeader(state: UiState) {
                 lineHeight = 20.sp,
             )
             if (state.role == "guest") {
-                Text("Misafir oturumu", color = MutedInk, fontSize = 13.sp)
+                Text(stringResource(R.string.guest_session), color = MutedInk, fontSize = 13.sp)
             } else {
                 state.email?.let { Text(it, color = MutedInk, fontSize = 13.sp) }
             }
@@ -182,7 +188,7 @@ private fun PregnancyCard(
             ) {
                 Column {
                     Text(
-                        "BENİM YOLCULUĞUM",
+                        stringResource(R.string.my_journey),
                         color = MutedInk,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -215,7 +221,7 @@ private fun PregnancyCard(
                 birthDate?.let {
                     Text("Doğum tarihi ${formatIsoDateTr(it)}", color = MutedInk, fontSize = 14.sp)
                 }
-                Text("Hamilelik hikâyesi  ›", color = DeepRose, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.pregnancy_story), color = DeepRose, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             } else if (week != null) {
                 val progress = week.coerceIn(0, 40) / 40f
                 LinearProgressIndicator(
@@ -236,8 +242,9 @@ private fun PregnancyCard(
                     )
                 }
             } else {
+                val addDateMessage = stringResource(R.string.add_pregnancy_date_see_week_estimated)
                 Text(
-                    message ?: "Gebelik tarihini ekleyerek haftanı ve tahmini doğum tarihini görebilirsin.",
+                    message ?: addDateMessage,
                     color = MutedInk,
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
@@ -246,7 +253,7 @@ private fun PregnancyCard(
 
             if (!born) {
                 Text(
-                    "Gebelik bilgilerini düzenle  ›",
+                    stringResource(R.string.edit_pregnancy_details),
                     color = DeepRose,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -280,8 +287,8 @@ private fun CoupleCard(enabled: Boolean, onClick: () -> Unit) {
                 Text("♥", color = DeepRose, fontSize = 22.sp)
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text("Eşini davet et", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                Text("Gebelik yolculuğunu eşinle paylaş.", color = MutedInk, fontSize = 13.sp, lineHeight = 18.sp)
+                Text(stringResource(R.string.invite_partner), color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.share_pregnancy_journey_partner), color = MutedInk, fontSize = 13.sp, lineHeight = 18.sp)
             }
             Text("›", color = MutedInk, fontSize = 24.sp)
         }
@@ -301,8 +308,8 @@ private fun AccountCard(
     ) {
         Column(modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
             if (state.role == "guest") {
-                MenuRow("Hesap oluştur", enabled = !state.busy, onClick = onRegister)
-                QuietLink("Zaten hesabım var — Giriş yap", onClick = onLogin)
+                MenuRow(stringResource(R.string.create_account), enabled = !state.busy, onClick = onRegister)
+                QuietLink(stringResource(R.string.already_have_account_sign), onClick = onLogin)
             } else {
                 Text(
                     if (state.hasGoogle) "Google hesabı bağlı" else "Hesabın aktif",
@@ -379,26 +386,27 @@ fun ProfileEditScreen(state: UiState, onSave: (String, String) -> Unit) {
     ) {
         if (state.busy) Text("Kaydediliyor.", color = MutedInk, fontSize = 16.sp)
 
-        Text("Profil bilgilerin", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.profile), color = Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
         Text(
-            "Seni ve gebelik yolculuğunu doğru şekilde karşılamak için bilgilerini güncel tutabilirsin.",
+            stringResource(R.string.keep_details_current_so_pregnancy_journey),
             color = MutedInk,
             fontSize = 14.sp,
             lineHeight = 20.sp,
         )
 
-        OutlinedTextField(given, { given = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Ad") }, singleLine = true)
-        OutlinedTextField(family, { family = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Soyad") }, singleLine = true)
+        OutlinedTextField(given, { given = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text(stringResource(R.string.common_given_name)) }, singleLine = true)
+        OutlinedTextField(family, { family = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text(stringResource(R.string.common_family_name)) }, singleLine = true)
 
         if (registered) {
-            Text(state.email ?: "E-posta kayıtlı değil", color = Ink, fontSize = 16.sp)
+            val missingEmail = stringResource(R.string.email_not_registered)
+            Text(state.email ?: missingEmail, color = Ink, fontSize = 16.sp)
             emailVerificationLabel(state.emailVerified)?.let {
                 Text(it, color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
             }
         }
 
         Text(
-            "Profil görseli yüklenmez. Varsayılan görsel kullanılır.",
+            stringResource(R.string.profile_photo_not_uploaded_default_image),
             color = MutedInk,
             fontSize = 14.sp,
             lineHeight = 20.sp,
@@ -406,7 +414,7 @@ fun ProfileEditScreen(state: UiState, onSave: (String, String) -> Unit) {
 
         state.error?.let { Text(it, color = ErrorRed, fontSize = 14.sp, lineHeight = 20.sp) }
 
-        PrimaryButton("Kaydet", enabled = !state.busy) {
+        PrimaryButton(stringResource(R.string.common_save), enabled = !state.busy) {
             onSave(given, family)
         }
     }

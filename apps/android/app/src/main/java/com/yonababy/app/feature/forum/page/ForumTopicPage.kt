@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.forum.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import com.yonababy.app.feature.forum.presentation.ForumActions
 
 import com.yonababy.app.feature.forum.state.ForumUi
@@ -57,6 +60,14 @@ import com.yonababy.app.feature.forum.model.ownsForumPost
 
 @Composable
 fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumActions, onBack: () -> Unit) {
+    val copyTopicWasWithdrawn = stringResource(R.string.topic_was_withdrawn)
+    val copyReport1 = stringResource(R.string.report)
+    val copyCommonEdit2 = stringResource(R.string.common_edit)
+    val copyCommonDelete3 = stringResource(R.string.common_delete)
+    val copyNoRepliesYet4 = stringResource(R.string.no_replies_yet)
+    val copyReplyWasWithdrawn5 = stringResource(R.string.reply_was_withdrawn)
+    val copyOtherReplies6 = stringResource(R.string.other_replies)
+    val copySendReply7 = stringResource(R.string.send_reply)
     val topic = state.topic
     var reply by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(state.replyStamp) {
@@ -74,7 +85,8 @@ fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumActions, onBack: 
             CircularProgressIndicator(color = Clay)
         }
         if (state.topicMissing) {
-            Text(state.error ?: "Bu konu artık yok.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+            val missingTopic = stringResource(R.string.topic_no_longer_here)
+            Text(state.error ?: missingTopic, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
         }
         state.error?.takeIf { !state.topicMissing }?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         state.message?.let { Text(it, color = Ink, fontSize = 15.sp) }
@@ -97,7 +109,7 @@ fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumActions, onBack: 
                     }
                 }
                 if (topic.status == "hidden") {
-                    Text("Bu konu yayından alındı.", color = MutedInk, fontSize = 14.sp)
+                    Text(copyTopicWasWithdrawn, color = MutedInk, fontSize = 14.sp)
                 }
                 Text(topic.body.orEmpty(), color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
                 Notice(state.notice)
@@ -107,21 +119,21 @@ fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumActions, onBack: 
                         enabled = !state.liking.contains("topic:${topic.id}"),
                         onClick = { model.toggleLike(guest, "topic", topic.id) },
                     )
-                    QuietLink("Şikâyet", onClick = { model.requestReport(guest, "topic", topic.id) })
+                    QuietLink(copyReport1, onClick = { model.requestReport(guest, "topic", topic.id) })
                 }
                 if (ownsForumPost(topic.id, state.ownTopicIds)) {
-                    QuietLink("Düzenle", onClick = { model.startEditTopic(guest) })
-                    QuietLink("Sil", onClick = model::askDeleteTopic)
+                    QuietLink(copyCommonEdit2, onClick = { model.startEditTopic(guest) })
+                    QuietLink(copyCommonDelete3, onClick = model::askDeleteTopic)
                 }
                 CommentTab(topic.replyCount)
                 if (state.replies.isEmpty() && !state.replyHasMore) {
-                    Text("Henüz yorum yok.", color = MutedInk, fontSize = 15.sp, lineHeight = 22.sp)
+                    Text(copyNoRepliesYet4, color = MutedInk, fontSize = 15.sp, lineHeight = 22.sp)
                 }
                 state.replies.forEach { replyItem ->
                     val mine = ownsForumPost(replyItem.id, state.ownReplyIds)
                     ForumPostCard {
                         Text("${replyItem.nickname} · ${forumWhen(replyItem.createdAt)}", color = MutedInk, fontSize = 13.sp)
-                        if (replyItem.status == "hidden") Text("Bu yanıt yayından alındı.", color = MutedInk, fontSize = 13.sp)
+                        if (replyItem.status == "hidden") Text(copyReplyWasWithdrawn5, color = MutedInk, fontSize = 13.sp)
                         if (state.editingReplyId == replyItem.id) {
                             ReplyEditor(replyItem.body, state.fields.body, state.busy, onSave = { model.saveReply(replyItem.id, it) }, onCancel = model::cancelEditReply)
                         } else {
@@ -132,17 +144,17 @@ fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumActions, onBack: 
                                     enabled = !state.liking.contains("reply:${replyItem.id}"),
                                     onClick = { model.toggleLike(guest, "reply", replyItem.id) },
                                 )
-                                QuietLink("Şikâyet", onClick = { model.requestReport(guest, "reply", replyItem.id) })
+                                QuietLink(copyReport1, onClick = { model.requestReport(guest, "reply", replyItem.id) })
                                 if (mine) {
-                                    QuietLink("Düzenle", onClick = { model.startEditReply(replyItem.id) })
-                                    QuietLink("Sil", onClick = { model.askDeleteReply(replyItem.id) })
+                                    QuietLink(copyCommonEdit2, onClick = { model.startEditReply(replyItem.id) })
+                                    QuietLink(copyCommonDelete3, onClick = { model.askDeleteReply(replyItem.id) })
                                 }
                             }
                         }
                     }
                 }
                 if (state.replyHasMore) {
-                    SecondaryButton("Diğer yanıtlar", enabled = !state.loading, onClick = model::loadMoreReplies)
+                    SecondaryButton(copyOtherReplies6, enabled = !state.loading, onClick = model::loadMoreReplies)
                 }
                 OutlinedTextField(
                     value = reply,
@@ -153,7 +165,7 @@ fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumActions, onBack: 
                     minLines = 3,
                 )
                 state.fields.body?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }
-                PrimaryButton("Yorumu gönder", enabled = !state.busy, onClick = { model.sendReply(guest, reply) })
+                PrimaryButton(copySendReply7, enabled = !state.busy, onClick = { model.sendReply(guest, reply) })
             }
         }
     }
@@ -199,8 +211,8 @@ private fun ReplyEditor(initial: String, error: String?, busy: Boolean, onSave: 
     OutlinedTextField(value = text, onValueChange = { if (it.length <= 4000) text = it }, modifier = Modifier.fillMaxWidth().aboveKeyboard(), minLines = 3)
     error?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = { onSave(text) }, enabled = !busy) { Text("Kaydet") }
-        TextButton(onClick = onCancel) { Text("Vazgeç") }
+        TextButton(onClick = { onSave(text) }, enabled = !busy) { Text(stringResource(R.string.common_save)) }
+        TextButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) }
     }
 }
 
@@ -210,7 +222,7 @@ private fun ReportDialog(state: ForumUi, model: ForumActions) {
     var note by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = model::dismissReport,
-        title = { Text("Şikâyet") },
+        title = { Text(stringResource(R.string.report)) },
         text = {
             Column(
                 Modifier.imePadding().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
@@ -226,14 +238,14 @@ private fun ReportDialog(state: ForumUi, model: ForumActions) {
                     value = note,
                     onValueChange = { if (it.length <= 280) note = it },
                     modifier = Modifier.fillMaxWidth().aboveKeyboard(),
-                    label = { Text("Not, isteğe bağlı") },
+                    label = { Text(stringResource(R.string.note_optional)) },
                     supportingText = { Text("${note.length}/280") },
                 )
                 state.fields.note?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }
                 state.error?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }
             }
         },
-        confirmButton = { TextButton(onClick = { model.submitReport(reason, note) }, enabled = !state.busy) { Text("Gönder") } },
-        dismissButton = { TextButton(onClick = model::dismissReport) { Text("Vazgeç") } },
+        confirmButton = { TextButton(onClick = { model.submitReport(reason, note) }, enabled = !state.busy) { Text(stringResource(R.string.common_send)) } },
+        dismissButton = { TextButton(onClick = model::dismissReport) { Text(stringResource(R.string.common_cancel)) } },
     )
 }

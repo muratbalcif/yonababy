@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.spirit.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -59,9 +62,9 @@ internal fun SpiritJourneySection(
         fontSize = 16.sp,
         lineHeight = 24.sp,
     )
-    Text("Bugünün Manevi Yolculuğu", color = SpiritInk, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+    Text(stringResource(R.string.todays_spiritual_journey_title), color = SpiritInk, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
     if (loading && journey == null) {
-        Text("İçerik yükleniyor.", color = SpiritMuted, fontSize = 16.sp)
+        Text(stringResource(R.string.reading_loading), color = SpiritMuted, fontSize = 16.sp)
         return
     }
     val steps = listOfNotNull(
@@ -79,7 +82,7 @@ internal fun SpiritJourneySection(
     }
     BabyNote(journey?.prompt ?: "Bugün sana söylemek istediğim...", journey?.babyNote, noteSaving, onSaveNote)
     Text(
-        "Bu durak tıbbi tavsiye, psikolojik tedavi veya dinî hüküm değildir.",
+        stringResource(R.string.stop_not_medical_advice_psychological_treatment),
         color = SpiritMuted,
         fontSize = 13.sp,
         lineHeight = 18.sp,
@@ -127,11 +130,11 @@ private fun JourneyCard(label: String, item: SpiritItem, onFavorite: (String) ->
             TextButton(onClick = { done = true }) {
                 Text(if (done) "Tamamladın" else "Tamamladım", color = SpiritRose)
             }
-            TextButton(onClick = { onFavorite(item.id) }) { Text("Favoriye ekle", color = SpiritInk) }
+            TextButton(onClick = { onFavorite(item.id) }) { Text(stringResource(R.string.save_favorites), color = SpiritInk) }
             TextButton(onClick = {
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, spiritShareText(item))
                 context.startActivity(Intent.createChooser(send, item.title))
-            }) { Text("Paylaş", color = SpiritInk) }
+            }) { Text(stringResource(R.string.common_share), color = SpiritInk) }
         }
     }
 }
@@ -152,23 +155,23 @@ internal fun BabyNote(prompt: String, saved: String?, saving: Boolean, onSave: (
         border = BorderStroke(1.dp, Border),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Bebeğime Not", color = SpiritRose, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text("Bugün bebeğine bir cümle bırak.", color = SpiritInk, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.note_my_baby), color = SpiritRose, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.leave_baby_sentence_today), color = SpiritInk, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             Text(prompt, color = SpiritMuted, fontSize = 15.sp, lineHeight = 22.sp)
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
                 modifier = Modifier.fillMaxWidth().aboveKeyboard(),
-                placeholder = { Text("Bugün sana söylemek istediğim...") },
+                placeholder = { Text(stringResource(R.string.what_want_tell_today)) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             )
             TextButton(onClick = { onSave(text) }, enabled = !saving) { Text(if (saving) "Kaydediliyor" else "Bebeğime Not", color = SpiritRose) }
             if (!saved.isNullOrBlank()) {
-                Text("Bu cümle anı defterine yazıldı.", color = SpiritMuted, fontSize = 14.sp)
+                Text(stringResource(R.string.sentence_was_saved_memory_book), color = SpiritMuted, fontSize = 14.sp)
             }
-            TextButton(onClick = { finished = true }) { Text("Bugünkü yolculuğu tamamla", color = SpiritInk) }
+            TextButton(onClick = { finished = true }) { Text(stringResource(R.string.complete_todays_journey), color = SpiritInk) }
             if (finished) {
-                Text("Bugünkü manevi yolculuğunu tamamladın.", color = SpiritInk, fontSize = 16.sp, lineHeight = 24.sp)
+                Text(stringResource(R.string.completed_todays_spiritual_journey), color = SpiritInk, fontSize = 16.sp, lineHeight = 24.sp)
             }
         }
     }

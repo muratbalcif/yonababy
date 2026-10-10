@@ -1,5 +1,7 @@
 package com.yonababy.wear
 
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -62,16 +64,16 @@ fun WatchApp(disk: WatchDisk, connected: Boolean, onOpenPhone: () -> Unit) {
                     if (page == 0) {
                         Column {
                             Button(onClick = { page = 1 }, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                                Text("Haftalık gelişim")
+                                Text(stringResource(R.string.weekly_development))
                             }
                             Spacer(Modifier.height(8.dp))
                             Button(onClick = { page = 2 }, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                                Text("Bugün")
+                                Text(stringResource(R.string.common_today))
                             }
                         }
                     } else {
                         Button(onClick = { page = 0 }, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                            Text("Geri")
+                            Text(stringResource(R.string.common_back))
                         }
                     }
                 }
@@ -84,9 +86,9 @@ fun WatchApp(disk: WatchDisk, connected: Boolean, onOpenPhone: () -> Unit) {
 private fun HomeBlock(disk: WatchDisk, connected: Boolean) {
     val face = disk.face
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-        Text("yonababy", color = Fuchsia, fontSize = 12.sp)
+        Text(stringResource(R.string.common_brand), color = Fuchsia, fontSize = 12.sp)
         if (face == null) {
-            Text("Henüz senkron olmadı", color = WatchInk, fontSize = 16.sp)
+            Text(stringResource(R.string.not_synced_yet), color = WatchInk, fontSize = 16.sp)
             return
         }
         Text(
@@ -94,7 +96,8 @@ private fun HomeBlock(disk: WatchDisk, connected: Boolean) {
             color = WatchInk,
             fontSize = 48.sp,
         )
-        Text(face.weekLine ?: "Gebelik tarihi telefonda eklendiğinde hafta burada görünür.", color = WatchInk, fontSize = 14.sp)
+        val weekFallback = stringResource(R.string.when_pregnancy_date_added_phone_week)
+        Text(face.weekLine ?: weekFallback, color = WatchInk, fontSize = 14.sp)
         face.week?.let { Text("$it / 41", color = WatchMuted, fontSize = 12.sp) }
         WatchFaceRules.remainingLine(face.daysRemaining)?.let { Text(it, color = WatchInk, fontSize = 14.sp) }
         Text(
@@ -104,8 +107,8 @@ private fun HomeBlock(disk: WatchDisk, connected: Boolean) {
             maxLines = 4,
             overflow = TextOverflow.Ellipsis,
         )
-        if (disk.failed) Text("Son senkron tamamlanamadı.", color = Fuchsia, fontSize = 12.sp)
-        if (!connected) Text("Telefon bağlı değil", color = WatchMuted, fontSize = 12.sp)
+        if (disk.failed) Text(stringResource(R.string.last_sync_did_not_finish), color = Fuchsia, fontSize = 12.sp)
+        if (!connected) Text(stringResource(R.string.phone_not_connected), color = WatchMuted, fontSize = 12.sp)
         if (face.syncedLabel.isNotBlank()) Text(face.syncedLabel, color = WatchMuted, fontSize = 12.sp)
     }
 }
@@ -113,7 +116,7 @@ private fun HomeBlock(disk: WatchDisk, connected: Boolean) {
 @Composable
 private fun WeekBlock(face: WatchFace?) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-        Text("Haftalık gelişim", color = Fuchsia, fontSize = 14.sp)
+        Text(stringResource(R.string.weekly_development), color = Fuchsia, fontSize = 14.sp)
         Spacer(Modifier.height(4.dp))
         val text = face?.development?.takeIf { it.isNotBlank() && face.developmentMissing.not() }
             ?: "Bu haftaya ait gelişim bilgisi şu anda bulunmuyor."
@@ -124,10 +127,10 @@ private fun WeekBlock(face: WatchFace?) {
 @Composable
 private fun TodayBlock(face: WatchFace?, connected: Boolean, onOpenPhone: () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-        Text("Bugün", color = Fuchsia, fontSize = 14.sp)
+        Text(stringResource(R.string.common_today), color = Fuchsia, fontSize = 14.sp)
         Spacer(Modifier.height(4.dp))
         if (face == null || face.dailyMissing || face.dailyTitle.isBlank()) {
-            Text("Bugün için yayımlanmış bir günlük içerik yok.", color = WatchInk, fontSize = 14.sp)
+            Text(stringResource(R.string.there_no_published_daily_reading_today), color = WatchInk, fontSize = 14.sp)
         } else {
             Text(face.dailyTitle, color = WatchInk, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (face.dailySummary.isNotBlank()) {
@@ -136,7 +139,7 @@ private fun TodayBlock(face: WatchFace?, connected: Boolean, onOpenPhone: () -> 
         }
         Spacer(Modifier.height(8.dp))
         Button(onClick = onOpenPhone, enabled = connected, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-            Text("Telefonda aç")
+            Text(stringResource(R.string.open_phone))
         }
     }
 }

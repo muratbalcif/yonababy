@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.birth.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import android.app.Activity
 import android.app.DatePickerDialog
 import android.content.Intent
@@ -73,6 +76,12 @@ fun BirthDialog(
     onSubmit: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val copyPregnancyStatusDoesNotChangeUntil = stringResource(R.string.pregnancy_status_does_not_change_until)
+    val copyPregnancySummary1 = stringResource(R.string.pregnancy_summary)
+    val copyBirthDate2 = stringResource(R.string.birth_date)
+    val copyBabysName3 = stringResource(R.string.babys_name)
+    val copyCommonContinueOn4 = stringResource(R.string.common_continue_on)
+    val copyCommonCancel5 = stringResource(R.string.common_cancel)
     val context = LocalContext.current
     Dialog(onDismissRequest = onDismiss) {
         Column(
@@ -85,14 +94,14 @@ fun BirthDialog(
                 fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold,
             )
-            Text("Doğum tarihini kaydetmeden gebelik durumu değişmez.", color = TextSecondary, fontSize = 15.sp)
-            Text("Gebelik özeti", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(copyPregnancyStatusDoesNotChangeUntil, color = TextSecondary, fontSize = 15.sp)
+            Text(copyPregnancySummary1, color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             pregnancy?.startDate?.let { Text("Başlangıç ${formatIsoDateTr(it)}", color = TextSecondary, fontSize = 15.sp) }
             pregnancy?.dueDate?.let { Text("Tahmini doğum ${formatIsoDateTr(it)}", color = TextSecondary, fontSize = 15.sp) }
             if (pregnancy?.status != "born") {
                 homeWeekLine(pregnancy?.week, pregnancy?.day)?.let { Text(it, color = TextSecondary, fontSize = 15.sp) }
             }
-            Text("Doğum tarihi", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(copyBirthDate2, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             SecondaryButton(if (draft.date.isBlank()) "Tarih seç" else formatIsoDateTr(draft.date)) {
                 val bounds = birthDateBounds(pregnancy?.startDate, istanbulToday())
                 val initial = runCatching { java.time.LocalDate.parse(draft.date) }.getOrNull()?.let { parsed ->
@@ -111,10 +120,10 @@ fun BirthDialog(
                 dialog.datePicker.maxDate = bounds.endInclusive.pickerMillis(endOfDay = true)
                 dialog.show()
             }
-            OutlinedTextField(draft.name, onName, Modifier.fillMaxWidth(), label = { Text("Bebeğin adı") }, singleLine = true)
+            OutlinedTextField(draft.name, onName, Modifier.fillMaxWidth(), label = { Text(copyBabysName3) }, singleLine = true)
             draft.error?.let { Text(it, color = ErrorRed, fontSize = 15.sp) }
-            PrimaryButton("Devam et", onClick = onSubmit)
-            SecondaryButton("Vazgeç", onClick = onDismiss)
+            PrimaryButton(copyCommonContinueOn4, onClick = onSubmit)
+            SecondaryButton(copyCommonCancel5, onClick = onDismiss)
         }
     }
 }
@@ -125,7 +134,7 @@ fun PostpartumHome(pregnancy: PregnancySnapshot, onStory: () -> Unit, onCorrect:
         Modifier.fillMaxWidth().background(FuchsiaWash, RoundedCornerShape(20.dp)).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Hoş geldin", color = TextPrimary, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.welcome), color = TextPrimary, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
         val name = pregnancy.babyName?.takeIf { it.isNotBlank() }
         Text(
             if (name == null) "Hamilelik anıların duruyor. Bebek takibi bu ekranda yok." else "$name ile bu yolculuk burada duruyor. Hamilelik anıların duruyor.",
@@ -134,8 +143,8 @@ fun PostpartumHome(pregnancy: PregnancySnapshot, onStory: () -> Unit, onCorrect:
         )
         pregnancy.birthDate?.let { Text("Doğum tarihi ${formatIsoDateTr(it)}", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
         PrimaryButton(defaultStoryTitle, onClick = onStory)
-        SecondaryButton("Doğum tarihini düzelt", onClick = onCorrect)
-        QuietLink("Yanlışlıkla işaretledim", onClick = onUndo)
+        SecondaryButton(stringResource(R.string.correct_birth_date), onClick = onCorrect)
+        QuietLink(stringResource(R.string.marked_by_mistake), onClick = onUndo)
     }
 }
 
@@ -177,9 +186,12 @@ private fun StoryScreen(
     onOpen: (JournalEntry) -> Unit,
     photos: Map<String, List<ByteArray>> = emptyMap(),
 ) {
+    val copyPhoto = stringResource(R.string.photo)
+    val copyMemoryPhoto1 = stringResource(R.string.memory_photo)
+    val copyOpenMemory2 = stringResource(R.string.open_memory)
     val sections = storySections(items)
     Column(Modifier.fillMaxSize().background(Page).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        QuietLink("Kapat", onClick = {
+        QuietLink(stringResource(R.string.common_close), onClick = {
             onSaveTitle()
             onBack()
         })
@@ -192,15 +204,15 @@ private fun StoryScreen(
             Text("${items.size} anı", color = TextSecondary, fontSize = 14.sp)
             StoryPurchaseBar(purchase, onBuy, onRestore, onPdf)
         }
-        if (loading && items.isEmpty()) Text("Yükleniyor", color = TextSecondary, fontSize = 15.sp)
+        if (loading && items.isEmpty()) Text(stringResource(R.string.common_loading), color = TextSecondary, fontSize = 15.sp)
         if (error != null && items.isEmpty()) Text(error, color = ErrorRed, fontSize = 15.sp)
         if (!loading && items.isEmpty() && error == null) {
             Column(Modifier.fillMaxWidth().background(White, RoundedCornerShape(20.dp)).border(1.dp, Border, RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Henüz bir anın yok.", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                Text("Hamilelik hikâyen, yazdığın anılarla burada toplanacak.", color = TextSecondary, fontSize = 15.sp)
+                Text(stringResource(R.string.do_not_have_memory_yet), color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.pregnancy_story_will_gather_here_memories), color = TextSecondary, fontSize = 15.sp)
             }
         }
-        if (purchase.busy && !loading) Text("Hazırlanıyor", color = TextSecondary, fontSize = 15.sp)
+        if (purchase.busy && !loading) Text(stringResource(R.string.getting_ready), color = TextSecondary, fontSize = 15.sp)
         sections.forEach { section ->
             Text(if (section.week == null) "Haftası yazılmamış" else "${section.week}. hafta", color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             section.entries.forEach { entry ->
@@ -215,11 +227,11 @@ private fun StoryScreen(
                     photos[entry.id].orEmpty().forEach { bytes ->
                         val bitmap = remember(bytes) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }
                         if (bitmap != null) {
-                            Text("Fotoğraf", color = Fuchsia, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            Image(bitmap.asImageBitmap(), contentDescription = "Anı fotoğrafı", modifier = Modifier.fillMaxWidth(), contentScale = ContentScale.Fit)
+                            Text(copyPhoto, color = Fuchsia, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Image(bitmap.asImageBitmap(), contentDescription = copyMemoryPhoto1, modifier = Modifier.fillMaxWidth(), contentScale = ContentScale.Fit)
                         }
                     }
-                    QuietLink("Anıyı aç", onClick = { onOpen(entry) })
+                    QuietLink(copyOpenMemory2, onClick = { onOpen(entry) })
                 }
             }
         }
@@ -228,18 +240,19 @@ private fun StoryScreen(
 
 @Composable
 private fun StoryPurchaseBar(purchase: StoryPurchaseUi, onBuy: () -> Unit, onRestore: () -> Unit, onPdf: () -> Unit) {
+    val copyShareSave = stringResource(R.string.share_save)
     val context = LocalContext.current
     purchase.notice?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }
     if (purchase.entitled) {
         PrimaryButton(if (purchase.busy) "Hazırlanıyor" else "PDF oluştur", enabled = !purchase.busy, onClick = onPdf)
         purchase.pdf?.let {
-            SecondaryButton("Paylaş veya kaydet", onClick = { shareStoryPdf(context, it) })
+            SecondaryButton(copyShareSave, onClick = { shareStoryPdf(context, it) })
         }
     } else if (purchase.configured) {
         PrimaryButton("Kitabı satın al — ${purchase.priceLabel}", enabled = !purchase.busy, onClick = onBuy)
-        SecondaryButton("Satın almayı geri yükle", enabled = !purchase.busy, onClick = onRestore)
+        SecondaryButton(stringResource(R.string.restore_purchases), enabled = !purchase.busy, onClick = onRestore)
     } else {
-        Text("Satın alma henüz yapılandırılmadı.", color = TextSecondary, fontSize = 14.sp)
+        Text(stringResource(R.string.purchasing_not_set_up_yet), color = TextSecondary, fontSize = 14.sp)
     }
 }
 

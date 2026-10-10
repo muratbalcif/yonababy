@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.dhikr.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -64,6 +67,11 @@ fun DhikrPicker(
     onSave: (String, Int, String?) -> String?,
     onDelete: (String) -> Unit,
 ) {
+    val copyDhikrActions = stringResource(R.string.dhikr_actions)
+    val copyUseDhikr1 = stringResource(R.string.use_dhikr)
+    val copyCommonEdit2 = stringResource(R.string.common_edit)
+    val copyCommonDelete3 = stringResource(R.string.common_delete)
+    val copyAddMyOwnDhikr4 = stringResource(R.string.add_my_own_dhikr)
     var editingId by rememberSaveable { mutableStateOf("") }
     var creating by rememberSaveable { mutableStateOf(false) }
     var menuId by rememberSaveable { mutableStateOf("") }
@@ -91,36 +99,36 @@ fun DhikrPicker(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Zikri seç", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.choose_dhikr), color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
         if (notice.isNotBlank()) {
             Text(notice, color = DeepFuchsia, fontSize = 15.sp)
         }
-        Text("Önerilenler", color = TextSecondary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.suggestions), color = TextSecondary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         dhikrNames.forEach { name ->
             val chosen = sessionDhikrId == null && name == sessionName
             DhikrChoice(name, null, chosen) { onSelectSuggested(name) }
         }
-        Text("Benim Zikirlerim", color = TextSecondary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.my_dhikr), color = TextSecondary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         if (customs.isEmpty()) {
-            Text("Henüz kendi zikrini eklemedin.", color = TextPrimary, fontSize = 16.sp)
-            Text("Sık kullandığın zikirleri buraya ekleyebilirsin.", color = TextSecondary, fontSize = 14.sp)
+            Text(stringResource(R.string.have_not_added_own_dhikr_yet), color = TextPrimary, fontSize = 16.sp)
+            Text(stringResource(R.string.can_add_dhikr_repeat_often), color = TextSecondary, fontSize = 14.sp)
         }
         customs.forEach { item ->
             val chosen = item.id == sessionDhikrId || item.id == highlightedId
             DhikrChoice(item.name, item.defaultTarget, chosen, menu = {
                 IconButton(onClick = { menuId = if (menuId == item.id) "" else item.id }) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = "Zikir işlemleri", tint = TextSecondary)
+                    Icon(Icons.Filled.MoreVert, contentDescription = copyDhikrActions, tint = TextSecondary)
                 }
                 DropdownMenu(expanded = menuId == item.id, onDismissRequest = { menuId = "" }) {
-                    DropdownMenuItem(text = { Text("Zikri kullan") }, onClick = {
+                    DropdownMenuItem(text = { Text(copyUseDhikr1) }, onClick = {
                         menuId = ""
                         onUseCustom(item.id)
                     })
-                    DropdownMenuItem(text = { Text("Düzenle") }, onClick = {
+                    DropdownMenuItem(text = { Text(copyCommonEdit2) }, onClick = {
                         menuId = ""
                         editingId = item.id
                     })
-                    DropdownMenuItem(text = { Text("Sil") }, onClick = {
+                    DropdownMenuItem(text = { Text(copyCommonDelete3) }, onClick = {
                         menuId = ""
                         deleteId = item.id
                     })
@@ -129,21 +137,21 @@ fun DhikrPicker(
         }
         TextButton(
             onClick = { creating = true },
-            modifier = Modifier.semantics { contentDescription = "Kendi zikrimi ekle" },
-        ) { Text("＋ Kendi zikrimi ekle") }
+            modifier = Modifier.semantics { contentDescription = copyAddMyOwnDhikr4 },
+        ) { Text(stringResource(R.string.add_my_own_dhikr_plus)) }
     }
     if (deleteId.isNotBlank()) {
         AlertDialog(
             onDismissRequest = { deleteId = "" },
-            title = { Text("Bu zikri silmek istiyor musun?") },
-            text = { Text("Bu işlem zikir listesinden kaldırır. Geçmiş zikir kayıtların silinmez.") },
+            title = { Text(stringResource(R.string.do_want_delete_dhikr)) },
+            text = { Text(stringResource(R.string.removes_dhikr_list_past_dhikr_records)) },
             confirmButton = {
                 TextButton(onClick = {
                     onDelete(deleteId)
                     deleteId = ""
-                }) { Text("Sil") }
+                }) { Text(stringResource(R.string.common_delete)) }
             },
-            dismissButton = { TextButton(onClick = { deleteId = "" }) { Text("Vazgeç") } },
+            dismissButton = { TextButton(onClick = { deleteId = "" }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
 }
@@ -184,9 +192,9 @@ private fun DhikrChoice(
 fun DhikrStats(today: Int, bars: List<DhikrBar>, history: List<DhikrRecord> = emptyList()) {
     val peak = bars.maxOf { it.total }.coerceAtLeast(1)
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Bugün", color = TextSecondary, fontSize = 14.sp)
+        Text(stringResource(R.string.common_today), color = TextSecondary, fontSize = 14.sp)
         Text("$today", color = TextPrimary, fontSize = 36.sp, fontWeight = FontWeight.SemiBold)
-        Text("Son 7 gün", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.last_days), color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         bars.forEach { bar ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(bar.label, color = TextSecondary, fontSize = 14.sp, modifier = Modifier.weight(0.22f))
@@ -209,7 +217,7 @@ fun DhikrStats(today: Int, bars: List<DhikrBar>, history: List<DhikrRecord> = em
         }
         if (history.isNotEmpty()) {
             val format = DateTimeFormatter.ofPattern("d MMMM", Locale.forLanguageTag("tr"))
-            Text("Geçmiş", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.history), color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             history.takeLast(8).asReversed().forEach { record ->
                 val day = Instant.ofEpochMilli(record.completedAt ?: record.startedAt)
                     .atZone(ZoneId.of("Europe/Istanbul"))
@@ -225,9 +233,9 @@ fun DhikrStats(today: Int, bars: List<DhikrBar>, history: List<DhikrRecord> = em
 fun DhikrResetDialog(onDismiss: () -> Unit, onReset: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Sayacı sıfırlamak istiyor musun?") },
-        text = { Text("Bugünkü toplam silinmez.") },
-        confirmButton = { TextButton(onClick = onReset) { Text("Sıfırla") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } },
+        title = { Text(stringResource(R.string.do_want_reset_counter)) },
+        text = { Text(stringResource(R.string.todays_total_not_deleted)) },
+        confirmButton = { TextButton(onClick = onReset) { Text(stringResource(R.string.reset)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )
 }

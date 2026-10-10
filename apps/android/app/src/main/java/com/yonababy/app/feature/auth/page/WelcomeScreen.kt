@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.auth.page
 
+import androidx.compose.ui.res.stringResource
+
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -74,7 +76,7 @@ fun WelcomeScreen(
         ) {
 
             Text(
-                text = "BİRLİKTE BÜYÜYEN BİR YOLCULUK",
+                text = stringResource(R.string.journey_grows_together),
                 color = MutedInk,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -82,7 +84,7 @@ fun WelcomeScreen(
             )
 
             Text(
-                text = "İçindeki mucizeyle tanışmaya hazır mısın?",
+                text = stringResource(R.string.ready_meet_miracle_carry),
                 color = Ink,
                 fontSize = 18.sp,
                 lineHeight = 22.sp,
@@ -115,7 +117,7 @@ fun WelcomeScreen(
         if (state.route is Route.Held) {
 
             PrimaryButton(
-                label = "Tekrar dene",
+                label = stringResource(R.string.common_retry),
                 enabled = !state.busy,
                 onClick = onRetry,
             )
@@ -129,13 +131,13 @@ fun WelcomeScreen(
                 ReleaseSessionCard()
 
                 PrimaryButton(
-                    label = "Oturumu bırak",
+                    label = stringResource(R.string.leave_session),
                     enabled = !state.busy,
                     onClick = onRelease,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 SecondaryButton(
-                    label = "Vazgeç",
+                    label = stringResource(R.string.common_cancel),
                     enabled = !state.busy,
                     onClick = onCancelRelease,
                 )
@@ -143,7 +145,7 @@ fun WelcomeScreen(
             } else {
 
                 QuietLink(
-                    label = "Kayıtlı oturumu bırak",
+                    label = stringResource(R.string.leave_saved_session),
                     enabled = !state.busy,
                     onClick = onAskRelease,
                 )
@@ -152,14 +154,14 @@ fun WelcomeScreen(
         } else {
 
             PrimaryButton(
-                label = "Yolculuğa başla",
+                label = stringResource(R.string.begin_journey),
                 enabled = !state.busy,
                 onClick = onIntro,
             )
 
             Spacer(modifier = Modifier.height(8.dp))
             SecondaryButton(
-                label = "Misafir olarak devam et",
+                label = stringResource(R.string.continue_as_guest),
                 enabled = !state.busy,
                 onClick = onStartGuest,
             )
@@ -173,7 +175,7 @@ fun WelcomeScreen(
 private fun WelcomeHero(modifier: Modifier) {
     Image(
         painter = painterResource(R.drawable.welcome_hero),
-        contentDescription = "Anne ve bebeği",
+        contentDescription = stringResource(R.string.mother_baby),
         modifier = modifier
             .fillMaxWidth()
 
@@ -194,7 +196,7 @@ private fun ReleaseSessionCard() {
     ) {
 
         Text(
-            text = "Kayıtlı oturum bulundu",
+            text = stringResource(R.string.saved_session_was_found),
             color = Ink,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold
@@ -225,7 +227,7 @@ fun GuestScreen(
     ) {
 
         QuietLink(
-            label = "Geri",
+            label = stringResource(R.string.common_back),
             enabled = !state.busy,
             onClick = onBack,
         )
@@ -245,7 +247,7 @@ fun GuestScreen(
         ) {
 
             Text(
-                text = "Misafir olarak\ndevam et",
+                text = stringResource(R.string.continue_guest),
                 color = Ink,
                 fontSize = 30.sp,
                 lineHeight = 38.sp,
@@ -348,7 +350,7 @@ private fun GuestFeature(
 private fun GuestHero() {
     Image(
         painter = painterResource(R.drawable.guest_hero),
-        contentDescription = "Gebelik yolculuğu",
+        contentDescription = stringResource(R.string.pregnancy_journey),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 24.dp),

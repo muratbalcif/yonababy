@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.pregnancy.components
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -66,24 +69,25 @@ fun WeekDetail(
     onAction: (PregnancyUiAction) -> Unit,
     onEffect: (PregnancyUiEffect) -> Unit,
 ) {
+    val copyBackCurrentWeek = stringResource(R.string.back_current_week)
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Header(onBack) { onEffect(PregnancyUiEffect.Share(shareText(state))) }
         WeekChips(state, onAction)
         state.returnWeek?.let { week ->
             Text(
-                "Güncel haftaya dön",
+                copyBackCurrentWeek,
                 color = Fuchsia,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clickable { onAction(PregnancyUiAction.OpenCurrent(week)) }.semantics { role = Role.Button },
             )
         }
         if (state.loading) {
-            Text("Gelişim notu yükleniyor.", color = MutedInk, fontSize = 16.sp)
+            Text(stringResource(R.string.development_note_loading), color = MutedInk, fontSize = 16.sp)
         }
         state.failure?.let { Text(it, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp) }
         if (state.showRetry) {
             Text(
-                "Tekrar dene",
+                stringResource(R.string.common_retry),
                 color = DeepFuchsia,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clickable { onAction(PregnancyUiAction.Retry) }.semantics { role = Role.Button },
@@ -99,7 +103,7 @@ fun WeekDetail(
         } else {
             state.size?.let { Stats(it) }
             state.article?.let { BabyCard(it) }
-                ?: Text("Bu hafta için bebek notu yok.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+                ?: Text(stringResource(R.string.there_no_note_baby_week), color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
         }
         state.status?.let { Text(it, color = MutedInk, fontSize = 15.sp, lineHeight = 22.sp) }
         WeekRuler(state.week)
@@ -113,10 +117,10 @@ fun WeekDetail(
 private fun Header(onBack: () -> Unit, onShare: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Geri", tint = TextPrimary)
+            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = TextPrimary)
         }
         Text(
-            "Haftalık gelişim",
+            stringResource(R.string.weekly_development),
             color = TextPrimary,
             fontSize = 18.sp,
             fontWeight = FontWeight.SemiBold,
@@ -124,7 +128,7 @@ private fun Header(onBack: () -> Unit, onShare: () -> Unit) {
             modifier = Modifier.weight(1f),
         )
         IconButton(onClick = onShare) {
-            Icon(Icons.Outlined.Share, contentDescription = "Paylaş", tint = TextPrimary)
+            Icon(Icons.Outlined.Share, contentDescription = stringResource(R.string.common_share), tint = TextPrimary)
         }
     }
 }
@@ -181,7 +185,7 @@ private fun Illustration(week: Int) {
                 Modifier.fillMaxWidth().height(168.dp).clip(Card).background(FuchsiaWash),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("Bu hafta için gelişim çizimi yok.", color = MutedInk, fontSize = 15.sp)
+                Text(stringResource(R.string.there_no_development_illustration_week), color = MutedInk, fontSize = 15.sp)
             }
         } else {
             Image(
@@ -192,7 +196,7 @@ private fun Illustration(week: Int) {
             )
         }
         Text(
-            "Gelişim çizimidir. Tıbbi görüntü veya ölçü değildir.",
+            stringResource(R.string.illustration_development_not_medical_image_measurement),
             color = MutedInk,
             fontSize = 12.sp,
             lineHeight = 18.sp,
@@ -256,7 +260,7 @@ private fun BabyCard(article: PregnancyArticleUi) {
         Modifier.fillMaxWidth().clip(Card).background(Brush.verticalGradient(listOf(DeepFuchsia, Fuchsia))).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Bebekte bu hafta", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.baby_week), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         publishedLines(article.babyDevelopment).forEach { line ->
             Text("• $line", color = Color.White, fontSize = 15.sp, lineHeight = 22.sp)
         }
@@ -270,7 +274,7 @@ private fun BabyCard(article: PregnancyArticleUi) {
             )
         }
         Text(
-            "Gelişim kişiden kişiye değişebilir. Bu not teşhis veya tedavi önerisi değildir.",
+            stringResource(R.string.development_differs_person_person_note_not),
             color = Color.White.copy(alpha = 0.8f),
             fontSize = 12.sp,
             lineHeight = 18.sp,
@@ -285,9 +289,9 @@ private fun MotherCard(text: String) {
         Modifier.fillMaxWidth().clip(Card).background(Brush.verticalGradient(listOf(DeepFuchsia, Fuchsia))).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Sende bu hafta", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.in_you_this_week), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         if (lines.isEmpty()) {
-            Text("Bu hafta için anne notu yok.", color = Color.White.copy(alpha = 0.8f), fontSize = 16.sp, lineHeight = 24.sp)
+            Text(stringResource(R.string.there_no_note_mother_week), color = Color.White.copy(alpha = 0.8f), fontSize = 16.sp, lineHeight = 24.sp)
         } else {
             lines.forEach { line ->
                 Text("• $line", color = Color.White, fontSize = 15.sp, lineHeight = 22.sp)
@@ -306,7 +310,7 @@ private fun WeekRuler(week: Int) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Haftanın yeri", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.where_week), color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             Text(
                 "$week. hf",
                 color = DeepFuchsia,
@@ -315,7 +319,7 @@ private fun WeekRuler(week: Int) {
                 modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(FuchsiaWash).padding(horizontal = 10.dp, vertical = 4.dp),
             )
         }
-        Text("Çubuklar haftayı gösterir. Boy ölçüsü veya normal aralık değildir.", color = MutedInk, fontSize = 12.sp)
+        Text(stringResource(R.string.bars_show_week_they_not_length), color = MutedInk, fontSize = 12.sp)
         Row(Modifier.fillMaxWidth().height(72.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
             for (mark in start..end) {
                 val selected = mark == week

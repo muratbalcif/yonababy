@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.home.components
 
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -90,7 +92,7 @@ fun SpiritualJourneyCard(
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
-                            text = "Manevi Yolculuk",
+                            text = stringResource(R.string.spiritual_journey),
                             color = SpiritRose,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium
@@ -98,7 +100,7 @@ fun SpiritualJourneyCard(
                     }
 
                     Text(
-                        text = "Bugün kendine ve bebeğine biraz zaman ayır.",
+                        text = stringResource(R.string.take_little_time_yourself_baby_today),
                         color = SpiritInk,
                         fontSize = 22.sp,
                         lineHeight = 28.sp,
@@ -106,7 +108,7 @@ fun SpiritualJourneyCard(
                     )
 
                     Text(
-                        text = "Bugünün yolculuğuna başla",
+                        text = stringResource(R.string.begin_todays_journey),
                         color = SpiritMuted,
                         fontSize = 14.sp,
                         lineHeight = 21.sp,
@@ -119,7 +121,7 @@ fun SpiritualJourneyCard(
 
                 Image(
                     painter = painterResource(R.drawable.manevi_yolculuk),
-                    contentDescription = "Manevi yolculuk illüstrasyonu",
+                    contentDescription = stringResource(R.string.illustration_spiritual_journey),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .weight(0.78f)
@@ -185,7 +187,7 @@ fun SpiritualJourneyCard(
                 ) {
                     Icon(
                         imageVector = ImageVector.vectorResource(R.drawable.ic_right),
-                        contentDescription = "Bugünün yolculuğuna başla",
+                        contentDescription = stringResource(R.string.begin_todays_journey),
                         tint = Color.White,
                         modifier = Modifier.size(25.dp)
                     )

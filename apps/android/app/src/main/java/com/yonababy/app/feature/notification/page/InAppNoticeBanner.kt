@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.notification.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -73,7 +76,7 @@ fun InAppNoticeBanner(
                     onDismiss()
                 }
             }) {
-                Text("Kapat")
+                Text(stringResource(R.string.common_close))
             }
         }
     }

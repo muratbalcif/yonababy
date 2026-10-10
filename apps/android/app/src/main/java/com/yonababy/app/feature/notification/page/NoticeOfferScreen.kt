@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.notification.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -67,14 +70,14 @@ fun NoticeOfferScreen(onAllow: () -> Unit, onSkip: () -> Unit, onDenied: () -> U
         Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Bildirimlerle yolculuğunu takip et", color = Ink, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.follow_journey_notifications), color = Ink, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold)
         Text(
-            "NUR sana bebeğinin haftalık gelişimini, günlük manevi içerikleri, forumdaki cevapları ve günlük gebelik içeriklerini zamanında hatırlatabilir.",
+            stringResource(R.string.nur_can_remind_time_babys_weekly),
             color = MutedInk,
             fontSize = 16.sp,
             lineHeight = 24.sp,
         )
-        PrimaryButton("Bildirimleri Aç") {
+        PrimaryButton(stringResource(R.string.turn_notifications)) {
             val step = nextNoticeStep(
                 runtimePermission = Build.VERSION.SDK_INT >= 33,
                 enabled = NotificationManagerCompat.from(context).areNotificationsEnabled(),
@@ -95,7 +98,7 @@ fun NoticeOfferScreen(onAllow: () -> Unit, onSkip: () -> Unit, onDenied: () -> U
                 else -> onAllow()
             }
         }
-        SecondaryButton("Şimdilik Değil", onClick = onSkip)
+        SecondaryButton(stringResource(R.string.not_now), onClick = onSkip)
     }
 }
 
@@ -118,12 +121,12 @@ fun NoticeOsNote(asked: Boolean) {
         return
     }
     Text(
-        "Bildirim izni kapalı. NUR'dan bildirim alabilmek için cihaz ayarlarından bildirimleri açmalısın.",
+        stringResource(R.string.notification_permission_off_hear_nur_turn),
         color = MutedInk,
         fontSize = 15.sp,
         lineHeight = 22.sp,
     )
-    SecondaryButton("Ayarları Aç") {
+    SecondaryButton(stringResource(R.string.open_settings)) {
         val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
             putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
         }

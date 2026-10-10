@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.daily.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,7 +56,7 @@ fun DailyContentListScreen(
     onRetry: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().background(Page)) {
-        ScreenToolbar("Günün İçerikleri", onBack, inset = false)
+        ScreenToolbar(stringResource(R.string.readings_today), onBack, inset = false)
         when (dailyCatalog(date, notice, items.size)) {
             DailyCatalog.Loading -> DailyListMessage("İçerikler yükleniyor.")
             DailyCatalog.Failed -> DailyListRetry(notice ?: "İçerikler yüklenemedi.", onRetry)
@@ -112,17 +115,18 @@ private fun DailyListMessage(text: String) {
 
 @Composable
 private fun DailyListRetry(text: String, onRetry: () -> Unit) {
+    val copyCommonRetry = stringResource(R.string.common_retry)
     Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(text, color = TextSecondary, fontSize = 16.sp, lineHeight = 24.sp)
         Text(
-            "Tekrar dene",
+            stringResource(R.string.common_retry),
             color = Spiritual,
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .clickable(onClick = onRetry)
-                .semantics { role = Role.Button; contentDescription = "Tekrar dene" }
+                .semantics { role = Role.Button; contentDescription = copyCommonRetry }
                 .padding(top = 4.dp),
         )
     }

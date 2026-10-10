@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.forum.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import com.yonababy.app.feature.forum.presentation.ForumActions
 import com.yonababy.app.feature.forum.state.ForumPlace
 import com.yonababy.app.feature.forum.state.ForumUi
@@ -41,39 +44,39 @@ fun ForumScreen(
     if (state.reward != null) {
         AlertDialog(
             onDismissRequest = actions::cancelReward,
-            title = { Text("Kısa bir reklam") },
-            text = { Text("Bu işlemi tamamlamak için kısa bir reklam izleyebilirsiniz.") },
+            title = { Text(stringResource(R.string.short_ad)) },
+            text = { Text(stringResource(R.string.can_watch_short_ad_complete_step)) },
             confirmButton = {
-                TextButton(onClick = onWatchReward) { Text("Reklamı İzle ve Devam Et") }
+                TextButton(onClick = onWatchReward) { Text(stringResource(R.string.watch_ad_continue)) }
             },
-            dismissButton = { TextButton(onClick = actions::cancelReward) { Text("Vazgeç") } },
+            dismissButton = { TextButton(onClick = actions::cancelReward) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
     if (state.accountPrompt) {
         AlertDialog(
             onDismissRequest = actions::dismissAccount,
-            title = { Text("Hesap gerekli") },
-            text = { Text("Okuma misafir oturumuyla sürer. Yazmak, beğenmek, şikâyet ve konu takibi için hesabını oluştur veya giriş yap.") },
-            confirmButton = { TextButton(onClick = onRegister) { Text("Hesap oluştur") } },
-            dismissButton = { TextButton(onClick = onLogin) { Text("Giriş yap") } },
+            title = { Text(stringResource(R.string.account_needed)) },
+            text = { Text(stringResource(R.string.reading_continues_guest_session_create_account)) },
+            confirmButton = { TextButton(onClick = onRegister) { Text(stringResource(R.string.create_account)) } },
+            dismissButton = { TextButton(onClick = onLogin) { Text(stringResource(R.string.common_sign_in)) } },
         )
     }
     if (state.confirmDeleteTopic) {
         AlertDialog(
             onDismissRequest = actions::cancelDelete,
-            title = { Text("Bu konu silinsin mi?") },
-            text = { Text("Silinen konu toplulukta görünmez.") },
-            confirmButton = { TextButton(onClick = actions::deleteTopic) { Text("Sil") } },
-            dismissButton = { TextButton(onClick = actions::cancelDelete) { Text("Vazgeç") } },
+            title = { Text(stringResource(R.string.delete_topic)) },
+            text = { Text(stringResource(R.string.deleted_topic_no_longer_shown_community)) },
+            confirmButton = { TextButton(onClick = actions::deleteTopic) { Text(stringResource(R.string.common_delete)) } },
+            dismissButton = { TextButton(onClick = actions::cancelDelete) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
     if (state.confirmDeleteReplyId != null) {
         AlertDialog(
             onDismissRequest = actions::cancelDelete,
-            title = { Text("Bu yanıt silinsin mi?") },
-            text = { Text("Silinen yanıt konuda görünmez.") },
-            confirmButton = { TextButton(onClick = actions::deleteReply) { Text("Sil") } },
-            dismissButton = { TextButton(onClick = actions::cancelDelete) { Text("Vazgeç") } },
+            title = { Text(stringResource(R.string.delete_reply)) },
+            text = { Text(stringResource(R.string.deleted_reply_no_longer_shown_topic)) },
+            confirmButton = { TextButton(onClick = actions::deleteReply) { Text(stringResource(R.string.common_delete)) } },
+            dismissButton = { TextButton(onClick = actions::cancelDelete) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
     pages.SaveableStateProvider(pageKey) {

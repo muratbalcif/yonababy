@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.couple.page
 
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
+
 import com.yonababy.app.feature.couple.presentation.CoupleActions
 import com.yonababy.app.feature.couple.state.CoupleUi
 
@@ -35,6 +38,7 @@ fun CoupleScreen(
     onWeek: (Int) -> Unit,
     onSpirit: () -> Unit,
 ) {
+    val copyEmailCouldNotSentShareCode = stringResource(R.string.email_could_not_sent_share_code)
     var email by rememberSaveable { mutableStateOf("") }
     var message by rememberSaveable { mutableStateOf("") }
     var token by rememberSaveable { mutableStateOf("") }
@@ -46,9 +50,9 @@ fun CoupleScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Davet ve ortak alan bu hesapta durur.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+        Text(stringResource(R.string.invitation_shared_space_stay_account), color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
         Text(
-            "Daveti kabul eden eşin gebelik haftasını, günlük içeriği, anıları ve ortak hatırlatmaları görür. E-posta, parola ve hesap ayarları paylaşılmaz.",
+            stringResource(R.string.partner_who_accepts_invitation_can_see),
             color = MutedInk,
             fontSize = 16.sp,
             lineHeight = 22.sp,
@@ -60,36 +64,36 @@ fun CoupleScreen(
         val status = state.status
         when {
             status?.accountRequired == true -> {
-                Text("Eşini davet etmek için hesabını oluşturman gerekir. Uygulamanın diğer bölümleri hesapsız kullanılabilir.", color = Ink, fontSize = 16.sp, lineHeight = 22.sp)
-                PrimaryButton("Hesap oluştur", onClick = onRegister)
+                Text(stringResource(R.string.create_account_invite_partner_rest_app), color = Ink, fontSize = 16.sp, lineHeight = 22.sp)
+                PrimaryButton(stringResource(R.string.create_account), onClick = onRegister)
             }
             status?.ownedStatus == "pending" -> {
                 Text("Davet bekliyor: ${status.invitedEmail ?: ""}", color = Ink, fontSize = 16.sp)
                 if (state.mailSent) {
-                    Text("Davet e-postası gönderildi.", color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
+                    Text(stringResource(R.string.invitation_email_was_sent), color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
                 }
                 state.tokenOnce?.let {
-                    Text("E-posta gönderilemedi. Bu kodu yalnızca eşine ilet. Ekrandan çıkınca yeniden gösterilmez.", color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
+                    Text(copyEmailCouldNotSentShareCode, color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
                     Text(it, color = Ink, fontSize = 14.sp)
                 }
-                SecondaryButton("Daveti iptal et") { actions.revoke() }
+                SecondaryButton(stringResource(R.string.cancel_invitation)) { actions.revoke() }
             }
             status?.ownedStatus == "active" || status?.joined == true -> {
                 SharedSpace(state.space, userId, onWeek, onSpirit, note, { note = it }, reminderTitle, { reminderTitle = it }, reminderDate, { reminderDate = it }, reminderTime, { reminderTime = it }, actions)
                 if (status.ownedStatus == "active") {
                     if (state.confirmEnd) {
-                        Text("Eşinin erişimi hemen kesilir. Gebelik kayıtların silinmez.", color = Ink, fontSize = 16.sp)
-                        PrimaryButton("Paylaşımı sonlandır") { actions.end() }
-                        QuietLink("Vazgeç") { actions.askEnd(false) }
+                        Text(stringResource(R.string.partners_access_ends_right_away_pregnancy), color = Ink, fontSize = 16.sp)
+                        PrimaryButton(stringResource(R.string.end_sharing)) { actions.end() }
+                        QuietLink(stringResource(R.string.common_cancel)) { actions.askEnd(false) }
                     } else {
-                        SecondaryButton("Paylaşımı sonlandır") { actions.askEnd(true) }
+                        SecondaryButton(stringResource(R.string.end_sharing)) { actions.askEnd(true) }
                     }
                 } else if (state.confirmLeave) {
-                    Text("Ortak alandan ayrılırsın. Kendi hesabın silinmez.", color = Ink, fontSize = 16.sp)
-                    PrimaryButton("Ayrıl") { actions.leave() }
-                    QuietLink("Vazgeç") { actions.askLeave(false) }
+                    Text(stringResource(R.string.leave_shared_space_own_account_not), color = Ink, fontSize = 16.sp)
+                    PrimaryButton(stringResource(R.string.leave)) { actions.leave() }
+                    QuietLink(stringResource(R.string.common_cancel)) { actions.askLeave(false) }
                 } else {
-                    SecondaryButton("Paylaşımdan ayrıl") { actions.askLeave(true) }
+                    SecondaryButton(stringResource(R.string.leave_share)) { actions.askLeave(true) }
                 }
             }
             status != null && state.preview != null -> {
@@ -97,17 +101,17 @@ fun CoupleScreen(
                 Text("${preview.ownerName} gebeliğine katılacaksın.", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 preview.week?.let { Text("$it. hafta, ${preview.day ?: 0}. gün", color = MutedInk, fontSize = 16.sp) }
                 Text(preview.scope, color = MutedInk, fontSize = 16.sp, lineHeight = 22.sp)
-                PrimaryButton("Katılıyorum") { actions.accept() }
+                PrimaryButton(stringResource(R.string.agree)) { actions.accept() }
                 SecondaryButton("Reddet") { actions.decline() }
             }
             status != null -> {
-                Text("Eşinin e-posta adresi", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.partners_email_address), color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("E-posta") }, singleLine = true)
-                OutlinedTextField(message, { message = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Kısa not, isteğe bağlı") })
-                PrimaryButton("Davet oluştur", enabled = !state.loading) { actions.invite(email, message) }
-                Text("Sana gelen bir kod varsa", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                OutlinedTextField(token, { token = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Davet kodu") })
-                SecondaryButton("Daveti gör") { actions.preview(token) }
+                OutlinedTextField(message, { message = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text(stringResource(R.string.short_note_optional)) })
+                PrimaryButton(stringResource(R.string.create_invitation), enabled = !state.loading) { actions.invite(email, message) }
+                Text(stringResource(R.string.if_received_code), color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                OutlinedTextField(token, { token = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text(stringResource(R.string.invitation_code)) })
+                SecondaryButton(stringResource(R.string.view_invitation)) { actions.preview(token) }
             }
         }
     }
@@ -129,8 +133,9 @@ private fun SharedSpace(
     onReminderTime: (String) -> Unit,
     actions: CoupleActions,
 ) {
+    val copyCommonDelete = stringResource(R.string.common_delete)
     if (space == null) {
-        Text("Ortak alan yüklenemedi.", color = MutedInk, fontSize = 16.sp)
+        Text(stringResource(R.string.shared_space_could_not_loaded), color = MutedInk, fontSize = 16.sp)
         return
     }
     val week = space.week
@@ -141,25 +146,25 @@ private fun SharedSpace(
         fontWeight = FontWeight.SemiBold,
     )
     space.dueDate?.let { Text("Tahmini doğum: $it", color = MutedInk, fontSize = 16.sp) }
-    if (week != null) SecondaryButton("Bebek gelişimi") { onWeek(week) }
-    SecondaryButton("Manevi içerikler", onClick = onSpirit)
+    if (week != null) SecondaryButton(stringResource(R.string.baby_development)) { onWeek(week) }
+    SecondaryButton(stringResource(R.string.spiritual_readings), onClick = onSpirit)
     space.dailyTitle?.let { Text("Günün içeriği: $it", color = Ink, fontSize = 16.sp) }
-    Text("Anı defteri", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-    if (space.journal.isEmpty()) Text("Henüz anı yok.", color = MutedInk, fontSize = 16.sp)
+    Text(stringResource(R.string.memory_book), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+    if (space.journal.isEmpty()) Text(stringResource(R.string.no_memories_yet), color = MutedInk, fontSize = 16.sp)
     space.journal.forEach { Text(it.title, color = Ink, fontSize = 16.sp) }
-    Text("Ortak anılar", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-    if (space.memories.isEmpty()) Text("Ortak anı yok.", color = MutedInk, fontSize = 16.sp)
+    Text(stringResource(R.string.shared_memories), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+    if (space.memories.isEmpty()) Text(stringResource(R.string.no_shared_memory_yet), color = MutedInk, fontSize = 16.sp)
     space.memories.forEach { item ->
         Text(item.title, color = Ink, fontSize = 16.sp)
-        if (item.createdByUserId == userId) QuietLink("Sil") { actions.deleteMemory(item.id) }
+        if (item.createdByUserId == userId) QuietLink(copyCommonDelete) { actions.deleteMemory(item.id) }
     }
-    OutlinedTextField(note, onNote, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Ortak anı") })
-    SecondaryButton("Ortak anı ekle") { actions.addMemory(note) }
-    Text("Ortak hatırlatmalar", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-    if (space.reminders.isEmpty()) Text("Ortak hatırlatma yok.", color = MutedInk, fontSize = 16.sp)
+    OutlinedTextField(note, onNote, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text(stringResource(R.string.shared_memory)) })
+    SecondaryButton(stringResource(R.string.add_shared_memory)) { actions.addMemory(note) }
+    Text(stringResource(R.string.shared_reminders), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+    if (space.reminders.isEmpty()) Text(stringResource(R.string.no_shared_reminder_yet), color = MutedInk, fontSize = 16.sp)
     space.reminders.forEach { Text("${it.title} ${it.body}".trim(), color = Ink, fontSize = 16.sp) }
-    OutlinedTextField(reminderTitle, onReminderTitle, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Başlık") }, singleLine = true)
-    OutlinedTextField(reminderDate, onReminderDate, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Tarih YYYY-AA-GG") }, singleLine = true)
+    OutlinedTextField(reminderTitle, onReminderTitle, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text(stringResource(R.string.title)) }, singleLine = true)
+    OutlinedTextField(reminderDate, onReminderDate, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text(stringResource(R.string.date_yyyy_mm_dd)) }, singleLine = true)
     OutlinedTextField(reminderTime, onReminderTime, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Saat") }, singleLine = true)
-    SecondaryButton("Ortak hatırlatma ekle") { actions.addReminder(reminderTitle, reminderDate, reminderTime) }
+    SecondaryButton(stringResource(R.string.add_shared_reminder)) { actions.addReminder(reminderTitle, reminderDate, reminderTime) }
 }

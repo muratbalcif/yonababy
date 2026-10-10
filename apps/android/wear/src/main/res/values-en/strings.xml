@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Yonababy</string>
+    <string name="weekly_development">Weekly development</string>
+    <string name="common_today">Today</string>
+    <string name="common_back">Back</string>
+    <string name="not_synced_yet">Not synced yet</string>
+    <string name="when_pregnancy_date_added_phone_week">When the pregnancy date is added on the phone, the week appears here.</string>
+    <string name="last_sync_did_not_finish">The last sync did not finish.</string>
+    <string name="phone_not_connected">The phone is not connected</string>
+    <string name="there_no_published_daily_reading_today">There is no published daily reading for today.</string>
+    <string name="open_phone">Open on the phone</string>
+    <string name="common_brand">yonababy</string>
+</resources>

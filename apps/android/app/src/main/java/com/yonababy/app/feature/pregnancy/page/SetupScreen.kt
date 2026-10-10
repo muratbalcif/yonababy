@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.pregnancy.page
 
+import androidx.compose.ui.res.stringResource
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -61,8 +63,8 @@ fun SetupScreen(state: UiState, onSave: (String, String, ContentPreferences) -> 
         ) {
             Text("Adım ${step + 1} / 3", color = MutedInk, fontSize = 14.sp)
             if (step == 0) {
-                Text("Yolculuğunun başlangıcını belirleyelim.", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, lineHeight = 36.sp)
-                Text("Bebeğinin gelişimini doğru haftada takip edebilmen için bir tarih seç. Haftayı sunucu hesaplar.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+                Text(stringResource(R.string.let_us_mark_where_journey_begins), color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, lineHeight = 36.sp)
+                Text(stringResource(R.string.choose_date_so_can_follow_babys), color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
                 PregnancyDateChooser(
                     kind,
                     date,
@@ -73,16 +75,16 @@ fun SetupScreen(state: UiState, onSave: (String, String, ContentPreferences) -> 
                     },
                     onDate = { date = it },
                 )
-                PrimaryButton("Devam", enabled = date.isNotBlank()) { step = 1 }
+                PrimaryButton(stringResource(R.string.common_continue), enabled = date.isNotBlank()) { step = 1 }
             } else {
-                Text("Sana neler eşlik etsin?", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, lineHeight = 36.sp)
-                Text("İstediğini kapatabilirsin. Bildirim izni istenmez.", color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+                Text(stringResource(R.string.what_should_keep_company), color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, lineHeight = 36.sp)
+                Text(stringResource(R.string.can_turn_off_anything_like_notification), color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
                 Choice("Gebelik gelişimi", "Haftalık takip.", growth) { growth = it }
                 Choice("Manevi içerikler", "İsteğe bağlı.", spirit) { spirit = it }
                 Choice("Sağlıklı yaşam önerileri", "Kaynaklı notlar sonraki aşamada.", care) { care = it }
                 Choice("Anı defteri hatırlatmaları", "Kayıt tutulur. Bildirim gönderilmez.", journal) { journal = it }
-                PrimaryButton("Devam") { step = 2 }
-                QuietLink("Geri") { step = 0 }
+                PrimaryButton(stringResource(R.string.common_continue)) { step = 2 }
+                QuietLink(stringResource(R.string.common_back)) { step = 0 }
             }
         }
         else -> ReadyScreen(
@@ -113,7 +115,7 @@ fun ReadyScreen(
         // ---------------------------------------------------------
 
         Text(
-            text = "Adım 3 / 3",
+            text = stringResource(R.string.step),
             color = MutedInk,
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
@@ -143,7 +145,7 @@ fun ReadyScreen(
         ) {
 
             Text(
-                text = "Hazırsın",
+                text = stringResource(R.string.ready),
                 color = Ink,
                 fontSize = 30.sp,
                 lineHeight = 38.sp,
@@ -185,12 +187,12 @@ fun ReadyScreen(
 
         error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         PrimaryButton(
-            label = "Ana sayfaya geç",
+            label = stringResource(R.string.go_home_page),
             enabled = enabled,
             onClick = onHome,
         )
         QuietLink(
-            label = "Geri",
+            label = stringResource(R.string.common_back),
             enabled = enabled,
             onClick = onBack,
         )
@@ -236,7 +238,7 @@ private fun ReadyFeature(
 private fun ReadyHero() {
     Image(
         painter = painterResource(R.drawable.ready_hero),
-        contentDescription = "Gebelik yolculuğuna hazır",
+        contentDescription = stringResource(R.string.ready_pregnancy_journey),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 24.dp),
