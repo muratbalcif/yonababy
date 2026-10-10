@@ -2,6 +2,7 @@ package com.yonababy.app.feature.birth.data
 
 import android.app.Activity
 import android.content.Context
+import android.util.Log
 import com.android.billingclient.api.AcknowledgePurchaseParams
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClientStateListener
@@ -44,6 +45,36 @@ internal interface StoryPlayBilling {
     suspend fun acknowledge(token: String): Boolean
 }
 
+internal data class UnfetchedProductNote(
+    val productId: String,
+    val productType: String,
+    val statusCode: Int,
+)
+
+internal fun billingSetupLine(responseCode: Int, debugMessage: String?): String =
+    "connect responseCode=$responseCode debugMessage=${debugMessage.orEmpty().ifBlank { "none" }}"
+
+internal fun billingProductQueryLine(
+    productId: String,
+    responseCode: Int,
+    debugMessage: String?,
+    productIds: List<String>,
+    unfetched: List<UnfetchedProductNote>,
+): String {
+    val products = productIds.filter { it.isNotBlank() }.joinToString(",").ifBlank { "none" }
+    val missed = unfetched.joinToString(",") { note ->
+        "${note.productId.ifBlank { "none" }}:${note.productType.ifBlank { "none" }}:${note.statusCode}"
+    }.ifBlank { "none" }
+    return "query productId=${productId.ifBlank { "none" }} responseCode=$responseCode debugMessage=${debugMessage.orEmpty().ifBlank { "none" }} products=$products unfetched=$missed"
+}
+
+internal fun billingOfferMissingLine(productId: String, purchaseOptionIds: List<String>): String {
+    val options = purchaseOptionIds.filter { it.isNotBlank() }.joinToString(",").ifBlank { "none" }
+    return "query productId=${productId.ifBlank { "none" }} offerMissing=true purchaseOptions=$options"
+}
+
+private const val BILLING = "BILLING"
+
 internal fun playOfferToken(productType: String, oneTime: List<String>, subscription: List<String>): String? {
     val tokens = if (productType == BillingClient.ProductType.SUBS) subscription else oneTime
     return tokens.firstOrNull { it.isNotBlank() }
@@ -75,6 +106,9 @@ internal class PlayBillingClient(context: Context) : StoryPlayBilling {
         return suspendCancellableCoroutine { continuation ->
             client.startConnection(object : BillingClientStateListener {
                 override fun onBillingSetupFinished(result: BillingResult) {
+                    if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+                        Log.w(BILLING, billingSetupLine(result.responseCode, result.debugMessage))
+                    }
                     if (continuation.isActive) continuation.resume(result.responseCode == BillingClient.BillingResponseCode.OK)
                 }
 
@@ -99,14 +133,30 @@ internal class PlayBillingClient(context: Context) : StoryPlayBilling {
                 if (continuation.isActive) continuation.resume(result to details)
             }
         }
-        if (queried.first.responseCode != BillingClient.BillingResponseCode.OK) return null
-        val product = queried.second.productDetailsList.firstOrNull { it.productId == productId } ?: return null
+        val result = queried.first
+        val details = queried.second
+        Log.i(
+            BILLING,
+            billingProductQueryLine(
+                productId,
+                result.responseCode,
+                result.debugMessage,
+                details.productDetailsList.map { it.productId },
+                details.unfetchedProductList.map { UnfetchedProductNote(it.productId, it.productType, it.statusCode) },
+            ),
+        )
+        if (result.responseCode != BillingClient.BillingResponseCode.OK) return null
+        val product = details.productDetailsList.firstOrNull { it.productId == productId } ?: return null
+        val oneTime = product.oneTimePurchaseOfferDetailsList.orEmpty()
         val token = playOfferToken(
             product.productType,
-            product.oneTimePurchaseOfferDetailsList.orEmpty().mapNotNull { it.offerToken },
+            oneTime.mapNotNull { it.offerToken },
             product.subscriptionOfferDetails.orEmpty().mapNotNull { it.offerToken },
         ) ?: product.oneTimePurchaseOfferDetails?.offerToken
-        if (token.isNullOrBlank()) return null
+        if (token.isNullOrBlank()) {
+            Log.w(BILLING, billingOfferMissingLine(productId, oneTime.mapNotNull { it.purchaseOptionId }))
+            return null
+        }
         return PlayCatalogItem(product.productId, token, product)
     }
 

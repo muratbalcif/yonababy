@@ -8,6 +8,10 @@ import com.yonababy.app.feature.birth.data.PlayPurchasePage
 import com.yonababy.app.feature.birth.data.PlayPurchaseRecord
 import com.yonababy.app.feature.birth.data.PlayStoryCheckout
 import com.yonababy.app.feature.birth.data.StoryPlayBilling
+import com.yonababy.app.feature.birth.data.UnfetchedProductNote
+import com.yonababy.app.feature.birth.data.billingOfferMissingLine
+import com.yonababy.app.feature.birth.data.billingProductQueryLine
+import com.yonababy.app.feature.birth.data.billingSetupLine
 import com.yonababy.app.feature.birth.data.playOfferToken
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -21,6 +25,32 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlayStoryCheckoutTest {
+    @Test
+    fun billingLogsNameTheFailureWithoutReceiptsOrTokens() {
+        val connect = billingSetupLine(BillingClient.BillingResponseCode.BILLING_UNAVAILABLE, "Billing Unavailable")
+        assertTrue(connect.contains("responseCode=${BillingClient.BillingResponseCode.BILLING_UNAVAILABLE}"))
+        assertTrue(connect.contains("debugMessage=Billing Unavailable"))
+        assertEquals("connect responseCode=0 debugMessage=none", billingSetupLine(0, " "))
+        val query = billingProductQueryLine(
+            "memoir",
+            BillingClient.BillingResponseCode.OK,
+            "",
+            listOf("memoir"),
+            listOf(UnfetchedProductNote("memoir", BillingClient.ProductType.INAPP, BillingClient.BillingResponseCode.ITEM_UNAVAILABLE)),
+        )
+        assertTrue(query.contains("productId=memoir"))
+        assertTrue(query.contains("responseCode=${BillingClient.BillingResponseCode.OK}"))
+        assertTrue(query.contains("debugMessage=none"))
+        assertTrue(query.contains("products=memoir"))
+        assertTrue(query.contains("unfetched=memoir:${BillingClient.ProductType.INAPP}:${BillingClient.BillingResponseCode.ITEM_UNAVAILABLE}"))
+        assertFalse(query.contains("offerToken"))
+        assertFalse(query.contains("purchaseToken"))
+        val missing = billingOfferMissingLine("memoir", listOf("pdf-memory-book"))
+        assertTrue(missing.contains("purchaseOptions=pdf-memory-book"))
+        assertFalse(missing.contains("offerToken"))
+        assertFalse(missing.contains("purchaseToken"))
+    }
+
     @Test
     fun offerTokenFollowsTheProductType() {
         assertEquals("once", playOfferToken(BillingClient.ProductType.INAPP, listOf("once"), listOf("sub")))
