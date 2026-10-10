@@ -54,6 +54,7 @@ services:
       - yonababy
     volumes:
       - /opt/yonababy/secrets/google-translation.json:/run/secrets/google-translation.json:ro
+      - /opt/yonababy/secrets/google-play-service-account.json:/run/secrets/google-play-service-account.json:ro
   admin:
     build:
       context: .
