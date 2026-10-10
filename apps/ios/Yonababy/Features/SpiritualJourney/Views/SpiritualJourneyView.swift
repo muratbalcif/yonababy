@@ -58,6 +58,7 @@ struct SpiritualJourneyView: View {
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(YonababyColor.background)
         .task { await shell.loadSpirit() }
@@ -76,32 +77,32 @@ struct SpiritualJourneyView: View {
     }
 
     private var bar: some View {
-        ZStack {
+        HStack(spacing: 0) {
+            Button {
+                shell.tab = .home
+            } label: {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(YonababyColor.ink)
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Geri")
             Text("Manevi Yolculuk")
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(YonababyColor.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity)
                 .accessibilityAddTraits(.isHeader)
-            HStack {
-                Button {
-                    shell.tab = .home
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(YonababyColor.ink)
-                        .frame(width: 44, height: 44)
-                }
-                .accessibilityLabel("Geri")
-                Spacer()
-                Button {
-                    Task { await spirit.openFavorites() }
-                } label: {
-                    Image(systemName: "heart")
-                        .font(.system(size: 20))
-                        .foregroundStyle(YonababyColor.deepFuchsia)
-                        .frame(width: 44, height: 44)
-                }
-                .accessibilityLabel("Favoriler")
+            Button {
+                Task { await spirit.openFavorites() }
+            } label: {
+                Image(systemName: "heart")
+                    .font(.system(size: 20))
+                    .foregroundStyle(YonababyColor.deepFuchsia)
+                    .frame(width: 44, height: 44)
             }
+            .accessibilityLabel("Favoriler")
         }
     }
 
@@ -112,29 +113,34 @@ struct SpiritualJourneyView: View {
                     .font(.system(size: 32, weight: .semibold))
                     .foregroundStyle(YonababyColor.ink)
                     .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text("Bugün kendine ayırdığın birkaç dakika senin ve bebeğin için güzel bir mola olabilir.")
                     .font(.system(size: 15))
                     .foregroundStyle(YonababyColor.muted)
                     .lineSpacing(4)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 0)
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             heroArt
+                .layoutPriority(1)
         }
     }
 
     private var heroArt: some View {
-        Group {
-            if let image = YonababyArt.image("manevi_yolculuk") {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                YonababyColor.lavender
+        Color.clear
+            .frame(width: 108, height: 108)
+            .overlay {
+                if let image = YonababyArt.image("manevi_yolculuk") {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                } else {
+                    YonababyColor.lavender
+                }
             }
-        }
-        .frame(width: 108, height: 108)
-        .clipShape(RoundedRectangle(cornerRadius: 24))
-        .accessibilityLabel("Sakin bir anne çizimi")
+            .clipped()
+            .clipShape(RoundedRectangle(cornerRadius: 24))
+            .accessibilityLabel("Sakin bir anne çizimi")
     }
 
     private func stopCard(_ stop: SpiritStop) -> some View {
@@ -151,7 +157,8 @@ struct SpiritualJourneyView: View {
                 Text(Self.cardTitle(stop))
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(YonababyColor.ink)
-                Spacer(minLength: 0)
+                    .lineLimit(2)
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 if Self.canRefresh(stop.id) {
                     Button {
                         Task { await spirit.refresh(role: stop.id) }

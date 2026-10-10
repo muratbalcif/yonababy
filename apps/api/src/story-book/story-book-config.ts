@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import type { StoryStoreName } from './story-book.store.js';
 
 export type AppleStoryConfig = {
@@ -70,8 +72,30 @@ function playConfig(source: Record<string, unknown>, productId: string): PlaySto
   if (!productId || !packageName || !raw) {
     return null;
   }
+  const text = playAccountText(raw);
+  if (!text) {
+    return null;
+  }
+  return parsePlayAccount(text, packageName);
+}
+
+function playAccountText(raw: string): string | null {
+  if (raw.startsWith('{')) {
+    return raw;
+  }
+  if (!path.isAbsolute(raw)) {
+    return null;
+  }
   try {
-    const parsed = JSON.parse(raw) as { client_email?: unknown; private_key?: unknown };
+    return readFileSync(raw, 'utf8');
+  } catch {
+    return null;
+  }
+}
+
+function parsePlayAccount(text: string, packageName: string): PlayStoryConfig | null {
+  try {
+    const parsed = JSON.parse(text) as { client_email?: unknown; private_key?: unknown };
     const clientEmail = typeof parsed.client_email === 'string' ? parsed.client_email.trim() : '';
     const privateKey = typeof parsed.private_key === 'string' ? parsed.private_key.replace(/\\n/g, '\n').trim() : '';
     if (!clientEmail || !privateKey) {

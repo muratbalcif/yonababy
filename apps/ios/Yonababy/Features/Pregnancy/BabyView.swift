@@ -36,6 +36,7 @@ struct BabyView: View {
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(YonababyColor.background)
         .onChange(of: shownWeek) { _, _ in
@@ -53,30 +54,30 @@ struct BabyView: View {
     }
 
     private var header: some View {
-        ZStack {
+        HStack(spacing: 0) {
+            Button {
+                shell.tab = .home
+            } label: {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(YonababyColor.ink)
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Geri")
             Text("Haftalık gelişim")
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(YonababyColor.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity)
                 .accessibilityAddTraits(.isHeader)
-            HStack {
-                Button {
-                    shell.tab = .home
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 18, weight: .medium))
-                        .foregroundStyle(YonababyColor.ink)
-                        .frame(width: 44, height: 44)
-                }
-                .accessibilityLabel("Geri")
-                Spacer()
-                ShareLink(item: shareText) {
-                    Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 18))
-                        .foregroundStyle(YonababyColor.ink)
-                        .frame(width: 44, height: 44)
-                }
-                .accessibilityLabel("Paylaş")
+            ShareLink(item: shareText) {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.system(size: 18))
+                    .foregroundStyle(YonababyColor.ink)
+                    .frame(width: 44, height: 44)
             }
+            .accessibilityLabel("Paylaş")
         }
     }
 
@@ -135,21 +136,28 @@ struct BabyView: View {
     private func weekChips(_ selected: Int) -> some View {
         let start = min(max(selected - 2, 0), 35)
         let end = min(start + 6, 41)
-        return HStack(spacing: 0) {
-            ForEach(start...end, id: \.self) { week in
-                let on = week == selected
-                if week > start { Spacer(minLength: 4) }
-                Button("\(week)") { Task { await baby.openWeek(week) } }
-                    .font(.system(size: 15, weight: on ? .semibold : .regular))
-                    .frame(width: 44, height: 44)
-                    .foregroundStyle(on ? YonababyColor.deepFuchsia : YonababyColor.ink)
-                    .background(on ? YonababyColor.fuchsiaWash : YonababyColor.white)
-                    .clipShape(Circle())
-                    .overlay(Circle().stroke(on ? YonababyColor.fuchsia : YonababyColor.border, lineWidth: 1))
-                    .accessibilityLabel("\(week). hafta")
-                    .accessibilityAddTraits(on ? .isSelected : [])
+        let weeks = Array(start...end)
+        return GeometryReader { geo in
+            let spacing: CGFloat = 4
+            let count = CGFloat(weeks.count)
+            let side = min(44, max(32, (geo.size.width - spacing * (count - 1)) / count))
+            HStack(spacing: spacing) {
+                ForEach(weeks, id: \.self) { week in
+                    let on = week == selected
+                    Button("\(week)") { Task { await baby.openWeek(week) } }
+                        .font(.system(size: 15, weight: on ? .semibold : .regular))
+                        .frame(width: side, height: side)
+                        .foregroundStyle(on ? YonababyColor.deepFuchsia : YonababyColor.ink)
+                        .background(on ? YonababyColor.fuchsiaWash : YonababyColor.white)
+                        .clipShape(Circle())
+                        .overlay(Circle().stroke(on ? YonababyColor.fuchsia : YonababyColor.border, lineWidth: 1))
+                        .accessibilityLabel("\(week). hafta")
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .frame(height: 44)
     }
 
     @ViewBuilder
@@ -217,6 +225,7 @@ struct BabyView: View {
             Text(name == nil ? "\(week). hafta" : "\(week). hafta · \(name ?? "")")
                 .font(.system(size: 28, weight: .semibold))
                 .foregroundStyle(YonababyColor.ink)
+                .fixedSize(horizontal: false, vertical: true)
             if let size = baby.browsedWeek?.size {
                 let measure = [baby.amount(size.length.value, size.length.unit), size.weight.map { baby.amount($0.value, $0.unit) }]
                     .compactMap { $0 }
@@ -234,11 +243,15 @@ struct BabyView: View {
     private func illustration(_ week: Int) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             if let art = YonababyArt.image("week_baby_\(week)") {
-                Image(uiImage: art)
-                    .resizable()
-                    .scaledToFill()
+                Color.clear
                     .frame(maxWidth: .infinity)
                     .frame(height: 240)
+                    .overlay {
+                        Image(uiImage: art)
+                            .resizable()
+                            .scaledToFill()
+                    }
+                    .clipped()
                     .clipShape(RoundedRectangle(cornerRadius: 28))
                     .accessibilityLabel("\(week). hafta gelişim çizimi")
             } else {
@@ -290,6 +303,8 @@ struct BabyView: View {
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(YonababyColor.ink)
                 .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.75)
             Text(label)
                 .font(.system(size: 12))
                 .foregroundStyle(YonababyColor.muted)
