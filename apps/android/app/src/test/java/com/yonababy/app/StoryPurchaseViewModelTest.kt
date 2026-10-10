@@ -69,6 +69,19 @@ class StoryPurchaseViewModelTest {
     }
 
     @Test
+    fun buyLoadsConfigurationIfTappedBeforeRefreshCompletes() {
+        books.access = StoryAccess(entitled = false, configured = true, productId = "memoir")
+        checkout.result = CheckoutResult.Cancelled
+        val model = StoryPurchaseViewModel(books, checkout)
+
+        model.buy()
+
+        assertEquals("memoir", checkout.lastProductId)
+        assertNull(model.ui.value.notice)
+        assertFalse(model.ui.value.entitled)
+    }
+
+    @Test
     fun pendingPurchaseDoesNotVerifyOrAcknowledge() {
         books.access = StoryAccess(entitled = false, configured = true, productId = "story.book")
         checkout.result = CheckoutResult.Pending
@@ -179,9 +192,13 @@ private class FakeStoryBooks : StoryBookRepository {
 
 private class FakeStoryCheckout : StoryCheckout {
     var result: CheckoutResult = CheckoutResult.NotConfigured
+    var lastProductId: String? = null
     val acked = mutableListOf<String>()
 
-    override suspend fun purchase(productId: String): CheckoutResult = result
+    override suspend fun purchase(productId: String): CheckoutResult {
+        lastProductId = productId
+        return result
+    }
     override suspend fun restore(productId: String): List<StoryReceipt> = emptyList()
     override suspend fun acknowledge(token: String) {
         acked += token
