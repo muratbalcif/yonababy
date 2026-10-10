@@ -125,6 +125,9 @@ private fun JournalDetail(state: JournalUi, guest: Boolean, babyName: String?, o
         } else {
             Text(journalListBadge(entry.entryType, entry.mood), color = JournalInk, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         }
+        state.photos.forEach { bytes ->
+            JournalPhotoThumb(bytes, 220.dp, JournalPhotoCopy.photoLabel, large = true)
+        }
         if (entry.body.isNotBlank()) {
             Text(entry.body, color = JournalInk, fontSize = 16.sp, lineHeight = 24.sp)
         }
@@ -163,13 +166,14 @@ private fun JournalEditor(
     val loading = state.loading
     val error = state.error
     val canSave = if (entryType == "feeling") !mood.isNullOrBlank() else body.isNotBlank()
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
-        val jpeg = uri?.let { journalJpeg(context, it) } ?: return@rememberLauncherForActivityResult
-        onEvent(JournalEvent.StagePhoto(jpeg))
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(3)) { uris ->
+        uris.forEach { uri ->
+            journalJpeg(context, uri)?.let { onEvent(JournalEvent.StagePhoto(it)) }
+        }
     }
     val hint = if (entryType == "letter") journalLetterHeading(babyName) else "Aklından geçenleri buraya yaz..."
     fun leave() {
-        if (dirty) confirmLeave = true else onClose()
+        if (dirty || state.hasStagedPhoto) confirmLeave = true else onClose()
     }
     BackHandler { leave() }
     if (confirmLeave) {
@@ -208,24 +212,25 @@ private fun JournalEditor(
         }
         Text(journalDateLabel(entryDate, true), color = JournalMuted, fontSize = 14.sp)
         Text(stringResource(R.string.record_not_medical_follow_up_if), color = JournalMuted, fontSize = 13.sp, lineHeight = 18.sp)
-        if (existing == null) {
-            Text(JournalPhotoCopy.saveFirst, color = JournalMuted, fontSize = 13.sp)
-        } else {
-            Text(state.photoSummary.ifBlank { JournalPhotoCopy.free }, color = JournalInk, fontSize = 14.sp)
-            Text(stringResource(R.string.photos_ultrasound_images_use_same_allowance), color = JournalMuted, fontSize = 13.sp)
-            SecondaryButton(stringResource(R.string.choose_photo_ultrasound), enabled = state.photoRemaining > 0) {
-                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        Text(state.photoSummary.ifBlank { JournalPhotoCopy.withSave }, color = JournalInk, fontSize = 14.sp)
+        Text(stringResource(R.string.photos_ultrasound_images_use_same_allowance), color = JournalMuted, fontSize = 13.sp)
+        if (state.stagedPreviews.isNotEmpty()) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                state.stagedPreviews.forEach { JournalPhotoThumb(it, 72.dp, JournalPhotoCopy.chosen) }
             }
-            if (state.hasStagedPhoto) {
-                Text(if (state.rewardRequired) JournalPhotoCopy.watch else "Seçilen görsel duruyor.", color = JournalMuted, fontSize = 13.sp)
-                PrimaryButton(
-                    if (state.rewardRequired) "Reklam izle ve fotoğraf ekle" else "Fotoğrafı ekle",
-                    enabled = !loading && state.photoRemaining > 0,
-                    onClick = { onEvent(JournalEvent.AddPhoto) },
-                )
-            }
-            state.photoNotice?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         }
+        SecondaryButton(stringResource(R.string.choose_photo_ultrasound), enabled = state.photoRemaining > 0) {
+            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+        if (state.hasStagedPhoto) {
+            val note = when {
+                state.rewardRequired -> JournalPhotoCopy.watch
+                state.stagedPreviews.size > 1 -> JournalPhotoCopy.laterNeedsAd
+                else -> JournalPhotoCopy.withSave
+            }
+            Text(note, color = JournalMuted, fontSize = 13.sp)
+        }
+        state.photoNotice?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
         if (loading) {
             CircularProgressIndicator(color = JournalClay)

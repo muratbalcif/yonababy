@@ -102,7 +102,9 @@ export class JournalMediaService {
   }
 
   async list(userId: string, entryId: string): Promise<{ items: JournalMediaView[] }> {
-    this.requireEnabled();
+    if (!this.config.enabled) {
+      return { items: [] };
+    }
     await this.ownedEntry(userId, entryId);
     const rows = await this.store.listActive(entryId, userId);
     return { items: await Promise.all(rows.map((row) => this.view(row))) };

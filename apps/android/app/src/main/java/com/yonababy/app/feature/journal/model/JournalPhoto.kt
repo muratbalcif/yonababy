@@ -26,6 +26,10 @@ object JournalPhotoCopy {
     const val limit = "Bu anıya en fazla 3 fotoğraf ekleyebilirsin."
     const val adUnavailable = "Reklam şu anda kullanılamıyor. Fotoğrafın seçili olarak kaldı."
     const val kept = "Fotoğraf eklenemedi. Fotoğraf hakkın korunuyor."
+    const val withSave = "Seçtiğin fotoğraf Kaydet ile yüklenir."
+    const val laterNeedsAd = "Ücretsiz haktan sonraki her görsel reklam ister."
+    const val photoLabel = "Anı fotoğrafı"
+    const val chosen = "Seçilen fotoğraf"
     const val saveFirst = "Fotoğraf eklemek için önce anıyı kaydet."
 }
 
@@ -36,6 +40,8 @@ fun photoSummary(allowance: PhotoAllowance?): String {
     if (slot.rewardRequired) return JournalPhotoCopy.needsAd
     return JournalPhotoCopy.used
 }
+
+fun journalMediaReadsStop(status: Int?): Boolean = status == 404
 
 fun photoFailure(code: String?): String = when (code) {
     "diary_photo_limit" -> JournalPhotoCopy.limit

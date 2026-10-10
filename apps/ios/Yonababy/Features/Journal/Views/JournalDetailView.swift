@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct JournalDetailView: View {
     @Bindable var detail: JournalDetailViewModel
@@ -19,6 +20,16 @@ struct JournalDetailView: View {
                         .foregroundStyle(YonababyColor.muted)
                     if let week = JournalCopy.weekLine(week: entry.pregnancyWeek, day: entry.pregnancyDay) {
                         Text(week).font(.body).foregroundStyle(YonababyColor.muted)
+                    }
+                    ForEach(Array(detail.images.enumerated()), id: \.offset) { _, data in
+                        if let image = UIImage(data: data) {
+                            Image(uiImage: image)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(maxWidth: .infinity)
+                                .clipShape(RoundedRectangle(cornerRadius: 16))
+                                .accessibilityLabel("Anı fotoğrafı")
+                        }
                     }
                     Text(JournalCopy.badge(type: entry.entryType, mood: entry.mood))
                         .font(.system(size: 18, weight: .semibold))
@@ -46,5 +57,6 @@ struct JournalDetailView: View {
             }
         }
         .background(YonababyColor.background)
+        .task(id: detail.entry?.id) { await detail.loadImages() }
     }
 }

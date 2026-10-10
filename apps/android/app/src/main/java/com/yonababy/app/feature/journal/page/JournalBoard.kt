@@ -2,7 +2,9 @@ package com.yonababy.app.feature.journal.page
 
 import androidx.compose.ui.res.stringResource
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,10 +26,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -88,7 +95,7 @@ internal fun JournalBoard(state: JournalUi, guest: Boolean, onEvent: (JournalEve
                 Text(stringResource(R.string.would_like_write_about_day), color = TextSecondary, fontSize = 16.sp, lineHeight = 24.sp)
             }
             state.items.forEachIndexed { index, entry ->
-                JournalMemoryCard(entry.displayTitle, journalListDate(entry.entryDate), entry.body.ifBlank { entry.preview }, index) {
+                JournalMemoryCard(entry.displayTitle, journalListDate(entry.entryDate), entry.body.ifBlank { entry.preview }, index, state.thumbs[entry.id]) {
                     onEvent(JournalEvent.Open(entry))
                 }
             }
@@ -100,7 +107,7 @@ internal fun JournalBoard(state: JournalUi, guest: Boolean, onEvent: (JournalEve
 }
 
 @Composable
-private fun JournalMemoryCard(title: String, date: String, preview: String, index: Int, onOpen: () -> Unit) {
+private fun JournalMemoryCard(title: String, date: String, preview: String, index: Int, thumb: ByteArray?, onOpen: () -> Unit) {
     Surface(
         onClick = onOpen,
         shape = RoundedCornerShape(22.dp),
@@ -121,6 +128,7 @@ private fun JournalMemoryCard(title: String, date: String, preview: String, inde
                 Icon(Icons.Filled.Favorite, contentDescription = null, tint = Fuchsia, modifier = Modifier.size(20.dp))
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                thumb?.let { JournalPhotoThumb(it, 24.dp, null) }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(title, color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (preview.isNotBlank()) {
@@ -137,6 +145,21 @@ private fun JournalMemoryCard(title: String, date: String, preview: String, inde
             }
         }
     }
+}
+
+@Composable
+internal fun JournalPhotoThumb(bytes: ByteArray, size: Dp, description: String?, large: Boolean = false) {
+    val bitmap = remember(bytes) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) } ?: return
+    Image(
+        bitmap.asImageBitmap(),
+        contentDescription = description,
+        modifier = if (large) {
+            Modifier.fillMaxWidth().heightIn(max = size).clip(RoundedCornerShape(16.dp))
+        } else {
+            Modifier.size(size).clip(RoundedCornerShape(4.dp))
+        },
+        contentScale = if (large) ContentScale.Fit else ContentScale.Crop,
+    )
 }
 
 private fun journalArt(index: Int): Int = when (index % 3) {

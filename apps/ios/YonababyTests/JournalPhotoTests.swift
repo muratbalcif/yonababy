@@ -86,6 +86,39 @@ final class JournalPhotoTests: XCTestCase {
         XCTAssertEqual(model.notice, JournalCopy.photoLimit)
         XCTAssertEqual(model.summary, JournalCopy.photoLimit)
     }
+
+    func testExtraPhotosStayBehindAReward() async {
+        let repository = PhotoJournal()
+        let rewards = PhotoReward()
+        rewards.result = .unavailable
+        let model = JournalPhotoModel(journal: repository, rewards: rewards)
+        model.stage(Data([1]))
+        model.stage(Data([2]))
+        model.stage(Data([3]))
+        model.stage(Data([4]))
+        XCTAssertEqual(model.queued.count, 3)
+        await model.submit(entryId: "entry")
+        XCTAssertEqual(repository.uploads, 1)
+        XCTAssertEqual(rewards.calls, 1)
+        XCTAssertEqual(model.pending, Data([2]))
+        XCTAssertEqual(model.notice, JournalCopy.photoAdUnavailable)
+    }
+
+    func testEachExtraPhotoUploadsAfterItsOwnReward() async {
+        let repository = PhotoJournal()
+        let rewards = PhotoReward()
+        rewards.result = .earned
+        rewards.onWatch = { repository.allowance.rewardAvailable = 1 }
+        let model = JournalPhotoModel(journal: repository, rewards: rewards)
+        model.stage(Data([1]))
+        model.stage(Data([2]))
+        model.stage(Data([3]))
+        await model.submit(entryId: "entry")
+        XCTAssertEqual(rewards.calls, 2)
+        XCTAssertEqual(repository.uploads, 3)
+        XCTAssertNil(model.pending)
+        XCTAssertEqual(model.sent, [Data([1]), Data([2]), Data([3])])
+    }
 }
 
 @MainActor
@@ -144,6 +177,12 @@ private final class PhotoJournal: JournalRepositoryProtocol, @unchecked Sendable
     func uploadPhoto(entryId: String, jpeg: Data) async throws -> JournalMediaItem {
         if let uploadError { throw uploadError }
         uploads += 1
-        return JournalMediaItem(id: "m1")
+        allowance.entryPhotoCount += 1
+        allowance.entryPhotoRemaining = max(0, allowance.entryPhotoLimit - allowance.entryPhotoCount)
+        allowance.freeAvailable = false
+        allowance.freeUsed = true
+        allowance.rewardAvailable = max(0, allowance.rewardAvailable - 1)
+        allowance.rewardRequired = allowance.entryPhotoRemaining > 0 && allowance.rewardAvailable < 1
+        return JournalMediaItem(id: "m\(uploads)")
     }
 }

@@ -31,11 +31,14 @@ final class JournalPhotoModel {
     private let rewards: any JournalRewardPlaying
 
     var allowance: PhotoAllowance?
-    var pending: Data?
+    private(set) var queued: [Data] = []
+    private(set) var sent: [Data] = []
     var notice: String?
     var busy = false
     private var rewardOpen = false
     private(set) var uploads = 0
+
+    var pending: Data? { queued.first }
 
     init(journal: any JournalRepositoryProtocol, rewards: any JournalRewardPlaying) {
         self.journal = journal
@@ -51,7 +54,18 @@ final class JournalPhotoModel {
     }
 
     func stage(_ data: Data) {
-        pending = data
+        let slots = allowance?.entryPhotoRemaining ?? 3
+        guard queued.count < slots else {
+            notice = JournalCopy.photoLimit
+            return
+        }
+        queued.append(data)
+        notice = nil
+    }
+
+    func clear() {
+        queued = []
+        sent = []
         notice = nil
     }
 
@@ -66,21 +80,29 @@ final class JournalPhotoModel {
     }
 
     func submit(entryId: String) async {
-        guard let pending, !busy else { return }
+        guard !queued.isEmpty, !busy else { return }
         busy = true
         defer { busy = false }
+        while queued.first != nil {
+            let uploaded = await submitOne(entryId)
+            if !uploaded { return }
+        }
+    }
+
+    private func submitOne(_ entryId: String) async -> Bool {
+        guard let pending = queued.first else { return false }
         if allowance == nil {
             await refresh(entryId: entryId)
         }
-        guard let allowance else { return }
+        guard let allowance else { return false }
         if allowance.entryPhotoRemaining == 0 {
             notice = JournalCopy.photoLimit
-            return
+            return false
         }
         if allowance.rewardRequired {
             guard allowance.rewardVerification else {
                 notice = JournalCopy.photoAdUnavailable
-                return
+                return false
             }
             let before = allowance.rewardAvailable
             let challenge: PhotoChallenge
@@ -88,36 +110,40 @@ final class JournalPhotoModel {
                 challenge = try await journal.photoChallenge()
             } catch {
                 notice = JournalCopy.photoAdUnavailable
-                return
+                return false
             }
-            guard !rewardOpen else { return }
+            guard !rewardOpen else { return false }
             rewardOpen = true
             let watched = await rewards.watch(customData: challenge.customData)
             rewardOpen = false
             guard watched == .earned else {
                 notice = JournalCopy.photoAdUnavailable
-                return
+                return false
             }
             await refresh(entryId: entryId)
             if (self.allowance?.rewardAvailable ?? 0) <= before {
                 notice = JournalCopy.photoAdUnavailable
-                return
+                return false
             }
         }
-        await upload(entryId, pending)
+        return await upload(entryId, pending)
     }
 
-    private func upload(_ entryId: String, _ bytes: Data) async {
+    private func upload(_ entryId: String, _ bytes: Data) async -> Bool {
         do {
             _ = try await journal.uploadPhoto(entryId: entryId, jpeg: bytes)
-            pending = nil
+            if !queued.isEmpty { queued.removeFirst() }
+            sent.append(bytes)
             notice = nil
             uploads += 1
             await refresh(entryId: entryId)
+            return true
         } catch let failure as APIFailure {
             notice = photoFailure(failure.code)
+            return false
         } catch {
             notice = JournalCopy.photoKept
+            return false
         }
     }
 }

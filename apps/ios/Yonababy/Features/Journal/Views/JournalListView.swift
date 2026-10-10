@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct JournalListView: View {
     @Bindable var list: JournalListViewModel
@@ -42,7 +43,8 @@ struct JournalListView: View {
                             title: entry.displayTitle,
                             date: JournalCopy.dateLabel(entry.entryDate),
                             preview: entry.preview.nilIfEmpty ?? entry.body,
-                            art: index % 3
+                            art: index % 3,
+                            thumb: list.thumbs[entry.id]
                         )
                     }
                     .buttonStyle(.plain)
@@ -67,6 +69,7 @@ struct JournalMemoryCard: View {
     var date: String
     var preview: String
     var art: Int
+    var thumb: Data? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -91,6 +94,14 @@ struct JournalMemoryCard: View {
                     .accessibilityHidden(true)
             }
             HStack(spacing: 8) {
+                if let thumb, let image = UIImage(data: thumb) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 24, height: 24)
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                        .accessibilityHidden(true)
+                }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
                         .font(.system(size: 17, weight: .semibold))

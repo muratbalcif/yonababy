@@ -17,4 +17,7 @@ data class JournalUi(
     val rewardRequired: Boolean = false,
     val hasStagedPhoto: Boolean = false,
     val photoChallenge: String? = null,
+    val stagedPreviews: List<ByteArray> = emptyList(),
+    val photos: List<ByteArray> = emptyList(),
+    val thumbs: Map<String, ByteArray> = emptyMap(),
 )

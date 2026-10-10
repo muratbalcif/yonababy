@@ -11,6 +11,7 @@ protocol JournalRepositoryProtocol: Sendable {
     func uploadPhoto(entryId: String, jpeg: Data) async throws -> JournalMediaItem
     func mediaList(entryId: String) async throws -> [JournalMediaItem]
     func mediaContent(entryId: String, mediaId: String) async throws -> Data
+    func cover(entryId: String) async throws -> Data?
 }
 
 private struct JournalMediaPage: Decodable {
@@ -24,6 +25,12 @@ extension JournalRepositoryProtocol {
 
     func mediaList(entryId: String) async throws -> [JournalMediaItem] { [] }
     func mediaContent(entryId: String, mediaId: String) async throws -> Data { Data() }
+
+    func cover(entryId: String) async throws -> Data? {
+        guard let first = try await mediaList(entryId: entryId).first else { return nil }
+        let data = try await mediaContent(entryId: entryId, mediaId: first.id)
+        return data.isEmpty ? nil : data
+    }
 }
 
 private struct PhotoChallengeBody: Encodable {}

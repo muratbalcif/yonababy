@@ -9,4 +9,10 @@ interface JournalPhotoRepository {
     suspend fun challenge(): PhotoChallenge
 
     suspend fun upload(entryId: String, jpeg: ByteArray)
+
+    suspend fun cover(entryId: String): ByteArray? = null
+
+    suspend fun images(entryId: String): List<ByteArray> = emptyList()
+
+    fun mediaClosed(): Boolean = false
 }

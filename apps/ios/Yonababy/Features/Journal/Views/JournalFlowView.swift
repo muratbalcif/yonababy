@@ -19,7 +19,7 @@ struct JournalFlowView: View {
             } else if detail.entry != nil {
                 JournalDetailView(detail: detail, babyName: babyName, onEdit: { if let entry = detail.entry { editor.beginEdit(entry) } }, onBack: { detail.reset() })
             } else {
-                JournalListView(list: list, guest: guest, onOpen: { detail.open($0) }, onCreate: { editor.beginCreate() }, onClose: onClose)
+                JournalListView(list: list, guest: guest, onOpen: { detail.open($0) }, onCreate: beginCreate, onClose: onClose)
             }
         }
         .background(YonababyColor.background)
@@ -30,7 +30,10 @@ struct JournalFlowView: View {
             Text("Bu anıyı silmek istediğine emin misin?")
         }
         .alert("Değişiklikler kaydedilmedi", isPresented: $leaveConfirm) {
-            Button("Çık", role: .destructive) { editor.close() }
+            Button("Çık", role: .destructive) {
+                photos.clear()
+                editor.close()
+            }
             Button("Kal", role: .cancel) {}
         } message: {
             Text("Çıkmak istiyor musun?")
@@ -38,32 +41,45 @@ struct JournalFlowView: View {
     }
 
     private var editorScreen: some View {
-        JournalEditorView(
+            JournalEditorView(
             editor: editor,
             photos: photos,
             babyName: babyName,
             onSave: { Task { await save() } },
-            onClose: closeEditor,
-            onAddPhoto: { Task { await addPhoto() } }
+            onClose: closeEditor
         )
     }
 
+    private func beginCreate() {
+        photos.clear()
+        editor.beginCreate()
+    }
+
     private func closeEditor() {
-        if editor.dirty {
+        if editor.dirty || photos.pending != nil {
             leaveConfirm = true
         } else {
+            photos.clear()
             editor.close()
         }
     }
 
-    private func addPhoto() async {
-        guard let id = editor.existing?.id else { return }
-        await photos.submit(entryId: id)
-    }
-
     private func save() async {
+        let staged = !photos.queued.isEmpty
         guard let saved = await editor.save() else { return }
-        detail.open(saved)
+        if staged {
+            await photos.submit(entryId: saved.id)
+        }
+        if photos.pending != nil {
+            editor.beginEdit(saved)
+            return
+        }
+        if let first = photos.sent.first {
+            list.remember(saved.id, first)
+            detail.present(saved, previews: photos.sent)
+        } else {
+            detail.open(saved)
+        }
         await list.load()
         await onChanged()
     }

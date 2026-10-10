@@ -15,8 +15,12 @@ sealed interface PhotoStep {
 class JournalPhotoSession(
     private val photos: JournalPhotoRepository,
 ) {
-    var pending: ByteArray? = null
-        private set
+    private val queued = ArrayDeque<ByteArray>()
+    val sent = mutableListOf<ByteArray>()
+    val pending: ByteArray?
+        get() = queued.firstOrNull()
+    val queuedCount: Int
+        get() = queued.size
     var allowance: PhotoAllowance? = null
         private set
     var notice: String? = null
@@ -27,9 +31,23 @@ class JournalPhotoSession(
         private set
     private var busy = false
 
+    fun previews(): List<ByteArray> = sent + queued
+
     fun stage(bytes: ByteArray) {
-        pending = bytes
+        val slots = allowance?.entryPhotoRemaining ?: 3
+        if (queued.size >= slots) {
+            notice = JournalPhotoCopy.limit
+            return
+        }
+        queued.addLast(bytes)
         notice = null
+    }
+
+    fun clear() {
+        queued.clear()
+        sent.clear()
+        notice = null
+        challengeId = null
     }
 
     suspend fun refresh(entryId: String) {
@@ -37,12 +55,18 @@ class JournalPhotoSession(
     }
 
     suspend fun begin(entryId: String?): PhotoStep {
-        val bytes = pending ?: return PhotoStep.Held
+        if (queued.isEmpty()) return PhotoStep.Held
         if (entryId.isNullOrBlank()) {
             notice = JournalPhotoCopy.saveFirst
             return PhotoStep.Held
         }
         if (busy) return PhotoStep.Held
+        if (allowance == null) refresh(entryId)
+        return proceed(entryId)
+    }
+
+    private suspend fun proceed(entryId: String): PhotoStep {
+        val bytes = queued.firstOrNull() ?: return PhotoStep.Uploaded
         if (allowance == null) refresh(entryId)
         val slot = allowance ?: return PhotoStep.Held
         if (slot.entryPhotoRemaining == 0) {
@@ -87,18 +111,19 @@ class JournalPhotoSession(
 
     private suspend fun upload(entryId: String, bytes: ByteArray): PhotoStep {
         busy = true
-        return try {
+        try {
             photos.upload(entryId, bytes)
-            pending = null
+            if (queued.isNotEmpty()) queued.removeFirst()
+            sent.add(bytes)
             notice = null
             uploads += 1
             refresh(entryId)
-            PhotoStep.Uploaded
         } catch (error: ApiException) {
             notice = photoFailure(error.code)
-            PhotoStep.Held
+            return PhotoStep.Held
         } finally {
             busy = false
         }
+        return proceed(entryId)
     }
 }

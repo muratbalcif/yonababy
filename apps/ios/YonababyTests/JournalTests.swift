@@ -3,6 +3,10 @@ import XCTest
 
 @MainActor
 final class JournalModelTests: XCTestCase {
+    override func setUp() {
+        JournalMediaAccess.closed = false
+    }
+
     func testListShowsLoadingThenContentAndEmptyFailureDoesNotInventAnEntry() async {
         let repository = FakeJournalRepository()
         repository.page = JournalListPage(items: [sampleEntry()], page: 1, hasMore: false)
@@ -80,6 +84,43 @@ final class JournalModelTests: XCTestCase {
         XCTAssertTrue(removed)
         XCTAssertEqual(repository.removed, ["j1"])
         XCTAssertNil(detail.entry)
+    }
+
+    func testSavedPhotoStaysOnTheListAndDetailUntilTheServerCopyArrives() async {
+        let repository = FakeJournalRepository()
+        let second = sampleEntry()
+        var other = second
+        other.id = "j2"
+        other.displayTitle = "İkinci"
+        repository.page = JournalListPage(items: [sampleEntry(), other], page: 1, hasMore: false)
+        repository.covers = ["j2": Data([9])]
+        let list = JournalListViewModel(journal: repository)
+        list.remember("j1", Data([1, 2]))
+        await list.load()
+        XCTAssertEqual(list.thumbs["j1"], Data([1, 2]))
+        XCTAssertEqual(list.thumbs["j2"], Data([9]))
+
+        let detail = JournalDetailViewModel(journal: repository)
+        detail.present(sampleEntry(), preview: Data([1, 2]))
+        XCTAssertEqual(detail.images, [Data([1, 2])])
+        await detail.loadImages()
+        XCTAssertEqual(detail.images, [Data([1, 2])])
+        repository.photos = ["j1": [Data([9])]]
+        await detail.loadImages()
+        XCTAssertEqual(detail.images, [Data([9])])
+    }
+
+    func testAClosedPhotoListStopsAfterTheFirstMissingMediaResponse() async {
+        let repository = FakeJournalRepository()
+        var other = sampleEntry()
+        other.id = "j2"
+        repository.page = JournalListPage(items: [sampleEntry(), other], page: 1, hasMore: false)
+        repository.coverFailure = APIFailure(status: 404, message: "Anı bulunamadı.")
+        let list = JournalListViewModel(journal: repository)
+        await list.load()
+        XCTAssertTrue(JournalMediaAccess.closed)
+        XCTAssertEqual(repository.coverCalls, 1)
+        XCTAssertTrue(list.thumbs.isEmpty)
     }
 }
 
@@ -207,6 +248,8 @@ private final class FakeJournalRepository: JournalRepositoryProtocol, @unchecked
     )
     var uploads = 0
     var challenges = 0
+    var covers: [String: Data] = [:]
+    var photos: [String: [Data]] = [:]
 
     func photoAllowance(entryId: String) async throws -> PhotoAllowance {
         if let failure { throw failure }
@@ -229,6 +272,24 @@ private final class FakeJournalRepository: JournalRepositoryProtocol, @unchecked
         allowance.rewardRequired = allowance.entryPhotoRemaining > 0 && allowance.rewardAvailable < 1
         allowance.rewardAvailable = max(0, allowance.rewardAvailable - 1)
         return JournalMediaItem(id: "m\(uploads)")
+    }
+
+    var coverCalls = 0
+    var coverFailure: Error?
+
+    func cover(entryId: String) async throws -> Data? {
+        coverCalls += 1
+        if let coverFailure { throw coverFailure }
+        return covers[entryId]
+    }
+
+    func mediaList(entryId: String) async throws -> [JournalMediaItem] {
+        (photos[entryId] ?? []).indices.map { JournalMediaItem(id: "\(entryId)-\($0)") }
+    }
+
+    func mediaContent(entryId: String, mediaId: String) async throws -> Data {
+        let index = Int(mediaId.split(separator: "-").last.map(String.init) ?? "") ?? 0
+        return photos[entryId]?[index] ?? Data()
     }
 }
 

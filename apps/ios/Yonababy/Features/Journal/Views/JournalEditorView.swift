@@ -8,7 +8,6 @@ struct JournalEditorView: View {
     var babyName: String?
     var onSave: () -> Void
     var onClose: () -> Void
-    var onAddPhoto: () -> Void
 
     var body: some View {
         ScrollView {
@@ -51,15 +50,18 @@ struct JournalEditorView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(YonababyColor.background)
-        .onChange(of: photoItem) { _, item in
-            guard let item else { return }
+        .onChange(of: photoItems) { _, items in
+            guard !items.isEmpty else { return }
             Task {
-                guard let data = try? await item.loadTransferable(type: Data.self),
-                      let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.9) else {
-                    photos.notice = JournalCopy.photoKept
-                    return
+                for item in items {
+                    guard let data = try? await item.loadTransferable(type: Data.self),
+                          let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.9) else {
+                        photos.notice = JournalCopy.photoKept
+                        continue
+                    }
+                    photos.stage(jpeg)
                 }
-                photos.stage(jpeg)
+                photoItems = []
             }
         }
         .task(id: editor.existing?.id) {
@@ -71,40 +73,51 @@ struct JournalEditorView: View {
 
     @ViewBuilder
     private var photoSection: some View {
-        if editor.existing == nil {
-            Text(JournalCopy.photoSaveFirst)
+        Text(photos.summary.isEmpty ? JournalCopy.photoWithSave : photos.summary)
+            .font(.footnote)
+            .foregroundStyle(YonababyColor.ink)
+        Text("Fotoğraf ve ultrason aynı hakka girer. Bir anıda en fazla 3 görsel durur.")
+            .font(.footnote)
+            .foregroundStyle(YonababyColor.muted)
+        let chosen = photos.sent + photos.queued
+        if !chosen.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(Array(chosen.enumerated()), id: \.offset) { _, data in
+                        if let image = UIImage(data: data) {
+                            Image(uiImage: image)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 72, height: 72)
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                                .accessibilityLabel("Seçilen fotoğraf")
+                        }
+                    }
+                }
+            }
+        }
+        PhotosPicker(selection: $photoItems, maxSelectionCount: max(photoRoom, 1), matching: .images) {
+            Text("Fotoğraf veya ultrason seç")
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .disabled(photoRoom == 0)
+        if photos.pending != nil {
+            Text(photos.allowance?.rewardRequired == true ? JournalCopy.photoWatch : "Seçilen görseller Kaydet ile yüklenir. Ücretsiz haktan sonraki her görsel reklam ister.")
                 .font(.footnote)
                 .foregroundStyle(YonababyColor.muted)
-        } else {
-            Text(photos.summary.isEmpty ? JournalCopy.photoFree : photos.summary)
-                .font(.footnote)
-                .foregroundStyle(YonababyColor.ink)
-            Text("Fotoğraf ve ultrason aynı hakka girer. Bir anıda en fazla 3 görsel durur.")
-                .font(.footnote)
-                .foregroundStyle(YonababyColor.muted)
-            PhotosPicker(selection: $photoItem, matching: .images) {
-                Text("Fotoğraf veya ultrason seç")
-                    .frame(maxWidth: .infinity, minHeight: 44)
-            }
-            .buttonStyle(.bordered)
-            .disabled(photos.allowance?.entryPhotoRemaining == 0)
-            if photos.pending != nil {
-                Text(photos.allowance?.rewardRequired == true ? JournalCopy.photoWatch : "Seçilen görsel duruyor.")
-                    .font(.footnote)
-                    .foregroundStyle(YonababyColor.muted)
-                PrimaryButton(
-                    title: photos.allowance?.rewardRequired == true ? "Reklam izle ve fotoğraf ekle" : "Fotoğrafı ekle",
-                    enabled: !photos.busy && photos.allowance?.entryPhotoRemaining != 0,
-                    action: onAddPhoto
-                )
-            }
-            if let notice = photos.notice {
-                Text(notice).font(.body).foregroundStyle(YonababyColor.error)
-            }
+        }
+        if let notice = photos.notice {
+            Text(notice).font(.body).foregroundStyle(YonababyColor.error)
         }
     }
 
-    @State private var photoItem: PhotosPickerItem?
+    @State private var photoItems: [PhotosPickerItem] = []
+
+    private var photoRoom: Int {
+        let slots = photos.allowance?.entryPhotoRemaining ?? 3
+        return max(0, slots - photos.queued.count)
+    }
 
     private var typeRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {

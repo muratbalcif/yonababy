@@ -70,6 +70,7 @@ describe('journal media', () => {
     const { media, storage } = service(false);
     await expect(media.attach(userA, entryA, jpeg, 'image/jpeg')).rejects.toBeInstanceOf(ApiError);
     expect(storage.objects.size).toBe(0);
+    await expect(media.list(userA, entryA)).resolves.toEqual({ items: [] });
   });
 
   it('lets the owner read a private signed url and hides it from another user', async () => {

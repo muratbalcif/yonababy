@@ -87,6 +87,7 @@ enum JournalCopy {
     static let photoLimit = "Bu anıya en fazla 3 fotoğraf ekleyebilirsin."
     static let photoAdUnavailable = "Reklam şu anda kullanılamıyor. Fotoğrafın seçili olarak kaldı."
     static let photoKept = "Fotoğraf eklenemedi. Fotoğraf hakkın korunuyor."
+    static let photoWithSave = "Seçtiğin fotoğraf Kaydet ile yüklenir."
     static let photoSaveFirst = "Fotoğraf eklemek için önce anıyı kaydet."
     static let disclaimer = "Bu kayıt tıbbi takip değildir. Hafta, gebelik tarihin varsa kayıt sırasında hesaplanır."
     static let guestNote = "Anılar bu misafir hesabında durur. Hesabını oluşturursan aynı kayıtlar kalır."

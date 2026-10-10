@@ -13,7 +13,6 @@ export class JournalMediaController {
 
   @Get(':id/media')
   list(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string) {
-    this.requireEnabled();
     return this.media.list(principal.userId, id);
   }
 

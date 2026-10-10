@@ -233,6 +233,17 @@ class YonababyApi @Inject constructor(
         required { journalApi.uploadJournalMedia(entryId, body) }
     }
 
+    suspend fun journalCover(entryId: String): ByteArray? {
+        val page = required { journalApi.journalMedia(entryId) }
+        val mediaId = page.items.firstOrNull()?.id ?: return null
+        return required { journalApi.journalMediaContent(entryId, mediaId) }.bytes()
+    }
+
+    suspend fun journalImages(entryId: String): List<ByteArray> {
+        val page = required { journalApi.journalMedia(entryId) }
+        return page.items.map { item -> required { journalApi.journalMediaContent(entryId, item.id) }.bytes() }
+    }
+
     suspend fun reminders(): List<ReminderPlan> = required { reminderApi.reminders() }.toPlans()
 
     suspend fun createReminder(body: ReminderWrite): ReminderPlan = required { reminderApi.createReminder(body) }.toPlan()
