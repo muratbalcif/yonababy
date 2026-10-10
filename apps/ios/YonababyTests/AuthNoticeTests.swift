@@ -1,0 +1,236 @@
+import XCTest
+@testable import Yonababy
+
+@MainActor
+final class AuthNoticeTests: XCTestCase {
+    func testRegisterPostsTheExistingEndpoint() async {
+        let transport = NoticeTransport()
+        transport.script["POST /api/v1/auth/register"] = [(authBody(), 201)]
+        transport.script["GET /api/v1/pregnancy"] = [(Data(), 204)]
+        let model = AppModel(tokens: MemoryTokenStore(), baseURL: APIConfiguration.fallback, transport: transport, push: QuietPush())
+        model.email = "ada@example.com"
+        model.password = "long-password"
+        model.displayName = "Ada"
+        await model.register()
+        XCTAssertEqual(model.step, .date)
+        XCTAssertEqual(transport.calls.first?.url?.path, "/api/v1/auth/register")
+    }
+
+    func testRefreshKeepsTheSessionAfterAnExpiredAccessToken() async {
+        let store = MemoryTokenStore()
+        store.save(StoredTokens(accessToken: "stale", refreshToken: "refresh-token-value-1"))
+        let transport = NoticeTransport()
+        transport.script["GET /api/v1/me"] = [
+            (Data(#"{"message":"Oturum doğrulanamadı."}"#.utf8), 401),
+            (Data(#"{"id":"user-1","displayName":"Ada","status":"active"}"#.utf8), 200),
+        ]
+        transport.script["POST /api/v1/auth/refresh"] = [(
+            Data(#"{"user":{"id":"user-1","displayName":"Ada","status":"active"},"tokens":{"accessToken":"access-2","refreshToken":"refresh-token-value-2"}}"#.utf8),
+            200
+        )]
+        let model = AppModel(tokens: store, baseURL: APIConfiguration.fallback, transport: transport, push: QuietPush())
+        await model.restoreSession()
+        XCTAssertEqual(model.session?.userId, "user-1")
+        XCTAssertEqual(store.read()?.accessToken, "access-2")
+        XCTAssertTrue(model.entered)
+    }
+
+    func testRefreshNetworkFailureDoesNotClearTheSession() async {
+        let store = MemoryTokenStore()
+        store.save(StoredTokens(accessToken: "stale", refreshToken: "refresh-token-value-1"))
+        let transport = NoticeTransport()
+        transport.script["GET /api/v1/me"] = [(Data(#"{"message":"Oturum doğrulanamadı."}"#.utf8), 401)]
+        transport.faults.insert("POST /api/v1/auth/refresh")
+        let model = AppModel(tokens: store, baseURL: APIConfiguration.fallback, transport: transport, push: QuietPush())
+        await model.restoreSession()
+        XCTAssertEqual(store.read()?.accessToken, "stale")
+        XCTAssertEqual(model.notice, "Bağlantı kurulamadı. Oturum duruyor.")
+        XCTAssertTrue(model.entered)
+    }
+
+    func testGoogleWithoutConfigurationDoesNotCreateASession() async {
+        let model = AppModel(
+            tokens: MemoryTokenStore(),
+            baseURL: APIConfiguration.fallback,
+            transport: NoticeTransport(),
+            identity: UnavailableIdentity(),
+            push: QuietPush()
+        )
+        await model.google()
+        XCTAssertNil(model.session)
+        XCTAssertEqual(model.notice, googleUnconfigured)
+    }
+
+    func testGoogleSchemeWithoutSdkDoesNotSucceed() async {
+        let model = AppModel(
+            tokens: MemoryTokenStore(),
+            baseURL: APIConfiguration.fallback,
+            transport: NoticeTransport(),
+            identity: UnavailableIdentity(clientID: "client.apps.googleusercontent.com", urlSchemes: ["com.googleusercontent.apps.client"]),
+            push: QuietPush()
+        )
+        await model.google()
+        XCTAssertNil(model.session)
+        XCTAssertEqual(model.notice, googleNotLinked)
+    }
+
+    func testPasswordResetShowsTheServerMessageAndKeepsA503AsFailure() async {
+        let transport = NoticeTransport()
+        transport.script["POST /api/v1/auth/password-reset/request"] = [(
+            Data(#"{"code":"email_not_configured","message":"Parola sıfırlama e-postası yapılandırılmadı."}"#.utf8),
+            503
+        )]
+        let model = AppModel(tokens: MemoryTokenStore(), baseURL: APIConfiguration.fallback, transport: transport, push: QuietPush())
+        model.email = "ada@example.com"
+        await model.requestPasswordReset()
+        XCTAssertEqual(model.notice, "Parola sıfırlama e-postası yapılandırılmadı.")
+        XCTAssertNil(model.session)
+    }
+
+    func testPasswordResetConfirmUsesTheExistingEndpoint() async {
+        let transport = NoticeTransport()
+        transport.script["POST /api/v1/auth/password-reset/confirm"] = [(Data(#"{"reset":true}"#.utf8), 200)]
+        let model = AppModel(tokens: MemoryTokenStore(), baseURL: APIConfiguration.fallback, transport: transport, push: QuietPush())
+        model.resetToken = "reset-token-value-123456"
+        model.password = "long-password"
+        await model.confirmPasswordReset()
+        XCTAssertEqual(model.step, .login)
+        XCTAssertEqual(model.notice, "Parola güncellendi. Giriş yapabilirsin.")
+    }
+
+    func testLaunchDoesNotRequestNotificationPermission() async {
+        let push = QuietPush()
+        let model = AppModel(tokens: MemoryTokenStore(), baseURL: APIConfiguration.fallback, transport: NoticeTransport(), push: push)
+        await model.restoreSession()
+        XCTAssertEqual(push.requests, 0)
+        XCTAssertFalse(model.explainNotices)
+        XCTAssertTrue(showNoticeOffer(choice: nil, notificationsEnabled: false))
+        XCTAssertFalse(showNoticeOffer(choice: "skip", notificationsEnabled: false))
+    }
+
+    func testGrantedPermissionRegistersAValidTokenOnce() async {
+        let transport = NoticeTransport()
+        transport.script["POST /api/v1/notifications/devices"] = [(Data(#"{"id":"device-row"}"#.utf8), 201)]
+        let store = MemoryTokenStore()
+        store.save(StoredTokens(accessToken: "access-1", refreshToken: "refresh-1"))
+        let push = QuietPush()
+        push.status = .authorized
+        push.registrationToken = "ios:" + String(repeating: "b", count: 80)
+        let notices = MemoryNoticePreferences()
+        let model = AppModel(tokens: store, baseURL: APIConfiguration.fallback, transport: transport, notices: notices, push: push)
+        model.session = Session(userId: "user-1", displayName: nil, status: "active", accessToken: "access-1", refreshToken: "refresh-1")
+        await model.enableNotices()
+        await model.enableNotices()
+        XCTAssertEqual(transport.calls.filter { $0.url?.path == "/api/v1/notifications/devices" }.count, 1)
+        XCTAssertEqual(notices.serverDeviceId(), "device-row")
+        XCTAssertNil(model.notice)
+        let body = String(data: transport.calls.first?.httpBody ?? Data(), encoding: .utf8) ?? ""
+        XCTAssertTrue(body.contains("\"platform\":\"IOS\""))
+        XCTAssertTrue(body.contains("\"deviceId\":\"ios-install-1\""))
+    }
+
+    func testMissingTokenIsNotReportedAsRegistered() async {
+        let transport = NoticeTransport()
+        let push = QuietPush()
+        push.status = .authorized
+        let model = AppModel(tokens: MemoryTokenStore(), baseURL: APIConfiguration.fallback, transport: transport, push: push)
+        model.session = Session(userId: "user-1", displayName: nil, status: "active", accessToken: "a", refreshToken: "b")
+        await model.enableNotices()
+        XCTAssertTrue(transport.calls.isEmpty)
+        XCTAssertEqual(model.notice, "Bildirim jetonu alınamadı. Kayıt yapılmadı.")
+    }
+
+    func testDeviceRegistrationFailureStaysVisible() async {
+        let transport = NoticeTransport()
+        transport.script["POST /api/v1/notifications/devices"] = [(Data(#"{"message":"Cihaz kaydı yapılamadı."}"#.utf8), 400)]
+        let push = QuietPush()
+        push.status = .authorized
+        push.registrationToken = "ios:" + String(repeating: "c", count: 80)
+        let notices = MemoryNoticePreferences()
+        let model = AppModel(tokens: MemoryTokenStore(), baseURL: APIConfiguration.fallback, transport: transport, notices: notices, push: push)
+        model.session = Session(userId: "user-1", displayName: nil, status: "active", accessToken: "a", refreshToken: "b")
+        await model.enableNotices()
+        XCTAssertEqual(model.notice, "Cihaz kaydı yapılamadı.")
+        XCTAssertNil(notices.serverDeviceId())
+    }
+
+    func testDeniedPermissionDoesNotRegisterOrPromptAgain() async {
+        let transport = NoticeTransport()
+        let push = QuietPush()
+        push.status = .denied
+        let model = AppModel(tokens: MemoryTokenStore(), baseURL: APIConfiguration.fallback, transport: transport, push: push)
+        await model.enableNotices()
+        await model.enableNotices()
+        XCTAssertEqual(push.requests, 0)
+        XCTAssertTrue(transport.calls.isEmpty)
+        XCTAssertEqual(model.notice, "Bildirimler kapalı. iOS Ayarlar üzerinden açabilirsin.")
+    }
+
+    func testForegroundShowsABannerAndBackgroundTapWaitsForNavigation() async {
+        let model = AppModel(tokens: MemoryTokenStore(), baseURL: APIConfiguration.fallback, transport: NoticeTransport(), push: QuietPush())
+        model.entered = true
+        model.foreground = true
+        model.deliver(id: "n1", title: "Hafta", body: "Yeni içerik", link: "nur://pregnancy/week/12", showBanner: true)
+        XCTAssertEqual(model.banner?.title, "Hafta")
+        XCTAssertEqual(model.tab, .home)
+        model.openBanner()
+        XCTAssertEqual(model.tab, .baby)
+        model.tab = .home
+        model.foreground = false
+        model.entered = false
+        model.deliver(id: "n2", title: "Hafta", body: "Yeni içerik", link: "nur://profile", showBanner: false)
+        XCTAssertNil(model.banner)
+        XCTAssertEqual(model.tab, .home)
+        model.entered = true
+        model.applyPendingForTest()
+        XCTAssertEqual(model.tab, .profile)
+    }
+
+    func testPendingLinkOpensWhenNavigationBecomesReadyAndDuplicatesAreIgnored() async {
+        let model = AppModel(tokens: MemoryTokenStore(), baseURL: APIConfiguration.fallback, transport: NoticeTransport(), push: QuietPush())
+        model.entered = false
+        model.deliver(id: "n3", title: "Profil", body: "", link: "nur://profile", showBanner: false)
+        model.deliver(id: "n3", title: "Profil", body: "", link: "nur://profile", showBanner: false)
+        XCTAssertEqual(model.tab, .home)
+        model.entered = true
+        model.applyPendingForTest()
+        XCTAssertEqual(model.tab, .profile)
+        model.deliver(id: "bad", title: "", body: "", link: "https://example.com", showBanner: false)
+        XCTAssertEqual(model.tab, .profile)
+    }
+}
+
+private final class NoticeTransport: HTTPTransport, @unchecked Sendable {
+    var calls: [URLRequest] = []
+    var script: [String: [(Data, Int)]] = [:]
+    var faults: Set<String> = []
+
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        calls.append(request)
+        let key = (request.httpMethod ?? "GET") + " " + (request.url?.path ?? "")
+        if faults.contains(key) {
+            throw URLError(.notConnectedToInternet)
+        }
+        var queued = script[key] ?? []
+        let next = queued.isEmpty ? (Data(), 404) : queued.removeFirst()
+        script[key] = queued
+        return (next.0, HTTPURLResponse(url: request.url!, statusCode: next.1, httpVersion: nil, headerFields: nil)!)
+    }
+}
+
+private final class QuietPush: PushClient, @unchecked Sendable {
+    var status = PushAuthorization.notDetermined
+    var registrationToken: String?
+    var requests = 0
+
+    func authorization() async -> PushAuthorization { status }
+    func requestAuthorization() async -> PushAuthorization {
+        requests += 1
+        return status
+    }
+    func token() async -> String? { registrationToken }
+}
+
+private func authBody() -> Data {
+    Data(#"{"user":{"id":"user-1","displayName":"Ada","status":"active"},"tokens":{"accessToken":"access-1","refreshToken":"refresh-1"}}"#.utf8)
+}

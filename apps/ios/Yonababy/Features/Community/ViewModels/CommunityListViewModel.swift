@@ -1,0 +1,198 @@
+import Foundation
+import Observation
+
+@MainActor
+@Observable
+final class CommunityListViewModel {
+    private let community: any CommunityRepositoryProtocol
+
+    var tab: CommunityTab = .latest
+    var categories: [ForumCategory] = []
+    var noticeText: String?
+    var items: [ForumTopic] = []
+    var categoryId: String?
+    var categoryName: String?
+    var page = 1
+    var hasMore = false
+    var busy = false
+    var notice: String?
+    var searchNotice: String?
+    var query = ""
+    var opened: String?
+
+    private var generation = 0
+    private var searchTask: Task<Void, Never>?
+
+    init(community: any CommunityRepositoryProtocol) {
+        self.community = community
+    }
+
+    func load(guest: Bool) async {
+        generation += 1
+        let ticket = generation
+        busy = true
+        notice = nil
+        if tab != .categories {
+            items = []
+            hasMore = false
+        }
+        defer { if ticket == generation { busy = false } }
+        if categories.isEmpty {
+            await loadCategories(ticket: ticket)
+        }
+        guard ticket == generation else { return }
+        if tab == .categories { return }
+        if tab == .following, guest {
+            items = []
+            hasMore = false
+            notice = CommunityCopy.account
+            return
+        }
+        do {
+            let loaded = try await page(1, guest: guest)
+            guard ticket == generation else { return }
+            items = loaded.items
+            page = loaded.page
+            hasMore = loaded.hasMore
+        } catch {
+            guard ticket == generation else { return }
+            items = []
+            hasMore = false
+            notice = CommunityCopy.message(error)
+        }
+    }
+
+    func select(_ next: CommunityTab, guest: Bool) async {
+        let filtered = categoryId != nil
+        guard next != tab || items.isEmpty || filtered else { return }
+        tab = next
+        categoryId = nil
+        categoryName = nil
+        await load(guest: guest)
+    }
+
+    func choose(_ category: ForumCategory, guest: Bool) async {
+        categoryId = category.id
+        categoryName = category.name
+        tab = .latest
+        await load(guest: guest)
+    }
+
+    func clearCategory(guest: Bool) async {
+        categoryId = nil
+        categoryName = nil
+        await load(guest: guest)
+    }
+
+    func more(guest: Bool) async {
+        guard hasMore, !busy, tab != .categories else { return }
+        guard !(tab == .following && guest) else { return }
+        generation += 1
+        let ticket = generation
+        busy = true
+        defer { if ticket == generation { busy = false } }
+        do {
+            let loaded = try await page(page + 1, guest: guest)
+            guard ticket == generation else { return }
+            let known = Set(items.map(\.id))
+            items.append(contentsOf: loaded.items.filter { !known.contains($0.id) })
+            page = loaded.page
+            hasMore = loaded.hasMore
+        } catch {
+            guard ticket == generation else { return }
+            notice = CommunityCopy.message(error)
+        }
+    }
+
+    func open(_ id: String) {
+        opened = id
+    }
+
+    func reset() {
+        generation += 1
+        tab = .latest
+        categories = []
+        noticeText = nil
+        items = []
+        categoryId = nil
+        categoryName = nil
+        page = 1
+        hasMore = false
+        busy = false
+        notice = nil
+        opened = nil
+        query = ""
+        searchNotice = nil
+        searchTask?.cancel()
+    }
+
+    var isSearching: Bool {
+        query.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2
+    }
+
+    func scheduleSearch(_ raw: String, guest: Bool) {
+        query = String(raw.prefix(80))
+        searchTask?.cancel()
+        searchTask = Task {
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            guard !Task.isCancelled else { return }
+            await search(query, guest: guest)
+        }
+    }
+
+    func search(_ raw: String, guest: Bool) async {
+        query = String(raw.prefix(80))
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !term.isEmpty, term.count < 2 {
+            searchNotice = CommunityCopy.shortQuery
+            return
+        }
+        searchNotice = nil
+        await load(guest: guest)
+    }
+
+    func replace(_ topic: ForumTopic) {
+        guard let index = items.firstIndex(where: { $0.id == topic.id }) else { return }
+        items[index].title = topic.title
+        if let body = topic.body, !body.isEmpty {
+            items[index].preview = body
+        } else if let preview = topic.preview {
+            items[index].preview = preview
+        }
+        items[index].replyCount = topic.replyCount
+        items[index].likeCount = topic.likeCount
+    }
+
+    func remove(_ id: String) {
+        items.removeAll { $0.id == id }
+        if opened == id { opened = nil }
+    }
+
+    private func loadCategories(ticket: Int) async {
+        do {
+            let catalog = try await community.categories()
+            guard ticket == generation else { return }
+            categories = catalog.categories
+            noticeText = catalog.notice
+        } catch {
+            guard ticket == generation else { return }
+            if tab == .categories {
+                notice = CommunityCopy.message(error)
+            }
+        }
+    }
+
+    private func page(_ number: Int, guest: Bool) async throws -> ForumTopicPage {
+        let term = activeQuery
+        if tab == .following {
+            return try await community.following(page: number, query: term)
+        }
+        let sort = tab == .popular ? "popular" : "latest"
+        return try await community.topics(page: number, categoryId: categoryId, sort: sort, query: term)
+    }
+
+    private var activeQuery: String? {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return term.count >= 2 ? term : nil
+    }
+}

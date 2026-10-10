@@ -1,0 +1,495 @@
+import Foundation
+import Observation
+
+enum OnboardingStep: Equatable {
+    case welcome
+    case intro
+    case login
+    case register
+    case reset
+    case date
+}
+
+enum ShellTab: String, CaseIterable, Identifiable {
+    case home = "Ana Sayfa"
+    case baby = "Bebeğim"
+    case spirit = "Manevi"
+    case community = "Topluluk"
+    case profile = "Profil"
+    var id: String { rawValue }
+}
+
+@MainActor
+@Observable
+final class AppModel {
+    var step: OnboardingStep = .welcome
+    var entered = false
+    var busy = false
+    var notice: String?
+    var email = ""
+    var password = ""
+    var displayName = ""
+    var resetToken = ""
+    var foreground = true
+    var banner: RemoteNotice?
+    var explainNotices = false
+    var dateKind = "lastPeriod"
+    var dateText = ""
+    var session: Session?
+    var editingDate = false
+    var journalOpen = false
+    var dhikrOpen = false
+    var namesOpen = false
+    var tab: ShellTab = .home
+    var pendingLink: AppLink?
+
+    let homeScreen: HomeViewModel
+    let babyScreen: BabyViewModel
+    let spiritScreen: SpiritualJourneyViewModel
+    let journalList: JournalListViewModel
+    let journalDetail: JournalDetailViewModel
+    let journalEditor: JournalEditorViewModel
+    let communityList: CommunityListViewModel
+    let topicDetail: TopicDetailViewModel
+    let topicComposer: TopicComposerViewModel
+    let profileScreen: ProfileViewModel
+    let dhikrScreen: DhikrViewModel
+    let namesScreen: BabyNameListViewModel
+    let ads: AdManager
+
+    private let tokens: any TokenStore
+    private let api: APIClient
+    private let homeRepository: HomeRepository
+    private let auth: AuthRepository
+    private let identity: any IdentityGateway
+    private let notices: any NoticePreferences
+    private let push: any PushClient
+    private let devices: DeviceRegistrationClient
+    private var inbox = LinkInbox()
+
+    var board: HomeBoard? {
+        get { homeScreen.board }
+        set { homeScreen.board = newValue }
+    }
+
+    var browsedWeek: WeekPayload? {
+        get { babyScreen.browsedWeek }
+        set { babyScreen.browsedWeek = newValue }
+    }
+
+    init(
+        tokens: any TokenStore = KeychainTokenStore(),
+        baseURL: URL = APIConfiguration.baseURL(),
+        transport: any HTTPTransport = URLSessionTransport(),
+        identity: any IdentityGateway = UnavailableIdentity(clientID: GoogleServiceInfo.clientID(), urlSchemes: GoogleServiceInfo.urlSchemes()),
+        notices: any NoticePreferences = DefaultsNoticePreferences(),
+        push: any PushClient = SystemPushClient()
+    ) {
+        if ProcessInfo.processInfo.arguments.contains("-reset-session") {
+            tokens.clear()
+        }
+        let container = DependencyContainer(tokens: tokens, baseURL: baseURL, transport: transport)
+        self.tokens = tokens
+        self.api = container.api
+        self.homeRepository = container.home
+        self.auth = container.auth
+        self.identity = identity
+        self.notices = notices
+        self.push = push
+        self.devices = DeviceRegistrationClient(api: container.api)
+        let screen = HomeViewModel(home: container.home)
+        self.homeScreen = screen
+        self.babyScreen = BabyViewModel(home: container.home, screen: screen)
+        self.spiritScreen = SpiritualJourneyViewModel(journey: container.spirit)
+        self.journalList = JournalListViewModel(journal: container.journal)
+        self.journalDetail = JournalDetailViewModel(journal: container.journal)
+        self.journalEditor = JournalEditorViewModel(journal: container.journal)
+        let ads = AdManager.live()
+        self.ads = ads
+        self.communityList = CommunityListViewModel(community: container.community)
+        self.topicDetail = TopicDetailViewModel(community: container.community, ads: ads)
+        self.topicComposer = TopicComposerViewModel(community: container.community, ads: ads)
+        self.profileScreen = ProfileViewModel(profile: container.profile)
+        self.dhikrScreen = DhikrViewModel(store: container.dhikr)
+        self.namesScreen = BabyNameListViewModel(names: container.babyNames)
+        if tokens.read() != nil {
+            entered = true
+        }
+    }
+
+    func open(url: URL) {
+        deliver(id: url.absoluteString, title: "", body: "", link: url.absoluteString, showBanner: false)
+    }
+
+    func deliver(id: String, title: String, body: String, link: String, showBanner: Bool) {
+        let bannerOnly = showBanner && noticeSurface(foreground: foreground) == .banner
+        if bannerOnly {
+            banner = RemoteNotice(id: id, title: title, body: body, link: link)
+        }
+        if let link = inbox.receive(id: id, rawLink: link, navigationReady: entered && !bannerOnly) {
+            follow(link)
+        }
+    }
+
+    func dismissBanner() {
+        banner = nil
+        inbox.dropPending()
+    }
+
+    func openBanner() {
+        banner = nil
+        if let link = inbox.flush(navigationReady: entered) {
+            follow(link)
+        }
+    }
+
+    func continueAsGuest() async {
+        await runAuth { try await auth.guest() }
+    }
+
+    func login() async {
+        await runAuth { try await auth.login(email: email.trimmingCharacters(in: .whitespaces), password: password) }
+    }
+
+    func register() async {
+        await runAuth {
+            try await auth.register(
+                email: email.trimmingCharacters(in: .whitespaces),
+                password: password,
+                displayName: displayName.trimmingCharacters(in: .whitespaces)
+            )
+        }
+    }
+
+    func google() async {
+        switch await identity.google() {
+        case .cancelled:
+            return
+        case .failed(let message):
+            notice = message
+        case .token(let idToken):
+            await runAuth { try await auth.firebase(idToken: idToken, displayName: displayName.nilIfEmpty) }
+        }
+    }
+
+    func requestPasswordReset() async {
+        busy = true
+        notice = nil
+        defer { busy = false }
+        do {
+            notice = try await auth.requestPasswordReset(email: email.trimmingCharacters(in: .whitespaces))
+        } catch let failure as APIFailure {
+            notice = failure.message
+        } catch {
+            notice = "Bağlantı kurulamadı."
+        }
+    }
+
+    func confirmPasswordReset() async {
+        busy = true
+        notice = nil
+        defer { busy = false }
+        do {
+            try await auth.confirmPasswordReset(token: resetToken.trimmingCharacters(in: .whitespaces), password: password)
+            notice = "Parola güncellendi. Giriş yapabilirsin."
+            step = .login
+        } catch let failure as APIFailure {
+            notice = failure.message
+        } catch {
+            notice = "Bağlantı kurulamadı."
+        }
+    }
+
+    func skipNotices() {
+        notices.saveChoice("skip")
+        explainNotices = false
+    }
+
+    func enableNotices() async {
+        let current = await push.authorization()
+        if current == .denied || (notices.choice() == "asked" && current != .authorized) {
+            notices.saveChoice("asked")
+            notice = "Bildirimler kapalı. iOS Ayarlar üzerinden açabilirsin."
+            return
+        }
+        let next = current == .authorized ? current : await push.requestAuthorization()
+        guard next == .authorized else {
+            notices.saveChoice("asked")
+            notice = "Bildirim izni verilmedi. Uygulama kullanıma devam eder."
+            return
+        }
+        guard let token = await push.token(), isFcmRegistrationToken(token) else {
+            notice = "Bildirim jetonu alınamadı. Kayıt yapılmadı."
+            return
+        }
+        guard let userId = session?.userId else {
+            notice = "Oturum hazır olmadan cihaz kaydı yapılmaz."
+            return
+        }
+        let install = notices.installationId()
+        guard shouldRegisterDevice(savedToken: notices.savedToken(), ownerId: notices.savedOwner(), serverDeviceId: notices.serverDeviceId(), token: token, userId: userId) else {
+            notices.saveChoice("allow")
+            explainNotices = false
+            return
+        }
+        do {
+            let id = try await devices.register(installationId: install, token: token)
+            notices.saveServerDevice(id: id, token: token, userId: userId)
+            notices.saveChoice("allow")
+            explainNotices = false
+            notice = nil
+        } catch let failure as APIFailure {
+            notice = failure.message
+        } catch {
+            notice = "Cihaz kaydı yapılamadı."
+        }
+    }
+
+    func saveDate() async {
+        busy = true
+        notice = nil
+        var saved = false
+        do {
+            _ = try await homeRepository.savePregnancy(kind: dateKind, date: dateText.trimmingCharacters(in: .whitespaces))
+            entered = true
+            flushLinks()
+            homeScreen.reset()
+            babyScreen.reset()
+            editingDate = false
+            saved = true
+        } catch let failure as APIFailure {
+            notice = failure.message
+        } catch {
+            notice = "Tarih kaydedilemedi."
+        }
+        busy = false
+        if saved {
+            await loadHome()
+        }
+    }
+
+    func loadHome() async {
+        guard entered else { return }
+        if session == nil {
+            await restoreSession()
+        }
+        guard let session else { return }
+        await homeScreen.loadIfNeeded(userId: session.userId)
+    }
+
+    func loadSpirit() async {
+        guard entered else { return }
+        if session == nil {
+            await restoreSession()
+        }
+        guard let session else { return }
+        await spiritScreen.load(userId: session.userId)
+    }
+
+    func reloadHome() async {
+        guard entered else { return }
+        if session == nil {
+            await restoreSession()
+        }
+        guard let session else { return }
+        await homeScreen.reload(userId: session.userId)
+    }
+
+    func openNames() {
+        namesOpen = true
+    }
+
+    func applyBabyName(_ profile: PregnancyProfile) {
+        if var board = homeScreen.board {
+            board.babyName = profile.babyName
+            homeScreen.board = board
+        }
+        if profileScreen.pregnancy != nil {
+            profileScreen.pregnancy?.babyName = profile.babyName
+        }
+        namesOpen = false
+        tab = .home
+    }
+
+    func openJournal() {
+        journalOpen = true
+    }
+
+    func closeJournal() {
+        journalOpen = false
+        journalEditor.reset()
+        journalDetail.reset()
+    }
+
+    func openWeek(_ week: Int) async {
+        await babyScreen.openWeek(week)
+    }
+
+    func rememberName(_ name: String?) {
+        session?.displayName = name
+    }
+
+    func leave() async {
+        if let deviceId = notices.serverDeviceId(), !deviceId.isEmpty {
+            do {
+                try await devices.deactivate(deviceId)
+                notices.clearServerDevice()
+            } catch is URLError {
+                profileScreen.notice = ProfileCopy.sessionHeld
+                return
+            } catch let failure as APIFailure where failure.status == nil {
+                profileScreen.notice = ProfileCopy.sessionHeld
+                return
+            } catch {
+                notices.clearServerDevice()
+            }
+        }
+        guard let refresh = session?.refreshToken, !refresh.isEmpty else {
+            signOut()
+            return
+        }
+        do {
+            try await auth.logout(refreshToken: refresh)
+            signOut()
+        } catch let failure as APIFailure where failure.status == 401 || failure.status == 403 {
+            signOut()
+        } catch {
+            profileScreen.notice = ProfileCopy.sessionHeld
+        }
+    }
+
+    func prepareDateEdit() {
+        dateKind = "lastPeriod"
+        dateText = board?.startDate ?? ""
+        editingDate = true
+    }
+
+    func restoreSession() async {
+        guard let stored = tokens.read() else {
+            signOut()
+            return
+        }
+        do {
+            let me: MeBody = try await api.get(Endpoint.me)
+            guard let id = me.id, !id.isEmpty else {
+                signOut()
+                return
+            }
+            session = Session(
+                userId: id,
+                displayName: me.displayName,
+                status: me.status ?? "",
+                accessToken: stored.accessToken,
+                refreshToken: stored.refreshToken
+            )
+            flushLinks()
+        } catch let failure as APIFailure where failure.status == 401 || failure.status == 403 {
+            signOut()
+        } catch let failure as APIFailure {
+            notice = failure.message
+        } catch {
+            notice = "Bağlantı kurulamadı. Oturum duruyor."
+        }
+    }
+
+    func signOut() {
+        tokens.clear()
+        session = nil
+        homeScreen.reset()
+        babyScreen.reset()
+        spiritScreen.reset()
+        journalList.reset()
+        journalDetail.reset()
+        journalEditor.reset()
+        communityList.reset()
+        topicDetail.reset()
+        topicComposer.reset()
+        profileScreen.reset()
+        dhikrScreen.close()
+        namesScreen.reset()
+        journalOpen = false
+        dhikrOpen = false
+        namesOpen = false
+        editingDate = false
+        explainNotices = false
+        banner = nil
+        ads.bind(userId: "")
+        entered = false
+        step = .welcome
+        notice = nil
+    }
+
+    func syncAds(active: Bool, now: Date = Date()) {
+        ads.bind(userId: session?.userId ?? "")
+        if entered {
+            ads.markNavigationReady()
+        }
+        ads.scene(active: active, now: now)
+    }
+
+    private func follow(_ link: AppLink) {
+        pendingLink = link
+        switch link {
+        case .home, .inbox, .subscription, .daily, .care:
+            tab = .home
+        case .week(let week):
+            tab = .baby
+            Task { await openWeek(week) }
+        case .spirit:
+            tab = .spirit
+        case .forum:
+            tab = .community
+        case .profile, .security:
+            tab = .profile
+        }
+    }
+
+    func applyPendingForTest() {
+        flushLinks()
+    }
+
+    private func flushLinks() {
+        if let link = inbox.flush(navigationReady: entered) {
+            follow(link)
+        }
+    }
+
+    private func runAuth(_ work: () async throws -> Session) async {
+        busy = true
+        notice = nil
+        defer { busy = false }
+        do {
+            let next = try await work()
+            let stored = tokens.save(StoredTokens(accessToken: next.accessToken, refreshToken: next.refreshToken))
+            guard stored == errSecSuccess else {
+                notice = "Oturum bu cihazda saklanamadı."
+                return
+            }
+            session = next
+            flushLinks()
+            do {
+                if try await homeRepository.pregnancy() == nil {
+                    step = .date
+                } else {
+                    entered = true
+                    flushLinks()
+                }
+            } catch let failure as APIFailure where failure.status == 401 || failure.status == 403 {
+                signOut()
+                notice = failure.message
+            } catch let failure as APIFailure {
+                entered = true
+                flushLinks()
+                notice = failure.message
+            } catch {
+                entered = true
+                flushLinks()
+                notice = "Gebelik bilgisi alınamadı."
+            }
+        } catch let failure as APIFailure {
+            notice = failure.message
+        } catch {
+            notice = "Oturum açılamadı."
+        }
+    }
+}

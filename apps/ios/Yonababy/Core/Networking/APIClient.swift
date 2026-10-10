@@ -1,0 +1,155 @@
+import Foundation
+
+protocol HTTPTransport: Sendable {
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse)
+}
+
+struct URLSessionTransport: HTTPTransport {
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else {
+            throw APIFailure(status: nil, message: "Sunucu yanıtı okunamadı.")
+        }
+        return (data, http)
+    }
+}
+
+final class RefreshGate: @unchecked Sendable {
+    var refreshing = false
+    var renew: (@Sendable () async throws -> String?)?
+}
+
+struct APIClient: Sendable {
+    var baseURL: URL
+    var transport: any HTTPTransport
+    var accessToken: @Sendable () -> String?
+    var refreshGate = RefreshGate()
+
+    func get<T: Decodable>(_ path: String) async throws -> T {
+        let (data, http) = try await perform(path, method: "GET", body: Optional<String>.none)
+        return try decode(T.self, data: data, status: http.statusCode)
+    }
+
+    func getIfPresent<T: Decodable>(_ path: String) async throws -> T? {
+        let (data, http) = try await perform(path, method: "GET", body: Optional<String>.none)
+        if http.statusCode == 204 {
+            return nil
+        }
+        return try decode(T.self, data: data, status: http.statusCode)
+    }
+
+    func post<T: Decodable>(_ path: String, body: some Encodable) async throws -> T {
+        let (data, http) = try await perform(path, method: "POST", body: body)
+        return try decode(T.self, data: data, status: http.statusCode)
+    }
+
+    func postEmpty(_ path: String, body: some Encodable) async throws {
+        let (data, http) = try await perform(path, method: "POST", body: body)
+        guard (200..<300).contains(http.statusCode) else {
+            throw APIFailure(status: http.statusCode, message: APIFailure.readMessage(data), code: APIFailure.readCode(data))
+        }
+    }
+
+    func patch<T: Decodable>(_ path: String, body: some Encodable) async throws -> T {
+        let (data, http) = try await perform(path, method: "PATCH", body: body)
+        return try decode(T.self, data: data, status: http.statusCode)
+    }
+
+    func put<T: Decodable>(_ path: String, body: some Encodable) async throws -> T {
+        let (data, http) = try await perform(path, method: "PUT", body: body)
+        return try decode(T.self, data: data, status: http.statusCode)
+    }
+
+    func delete<T: Decodable>(_ path: String, body: some Encodable) async throws -> T {
+        let (data, http) = try await perform(path, method: "DELETE", body: body)
+        return try decode(T.self, data: data, status: http.statusCode)
+    }
+
+    func delete(_ path: String) async throws {
+        let (data, http) = try await perform(path, method: "DELETE", body: Optional<String>.none)
+        guard (200..<300).contains(http.statusCode) else {
+            throw APIFailure(status: http.statusCode, message: APIFailure.readMessage(data), code: APIFailure.readCode(data))
+        }
+    }
+
+    private func decode<T: Decodable>(_ type: T.Type, data: Data, status: Int) throws -> T {
+        guard (200..<300).contains(status) else {
+            throw APIFailure(status: status, message: APIFailure.readMessage(data), code: APIFailure.readCode(data))
+        }
+        do {
+            return try JSONDecoder().decode(type, from: data)
+        } catch {
+            throw APIFailure(status: status, message: "Yanıt okunamadı.")
+        }
+    }
+
+    private func perform<Body: Encodable>(_ path: String, method: String, body: Body?) async throws -> (Data, HTTPURLResponse) {
+        guard let url = APIConfiguration.url(baseURL, path) else {
+            throw APIFailure(status: nil, message: "Adres kurulamadı.")
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let token = accessToken(), !token.isEmpty {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONEncoder().encode(body)
+        }
+        let first = try await transport.send(request)
+        guard first.1.statusCode == 401, !refreshGate.refreshing, canRefresh(path) else {
+            return first
+        }
+        refreshGate.refreshing = true
+        defer { refreshGate.refreshing = false }
+        let renewed: String?
+        do {
+            renewed = try await refreshGate.renew?()
+        } catch let failure as APIFailure where failure.status == 401 || failure.status == 403 {
+            throw failure
+        } catch is URLError {
+            throw APIFailure(status: nil, message: "Bağlantı kurulamadı. Oturum duruyor.")
+        } catch {
+            return first
+        }
+        guard let renewed, !renewed.isEmpty else {
+            return first
+        }
+        request.setValue("Bearer \(renewed)", forHTTPHeaderField: "Authorization")
+        return try await transport.send(request)
+    }
+
+    private func canRefresh(_ path: String) -> Bool {
+        let blocked = [
+            "/api/v1/auth/login",
+            "/api/v1/auth/guest",
+            "/api/v1/auth/register",
+            "/api/v1/auth/refresh",
+            "/api/v1/auth/google",
+            "/api/v1/auth/firebase",
+            "/api/v1/auth/password-reset",
+        ]
+        return !blocked.contains { path.contains($0) }
+    }
+}
+
+enum APIConfiguration {
+    static let fallback = URL(string: "https://api.yonababy.com")!
+
+    static func baseURL(bundle: Bundle = .main) -> URL {
+        let raw = bundle.object(forInfoDictionaryKey: "YONABABY_API_BASE_URL") as? String
+        let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard let url = URL(string: trimmed), url.scheme == "https" else {
+            return fallback
+        }
+        return url
+    }
+
+    static func url(_ base: URL, _ path: String) -> URL? {
+        var root = base.absoluteString
+        if root.hasSuffix("/") { root.removeLast() }
+        let suffix = path.hasPrefix("/") ? path : "/" + path
+        return URL(string: root + suffix)
+    }
+}

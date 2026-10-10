@@ -1,0 +1,130 @@
+import Foundation
+
+enum Endpoint {
+    static let pregnancy = "/api/v1/pregnancy"
+    static let preferences = "/api/v1/preferences"
+    static let daily = "/api/v1/daily"
+    static let journal = "/api/v1/journal"
+    static let journalLatest = "/api/v1/journal?limit=1"
+
+    static func journalList(page: Int, limit: Int) -> String {
+        "/api/v1/journal?page=\(page)&limit=\(limit)"
+    }
+
+    static func journalEntry(_ id: String) -> String {
+        "/api/v1/journal/\(id)"
+    }
+    static let journey = "/api/v1/content/journey"
+    static let me = "/api/v1/me"
+    static let userProfile = "/api/v1/users/me"
+    static let deletionCancel = "/api/v1/account-deletion-requests/me/cancel"
+    static let guest = "/api/v1/auth/guest"
+    static let login = "/api/v1/auth/login"
+    static let register = "/api/v1/auth/register"
+    static let refresh = "/api/v1/auth/refresh"
+    static let firebase = "/api/v1/auth/firebase"
+    static let logout = "/api/v1/auth/logout"
+    static let passwordResetRequest = "/api/v1/auth/password-reset/request"
+    static let passwordResetConfirm = "/api/v1/auth/password-reset/confirm"
+    static let devices = "/api/v1/notifications/devices"
+    static let babyNameTraits = "/api/v1/baby-names/traits"
+    static let babyNameSave = "/api/v1/pregnancy/baby-name"
+
+    static func device(_ id: String) -> String {
+        "/api/v1/notifications/devices/\(id)"
+    }
+
+    static func babyNameFavorite(_ id: String) -> String {
+        "/api/v1/baby-names/\(id)/favorite"
+    }
+
+    static func babyNames(_ query: BabyNameQuery) -> String {
+        var items = [
+            URLQueryItem(name: "limit", value: String(min(max(query.limit, 1), BabyNameRules.pageSize))),
+            URLQueryItem(name: "seed", value: query.seed),
+        ]
+        if query.gender == "female" || query.gender == "male" || query.gender == "unisex" {
+            items.append(URLQueryItem(name: "gender", value: query.gender))
+        }
+        let traits = Array(query.traits.prefix(3))
+        if !traits.isEmpty {
+            items.append(URLQueryItem(name: "traits", value: traits.joined(separator: ",")))
+        }
+        let search = query.search.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !search.isEmpty {
+            items.append(URLQueryItem(name: "search", value: String(search.prefix(40))))
+        }
+        if let cursor = query.cursor?.trimmingCharacters(in: .whitespacesAndNewlines), !cursor.isEmpty {
+            items.append(URLQueryItem(name: "cursor", value: cursor))
+        }
+        return queryPath("/api/v1/baby-names", items)
+    }
+
+    static func week(_ number: Int) -> String {
+        "/api/v1/pregnancy/weeks/\(number)"
+    }
+
+    static let forumCategories = "/api/v1/forum/categories"
+    static let forumTopics = "/api/v1/forum/topics"
+    static let forumLikes = "/api/v1/forum/likes"
+    static let forumReports = "/api/v1/forum/reports"
+    static let forumNickname = "/api/v1/forum/me/profile"
+
+    static func forumMe(page: Int, limit: Int) -> String {
+        queryPath("/api/v1/forum/me", pageItems(page, limit))
+    }
+
+    static func forumTopics(page: Int, limit: Int, categoryId: String?, sort: String, query: String?) -> String {
+        queryPath("/api/v1/forum/topics", [
+            URLQueryItem(name: "page", value: String(page)),
+            URLQueryItem(name: "limit", value: String(limit)),
+            URLQueryItem(name: "sort", value: sort),
+            categoryId.map { URLQueryItem(name: "categoryId", value: $0) },
+            searchItem(query),
+        ].compactMap { $0 })
+    }
+
+    static func forumTopic(_ id: String, page: Int, limit: Int) -> String {
+        queryPath("/api/v1/forum/topics/\(id)", pageItems(page, limit))
+    }
+
+    static func forumReplies(_ id: String, page: Int, limit: Int) -> String {
+        queryPath("/api/v1/forum/topics/\(id)/replies", pageItems(page, limit))
+    }
+
+    static func forumReplyCreate(_ id: String) -> String {
+        "/api/v1/forum/topics/\(id)/replies"
+    }
+
+    static func forumTopicUpdate(_ id: String) -> String {
+        "/api/v1/forum/topics/\(id)"
+    }
+
+    static func forumReply(_ id: String) -> String {
+        "/api/v1/forum/replies/\(id)"
+    }
+
+    static func forumFollow(_ id: String) -> String {
+        "/api/v1/forum/topics/\(id)/follow"
+    }
+
+    static func forumFollowing(page: Int, limit: Int, query: String?) -> String {
+        queryPath("/api/v1/forum/following", pageItems(page, limit) + [searchItem(query)].compactMap { $0 })
+    }
+
+    private static func searchItem(_ query: String?) -> URLQueryItem? {
+        let term = query?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard term.count >= 2 else { return nil }
+        return URLQueryItem(name: "q", value: String(term.prefix(80)))
+    }
+
+    private static func pageItems(_ page: Int, _ limit: Int) -> [URLQueryItem] {
+        [URLQueryItem(name: "page", value: String(page)), URLQueryItem(name: "limit", value: String(limit))]
+    }
+
+    private static func queryPath(_ path: String, _ items: [URLQueryItem]) -> String {
+        var parts = URLComponents()
+        parts.queryItems = items
+        return path + "?" + (parts.percentEncodedQuery ?? "")
+    }
+}

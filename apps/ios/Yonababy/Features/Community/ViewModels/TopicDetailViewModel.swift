@@ -1,0 +1,397 @@
+import Foundation
+import Observation
+
+@MainActor
+@Observable
+final class TopicDetailViewModel {
+    private let community: any CommunityRepositoryProtocol
+    private let ads: any AdServing
+
+    var topic: ForumTopic?
+    var replies: [ForumReply] = []
+    var noticeText: String?
+    var page = 1
+    var hasMore = false
+    var busy = false
+    var replying = false
+    var liking = false
+    var reporting = false
+    var followingBusy = false
+    var replyText = ""
+    var reportOpen = false
+    var reportTarget = "topic"
+    var reportId = ""
+    var reason = "spam"
+    var note = ""
+    var reported = false
+    var notice: String?
+    var ownTopicIds: Set<String> = []
+    var ownReplyIds: Set<String> = []
+    var editingTopic = false
+    var editTitle = ""
+    var editBody = ""
+    var savingTopic = false
+    var confirmDeleteTopic = false
+    var deletingTopic = false
+    var removedTopicId: String?
+    var editingReplyId: String?
+    var editReplyText = ""
+    var savingReply = false
+    var confirmDeleteReply = false
+    var pendingReplyId = ""
+    var deletingReply = false
+    var changedTopic: ForumTopic?
+    var rewardPrompt = false
+
+    init(community: any CommunityRepositoryProtocol, ads: (any AdServing)? = nil) {
+        self.community = community
+        self.ads = ads ?? QuietAds()
+    }
+
+    func load(id: String, guest: Bool = false) async {
+        guard !busy else { return }
+        busy = true
+        notice = nil
+        editingTopic = false
+        editingReplyId = nil
+        confirmDeleteTopic = false
+        confirmDeleteReply = false
+        defer { busy = false }
+        do {
+            let detail = try await community.topic(id: id, page: 1)
+            topic = detail.topic
+            replies = detail.replies
+            noticeText = detail.notice
+            page = detail.page
+            hasMore = detail.hasMore
+            await refreshOwnership(guest: guest)
+        } catch {
+            topic = nil
+            replies = []
+            notice = CommunityCopy.message(error)
+        }
+    }
+
+    var ownsTopic: Bool { topic.map { ownTopicIds.contains($0.id) } ?? false }
+
+    func ownsReply(_ id: String) -> Bool { ownReplyIds.contains(id) }
+
+    func beginEditTopic() {
+        guard ownsTopic, let topic else { return }
+        editTitle = topic.title
+        editBody = topic.body ?? ""
+        notice = nil
+        editingTopic = true
+    }
+
+    func saveTopic() async {
+        guard !savingTopic, ownsTopic, let id = topic?.id else { return }
+        if let error = CommunityCopy.titleError(editTitle) ?? CommunityCopy.bodyError(editBody) {
+            notice = error
+            return
+        }
+        savingTopic = true
+        notice = nil
+        defer { savingTopic = false }
+        do {
+            let saved = try await community.updateTopic(
+                id: id,
+                body: ForumTopicPatch(
+                    title: editTitle.trimmingCharacters(in: .whitespacesAndNewlines),
+                    body: editBody.trimmingCharacters(in: .whitespacesAndNewlines)
+                )
+            )
+            topic = saved
+            editingTopic = false
+            changedTopic = saved
+        } catch {
+            notice = CommunityCopy.message(error)
+        }
+    }
+
+    func deleteTopic() async {
+        guard !deletingTopic, ownsTopic, let id = topic?.id else { return }
+        deletingTopic = true
+        notice = nil
+        defer { deletingTopic = false }
+        do {
+            try await community.deleteTopic(id: id)
+            removedTopicId = id
+            confirmDeleteTopic = false
+        } catch {
+            notice = CommunityCopy.message(error)
+        }
+    }
+
+    func beginEditReply(_ id: String) {
+        guard ownsReply(id), let reply = replies.first(where: { $0.id == id }) else { return }
+        editingReplyId = id
+        editReplyText = reply.body
+        notice = nil
+    }
+
+    func cancelEditReply() {
+        editingReplyId = nil
+        editReplyText = ""
+    }
+
+    func saveReply() async {
+        guard !savingReply, let id = editingReplyId, ownsReply(id) else { return }
+        if let error = CommunityCopy.bodyError(editReplyText) {
+            notice = error
+            return
+        }
+        savingReply = true
+        notice = nil
+        defer { savingReply = false }
+        do {
+            let saved = try await community.updateReply(
+                id: id,
+                body: ForumReplyBody(body: editReplyText.trimmingCharacters(in: .whitespacesAndNewlines))
+            )
+            if let index = replies.firstIndex(where: { $0.id == id }) {
+                replies[index] = saved
+            }
+            editingReplyId = nil
+            editReplyText = ""
+        } catch {
+            notice = CommunityCopy.message(error)
+        }
+    }
+
+    func askDeleteReply(_ id: String) {
+        guard ownsReply(id) else { return }
+        pendingReplyId = id
+        confirmDeleteReply = true
+    }
+
+    func deleteReply() async {
+        guard !deletingReply, ownsReply(pendingReplyId) else { return }
+        let id = pendingReplyId
+        deletingReply = true
+        notice = nil
+        defer { deletingReply = false }
+        do {
+            try await community.deleteReply(id: id)
+            let removed = replies.contains { $0.id == id }
+            replies.removeAll { $0.id == id }
+            if removed, let count = topic?.replyCount {
+                topic?.replyCount = max(0, count - 1)
+            }
+            if let topic { changedTopic = topic }
+            ownReplyIds.remove(id)
+            confirmDeleteReply = false
+            if editingReplyId == id { cancelEditReply() }
+        } catch {
+            notice = CommunityCopy.message(error)
+        }
+    }
+
+    func more() async {
+        guard hasMore, !busy, let id = topic?.id else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            let loaded = try await community.replies(topicId: id, page: page + 1)
+            let known = Set(replies.map(\.id))
+            replies.append(contentsOf: loaded.items.filter { !known.contains($0.id) })
+            page = loaded.page
+            hasMore = loaded.hasMore
+        } catch {
+            notice = CommunityCopy.message(error)
+        }
+    }
+
+    func sendReply() async {
+        guard !replying, topic?.id != nil else { return }
+        if let error = CommunityCopy.bodyError(replyText) {
+            notice = error
+            return
+        }
+        if ads.replyNeedsAd() {
+            rewardPrompt = true
+            return
+        }
+        ads.finishReply(rewarded: false)
+        await submitReply()
+    }
+
+    func confirmReward() async {
+        guard rewardPrompt else { return }
+        rewardPrompt = false
+        switch await ads.watchReward() {
+        case .earned:
+            ads.finishReply(rewarded: true)
+        case .unavailable:
+            ads.finishReply(rewarded: true)
+            await submitReply()
+            notice = "Reklam şu anda kullanılamıyor. İşlem sürdürüldü."
+            return
+        case .dismissed:
+            return
+        }
+        await submitReply()
+    }
+
+    func cancelReward() {
+        rewardPrompt = false
+    }
+
+    private func submitReply() async {
+        guard let id = topic?.id else { return }
+        replying = true
+        notice = nil
+        defer { replying = false }
+        do {
+            let reply = try await community.createReply(
+                topicId: id,
+                body: ForumReplyBody(body: replyText.trimmingCharacters(in: .whitespacesAndNewlines))
+            )
+            if !replies.contains(where: { $0.id == reply.id }) {
+                replies.append(reply)
+                topic?.replyCount += 1
+                ownReplyIds.insert(reply.id)
+                if let topic { changedTopic = topic }
+            }
+            replyText = ""
+        } catch {
+            notice = CommunityCopy.message(error)
+        }
+    }
+
+    func toggleLike(type: String, id: String) async {
+        guard !liking else { return }
+        liking = true
+        notice = nil
+        defer { liking = false }
+        let body = ForumTargetBody(targetType: type, targetId: id)
+        let already = liked(type: type, id: id)
+        do {
+            let result = try await (already ? community.unlike(body) : community.like(body))
+            apply(result, type: type, id: id)
+        } catch {
+            notice = CommunityCopy.message(error)
+        }
+    }
+
+    func beginReport(type: String, id: String) {
+        reportTarget = type
+        reportId = id
+        reason = "spam"
+        note = ""
+        reported = false
+        reportOpen = true
+    }
+
+    func sendReport() async {
+        guard !reporting, !reportId.isEmpty else { return }
+        if let error = CommunityCopy.noteError(note) {
+            notice = error
+            return
+        }
+        guard CommunityCopy.reasons.contains(reason) else { return }
+        reporting = true
+        notice = nil
+        defer { reporting = false }
+        let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            let result = try await community.report(ForumReportBody(
+                targetType: reportTarget,
+                targetId: reportId,
+                reason: reason,
+                note: trimmed.isEmpty ? nil : trimmed
+            ))
+            reported = result.status == "open"
+            if reported {
+                notice = "Şikâyet alındı."
+                reportOpen = false
+            }
+        } catch {
+            reported = false
+            notice = CommunityCopy.message(error)
+        }
+    }
+
+    func toggleFollow() async {
+        guard !followingBusy, let id = topic?.id else { return }
+        followingBusy = true
+        notice = nil
+        defer { followingBusy = false }
+        do {
+            let result = try await (topic?.followed == true ? community.unfollow(topicId: id) : community.follow(topicId: id))
+            topic?.followed = result.following
+        } catch {
+            notice = CommunityCopy.message(error)
+        }
+    }
+
+    func close() {
+        topic = nil
+        replies = []
+        noticeText = nil
+        replyText = ""
+        notice = nil
+        reportOpen = false
+        reported = false
+        busy = false
+    }
+
+    func reset() {
+        close()
+        page = 1
+        hasMore = false
+        replying = false
+        liking = false
+        reporting = false
+        followingBusy = false
+        ownTopicIds = []
+        ownReplyIds = []
+        editingTopic = false
+        editTitle = ""
+        editBody = ""
+        savingTopic = false
+        confirmDeleteTopic = false
+        deletingTopic = false
+        removedTopicId = nil
+        rewardPrompt = false
+        editingReplyId = nil
+        editReplyText = ""
+        savingReply = false
+        confirmDeleteReply = false
+        pendingReplyId = ""
+        deletingReply = false
+        changedTopic = nil
+    }
+
+    private func refreshOwnership(guest: Bool) async {
+        if guest {
+            ownTopicIds = []
+            ownReplyIds = []
+            return
+        }
+        do {
+            let mine = try await community.ownPosts()
+            ownTopicIds = Set(mine.topics.map(\.id))
+            ownReplyIds = Set(mine.replies.map(\.id))
+        } catch {
+            ownTopicIds = []
+            ownReplyIds = []
+        }
+    }
+
+    private func liked(type: String, id: String) -> Bool {
+        if type == "topic" { return topic?.id == id && topic?.liked == true }
+        return replies.first { $0.id == id }?.liked == true
+    }
+
+    private func apply(_ result: ForumLikeResult, type: String, id: String) {
+        if type == "topic", topic?.id == id {
+            topic?.liked = result.liked
+            topic?.likeCount = result.likeCount
+            return
+        }
+        guard let index = replies.firstIndex(where: { $0.id == id }) else { return }
+        replies[index].liked = result.liked
+        replies[index].likeCount = result.likeCount
+    }
+}

@@ -33,3 +33,5 @@ apps/android/captures/
 *.keystore
 
 .DS_Store
+apps/ios/**/xcuserdata/
+apps/ios/**/DerivedData/

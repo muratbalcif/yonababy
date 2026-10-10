@@ -1,0 +1,259 @@
+import Foundation
+
+enum CommunityTab: String, CaseIterable, Identifiable {
+    case latest
+    case categories
+    case popular
+    case following
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .latest: "Son"
+        case .categories: "Kategori"
+        case .popular: "Popüler"
+        case .following: "Takip"
+        }
+    }
+}
+
+struct ForumCategory: Decodable, Identifiable, Equatable {
+    var id: String
+    var slug: String
+    var name: String
+    var description: String?
+    var topicCount: Int
+
+    init(id: String, slug: String, name: String, description: String? = nil, topicCount: Int = 0) {
+        self.id = id
+        self.slug = slug
+        self.name = name
+        self.description = description
+        self.topicCount = topicCount
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, slug, name, description, topicCount
+    }
+
+    init(from decoder: Decoder) throws {
+        let box = try decoder.container(keyedBy: CodingKeys.self)
+        id = try box.decode(String.self, forKey: .id)
+        slug = try box.decodeIfPresent(String.self, forKey: .slug) ?? ""
+        name = try box.decode(String.self, forKey: .name)
+        description = try box.decodeIfPresent(String.self, forKey: .description)
+        topicCount = try box.decodeIfPresent(Int.self, forKey: .topicCount) ?? 0
+    }
+}
+
+struct ForumCatalog: Decodable, Equatable {
+    var notice: String?
+    var categories: [ForumCategory]
+}
+
+struct ForumAuthor: Decodable, Equatable {
+    var nickname: String
+}
+
+struct ForumCategoryRef: Decodable, Equatable {
+    var id: String
+    var name: String
+    var slug: String
+}
+
+struct ForumTopic: Decodable, Identifiable, Equatable {
+    var id: String
+    var title: String
+    var preview: String?
+    var body: String?
+    var category: ForumCategoryRef?
+    var author: ForumAuthor
+    var replyCount: Int
+    var likeCount: Int
+    var liked: Bool
+    var pinned: Bool
+    var resolved: Bool
+    var followed: Bool
+
+    init(
+        id: String,
+        title: String,
+        preview: String? = nil,
+        body: String? = nil,
+        category: ForumCategoryRef? = nil,
+        author: ForumAuthor = ForumAuthor(nickname: "Üye"),
+        replyCount: Int = 0,
+        likeCount: Int = 0,
+        liked: Bool = false,
+        pinned: Bool = false,
+        resolved: Bool = false,
+        followed: Bool = false
+    ) {
+        self.id = id
+        self.title = title
+        self.preview = preview
+        self.body = body
+        self.category = category
+        self.author = author
+        self.replyCount = replyCount
+        self.likeCount = likeCount
+        self.liked = liked
+        self.pinned = pinned
+        self.resolved = resolved
+        self.followed = followed
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, preview, body, category, author, replyCount, likeCount, liked, pinned, resolved, followed
+    }
+
+    init(from decoder: Decoder) throws {
+        let box = try decoder.container(keyedBy: CodingKeys.self)
+        id = try box.decode(String.self, forKey: .id)
+        title = try box.decode(String.self, forKey: .title)
+        preview = try box.decodeIfPresent(String.self, forKey: .preview)
+        body = try box.decodeIfPresent(String.self, forKey: .body)
+        category = try box.decodeIfPresent(ForumCategoryRef.self, forKey: .category)
+        author = try box.decodeIfPresent(ForumAuthor.self, forKey: .author) ?? ForumAuthor(nickname: "Üye")
+        replyCount = try box.decodeIfPresent(Int.self, forKey: .replyCount) ?? 0
+        likeCount = try box.decodeIfPresent(Int.self, forKey: .likeCount) ?? 0
+        liked = try box.decodeIfPresent(Bool.self, forKey: .liked) ?? false
+        pinned = try box.decodeIfPresent(Bool.self, forKey: .pinned) ?? false
+        resolved = try box.decodeIfPresent(Bool.self, forKey: .resolved) ?? false
+        followed = try box.decodeIfPresent(Bool.self, forKey: .followed) ?? false
+    }
+}
+
+struct ForumTopicPage: Decodable, Equatable {
+    var items: [ForumTopic]
+    var page: Int
+    var hasMore: Bool
+}
+
+struct ForumReply: Decodable, Identifiable, Equatable {
+    var id: String
+    var topicId: String?
+    var body: String
+    var author: ForumAuthor
+    var likeCount: Int
+    var liked: Bool
+
+    init(id: String, topicId: String? = nil, body: String, author: ForumAuthor = ForumAuthor(nickname: "Üye"), likeCount: Int = 0, liked: Bool = false) {
+        self.id = id
+        self.topicId = topicId
+        self.body = body
+        self.author = author
+        self.likeCount = likeCount
+        self.liked = liked
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, topicId, body, author, likeCount, liked
+    }
+
+    init(from decoder: Decoder) throws {
+        let box = try decoder.container(keyedBy: CodingKeys.self)
+        id = try box.decode(String.self, forKey: .id)
+        topicId = try box.decodeIfPresent(String.self, forKey: .topicId)
+        body = try box.decode(String.self, forKey: .body)
+        author = try box.decodeIfPresent(ForumAuthor.self, forKey: .author) ?? ForumAuthor(nickname: "Üye")
+        likeCount = try box.decodeIfPresent(Int.self, forKey: .likeCount) ?? 0
+        liked = try box.decodeIfPresent(Bool.self, forKey: .liked) ?? false
+    }
+}
+
+struct ForumTopicDetail: Decodable, Equatable {
+    var notice: String?
+    var topic: ForumTopic
+    var replies: [ForumReply]
+    var page: Int
+    var hasMore: Bool
+}
+
+struct ForumReplyPage: Decodable, Equatable {
+    var items: [ForumReply]
+    var page: Int
+    var hasMore: Bool
+}
+
+struct ForumLikeResult: Decodable, Equatable {
+    var liked: Bool
+    var likeCount: Int
+}
+
+struct ForumFollowResult: Decodable, Equatable {
+    var following: Bool
+}
+
+struct ForumReportResult: Decodable, Equatable {
+    var status: String
+}
+
+struct ForumSelf: Decodable, Equatable {
+    var nickname: String?
+    var topics: [ForumTopic]
+    var replies: [ForumReply]
+
+    init(nickname: String?, topics: [ForumTopic] = [], replies: [ForumReply] = []) {
+        self.nickname = nickname
+        self.topics = topics
+        self.replies = replies
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case nickname, topics, replies
+    }
+
+    init(from decoder: Decoder) throws {
+        let box = try decoder.container(keyedBy: CodingKeys.self)
+        nickname = try box.decodeIfPresent(String.self, forKey: .nickname)
+        topics = try box.decodeIfPresent([ForumTopic].self, forKey: .topics) ?? []
+        replies = try box.decodeIfPresent([ForumReply].self, forKey: .replies) ?? []
+    }
+}
+
+struct ForumTopicPatch: Encodable, Equatable {
+    var title: String
+    var body: String
+}
+
+struct ForumTopicBody: Encodable, Equatable {
+    var categoryId: String
+    var title: String
+    var body: String
+}
+
+struct ForumReplyBody: Encodable, Equatable {
+    var body: String
+}
+
+struct ForumTargetBody: Encodable, Equatable {
+    var targetType: String
+    var targetId: String
+}
+
+struct ForumReportBody: Encodable, Equatable {
+    var targetType: String
+    var targetId: String
+    var reason: String
+    var note: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case targetType, targetId, reason, note
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var box = encoder.container(keyedBy: CodingKeys.self)
+        try box.encode(targetType, forKey: .targetType)
+        try box.encode(targetId, forKey: .targetId)
+        try box.encode(reason, forKey: .reason)
+        if let note, !note.isEmpty {
+            try box.encode(note, forKey: .note)
+        }
+    }
+}
+
+struct ForumNicknameBody: Encodable, Equatable {
+    var nickname: String
+}

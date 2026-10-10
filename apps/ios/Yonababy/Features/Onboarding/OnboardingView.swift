@@ -1,0 +1,230 @@
+import SwiftUI
+
+struct OnboardingView: View {
+    @Bindable var model: AppModel
+    @State private var slide = 0
+
+    private let slides: [(name: String, title: String, body: String)] = [
+        ("onboarding_growth", "Hafta hafta bebeğinin gelişimini takip et", "Bebeğinin büyüme sürecini anlaşılır ve güvenilir bilgilerle keşfet."),
+        ("onboarding_spirit", "Manevi yolculuğuna eşlik eden içerikler", "İsteğe bağlı manevi içerik, bu yolculukta yanında durabilir."),
+        ("onboarding_journal", "Güzel anlarını biriktir", "Anı defterinde bu yolculuğun senin için değerli anlarını saklayabilirsin."),
+    ]
+
+    var body: some View {
+        Group {
+            switch model.step {
+            case .welcome:
+                welcome
+            case .intro:
+                intro
+            default:
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        switch model.step {
+                        case .login:
+                            login
+                        case .register:
+                            register
+                        case .reset:
+                            reset
+                        case .date:
+                            date
+                        default:
+                            EmptyView()
+                        }
+                        if let notice = model.notice {
+                            Text(notice)
+                                .foregroundStyle(YonababyColor.error)
+                                .font(.system(size: 14))
+                        }
+                    }
+                    .padding(24)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(YonababyColor.background)
+    }
+
+    private var welcome: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let hero = YonababyArt.image("welcome_hero") {
+                Image(uiImage: hero)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .accessibilityLabel("Anne ve bebeği")
+            }
+            Text("BİRLİKTE BÜYÜYEN BİR YOLCULUK")
+                .font(.system(size: 10, weight: .semibold))
+                .tracking(0.8)
+                .foregroundStyle(YonababyColor.muted)
+            Text("İçindeki mucizeyle tanışmaya hazır mısın?")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(YonababyColor.ink)
+            Text("Gebelik yolculuğunu hafta hafta keşfet. Bebeğinin gelişimini takip et, güzel anlarını biriktir ve kendine iyi bak.")
+                .font(.system(size: 12))
+                .lineSpacing(6)
+                .foregroundStyle(YonababyColor.muted)
+            PrimaryButton(title: "Yolculuğa başla", enabled: !model.busy) { model.step = .intro }
+            SecondaryButton(title: "Misafir olarak devam et", enabled: !model.busy) {
+                Task { await model.continueAsGuest() }
+            }
+            QuietLink(title: "Giriş yap", enabled: !model.busy) { model.step = .login }
+            if let notice = model.notice {
+                Text(notice).font(.system(size: 14)).foregroundStyle(YonababyColor.error)
+            }
+        }
+        .padding(.horizontal, 24)
+        .padding(.bottom, 24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+    }
+
+    private var intro: some View {
+        let item = slides[min(slide, slides.count - 1)]
+        return VStack(alignment: .leading, spacing: 12) {
+            QuietLink(title: "Atla", enabled: !model.busy) {
+                Task { await model.continueAsGuest() }
+            }
+            if let art = YonababyArt.image(item.name) {
+                Image(uiImage: art)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipShape(RoundedRectangle(cornerRadius: 28))
+                    .overlay(RoundedRectangle(cornerRadius: 28).stroke(YonababyColor.fuchsiaWash, lineWidth: 1))
+                    .accessibilityLabel(item.title)
+            }
+            Text(item.title)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(YonababyColor.ink)
+            Text(item.body)
+                .font(.system(size: 13))
+                .lineSpacing(6)
+                .foregroundStyle(YonababyColor.muted)
+            Text("\(slide + 1) / \(slides.count)")
+                .font(.system(size: 13))
+                .foregroundStyle(YonababyColor.muted)
+            PrimaryButton(title: slide == slides.count - 1 ? "Başla" : "İleri", enabled: !model.busy) {
+                if slide == slides.count - 1 {
+                    Task { await model.continueAsGuest() }
+                } else {
+                    slide += 1
+                }
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+    }
+
+    private var login: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            QuietLink(title: "Geri", enabled: !model.busy) { model.step = .welcome }
+            Text("Giriş yap")
+                .font(.system(size: 28, weight: .semibold))
+                .foregroundStyle(YonababyColor.ink)
+            Text("E-postanla veya Google ile devam edebilirsin.")
+                .font(.system(size: 16))
+                .foregroundStyle(YonababyColor.muted)
+            TextField("E-posta", text: $model.email)
+                .accessibilityIdentifier("login.email")
+                .textContentType(.username)
+                .textInputAutocapitalization(.never)
+                .keyboardType(.emailAddress)
+                .yonababyField()
+            SecureField("Parola", text: $model.password)
+                .accessibilityIdentifier("login.password")
+                .textContentType(.password)
+                .yonababyField()
+            SecondaryButton(title: "Google ile giriş yap", enabled: !model.busy) {
+                Task { await model.google() }
+            }
+            Text("veya").font(.system(size: 16)).foregroundStyle(YonababyColor.muted)
+            PrimaryButton(title: "Giriş yap", enabled: !model.busy) {
+                Task { await model.login() }
+            }
+            QuietLink(title: "Parolamı unuttum", enabled: !model.busy) { model.step = .reset }
+            QuietLink(title: "Hesabın yok mu? Hesap oluştur", enabled: !model.busy) { model.step = .register }
+        }
+    }
+
+    private var register: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            QuietLink(title: "Geri", enabled: !model.busy) { model.step = .login }
+            Text("Hesabını oluştur")
+                .font(.system(size: 28, weight: .semibold))
+                .foregroundStyle(YonababyColor.ink)
+            Text("Yolculuğunu güvene saklamak için hesabını oluştur.")
+                .font(.system(size: 16))
+                .foregroundStyle(YonababyColor.muted)
+            field("Ad soyad", text: $model.displayName, identifier: "register.name")
+            field("E-posta", text: $model.email, identifier: "register.email")
+            SecureField("Parola", text: $model.password)
+                .accessibilityIdentifier("register.password")
+                .textContentType(.newPassword)
+                .yonababyField()
+            Text("En az 12 karakter; harf ve rakam birlikte.")
+                .font(.system(size: 14))
+                .foregroundStyle(YonababyColor.muted)
+            PrimaryButton(title: "Hesap oluştur", enabled: !model.busy) {
+                Task { await model.register() }
+            }
+            QuietLink(title: "Zaten hesabın var mı? Giriş yap", enabled: !model.busy) { model.step = .login }
+        }
+    }
+
+    private var reset: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Parola sıfırlama")
+                .font(.system(size: 28, weight: .semibold))
+                .foregroundStyle(YonababyColor.ink)
+            Text("Kayıtlı adres aynı genel yanıtı alır. Kod e-postadaysa aşağıya yazılır.")
+                .font(.system(size: 16))
+                .foregroundStyle(YonababyColor.muted)
+            field("E-posta", text: $model.email, identifier: "reset.email")
+            PrimaryButton(title: "Sıfırlama iste", enabled: !model.busy) {
+                Task { await model.requestPasswordReset() }
+            }
+            field("Sıfırlama kodu", text: $model.resetToken, identifier: "reset.token")
+            SecureField("Yeni parola", text: $model.password)
+                .accessibilityIdentifier("reset.password")
+                .textContentType(.newPassword)
+                .yonababyField()
+            SecondaryButton(title: "Parolayı güncelle", enabled: !model.busy) {
+                Task { await model.confirmPasswordReset() }
+            }
+            SecondaryButton(title: "Girişe dön", enabled: !model.busy) { model.step = .login }
+        }
+    }
+
+    private func field(_ title: String, text: Binding<String>, identifier: String) -> some View {
+        TextField(title, text: text)
+            .accessibilityIdentifier(identifier)
+            .textInputAutocapitalization(.never)
+            .yonababyField()
+    }
+
+    private var date: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Yolculuğunun başlangıcını belirleyelim.")
+                .font(.system(size: 28, weight: .semibold))
+                .foregroundStyle(YonababyColor.ink)
+            Text("Bebeğinin gelişimini doğru haftada takip edebilmen için bir tarih seç. Haftayı sunucu hesaplar.")
+                .font(.system(size: 16))
+                .foregroundStyle(YonababyColor.muted)
+            Picker("Tarih türü", selection: $model.dateKind) {
+                Text("Son adet").tag("lastPeriod")
+                Text("Tahmini doğum").tag("due")
+            }
+            .pickerStyle(.segmented)
+            TextField("2026-01-15", text: $model.dateText)
+                .accessibilityIdentifier("pregnancy.date")
+                .textInputAutocapitalization(.never)
+                .yonababyField()
+            PrimaryButton(title: "Tarihi kaydet", enabled: !model.busy) {
+                Task { await model.saveDate() }
+            }
+        }
+    }
+
+}
