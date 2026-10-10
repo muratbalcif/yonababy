@@ -5,9 +5,12 @@ import com.yonababy.app.feature.profile.model.emailVerificationLabel
 import com.yonababy.app.feature.profile.model.joinProfileName
 import com.yonababy.app.feature.profile.model.pregnancyDateError
 import com.yonababy.app.feature.profile.model.profileNameError
+import com.yonababy.app.feature.profile.model.showsSignOut
 import com.yonababy.app.feature.profile.model.splitProfileName
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ProfileInputTest {
@@ -33,6 +36,14 @@ class ProfileInputTest {
         )
         assertNull(emailVerificationLabel(null))
         assertEquals("E-posta doğrulandı.", emailVerificationLabel(true))
+    }
+
+    @Test
+    fun signOutStaysHiddenUntilTheAccountIsSignedIn() {
+        assertFalse(showsSignOut("guest"))
+        assertFalse(showsSignOut(null))
+        assertFalse(showsSignOut(" "))
+        assertTrue(showsSignOut("active"))
     }
 
     @Test

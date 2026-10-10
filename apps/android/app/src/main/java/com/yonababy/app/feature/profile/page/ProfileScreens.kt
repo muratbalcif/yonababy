@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.pregnancy.model.formatIsoDateTr
 import com.yonababy.app.feature.profile.model.emailVerificationLabel
+import com.yonababy.app.feature.profile.model.showsSignOut
 import com.yonababy.app.feature.profile.model.profileMonogram
 import com.yonababy.app.feature.profile.model.splitProfileName
 import com.yonababy.app.state.UiState
@@ -116,7 +117,9 @@ fun ProfileHubScreen(
             onLogin = onLogin,
         )
 
-        SecondaryButton(stringResource(R.string.sign_out), enabled = !state.busy, onClick = onSignOut)
+        if (showsSignOut(state.role)) {
+            SecondaryButton(stringResource(R.string.sign_out), enabled = !state.busy, onClick = onSignOut)
+        }
     }
 }
 

@@ -5,6 +5,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,7 +65,9 @@ fun WelcomeScreen(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(top = 8.dp)
+                    .padding(top = 8.dp).clickable(enabled = true){
+                        onLogin()
+                    }
             )
             WelcomeHero(modifier = Modifier.align(Alignment.BottomCenter))
         }
@@ -161,9 +164,9 @@ fun WelcomeScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
             SecondaryButton(
-                label = stringResource(R.string.continue_as_guest),
+                label = stringResource(R.string.already_have_account_sign),
                 enabled = !state.busy,
-                onClick = onStartGuest,
+                onClick = onLogin,
             )
             Spacer(modifier = Modifier.padding(bottom = 24.dp))
 

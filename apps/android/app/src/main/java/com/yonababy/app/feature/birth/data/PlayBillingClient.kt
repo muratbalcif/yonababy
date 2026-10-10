@@ -68,6 +68,17 @@ internal fun billingProductQueryLine(
     return "query productId=${productId.ifBlank { "none" }} responseCode=$responseCode debugMessage=${debugMessage.orEmpty().ifBlank { "none" }} products=$products unfetched=$missed"
 }
 
+internal fun billingLaunchLine(
+    productId: String,
+    productType: String?,
+    offerTokenEmpty: Boolean,
+    responseCode: Int,
+    debugMessage: String?,
+): String {
+    val type = productType.orEmpty().ifBlank { "none" }
+    return "launch productId=${productId.ifBlank { "none" }} productType=$type offerTokenEmpty=$offerTokenEmpty responseCode=$responseCode debugMessage=${debugMessage.orEmpty().ifBlank { "none" }}"
+}
+
 internal fun billingOfferMissingLine(productId: String, purchaseOptionIds: List<String>): String {
     val options = purchaseOptionIds.filter { it.isNotBlank() }.joinToString(",").ifBlank { "none" }
     return "query productId=${productId.ifBlank { "none" }} offerMissing=true purchaseOptions=$options"
@@ -173,7 +184,18 @@ internal class PlayBillingClient(context: Context) : StoryPlayBilling {
                 ),
             )
             .build()
-        return client.launchBillingFlow(host, flow).responseCode
+        val launched = client.launchBillingFlow(host, flow)
+        Log.i(
+            BILLING,
+            billingLaunchLine(
+                item.productId,
+                details.productType,
+                item.offerToken.isBlank(),
+                launched.responseCode,
+                launched.debugMessage,
+            ),
+        )
+        return launched.responseCode
     }
 
     override suspend fun queryPurchases(): PlayPurchasePage {

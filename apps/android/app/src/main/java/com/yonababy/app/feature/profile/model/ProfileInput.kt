@@ -34,6 +34,8 @@ fun profileMonogram(name: String): String {
     return letter.toString().uppercase(Locale.forLanguageTag("tr"))
 }
 
+fun showsSignOut(role: String?): Boolean = !role.isNullOrBlank() && role != "guest"
+
 fun emailVerificationLabel(verified: Boolean?): String? = when (verified) {
     true -> "E-posta doğrulandı."
     false -> "E-posta doğrulama adımı bu sürümde yok. Adres değiştirilmez."

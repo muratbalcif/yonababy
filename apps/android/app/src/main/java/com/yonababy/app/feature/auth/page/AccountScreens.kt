@@ -8,6 +8,7 @@ import com.yonababy.app.ui.*
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,6 +86,9 @@ fun IntroScreen(onGuest: () -> Unit, onRegister: () -> Unit) {
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
                 .padding(top = 8.dp, start = 16.dp, end = 16.dp)
+                .clickable(enabled = true){
+                    onGuest()
+                }
         )
         Box(
             modifier = Modifier

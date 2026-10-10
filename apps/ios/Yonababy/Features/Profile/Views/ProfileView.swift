@@ -42,11 +42,13 @@ struct ProfileView: View {
                         if let notice = profile.notice {
                             Text(notice).font(.footnote).foregroundStyle(YonababyColor.ink)
                         }
-                        Button("Çıkış Yap") { Task { await shell.leave() } }
-                            .font(.body.weight(.semibold))
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                            .foregroundStyle(YonababyColor.accent)
-                            .accessibilityLabel("Çıkış Yap")
+                        if profile.showsSignOut {
+                            Button("Çıkış Yap") { Task { await shell.leave() } }
+                                .font(.body.weight(.semibold))
+                                .frame(maxWidth: .infinity, minHeight: 48)
+                                .foregroundStyle(YonababyColor.accent)
+                                .accessibilityLabel("Çıkış Yap")
+                        }
                     }
                 }
                 .padding(20)

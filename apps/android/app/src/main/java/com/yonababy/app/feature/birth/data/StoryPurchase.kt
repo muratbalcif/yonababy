@@ -13,9 +13,9 @@ import javax.inject.Singleton
 data class StoryReceipt(val productId: String, val transactionId: String, val token: String)
 
 data class StoryAccess(
-    val entitled: Boolean = false,
-    val configured: Boolean = false,
-    val productId: String = "",
+    val entitled: Boolean = true,
+    val configured: Boolean = true,
+    val productId: String = "memoir",
     val priceLabel: String = "19,90 TL",
 )
 

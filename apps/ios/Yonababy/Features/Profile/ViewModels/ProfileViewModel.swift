@@ -21,6 +21,7 @@ final class ProfileViewModel {
     }
 
     var isGuest: Bool { account?.isGuest == true }
+    var showsSignOut: Bool { account != nil && isGuest == false }
 
     func load() async -> ProfileLoad {
         guard !busy else { return .failed }

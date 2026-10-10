@@ -9,6 +9,7 @@ import com.yonababy.app.feature.birth.data.PlayPurchaseRecord
 import com.yonababy.app.feature.birth.data.PlayStoryCheckout
 import com.yonababy.app.feature.birth.data.StoryPlayBilling
 import com.yonababy.app.feature.birth.data.UnfetchedProductNote
+import com.yonababy.app.feature.birth.data.billingLaunchLine
 import com.yonababy.app.feature.birth.data.billingOfferMissingLine
 import com.yonababy.app.feature.birth.data.billingProductQueryLine
 import com.yonababy.app.feature.birth.data.billingSetupLine
@@ -49,6 +50,24 @@ class PlayStoryCheckoutTest {
         assertTrue(missing.contains("purchaseOptions=pdf-memory-book"))
         assertFalse(missing.contains("offerToken"))
         assertFalse(missing.contains("purchaseToken"))
+        val launch = billingLaunchLine(
+            "memoir",
+            BillingClient.ProductType.INAPP,
+            offerTokenEmpty = false,
+            responseCode = BillingClient.BillingResponseCode.ITEM_UNAVAILABLE,
+            debugMessage = "Item not found",
+        )
+        assertTrue(launch.contains("productId=memoir"))
+        assertTrue(launch.contains("productType=${BillingClient.ProductType.INAPP}"))
+        assertTrue(launch.contains("offerTokenEmpty=false"))
+        assertTrue(launch.contains("responseCode=${BillingClient.BillingResponseCode.ITEM_UNAVAILABLE}"))
+        assertTrue(launch.contains("debugMessage=Item not found"))
+        assertEquals(
+            "launch productId=memoir productType=none offerTokenEmpty=true responseCode=0 debugMessage=none",
+            billingLaunchLine("memoir", " ", offerTokenEmpty = true, responseCode = 0, debugMessage = null),
+        )
+        assertFalse(launch.contains("secret-offer-token"))
+        assertFalse(launch.contains("purchaseToken"))
     }
 
     @Test

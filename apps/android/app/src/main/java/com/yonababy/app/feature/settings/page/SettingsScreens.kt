@@ -4,6 +4,7 @@ import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 
 import com.yonababy.app.feature.profile.model.emailVerificationLabel
+import com.yonababy.app.feature.profile.model.showsSignOut
 import com.yonababy.app.state.UiState
 import com.yonababy.app.ui.*
 
@@ -127,7 +128,6 @@ fun AccountScreen(
             )
             PrimaryButton(stringResource(R.string.create_account), onClick = onRegister)
             SecondaryButton(stringResource(R.string.common_sign_in), onClick = onLogin)
-            SecondaryButton(stringResource(R.string.sign_out), enabled = !state.busy, onClick = onSignOut)
         } else {
             val missingEmail = stringResource(R.string.email_not_registered)
             Text(state.email ?: missingEmail, color = Ink, fontSize = 16.sp)
@@ -163,7 +163,9 @@ fun AccountScreen(
             state.notice?.let { Text(it, color = Ink, fontSize = 16.sp) }
             state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
             MenuRow(stringResource(R.string.account_deletion_request), onClick = onDeletion)
-            SecondaryButton(stringResource(R.string.sign_out), enabled = !state.busy, onClick = onSignOut)
+            if (showsSignOut(state.role)) {
+                SecondaryButton(stringResource(R.string.sign_out), enabled = !state.busy, onClick = onSignOut)
+            }
         }
     }
 }
