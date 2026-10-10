@@ -18,7 +18,7 @@ Herkese açık site `apps/web` içindedir ve admin ile aynı Next.js sürecine a
 
 `yonababy.com` ve `www.yonababy.com` için DNS kaydı yoktur. `admin.yonababy.com` ile `api.yonababy.com` `92.205.186.186` adresine gider ve nginx yanıtlar. Apex kaydı, sertifika ve nginx reload bu turda yapılmadı. `apps/web/nginx.conf` sertifika satırı içermez; canlı admin bloğundaki `ssl_certificate` satırları kopyalanmadan yüklenmez.
 
-Google Play adresi repoda yoktur. Gizlilik alanları boşsa sayfa doldurulacak yazar. `apps/web/.env.production` commit edilmez.
+Google Play adresi `https://play.google.com/store/apps/details?id=com.yonababy.app` olarak tanıtım sayfasındaki indirme bağlantılarındadır. Gizlilik alanları boşsa sayfa doldurulacak yazar. `apps/web/.env.production` commit edilmez.
 
 ## Yayın öncesi kontrol
 KVKK ve içerik incelemeleri, mağaza koşulları, satın alma doğrulaması, hesap silme, destek kanalı ve olay müdahale hazırlığı kontrol edilir.

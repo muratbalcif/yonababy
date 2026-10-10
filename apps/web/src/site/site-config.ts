@@ -1,6 +1,6 @@
 /**
  * Tanıtım sitesinin tek bağlantı kaynağı.
- * Google Play adresi ortamdan okunur. https:// ile başlamayan değer boş sayılır. Veri sorumlusu bilgisi uydurulmaz.
+ * Google Play adresi sabittir. Geçerli bir https ortam değeri varsa o kullanılır. Veri sorumlusu bilgisi uydurulmaz.
  * Kanonik kök üretimde https://yonababy.com dur. Başka bir https kökü ortamdan gelir.
  */
 
@@ -43,12 +43,16 @@ function calendarDate(...values: Array<string | undefined>): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : '';
 }
 
+export const playStoreUrl = 'https://play.google.com/store/apps/details?id=com.yonababy.app';
+
 export function readPlayStoreUrl(): string {
-  return httpsUrl(
-    process.env.PLAY_STORE_URL,
-    process.env.NEXT_PUBLIC_PLAY_STORE_URL,
-    runtimeText('PLAY_STORE_URL'),
-    runtimeText('NEXT_PUBLIC_PLAY_STORE_URL'),
+  return (
+    httpsUrl(
+      process.env.PLAY_STORE_URL,
+      process.env.NEXT_PUBLIC_PLAY_STORE_URL,
+      runtimeText('PLAY_STORE_URL'),
+      runtimeText('NEXT_PUBLIC_PLAY_STORE_URL'),
+    ) || playStoreUrl
   );
 }
 

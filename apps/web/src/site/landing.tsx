@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { BrandMark } from '@/site/brand';
-import { readPlayStoreUrl, screenSlots } from '@/site/site-config';
+import { playStoreUrl, screenSlots } from '@/site/site-config';
 const features = [
   { index: '01', title: 'Gebelik takibi', body: 'Gebelik haftanı ve bebeğinin gelişimini takip et.' },
   { index: '02', title: 'Günlük gelişim', body: 'Her hafta ve gün için hazırlanan içeriklerle yolculuğunu keşfet.' },
@@ -28,7 +28,6 @@ function StoreLink({ label, href, quiet = false }: { label: string; href: string
 
 export function LandingPage() {
   const year = new Date().getFullYear();
-  const playStoreUrl = readPlayStoreUrl();
 
   return (
     <div className="yb">
@@ -137,7 +136,6 @@ export function LandingPage() {
           <div className="yb-actions">
             <StoreLink label="Google Play'den indir" href={playStoreUrl} />
           </div>
-          {playStoreUrl ? null : <p className="yb-note">Google Play adresi henüz tanımlı değil.</p>}
         </section>
       </main>
       <footer className="yb-wrap yb-foot" id="gizlilik">
