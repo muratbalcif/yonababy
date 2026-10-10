@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 
 data class StoryPurchaseUi(
     val entitled: Boolean = false,
-    val configured: Boolean = false,
+    val configured: Boolean = true,
     val priceLabel: String = "19,90 TL",
     val busy: Boolean = false,
     val notice: String? = null,
