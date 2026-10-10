@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 
 data class StoryPurchaseUi(
     val entitled: Boolean = false,
-    val configured: Boolean = true,
+    val configured: Boolean = false,
     val priceLabel: String = "19,90 TL",
     val busy: Boolean = false,
     val notice: String? = null,
@@ -63,14 +63,19 @@ class StoryPurchaseViewModel @Inject constructor(
     }
 
     fun buy() {
-        val id = productId
-        if (!state.value.configured || id.isBlank()) {
-            state.update { it.copy(notice = "Satın alma henüz yapılandırılmadı.") }
-            return
-        }
         viewModelScope.launch {
             state.update { it.copy(busy = true, notice = null) }
             try {
+                // A tap can arrive before the initial refresh finishes. Load the server
+                // configuration here instead of treating the initial UI state as final.
+                if (!state.value.configured || productId.isBlank()) {
+                    remember(books.status())
+                }
+                val id = productId
+                if (!state.value.configured || id.isBlank()) {
+                    state.update { it.copy(notice = "Satın alma henüz yapılandırılmadı.") }
+                    return@launch
+                }
                 when (val outcome = checkout.purchase(id)) {
                     CheckoutResult.Cancelled -> state.update { it.copy(notice = null) }
                     CheckoutResult.NotConfigured -> state.update { it.copy(notice = "Satın alma henüz yapılandırılmadı.") }
