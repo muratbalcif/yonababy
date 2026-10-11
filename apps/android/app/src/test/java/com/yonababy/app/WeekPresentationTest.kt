@@ -11,6 +11,8 @@ import com.yonababy.app.feature.pregnancy.model.noteCopy
 import com.yonababy.app.feature.pregnancy.model.optionalWeightGrams
 import com.yonababy.app.feature.pregnancy.model.rememberedWeek
 import com.yonababy.app.feature.pregnancy.model.sizeCard
+import com.yonababy.app.feature.pregnancy.model.sourceLink
+import com.yonababy.app.feature.pregnancy.model.weekParagraphs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -23,6 +25,17 @@ class WeekPresentationTest {
         assertEquals("Yaklaşık boy: 16,5 cm", card?.lengthLine)
         assertEquals("Yaklaşık ağırlık: 300 g", card?.weightLine)
         assertEquals("Ölçüm türü: baş-topuk uzunluğu. Baş-popo uzunluğu değildir.", card?.measurementLine)
+    }
+
+    @Test
+    fun paragraphsKeepSentencesAndDropABlankNote() {
+        assertEquals(
+            listOf("İlk cümle. İkinci cümle.", "Yeni paragraf."),
+            weekParagraphs("İlk cümle. İkinci cümle.\n\nYeni paragraf."),
+        )
+        assertEquals(emptyList<String>(), weekParagraphs("  "))
+        assertEquals("https://yonababy.com/kaynak", sourceLink(" https://yonababy.com/kaynak "))
+        assertNull(sourceLink("nota link"))
     }
 
     @Test

@@ -27,8 +27,10 @@ fun ForumRoute(
     LaunchedEffect(guest, userId) { model.sync(guest, userId) }
     LaunchedEffect(tick, guest, userId) {
         val topicId = LaunchInbox.forumTopicId?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
+        val replyId = LaunchInbox.forumReplyId?.takeIf { it.isNotBlank() }
         LaunchInbox.forumTopicId = null
-        model.requestTopic(topicId)
+        LaunchInbox.forumReplyId = null
+        model.requestTopic(topicId, replyId)
     }
     ForumScreen(
         state = state,

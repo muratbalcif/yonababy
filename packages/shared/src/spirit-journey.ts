@@ -1,3 +1,5 @@
+import { calendarDaysBetween, parseIsoDate } from './pregnancy.js';
+
 export const SPIRIT_PURPOSES = ['intention', 'prayer', 'verse', 'reflection', 'dhikr', 'baby_note_prompt'] as const;
 export const BIRTH_PREPARATION_THEME = 'dogum-hazirlik';
 
@@ -117,19 +119,17 @@ export function refreshSpiritRole(
   const recent = new Set(input.recentIds);
   const scopes = ['strict', 'week', 'any'] as const;
   for (const scope of scopes) {
-    const pool = rolePool(input, input.role, reserved, scope).filter((item) => !exclude.has(item.id));
-    const fresh = pool.filter((item) => !recent.has(item.id));
-    const chosen = fresh.length > 0 ? fresh : pool;
+    const pool = rolePool(input, input.role, reserved, scope).filter((item) => !exclude.has(item.id) && !recent.has(item.id));
+    const chosen = pool.length > 0 ? pool : rolePool(input, input.role, reserved, scope).filter((item) => !exclude.has(item.id));
     if (chosen.length > 0) {
-      const key = `${input.userId}|${input.date}|${input.role}|refresh|${scope}|${[...exclude].sort().join(',')}`;
-      return pickTop(chosen, key);
+      return pickDiverse(chosen, input.userId, input.date, `${input.role}|refresh|${scope}`, []);
     }
   }
   if (input.role === 'intention') {
     return null;
   }
   const only = rolePool(input, input.role, reserved, 'any');
-  return pickTop(only, `${input.userId}|${input.date}|${input.role}|refresh|wrap`);
+  return pickDiverse(only, input.userId, input.date, `${input.role}|refresh|wrap`, []);
 }
 
 function pickRole(
@@ -138,12 +138,7 @@ function pickRole(
   recent: Set<string>,
   used: Set<string>,
 ): string | null {
-  let pool = rolePool(input, role, used);
-  const fresh = pool.filter((item) => !recent.has(item.id));
-  if (fresh.length > 0) {
-    pool = fresh;
-  }
-  return pickTop(pool, `${input.userId}|${input.date}|${role}`);
+  return pickDiverse(rolePool(input, role, used), input.userId, input.date, role, recent);
 }
 
 function rolePool(
@@ -176,13 +171,26 @@ function rolePool(
   return pool;
 }
 
-function pickTop(pool: SpiritJourneyCandidate[], key: string): string | null {
+export function pickDiverse<T extends { id: string; priority: number }>(
+  pool: T[],
+  userId: string,
+  date: string,
+  role: string,
+  recentIds: Iterable<string>,
+): string | null {
   if (pool.length === 0) {
     return null;
   }
-  const top = Math.max(...pool.map((item) => item.priority));
-  const best = pool.filter((item) => item.priority === top).sort((left, right) => left.id.localeCompare(right.id));
-  return best[stableIndex(key, best.length)]?.id ?? null;
+  const recent = recentIds instanceof Set ? recentIds : new Set(recentIds);
+  const ordered = [...pool].sort((left, right) => right.priority - left.priority || left.id.localeCompare(right.id));
+  const start = (stableIndex(`${userId}|${role}`, ordered.length) + dayOrdinal(date)) % ordered.length;
+  for (let step = 0; step < ordered.length; step += 1) {
+    const item = ordered[(start + step) % ordered.length];
+    if (item && !recent.has(item.id)) {
+      return item.id;
+    }
+  }
+  return ordered[start]?.id ?? null;
 }
 
 function intentionsForDay(pool: SpiritJourneyCandidate[], date: string): SpiritJourneyCandidate[] {
@@ -200,13 +208,24 @@ function weekBand(item: SpiritJourneyCandidate, week: number | null): 'match' | 
   if (!open && !closed) {
     return 'miss';
   }
-  if (week == null) {
-    return open || everyWeek ? 'general' : 'miss';
+  if (open || everyWeek) {
+    return 'general';
   }
-  if (closed && week >= item.weekStart! && week <= item.weekEnd!) {
+  if (week == null || item.weekStart == null || item.weekEnd == null) {
+    return 'miss';
+  }
+  if (week >= item.weekStart && week <= item.weekEnd) {
     return 'match';
   }
-  return open ? 'general' : 'miss';
+  return 'miss';
+}
+
+function dayOrdinal(date: string): number {
+  const parsed = parseIsoDate(date);
+  if (!parsed) {
+    return 0;
+  }
+  return calendarDaysBetween({ year: 2020, month: 1, day: 1 }, parsed);
 }
 
 function stableIndex(key: string, size: number): number {

@@ -44,6 +44,25 @@ describe('daily intention selection', () => {
     expect([first.id, second.id]).toContain(picked);
   });
 
+  it('stays on the same intention for one day and changes across the next week', () => {
+    const items = Array.from({ length: 40 }, (_, index) => row({
+      id: `aaaaaaaa-aaaa-4aaa-8aaa-${(index + 1).toString(16).padStart(12, '0')}`,
+      priority: index === 0 ? 8 : 0,
+    }));
+    const same = Array.from({ length: 10 }, () => selectDailyIntention(items, user, date));
+    expect(new Set(same).size).toBe(1);
+    const seen: string[] = [];
+    for (let day = 1; day <= 7; day += 1) {
+      const picked = selectDailyIntention(items, user, `2026-10-${String(day).padStart(2, '0')}`, seen);
+      expect(picked).toBeTruthy();
+      expect(seen).not.toContain(picked);
+      seen.push(picked!);
+    }
+    expect(new Set(seen).size).toBe(7);
+    const only = row();
+    expect(selectDailyIntention([only], user, date, [only.id])).toBe(only.id);
+  });
+
   it('refreshes to another intention and does not invent one when the pool has a single row', () => {
     const first = row({ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' });
     const second = row({ id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' });

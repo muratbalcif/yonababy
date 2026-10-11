@@ -197,7 +197,7 @@ class YonababyApi @Inject constructor(
         skip { notificationApi.removeDevice(id) }
     }
 
-    suspend fun journal(page: Int): JournalPage = required { journalApi.journal(page, 20) }.toPage()
+    suspend fun journal(page: Int, week: Int? = null): JournalPage = required { journalApi.journal(page, 20, week) }.toPage()
 
     suspend fun createJournal(body: JournalWrite): JournalEntry = required { journalApi.createJournal(body) }.toEntry()
 
@@ -311,10 +311,13 @@ class YonababyApi @Inject constructor(
     suspend fun forumFollowing(page: Int, query: String?): ForumTopicPage =
         required { forumApi.following(page, 20, query?.takeIf { it.isNotBlank() }) }.toPage()
 
-    suspend fun forumTopic(id: String): ForumTopicDetail = required { forumApi.topic(id) }.toDetail()
+    suspend fun forumTopic(id: String, focusReplyId: String? = null): ForumTopicDetail =
+        required { forumApi.topic(id, true, focusReplyId?.takeIf { it.isNotBlank() }) }.toDetail()
 
-    suspend fun forumReplies(topicId: String, page: Int): ForumReplyPage =
-        required { forumApi.replies(topicId, page, 20) }.toPage()
+    suspend fun forumReplies(topicId: String, page: Int, parentReplyId: String? = null, rootsOnly: Boolean = false): ForumReplyPage =
+        required {
+            forumApi.replies(topicId, page, 20, parentReplyId?.takeIf { it.isNotBlank() }, if (rootsOnly && parentReplyId.isNullOrBlank()) true else null)
+        }.toPage()
 
     suspend fun createForumTopic(categoryId: String, title: String, body: String): ForumTopic =
         required { forumApi.createTopic(ForumTopicBody(categoryId, title, body)) }.toTopic()
@@ -326,8 +329,8 @@ class YonababyApi @Inject constructor(
         skip { forumApi.deleteTopic(id) }
     }
 
-    suspend fun createForumReply(topicId: String, body: String): ForumReply =
-        required { forumApi.createReply(topicId, ForumReplyBody(body)) }.toReply()
+    suspend fun createForumReply(topicId: String, body: String, parentReplyId: String? = null): ForumReply =
+        required { forumApi.createReply(topicId, ForumReplyBody(body, parentReplyId?.takeIf { it.isNotBlank() })) }.toReply()
 
     suspend fun updateForumReply(id: String, body: String): ForumReply =
         required { forumApi.updateReply(id, ForumReplyBody(body)) }.toReply()

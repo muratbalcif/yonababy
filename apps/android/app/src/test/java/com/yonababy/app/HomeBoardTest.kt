@@ -6,13 +6,16 @@ import com.yonababy.app.feature.home.model.homeDevelopmentFailed
 import com.yonababy.app.feature.home.model.homeGreeting
 import com.yonababy.app.feature.home.model.homeShowsCard
 import com.yonababy.app.feature.home.model.homeHello
+import com.yonababy.app.feature.daily.model.DailyItem
 import com.yonababy.app.feature.home.model.homeJournalLine
+import com.yonababy.app.feature.home.model.homeKindness
 import com.yonababy.app.feature.home.model.homeMonth
 import com.yonababy.app.feature.home.model.homeSpiritArabic
 import com.yonababy.app.feature.home.model.homeSpiritKind
 import com.yonababy.app.feature.home.model.homeSpiritPick
 import com.yonababy.app.feature.home.model.homeSpiritPreview
 import com.yonababy.app.feature.home.model.homeWeekLine
+import com.yonababy.app.feature.home.model.homeWeekSpan
 import com.yonababy.app.feature.home.model.showBirthOnHome
 import com.yonababy.app.feature.journal.model.JournalEntry
 import com.yonababy.app.feature.pregnancy.model.PregnancySnapshot
@@ -28,6 +31,16 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 class HomeBoardTest {
+    private fun reading(id: String, title: String, summary: String, body: String) = DailyItem(
+        id,
+        title,
+        summary,
+        body,
+        "care",
+        "2026-10-11",
+        emptyList(),
+    )
+
     private val zone = ZoneId.of("Europe/Istanbul")
     private val now = ZonedDateTime.of(2026, 10, 4, 9, 0, 0, 0, zone)
 
@@ -84,12 +97,28 @@ class HomeBoardTest {
     }
 
     @Test
+    fun kindnessSkipsTheFeaturedReadingAndBlankText() {
+        val featured = reading("today", "Bugün", "Kısa not", "")
+        val other = reading("walk", "Kısa yürüyüş", "", "Yayımlanmış bir mola notu")
+        val blank = reading("empty", "Boş", "", "")
+        assertEquals("walk", homeKindness(listOf(featured, other), "today")?.id)
+        assertNull(homeKindness(listOf(featured, blank), "today"))
+        assertEquals("walk", homeKindness(listOf(other), null)?.id)
+    }
+
+    @Test
     fun weekLineUsesTheRecordedWeekAndKeepsTheDueDate() {
         val profile = PregnancySnapshot("2026-08-18", "2027-05-20", 7, 5, null, trimester = 1)
         assertEquals("7 hafta + 5 gün", homeWeekLine(profile.week, profile.day))
         assertEquals("12. hafta", homeWeekLine(12, 0))
         assertEquals("2027-05-20", profile.dueDate)
         assertEquals(null, homeWeekLine(null, 3))
+        val early = homeWeekSpan(16)
+        assertEquals(0.4f, early.progress)
+        assertEquals(24, early.left)
+        val late = homeWeekSpan(41)
+        assertEquals(1f, late.progress)
+        assertEquals(0, late.left)
     }
 
     @Test

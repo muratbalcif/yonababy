@@ -92,6 +92,7 @@ import com.yonababy.app.ui.Route
 import com.yonababy.app.ui.ScreenToolbar
 import com.yonababy.app.state.UiState
 import com.yonababy.app.ui.YonababyTheme
+import com.yonababy.app.ui.MainTab
 import com.yonababy.app.ui.mainTab
 import com.yonababy.app.ui.routeTitle
 import com.yonababy.app.ui.shellBackTarget
@@ -302,7 +303,11 @@ private fun ShellRoutes(
             onSpiritItem = { id -> LaunchInbox.spiritStart = "item:$id"; LaunchInbox.publish(); model.openSpirit() },
             onNotifications = model::openInbox,
             onBabyName = model::openBabyName,
+            onForum = model::openForum,
             onOpenStory = model::openStory,
+            onProfile = model::openProfile,
+            onReminders = model::openReminders,
+            onBabyDevelop = { model.openTab(MainTab.Pregnancy) },
         )
         Route.Story -> StoryRoute(state, model::backWithinShell) { entry ->
             LaunchInbox.journalEntry = entry
@@ -329,7 +334,7 @@ private fun ShellRoutes(
             if (state.dailyMissing) "Bu içerik artık yayında değil." else state.dailyNotice,
         )
         Route.Readings -> ReadingsRoute(state.dailyReadings, state.dailyDate, state.dailyNotice, model::backWithinShell)
-        Route.Journal -> JournalRoute(state.role == "guest", state.pregnancy?.babyName, model::openContent, playPhoto)
+        Route.Journal -> JournalRoute(state.userId, state.role == "guest", state.pregnancy?.babyName, model::openContent, playPhoto)
         Route.Reminders -> ReminderRoute(
             state.role == "guest",
             state.dailyNotify,
@@ -409,7 +414,7 @@ private fun ShellRoutes(
         Route.About -> AboutScreen()
         Route.Deletion -> DeletionRoute(state)
         Route.Link -> LinkScreen()
-        is Route.Week -> WeekRoute(state, model::backWithinShell)
+        is Route.Week -> WeekRoute(state, model::backWithinShell, model::openJournal, model::openBabyName)
         else -> Unit
     }
 }
@@ -444,6 +449,7 @@ internal fun openNotice(
         }
         is NotificationTarget.Forum -> {
             LaunchInbox.forumTopicId = target.id
+            LaunchInbox.forumReplyId = target.replyId
             LaunchInbox.publish()
             model.openForum()
         }

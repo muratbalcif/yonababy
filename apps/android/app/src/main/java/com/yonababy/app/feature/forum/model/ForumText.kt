@@ -131,6 +131,12 @@ fun matchingForumCategories(categories: List<ForumCategory>, query: String): Lis
     }
 }
 
+fun forumInitial(nickname: String): String {
+    val trimmed = nickname.trim()
+    if (trimmed.isEmpty()) return "•"
+    return trimmed.first().toString().replaceFirstChar { it.titlecase(Locale.forLanguageTag("tr")) }
+}
+
 fun forumErrorField(message: String): String = when {
     message.contains("Başlık") -> "title"
     message.contains("Metin") || message.contains("yanıt") -> "body"

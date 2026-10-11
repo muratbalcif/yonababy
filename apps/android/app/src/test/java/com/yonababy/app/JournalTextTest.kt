@@ -1,5 +1,6 @@
 package com.yonababy.app
 
+import com.yonababy.app.feature.journal.model.journalSampleSize
 import com.yonababy.app.feature.journal.model.journalComposerTypes
 import com.yonababy.app.feature.journal.model.journalDateLabel
 import com.yonababy.app.feature.journal.model.journalDisplayTitle
@@ -41,6 +42,8 @@ class JournalTextTest {
         assertEquals("12. Hafta, 3. gün", journalWeekLabel(12, 3, true))
         assertEquals(listOf("happy", "peaceful", "emotional", "anxious", "tired", "excited", "grateful", "overwhelmed"), journalFeelingChoices(null))
         assertFalse(journalFeelingChoices(null).any { it.contains("photo") || it.contains("camera") })
+        assertEquals(1, journalSampleSize(800, 600, 1280))
+        assertEquals(4, journalSampleSize(8000, 6000, 1280))
         assertEquals("Not boş bırakılamaz.", journalErrorCopy(400, "Not boş bırakılamaz."))
         assertEquals("Bir sorun oluştu. Lütfen tekrar deneyin.", journalErrorCopy(500, "Internal Server Error"))
     }

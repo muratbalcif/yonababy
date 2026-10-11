@@ -10,7 +10,7 @@ import {
 } from '@yonababy/shared';
 import { ApiError } from '../common/api-error.js';
 import { ForumWriteLimit } from './forum-write-limit.js';
-import { FORUM_DB, type ForumDb, type ForumReplyRow, type ForumTopicRow } from './forum.db.js';
+import { FORUM_DB, type ForumDb, type ForumReplyRow, type ForumTopicRow, type ReplyListScope } from './forum.db.js';
 import { FORUM_NOTICES, type ForumNotices } from './forum-notices.js';
 import { presentReply, presentReplies, presentTopics } from './forum.present.js';
 
@@ -45,19 +45,35 @@ export class ForumService {
     return { items: await presentTopics(this.db, listed.rows, userId ?? '', false), page, limit: size, hasMore: listed.hasMore };
   }
 
-  async topic(userId: string | null, id: string, page = 1, limit = FORUM_PAGE_MAX) {
+  async topic(
+    userId: string | null,
+    id: string,
+    page = 1,
+    limit = FORUM_PAGE_MAX,
+    options?: { roots?: boolean; focusReplyId?: string },
+  ) {
     await this.reader(userId);
-    const row = await this.visibleTopic(id, userId ?? '');
+    const viewer = userId ?? '';
+    const row = await this.visibleTopic(id, viewer);
     const size = cap(limit);
-    const replies = await this.visibleReplies(row.id, userId ?? '', page, size);
-    const [view] = await presentTopics(this.db, [row], userId ?? '', true);
-    return { notice: FORUM_NOTICE, topic: view, replies: replies.items, page, limit: size, hasMore: replies.hasMore };
+    const replies = await this.visibleReplies(row.id, viewer, page, size, options?.roots ? { kind: 'roots', viewerId: viewer } : undefined);
+    const [view] = await presentTopics(this.db, [row], viewer, true);
+    const focus = await this.focusReply(row.id, viewer, options?.focusReplyId);
+    return { notice: FORUM_NOTICE, topic: view, replies: replies.items, page, limit: size, hasMore: replies.hasMore, focus };
   }
 
-  async replies(userId: string | null, topicId: string, page = 1, limit = FORUM_PAGE_MAX) {
+  async replies(
+    userId: string | null,
+    topicId: string,
+    page = 1,
+    limit = FORUM_PAGE_MAX,
+    options?: { roots?: boolean; parentReplyId?: string },
+  ) {
     await this.reader(userId);
-    await this.visibleTopic(topicId, userId ?? '');
-    return this.visibleReplies(topicId, userId ?? '', page, cap(limit));
+    const viewer = userId ?? '';
+    await this.visibleTopic(topicId, viewer);
+    const scope = await this.replyScope(topicId, viewer, options);
+    return this.visibleReplies(topicId, viewer, page, cap(limit), scope);
   }
 
   async createTopic(userId: string, categoryId: string, title: string, body: string, now = new Date()) {
@@ -117,12 +133,13 @@ export class ForumService {
     await this.db.saveTopic(row);
   }
 
-  async createReply(userId: string, topicId: string, body: string, now = new Date()) {
+  async createReply(userId: string, topicId: string, body: string, now = new Date(), parentReplyId?: string) {
     await this.named(userId);
     const topic = await this.db.findTopic(topicId);
     if (!topic || topic.status !== 'visible') {
       throw new ApiError(404, 'forum_not_found', 'Konu bulunamadı.');
     }
+    const placed = await this.placeReply(userId, topicId, parentReplyId);
     const text = must(prepareForumBody(body));
     this.writes.assert(userId);
     const stamp = now.toISOString();
@@ -130,6 +147,9 @@ export class ForumService {
       id: randomUUID(),
       topicId,
       authorUserId: userId,
+      parentReplyId: placed.parentReplyId,
+      targetUserId: placed.targetUserId,
+      targetNickname: placed.targetNickname,
       body: text.body,
       status: 'visible',
       likeCount: 0,
@@ -143,6 +163,7 @@ export class ForumService {
         topicId,
         authorUserId: userId,
         topicAuthorUserId: topic.authorUserId,
+        parentAuthorUserId: placed.targetUserId,
         body: text.body,
       });
     } catch {
@@ -297,10 +318,55 @@ export class ForumService {
     return { nickname: saved.nickname };
   }
 
-  private async visibleReplies(topicId: string, userId: string, page: number, limit: number) {
-    const listed = await this.db.listReplies(topicId, page, limit);
-    const rows = listed.rows.filter((row) => row.status === 'visible' || (row.status === 'hidden' && row.authorUserId === userId));
+  private async visibleReplies(topicId: string, userId: string, page: number, limit: number, scope?: ReplyListScope) {
+    const listed = await this.db.listReplies(topicId, page, limit, scope);
+    const rows = scope
+      ? listed.rows
+      : listed.rows.filter((row) => row.status === 'visible' || (row.status === 'hidden' && row.authorUserId === userId));
     return { items: await presentReplies(this.db, rows, userId), page, limit, hasMore: listed.hasMore };
+  }
+
+  private async replyScope(
+    topicId: string,
+    viewerId: string,
+    options?: { roots?: boolean; parentReplyId?: string },
+  ): Promise<ReplyListScope | undefined> {
+    if (options?.parentReplyId) {
+      const parent = await this.db.findReply(options.parentReplyId);
+      if (!parent || parent.topicId !== topicId) {
+        throw new ApiError(404, 'forum_not_found', 'Yanıt bulunamadı.');
+      }
+      if (parent.status === 'hidden' && parent.authorUserId !== viewerId) {
+        throw new ApiError(404, 'forum_not_found', 'Yanıt bulunamadı.');
+      }
+      return { kind: 'children', parentReplyId: parent.parentReplyId ?? parent.id, viewerId };
+    }
+    if (options?.roots) return { kind: 'roots', viewerId };
+    return undefined;
+  }
+
+  private async placeReply(userId: string, topicId: string, parentReplyId?: string) {
+    if (!parentReplyId) {
+      return { parentReplyId: null, targetUserId: null, targetNickname: null };
+    }
+    const parent = await this.db.findReply(parentReplyId);
+    if (!parent || parent.topicId !== topicId || parent.status === 'deleted' || (parent.status === 'hidden' && parent.authorUserId !== userId)) {
+      throw new ApiError(404, 'forum_not_found', 'Yanıt bulunamadı.');
+    }
+    const names = await this.db.nicknames([parent.authorUserId]);
+    return {
+      parentReplyId: parent.parentReplyId ?? parent.id,
+      targetUserId: parent.authorUserId,
+      targetNickname: names.get(parent.authorUserId) ?? 'Üye',
+    };
+  }
+
+  private async focusReply(topicId: string, viewerId: string, replyId?: string) {
+    if (!replyId) return null;
+    const row = await this.db.findReply(replyId);
+    if (!row || row.topicId !== topicId || row.status === 'deleted') return null;
+    if (row.status === 'hidden' && row.authorUserId !== viewerId) return null;
+    return presentReply(this.db, row, viewerId);
   }
 
   private async refreshTopic(topic: ForumTopicRow) {

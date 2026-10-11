@@ -31,7 +31,10 @@ export class ForumController {
   @Get('topics/:id')
   @UseGuards(OptionalAccessTokenGuard)
   topic(@OptionalAuth() principal: AccessPrincipal | null, @Param('id', ParseUUIDPipe) id: string, @Query() query: ForumPageDto) {
-    return this.forum.topic(principal?.userId ?? null, id, query.page ?? 1, query.limit ?? 20);
+    return this.forum.topic(principal?.userId ?? null, id, query.page ?? 1, query.limit ?? 20, {
+      roots: query.roots,
+      focusReplyId: query.replyId,
+    });
   }
 
   @Patch('topics/:id')
@@ -50,14 +53,17 @@ export class ForumController {
   @Get('topics/:id/replies')
   @UseGuards(OptionalAccessTokenGuard)
   replies(@OptionalAuth() principal: AccessPrincipal | null, @Param('id', ParseUUIDPipe) id: string, @Query() query: ForumPageDto) {
-    return this.forum.replies(principal?.userId ?? null, id, query.page ?? 1, query.limit ?? 20);
+    return this.forum.replies(principal?.userId ?? null, id, query.page ?? 1, query.limit ?? 20, {
+      roots: query.roots,
+      parentReplyId: query.parentReplyId,
+    });
   }
 
   @Post('topics/:id/replies')
   @UseGuards(AccessTokenGuard)
   @HttpCode(201)
   createReply(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string, @Body() dto: SaveForumReplyDto) {
-    return this.forum.createReply(principal.userId, id, dto.body);
+    return this.forum.createReply(principal.userId, id, dto.body, new Date(), dto.parentReplyId);
   }
 
   @Patch('replies/:id')

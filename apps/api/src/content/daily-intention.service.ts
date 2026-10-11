@@ -15,7 +15,7 @@ import { assertStaffPermission } from '../access/assert-staff.js';
 import { ApiError } from '../common/api-error.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { SaveDailyIntentionDto } from './dto/daily-intention.dto.js';
-import { utcDate } from './daily.service.js';
+import { daysBefore, utcDate } from './daily.service.js';
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -57,7 +57,16 @@ export class DailyIntentionService {
       }
     }
     const pool = await this.pool(date);
-    const picked = selectDailyIntention(pool, userId, date);
+    const recent = await this.prisma.dailyIntentionAssignment.findMany({
+      where: { userId, localDate: { gte: daysBefore(date, 7), lt: day } },
+      select: { intentionId: true },
+    });
+    const picked = selectDailyIntention(
+      pool,
+      userId,
+      date,
+      recent.map((row) => row.intentionId),
+    );
     if (!picked) {
       return null;
     }

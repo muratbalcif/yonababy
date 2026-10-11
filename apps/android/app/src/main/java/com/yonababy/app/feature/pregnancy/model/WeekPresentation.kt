@@ -207,6 +207,22 @@ fun sizeCard(payload: WeekPayload): SizeCard? {
     )
 }
 
+fun weekParagraphs(text: String): List<String> {
+    val trimmed = text.trim()
+    if (trimmed.isEmpty()) {
+        return emptyList()
+    }
+    return trimmed.split(Regex("\\n\\s*\\n")).map { it.trim() }.filter { it.isNotEmpty() }
+}
+
+fun sourceLink(url: String?): String? {
+    val clean = url?.trim().orEmpty()
+    if (clean.startsWith("https://") || clean.startsWith("http://")) {
+        return clean
+    }
+    return null
+}
+
 fun futureNote(timing: String?): String? {
     if (timing != "future") {
         return null

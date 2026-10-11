@@ -12,6 +12,7 @@ import type {
   ForumFollowRow,
   ForumProfileRow,
   ForumReplyRow,
+  ReplyListScope,
   ForumReportRow,
   ForumTopicQuery,
   ForumTopicRow,
@@ -312,14 +313,40 @@ export class PrismaForumDb implements ForumDb {
     return toTopic(saved);
   }
 
-  async listReplies(topicId: string, page: number, limit: number) {
+  async listReplies(topicId: string, page: number, limit: number, scope?: ReplyListScope) {
     const rows = await this.prisma.forumReply.findMany({
-      where: { topicId },
+      where: replyWhere(topicId, scope),
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       skip: (page - 1) * limit,
       take: limit + 1,
     });
     return { rows: rows.slice(0, limit).map(toReply), hasMore: rows.length > limit };
+  }
+
+  async childCounts(parentIds: string[], viewerId: string) {
+    const counts = new Map<string, number>();
+    if (parentIds.length === 0) return counts;
+    const rows = await this.prisma.forumReply.groupBy({
+      by: ['parentReplyId'],
+      where: {
+        parentReplyId: { in: parentIds },
+        OR: visibleOrOwn(viewerId),
+      },
+      _count: { _all: true },
+    });
+    for (const row of rows) {
+      if (row.parentReplyId) counts.set(row.parentReplyId, row._count._all);
+    }
+    return counts;
+  }
+
+  async likedIds(userId: string, targetType: string, targetIds: string[]) {
+    if (!userId || targetIds.length === 0) return new Set<string>();
+    const rows = await this.prisma.forumLike.findMany({
+      where: { userId, targetType, targetId: { in: targetIds } },
+      select: { targetId: true },
+    });
+    return new Set(rows.map((row) => row.targetId));
   }
 
   async listOwnReplies(authorUserId: string, page: number, limit: number) {
@@ -619,16 +646,56 @@ function toTopic(row: TopicSql): ForumTopicRow {
   };
 }
 
-function toReply(row: { id: string; topicId: string; authorUserId: string; body: string; status: string; likeCount: number; createdAt: Date; updatedAt: Date }): ForumReplyRow {
+function toReply(row: {
+  id: string;
+  topicId: string;
+  authorUserId: string;
+  parentReplyId?: string | null;
+  targetUserId?: string | null;
+  targetNickname?: string | null;
+  body: string;
+  status: string;
+  likeCount: number;
+  createdAt: Date;
+  updatedAt: Date;
+}): ForumReplyRow {
   return {
     id: row.id,
     topicId: row.topicId,
     authorUserId: row.authorUserId,
+    parentReplyId: row.parentReplyId ?? null,
+    targetUserId: row.targetUserId ?? null,
+    targetNickname: row.targetNickname ?? null,
     body: row.body,
     status: row.status,
     likeCount: row.likeCount,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function visibleOrOwn(viewerId: string): Prisma.ForumReplyWhereInput[] {
+  const visible: Prisma.ForumReplyWhereInput[] = [{ status: 'visible' }];
+  if (viewerId) visible.push({ status: 'hidden', authorUserId: viewerId });
+  return visible;
+}
+
+function replyWhere(topicId: string, scope?: ReplyListScope): Prisma.ForumReplyWhereInput {
+  if (!scope) return { topicId };
+  if (scope.kind === 'children') {
+    return { topicId, parentReplyId: scope.parentReplyId, OR: visibleOrOwn(scope.viewerId) };
+  }
+  const viewer = scope.viewerId;
+  return {
+    topicId,
+    parentReplyId: null,
+    OR: [
+      ...visibleOrOwn(viewer),
+      {
+        status: 'deleted',
+        children: { some: { OR: visibleOrOwn(viewer) } },
+      },
+    ],
   };
 }
 
@@ -668,6 +735,9 @@ function replyData(row: ForumReplyRow) {
     id: row.id,
     topicId: row.topicId,
     authorUserId: row.authorUserId,
+    parentReplyId: row.parentReplyId,
+    targetUserId: row.targetUserId,
+    targetNickname: row.targetNickname,
     body: row.body,
     status: row.status,
     likeCount: row.likeCount,

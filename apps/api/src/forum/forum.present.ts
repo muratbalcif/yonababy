@@ -25,19 +25,36 @@ export async function presentTopics(db: ForumDb, rows: ForumTopicRow[], userId: 
 }
 
 export async function presentReplies(db: ForumDb, rows: ForumReplyRow[], userId: string) {
-  const names = await db.nicknames(rows.map((row) => row.authorUserId));
-  return Promise.all(rows.map((row) => presentReply(db, row, userId, names.get(row.authorUserId) ?? 'Üye')));
+  const ids = rows.map((row) => row.id);
+  const [names, likes, counts] = await Promise.all([
+    db.nicknames(rows.map((row) => row.authorUserId)),
+    userId ? db.likedIds(userId, 'reply', ids) : Promise.resolve(new Set<string>()),
+    db.childCounts(ids, userId),
+  ]);
+  return rows.map((row) => toReplyView(row, userId, names.get(row.authorUserId) ?? 'Üye', likes.has(row.id), counts.get(row.id) ?? 0));
 }
 
 export async function presentReply(db: ForumDb, row: ForumReplyRow, userId: string, nickname?: string) {
+  const [view] = await presentReplies(db, [row], userId);
+  if (nickname && view && row.status !== 'deleted') {
+    return { ...view, author: { nickname } };
+  }
+  return view;
+}
+
+function toReplyView(row: ForumReplyRow, userId: string, nickname: string, liked: boolean, replyCount: number) {
+  const deleted = row.status === 'deleted';
   return {
     id: row.id,
     topicId: row.topicId,
-    body: row.body,
-    status: row.authorUserId === userId ? row.status : 'visible',
-    author: { nickname: nickname ?? (await db.nicknames([row.authorUserId])).get(row.authorUserId) ?? 'Üye' },
+    parentReplyId: row.parentReplyId,
+    targetNickname: deleted ? null : row.targetNickname,
+    body: deleted ? '' : row.body,
+    status: deleted ? 'deleted' : row.authorUserId === userId ? row.status : 'visible',
+    author: { nickname: deleted ? 'Üye' : nickname },
     likeCount: row.likeCount,
-    liked: userId ? await db.hasLike(userId, 'reply', row.id) : false,
+    liked,
+    replyCount,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

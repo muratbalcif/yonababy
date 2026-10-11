@@ -17,12 +17,33 @@ import com.yonababy.app.ui.Page
 @Composable
 fun PregnancyScreen(
     state: PregnancyUiState,
+    babyName: String?,
+    trimester: Int?,
+    memories: com.yonababy.app.feature.journal.state.WeekMemoryUi,
     onBack: () -> Unit,
     onAction: (PregnancyUiAction) -> Unit,
     onEffect: (PregnancyUiEffect) -> Unit,
+    onChooseName: () -> Unit,
+    onAddMemory: () -> Unit,
+    onOpenMemory: (com.yonababy.app.feature.journal.model.JournalEntry) -> Unit,
+    onOpenMemories: () -> Unit,
+    onRetryMemories: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().background(Page).verticalScroll(rememberScrollState())) {
-        WeekDetail(state, onBack, onAction, onEffect)
+        WeekDetail(
+            state,
+            babyName,
+            trimester,
+            memories,
+            onBack,
+            onAction,
+            onEffect,
+            onChooseName,
+            onAddMemory,
+            onOpenMemory,
+            onOpenMemories,
+            onRetryMemories,
+        )
         BannerAd()
     }
 }

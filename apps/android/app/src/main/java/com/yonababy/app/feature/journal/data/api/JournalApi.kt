@@ -16,7 +16,11 @@ import retrofit2.http.Query
 
 interface JournalApi {
     @GET("/api/v1/journal")
-    suspend fun journal(@Query("page") page: Int, @Query("limit") limit: Int): JournalPageWire
+    suspend fun journal(
+        @Query("page") page: Int,
+        @Query("limit") limit: Int,
+        @Query("week") week: Int? = null,
+    ): JournalPageWire
 
     @POST("/api/v1/journal")
     suspend fun createJournal(@Body body: JournalWrite): JournalEntryWire

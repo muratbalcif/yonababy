@@ -40,7 +40,11 @@ interface ForumApi {
     ): ForumTopicPageWire
 
     @GET("/api/v1/forum/topics/{id}")
-    suspend fun topic(@Path("id") id: String): ForumTopicDetailWire
+    suspend fun topic(
+        @Path("id") id: String,
+        @Query("roots") roots: Boolean?,
+        @Query("replyId") replyId: String?,
+    ): ForumTopicDetailWire
 
     @POST("/api/v1/forum/topics")
     suspend fun createTopic(@Body body: ForumTopicBody): ForumTopicWire
@@ -56,6 +60,8 @@ interface ForumApi {
         @Path("id") id: String,
         @Query("page") page: Int,
         @Query("limit") limit: Int,
+        @Query("parentReplyId") parentReplyId: String?,
+        @Query("roots") roots: Boolean?,
     ): ForumReplyPageWire
 
     @POST("/api/v1/forum/topics/{id}/replies")

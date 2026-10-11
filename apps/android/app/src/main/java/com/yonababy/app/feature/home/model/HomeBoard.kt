@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.home.model
 
+import com.yonababy.app.feature.daily.model.DailyItem
 import com.yonababy.app.feature.journal.model.JournalEntry
 import com.yonababy.app.feature.pregnancy.model.approachingBirth
 import com.yonababy.app.feature.reminder.model.ReminderPlan
@@ -44,6 +45,14 @@ fun homeHello(greeting: String, name: String?): String {
         return greeting
     }
     return "$greeting, $clean"
+}
+
+data class HomeWeekSpan(val progress: Float, val passed: Int, val left: Int)
+
+fun homeWeekSpan(week: Int): HomeWeekSpan {
+    val passed = week.coerceAtLeast(0).coerceAtMost(40)
+    val left = (40 - week).coerceAtLeast(0)
+    return HomeWeekSpan(passed / 40f, passed, left)
 }
 
 fun homeWeekLine(week: Int?, day: Int?): String? {
@@ -111,6 +120,12 @@ fun homeSpiritPreview(item: SpiritItem): String {
         return summary
     }
     return item.body.trim()
+}
+
+fun homeKindness(readings: List<DailyItem>, featuredId: String?): DailyItem? {
+    return readings.firstOrNull { item ->
+        item.id != featuredId && (item.summary.isNotBlank() || item.body.isNotBlank())
+    }
 }
 
 fun showBirthOnHome(spiritOn: Boolean, trimester: Int?, hasContent: Boolean): Boolean {

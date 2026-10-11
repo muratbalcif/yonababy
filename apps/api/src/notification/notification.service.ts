@@ -13,7 +13,7 @@ import {
   type NotificationType,
 } from '@yonababy/shared';
 import { ApiError } from '../common/api-error.js';
-import type { ForumLikeNotice, ForumNotices, ForumReplyNotice } from '../forum/forum-notices.js';
+import { replyNoticeRecipients, type ForumLikeNotice, type ForumNotices, type ForumReplyNotice } from '../forum/forum-notices.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { setPasswordNotice } from './notice-bus.js';
@@ -295,22 +295,24 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
   }
 
   async onReply(event: ForumReplyNotice) {
-    if (event.topicAuthorUserId !== event.authorUserId) {
+    for (const userId of replyNoticeRecipients(event)) {
+      const toParent = userId === event.parentAuthorUserId;
       await this.publish({
-        userId: event.topicAuthorUserId,
+        userId,
         type: 'FORUM_REPLY',
         title: 'Yanıt',
-        body: '💬 Konuna yeni bir cevap geldi.',
+        body: toParent ? '💬 Yorumuna yeni bir yanıt geldi.' : '💬 Konuna yeni bir cevap geldi.',
         deepLink: `nur://forum/topic/${event.topicId}/reply/${event.replyId}`,
-        referenceId: `reply:${event.replyId}`,
+        referenceId: toParent ? `reply-to:${event.replyId}` : `reply:${event.replyId}`,
       });
     }
+    const direct = new Set(replyNoticeRecipients(event));
     const follows = await this.prisma.forumTopicFollow.findMany({
       where: { topicId: event.topicId },
       select: { userId: true },
     });
     for (const follow of follows) {
-      if (follow.userId === event.authorUserId || follow.userId === event.topicAuthorUserId) {
+      if (follow.userId === event.authorUserId || direct.has(follow.userId)) {
         continue;
       }
       await this.publish({
@@ -328,7 +330,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy, Forum
     }
     const profiles = await this.prisma.forumProfile.findMany({ where: { nicknameKey: { in: keys } }, select: { userId: true } });
     for (const profile of profiles) {
-      if (profile.userId === event.authorUserId || profile.userId === event.topicAuthorUserId) {
+      if (profile.userId === event.authorUserId || direct.has(profile.userId)) {
         continue;
       }
       await this.publish({

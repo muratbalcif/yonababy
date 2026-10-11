@@ -9,6 +9,7 @@ import com.yonababy.app.feature.forum.presentation.ForumEvent
 import com.yonababy.app.feature.forum.domain.ForumRepository
 import com.yonababy.app.feature.forum.domain.ForumRewardGate
 import com.yonababy.app.feature.forum.state.ForumReward
+import com.yonababy.app.feature.forum.state.ForumThread
 import com.yonababy.app.feature.forum.state.ForumUi
 
 import com.yonababy.app.ui.*
@@ -70,6 +71,7 @@ class ForumViewModel @Inject constructor(
     private var adsOn = false
     private var pending: ForumIntent? = null
     private var requestedTopicId: String? = null
+    private var pendingFocusReplyId: String? = null
     private var topicsInFlight = false
     private var feedGeneration = 0
     private var repliesInFlight = false
@@ -99,7 +101,8 @@ class ForumViewModel @Inject constructor(
         adsOn = enabled
     }
 
-    fun requestTopic(id: String) {
+    fun requestTopic(id: String, replyId: String? = null) {
+        pendingFocusReplyId = replyId?.takeIf { it.isNotBlank() }
         if (!started) {
             requestedTopicId = id
             return
@@ -325,7 +328,7 @@ class ForumViewModel @Inject constructor(
         val id = requestedTopicId ?: return false
         requestedTopicId = null
         stateFlow.update {
-            it.copy(place = ForumPlace.Topic, topic = null, replies = emptyList(), topicMissing = false, error = null)
+            it.copy(place = ForumPlace.Topic, topic = null, replies = emptyList(), threads = emptyMap(), replyToId = null, replyToNickname = null, replyMissing = false, topicMissing = false, error = null)
         }
         loadTopic(id)
         return true
@@ -338,32 +341,108 @@ class ForumViewModel @Inject constructor(
         }
         trail.addLast(stateFlow.value.place)
         stateFlow.update {
-            it.copy(place = ForumPlace.Topic, topic = null, replies = emptyList(), topicMissing = false, error = null, editingTopic = false, editingReplyId = null)
+            it.copy(place = ForumPlace.Topic, topic = null, replies = emptyList(), threads = emptyMap(), replyToId = null, replyToNickname = null, replyMissing = false, topicMissing = false, error = null, editingTopic = false, editingReplyId = null)
         }
         loadTopic(id)
     }
 
     fun loadTopic(id: String) {
         val generation = ++topicGeneration
+        val focusId = pendingFocusReplyId
+        pendingFocusReplyId = null
         viewModelScope.launch {
-            stateFlow.update { it.copy(loading = it.topic?.id != id, error = null, topicMissing = false) }
+            stateFlow.update { it.copy(loading = it.topic?.id != id, error = null, topicMissing = false, replyMissing = false) }
             try {
-                val detail = take { forum.topic(id) }
+                val detail = take { forum.topic(id, focusId) }
                 if (generation != topicGeneration) return@launch
+                val focus = detail.focus
+                val replies = if (focus != null && focus.parentReplyId == null && detail.replies.none { it.id == focus.id }) {
+                    listOf(focus) + detail.replies
+                } else {
+                    detail.replies
+                }
                 stateFlow.update {
                     it.copy(
                         loading = false,
                         notice = detail.notice ?: it.notice,
                         topic = detail.topic,
-                        replies = detail.replies,
+                        replies = replies,
+                        threads = emptyMap(),
                         replyPage = detail.page,
                         replyHasMore = detail.hasMore,
                         topicMissing = false,
+                        replyMissing = focusId != null && focus == null,
                     )
+                }
+                if (focus?.parentReplyId != null) {
+                    loadThread(focus.parentReplyId, reset = true, ensure = focus)
                 }
             } catch (error: ForumFailure) {
                 if (generation != topicGeneration) return@launch
                 fail(error.error, missingTopic = error.error.type == AppErrorType.NotFound)
+            }
+        }
+    }
+
+    override fun replyTo(id: String, nickname: String) {
+        stateFlow.update { it.copy(replyToId = id, replyToNickname = nickname, error = null) }
+    }
+
+    override fun clearReplyTo() {
+        stateFlow.update { it.copy(replyToId = null, replyToNickname = null) }
+    }
+
+    override fun toggleThread(rootId: String) {
+        val thread = stateFlow.value.threads[rootId]
+        if (thread?.open == true) {
+            stateFlow.update { it.copy(threads = it.threads + (rootId to thread.copy(open = false))) }
+            return
+        }
+        stateFlow.update {
+            val next = thread ?: ForumThread()
+            it.copy(threads = it.threads + (rootId to next.copy(open = true)))
+        }
+        if (thread == null || thread.items.isEmpty()) loadThread(rootId, reset = true)
+    }
+
+    override fun loadMoreThread(rootId: String) = loadThread(rootId, reset = false)
+
+    private val threadLoads = mutableSetOf<String>()
+
+    private fun loadThread(rootId: String, reset: Boolean, ensure: ForumReply? = null) {
+        val topicId = stateFlow.value.topic?.id ?: return
+        if (!threadLoads.add(rootId)) return
+        val page = if (reset) 1 else (stateFlow.value.threads[rootId]?.page ?: 0) + 1
+        stateFlow.update {
+            val thread = it.threads[rootId] ?: ForumThread(open = true)
+            it.copy(threads = it.threads + (rootId to thread.copy(open = true, loading = true)))
+        }
+        viewModelScope.launch {
+            try {
+                val result = take { forum.replies(topicId, page, parentReplyId = rootId) }
+                stateFlow.update { current ->
+                    val thread = current.threads[rootId] ?: ForumThread(open = true)
+                    val base = if (reset) emptyList() else thread.items
+                    val merged = (base + result.items).distinctBy { reply -> reply.id }
+                    val items = if (ensure != null && merged.none { reply -> reply.id == ensure.id }) listOf(ensure) + merged else merged
+                    current.copy(
+                        threads = current.threads + (rootId to thread.copy(
+                            items = items,
+                            page = result.page,
+                            hasMore = result.hasMore,
+                            open = true,
+                            loading = false,
+                        )),
+                    )
+                }
+            } catch (error: ForumFailure) {
+                stateFlow.update { current ->
+                    val thread = current.threads[rootId] ?: return@update current
+                    current.copy(threads = current.threads + (rootId to thread.copy(loading = false)))
+                }
+                fail(error.error)
+            } finally {
+                threadLoads.remove(rootId)
             }
         }
     }
@@ -376,7 +455,7 @@ class ForumViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = true, error = null) }
             try {
-                val result = take { forum.replies(topicId, page) }
+                val result = take { forum.replies(topicId, page, rootsOnly = true) }
                 stateFlow.update {
                     it.copy(
                         loading = false,
@@ -577,7 +656,12 @@ class ForumViewModel @Inject constructor(
             try {
                 val saved = take { forum.updateReply(id, body.trim()) }
                 stateFlow.update {
-                    it.copy(busy = false, editingReplyId = null, replies = it.replies.map { reply -> if (reply.id == id) saved else reply })
+                    it.copy(
+                        busy = false,
+                        editingReplyId = null,
+                        replies = it.replies.map { reply -> if (reply.id == id) saved else reply },
+                        threads = it.threads.mapValues { (_, thread) -> thread.copy(items = thread.items.map { reply -> if (reply.id == id) saved else reply }) },
+                    )
                 }
             } catch (error: ForumFailure) {
                 fail(error.error)
@@ -594,9 +678,23 @@ class ForumViewModel @Inject constructor(
             stateFlow.update { it.copy(busy = true, confirmDeleteReplyId = null) }
             try {
                 take { forum.deleteReply(id) }
-                stateFlow.update {
-                    val topic = it.topic?.copy(replyCount = (it.topic.replyCount - 1).coerceAtLeast(0))
-                    it.copy(busy = false, topic = topic, replies = it.replies.filter { reply -> reply.id != id }, message = "Yanıt silindi.")
+                stateFlow.update { current ->
+                    val topic = current.topic?.copy(replyCount = (current.topic.replyCount - 1).coerceAtLeast(0))
+                    val root = current.replies.find { reply -> reply.id == id }
+                    val replies = when {
+                        root != null && root.replyCount > 0 -> current.replies.map { reply ->
+                            if (reply.id == id) reply.copy(body = "", status = "deleted", nickname = "Üye", targetNickname = null) else reply
+                        }
+                        root != null -> current.replies.filter { reply -> reply.id != id }
+                        else -> current.replies.map { reply ->
+                            val had = current.threads[reply.id]?.items?.any { child -> child.id == id } == true
+                            if (had) reply.copy(replyCount = (reply.replyCount - 1).coerceAtLeast(0)) else reply
+                        }
+                    }
+                    val threads = current.threads
+                        .mapValues { (_, thread) -> thread.copy(items = thread.items.filter { reply -> reply.id != id }) }
+                        .filterKeys { key -> replies.any { reply -> reply.id == key } }
+                    current.copy(busy = false, topic = topic, replies = replies, threads = threads, message = "Yanıt silindi.")
                 }
             } catch (error: ForumFailure) {
                 fail(error.error)
@@ -706,17 +804,35 @@ class ForumViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(busy = true, fields = ForumFields(), error = null) }
             try {
-                val saved = take { forum.createReply(topic.id, body) }
-                stateFlow.update {
-                    val updated = it.topic?.copy(replyCount = it.topic.replyCount + 1)
-                    val known = it.replies.any { reply -> reply.id == saved.id }
-                    it.copy(
+                val parentId = stateFlow.value.replyToId
+                val saved = take { forum.createReply(topic.id, body, parentId) }
+                stateFlow.update { current ->
+                    val updated = current.topic?.copy(replyCount = current.topic.replyCount + 1)
+                    val rootId = saved.parentReplyId
+                    val replies = if (rootId == null) {
+                        if (current.replies.any { reply -> reply.id == saved.id }) current.replies else current.replies + saved
+                    } else {
+                        current.replies.map { reply ->
+                            if (reply.id == rootId) reply.copy(replyCount = reply.replyCount + 1) else reply
+                        }
+                    }
+                    val threads = if (rootId == null) {
+                        current.threads
+                    } else {
+                        val thread = current.threads[rootId] ?: ForumThread(open = true)
+                        val items = if (thread.items.any { reply -> reply.id == saved.id }) thread.items else thread.items + saved
+                        current.threads + (rootId to thread.copy(items = items, open = true))
+                    }
+                    current.copy(
                         busy = false,
                         topic = updated,
-                        replies = if (known) it.replies else it.replies + saved,
-                        ownReplyIds = it.ownReplyIds + saved.id,
+                        replies = replies,
+                        threads = threads,
+                        ownReplyIds = current.ownReplyIds + saved.id,
                         fields = ForumFields(),
-                        replyStamp = it.replyStamp + 1,
+                        replyToId = null,
+                        replyToNickname = null,
+                        replyStamp = current.replyStamp + 1,
                     )
                 }
                 analytics.track(AnalyticsEvent.ForumReplyCreated)
@@ -733,6 +849,7 @@ class ForumViewModel @Inject constructor(
         val liked = when (type) {
             "topic" -> stateFlow.value.topic?.takeIf { it.id == id }?.liked ?: stateFlow.value.topics.firstOrNull { it.id == id }?.liked
             else -> stateFlow.value.replies.firstOrNull { it.id == id }?.liked
+                ?: stateFlow.value.threads.values.firstNotNullOfOrNull { thread -> thread.items.firstOrNull { reply -> reply.id == id }?.liked }
         } ?: return
         viewModelScope.launch {
             stateFlow.update { it.copy(liking = it.liking + key) }
@@ -744,6 +861,9 @@ class ForumViewModel @Inject constructor(
                         topics = it.topics.map { topic -> if (type == "topic" && topic.id == id) topic.copy(liked = result.liked, likeCount = result.likeCount) else topic },
                         topic = it.topic?.let { topic -> if (type == "topic" && topic.id == id) topic.copy(liked = result.liked, likeCount = result.likeCount) else topic },
                         replies = it.replies.map { reply -> if (type == "reply" && reply.id == id) reply.copy(liked = result.liked, likeCount = result.likeCount) else reply },
+                        threads = it.threads.mapValues { (_, thread) ->
+                            thread.copy(items = thread.items.map { reply -> if (type == "reply" && reply.id == id) reply.copy(liked = result.liked, likeCount = result.likeCount) else reply })
+                        },
                     )
                 }
             } catch (error: ForumFailure) {

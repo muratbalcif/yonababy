@@ -1,9 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import {
   DAILY_USER_CATEGORIES,
+  addCalendarDays,
   formatIsoDate,
   isDailyCategory,
   istanbulToday,
+  parseIsoDate,
   SPIRIT_TYPES,
   listDailyReadings,
   selectDailyContent,
@@ -213,4 +215,9 @@ function isUniqueViolation(error: unknown): boolean {
 
 export function utcDate(iso: string): Date {
   return new Date(`${iso}T00:00:00.000Z`);
+}
+
+export function daysBefore(iso: string, days: number): Date {
+  const parsed = parseIsoDate(iso);
+  return utcDate(parsed ? formatIsoDate(addCalendarDays(parsed, -days)) : iso);
 }

@@ -19,7 +19,7 @@ import { ApiError } from '../common/api-error.js';
 import { PregnancyService } from '../pregnancy/pregnancy.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { DailyIntentionService } from './daily-intention.service.js';
-import { DailyService, utcDate } from './daily.service.js';
+import { DailyService, daysBefore, utcDate } from './daily.service.js';
 import { spiritInclude, toSpiritCatalogRow } from './spirit-row.js';
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -402,9 +402,8 @@ export class ContentService {
     const [candidates, history] = await Promise.all([
       this.spiritCandidates(),
       this.prisma.spiritDailyAssignment.findMany({
-        where: { userId, localDate: { lt: day } },
-        orderBy: { localDate: 'desc' },
-        take: 40,
+        where: { userId, localDate: { gte: daysBefore(date, 7), lt: day } },
+        select: { contentId: true },
       }),
     ]);
     const selected = selectSpiritJourney({

@@ -102,6 +102,12 @@ final class HomeBabyTests: XCTestCase {
         XCTAssertEqual(model.browsedWeek?.content?.motherChanges, "Anne")
         XCTAssertEqual(HomeCopy.weekLine(week: model.board?.week, day: model.board?.day), "12. hafta, 2. gün")
     }
+
+    func testGestationShareUsesThe293DayScale() {
+        XCTAssertEqual(HomeCopy.gestationShare(week: 0, day: 0), 0)
+        XCTAssertEqual(HomeCopy.gestationShare(week: 15, day: 4), Double(15 * 7 + 4) / 293, accuracy: 0.0001)
+        XCTAssertEqual(HomeCopy.gestationShare(week: 41, day: 6), 1)
+    }
 }
 
 private func repository(_ transport: BoardTransport) -> HomeRepository {

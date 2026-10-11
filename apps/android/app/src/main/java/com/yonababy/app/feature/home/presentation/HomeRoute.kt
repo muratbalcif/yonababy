@@ -41,7 +41,11 @@ fun HomeRoute(
     onSpiritItem: (String) -> Unit,
     onNotifications: () -> Unit,
     onBabyName: () -> Unit,
+    onForum: () -> Unit,
     onOpenStory: () -> Unit,
+    onProfile: () -> Unit,
+    onReminders: () -> Unit,
+    onBabyDevelop: () -> Unit,
 ) {
     val home: HomeViewModel = hiltViewModel()
     val pregnancy: PregnancyViewModel = hiltViewModel()
@@ -52,7 +56,11 @@ fun HomeRoute(
     val spiritOn = state.preferences.spirit
     val birthOn = spiritOn && state.pregnancy?.status != "born" && approachingBirth(state.pregnancy?.trimester)
     LaunchedEffect(state.userId) {
-        if (state.userId.isNotBlank()) daily.loadForHome()
+        if (state.userId.isNotBlank()) {
+            daily.loadForHome()
+            home.loadUnread()
+            home.loadVisit()
+        }
         home.loadJournal()
     }
     LaunchedEffect(state.userId, spiritOn) { home.loadSpirit(spiritOn) }
@@ -78,6 +86,7 @@ fun HomeRoute(
         pregnancy::reloadHomeDevelopment,
         onNotifications,
         onBabyName,
+        onForum,
         onDaily = daily::openToday,
         onOpenDailyList = daily::openReadings,
         onRetryDaily = daily::loadForHome,
@@ -88,6 +97,10 @@ fun HomeRoute(
         onCorrectBirth = { pregnancy.openBirth(true) },
         onUndoBirth = { undoAsk = true },
         onOpenStory = onOpenStory,
+        onProfile = onProfile,
+        onReminders = onReminders,
+        onOpenReading = daily::openListedReading,
+        onBabyDevelop = onBabyDevelop,
     )
     if (birth.open) {
         BirthDialog(

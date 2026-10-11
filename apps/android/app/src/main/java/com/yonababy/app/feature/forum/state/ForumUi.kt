@@ -9,6 +9,14 @@ sealed interface ForumReward {
     data class Reply(val body: String) : ForumReward
 }
 
+data class ForumThread(
+    val items: List<ForumReply> = emptyList(),
+    val page: Int = 0,
+    val hasMore: Boolean = false,
+    val open: Boolean = false,
+    val loading: Boolean = false,
+)
+
 data class ForumUi(
     val place: ForumPlace = ForumPlace.Home,
     val tab: ForumTab = ForumTab.Latest,
@@ -44,4 +52,8 @@ data class ForumUi(
     val ownTopicIds: Set<String> = emptySet(),
     val ownReplyIds: Set<String> = emptySet(),
     val ownTopics: List<ForumTopic> = emptyList(),
+    val threads: Map<String, ForumThread> = emptyMap(),
+    val replyToId: String? = null,
+    val replyToNickname: String? = null,
+    val replyMissing: Boolean = false,
 )

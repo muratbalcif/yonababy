@@ -1,3 +1,5 @@
+import { pickDiverse } from './spirit-journey.js';
+
 export type DailyIntentionCandidate = {
   id: string;
   title: string;
@@ -28,8 +30,13 @@ export function dailyIntentionPool(items: DailyIntentionCandidate[], date: strin
   return published.filter((item) => !item.publishDate);
 }
 
-export function selectDailyIntention(items: DailyIntentionCandidate[], userId: string, date: string): string | null {
-  return pickDailyIntention(dailyIntentionPool(items, date), `${userId}|${date}|intention`);
+export function selectDailyIntention(
+  items: DailyIntentionCandidate[],
+  userId: string,
+  date: string,
+  recentIds: string[] = [],
+): string | null {
+  return pickDiverse(dailyIntentionPool(items, date), userId, date, 'intention', recentIds);
 }
 
 export function refreshDailyIntention(
@@ -40,7 +47,7 @@ export function refreshDailyIntention(
 ): string | null {
   const exclude = new Set(excludeIds);
   const pool = dailyIntentionPool(items, date).filter((item) => !exclude.has(item.id));
-  return pickDailyIntention(pool, `${userId}|${date}|intention|refresh|${[...exclude].sort().join(',')}`);
+  return pickDailyIntention(pool, userId, date, 'intention|refresh');
 }
 
 export function spiritualNoticeContentId(
@@ -100,19 +107,6 @@ export function copyDailyIntentions(
   return { copied, skipped };
 }
 
-function pickDailyIntention(pool: DailyIntentionCandidate[], key: string): string | null {
-  if (pool.length === 0) {
-    return null;
-  }
-  const top = Math.max(...pool.map((item) => item.priority));
-  const best = pool.filter((item) => item.priority === top).sort((left, right) => left.id.localeCompare(right.id));
-  return best[stableIndex(key, best.length)]?.id ?? null;
-}
-
-function stableIndex(key: string, size: number): number {
-  let hash = 0;
-  for (const char of key) {
-    hash = (Math.imul(hash, 33) + char.charCodeAt(0)) >>> 0;
-  }
-  return hash % size;
+function pickDailyIntention(pool: DailyIntentionCandidate[], userId: string, date: string, role: string): string | null {
+  return pickDiverse(pool, userId, date, role, []);
 }

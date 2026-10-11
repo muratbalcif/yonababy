@@ -1,6 +1,7 @@
 package com.yonababy.app.feature.journal.viewmodel
 
 import com.yonababy.app.feature.journal.state.JournalUi
+import com.yonababy.app.feature.journal.state.WeekMemoryUi
 
 import com.yonababy.app.ui.*
 
@@ -35,7 +36,23 @@ class JournalViewModel @Inject constructor(
     private val photoSession = JournalPhotoSession(photoRepository)
     private val covers = linkedMapOf<String, ByteArray>()
     private val stateFlow = MutableStateFlow(JournalUi())
+    private var ownerId: String? = null
+    private var generation = 0
+    private var listWeek: Int? = null
+    private var weekTicket = 0
     val state: StateFlow<JournalUi> = stateFlow
+
+    fun bindOwner(userId: String) {
+        if (ownerId == userId) return
+        val switched = ownerId != null
+        ownerId = userId
+        if (!switched) return
+        generation += 1
+        listWeek = null
+        photoSession.clear()
+        covers.clear()
+        stateFlow.value = JournalUi()
+    }
 
     fun onEvent(event: JournalEvent) {
         when (event) {
@@ -55,21 +72,25 @@ class JournalViewModel @Inject constructor(
         }
     }
 
-    fun load(reset: Boolean = true, open: JournalEntry? = null) {
+    fun load(reset: Boolean = true, open: JournalEntry? = null, week: Int? = null) {
+        if (reset) listWeek = week
         val page = if (reset) 1 else stateFlow.value.page + 1
+        val filter = listWeek
+        val generationAtStart = generation
         viewModelScope.launch {
             stateFlow.update {
                 it.copy(
                     loading = true,
                     error = null,
-                    items = if (reset) emptyList() else it.items,
+                    items = it.items,
                     selected = if (reset) null else it.selected,
                     editing = if (reset) false else it.editing,
                     confirmDelete = if (reset) false else it.confirmDelete,
                 )
             }
             try {
-                val result = journal.journal(page)
+                val result = journal.journal(page, filter)
+                if (generationAtStart != generation) return@launch
                 stateFlow.update { current ->
                     current.copy(
                         loading = false,
@@ -83,6 +104,7 @@ class JournalViewModel @Inject constructor(
                 loadCovers(shown.map { it.id })
                 stateFlow.value.selected?.let { loadImages(it.id) }
             } catch (error: ApiException) {
+                if (generationAtStart != generation) return@launch
                 stateFlow.update { it.copy(loading = false, error = journalErrorCopy(error.status, error.message)) }
             }
         }
@@ -131,30 +153,34 @@ class JournalViewModel @Inject constructor(
     fun save(title: String, body: String, entryDate: String, mood: String?, entryType: String) {
         val payload = com.yonababy.app.feature.journal.model.journalWrite(title, body, entryDate, mood, entryType)
         val current = stateFlow.value.selected
+        val generationAtStart = generation
         viewModelScope.launch {
-            stateFlow.update { it.copy(loading = true, error = null) }
+            stateFlow.update { it.copy(loading = true, savingPhoto = false, error = null) }
             try {
                 val saved = if (current == null) journal.createJournal(payload) else journal.updateJournal(current.id, payload)
+                if (generationAtStart != generation) return@launch
                 if (current == null) {
                     analytics.track(AnalyticsEvent.JournalEntryCreated(entryType))
                 }
                 if (photoSession.pending == null) {
-                    stateFlow.update { it.copy(loading = false, selected = saved, editing = false) }
+                    stateFlow.update { it.copy(loading = false, savingPhoto = false, selected = saved, editing = false) }
                     refreshItems()
                     return@launch
                 }
+                stateFlow.update { it.copy(loading = false, savingPhoto = true, selected = saved, error = null) }
                 val step = photoSession.begin(saved.id)
                 publishPhoto()
                 when (step) {
                     is PhotoStep.Uploaded -> showSavedPhotos(saved)
-                    is PhotoStep.NeedReward -> stateFlow.update { it.copy(loading = false, selected = saved, editing = true, error = null) }
-                    is PhotoStep.Held -> stateFlow.update { it.copy(loading = false, selected = saved, editing = true, error = photoSession.notice) }
+                    is PhotoStep.NeedReward -> stateFlow.update { it.copy(loading = false, savingPhoto = false, selected = saved, editing = true, error = null) }
+                    is PhotoStep.Held -> stateFlow.update { it.copy(loading = false, savingPhoto = false, selected = saved, editing = true, error = photoSession.notice) }
                 }
             } catch (error: ApiException) {
+                if (generationAtStart != generation) return@launch
                 if (current == null) {
                     analytics.track(AnalyticsEvent.FlowFailed("journal", analyticsReason(error.status)))
                 }
-                stateFlow.update { it.copy(loading = false, error = journalErrorCopy(error.status, error.message)) }
+                stateFlow.update { it.copy(loading = false, savingPhoto = false, error = journalErrorCopy(error.status, error.message)) }
             }
         }
     }
@@ -179,15 +205,16 @@ class JournalViewModel @Inject constructor(
     private fun rewardClosed(earned: Boolean) {
         val entryId = stateFlow.value.selected?.id ?: return
         viewModelScope.launch {
+            if (earned) stateFlow.update { it.copy(savingPhoto = true, error = null) }
             val step = photoSession.finishReward(entryId, earned)
             publishPhoto()
             when (step) {
                 is PhotoStep.Uploaded -> {
                     val entry = stateFlow.value.selected
-                    if (entry != null) showSavedPhotos(entry) else Unit
+                    if (entry != null) showSavedPhotos(entry) else stateFlow.update { it.copy(savingPhoto = false) }
                 }
-                is PhotoStep.NeedReward -> Unit
-                is PhotoStep.Held -> stateFlow.update { it.copy(error = photoSession.notice) }
+                is PhotoStep.NeedReward -> stateFlow.update { it.copy(savingPhoto = false) }
+                is PhotoStep.Held -> stateFlow.update { it.copy(savingPhoto = false, error = photoSession.notice) }
             }
         }
     }
@@ -198,6 +225,7 @@ class JournalViewModel @Inject constructor(
         stateFlow.update {
             it.copy(
                 loading = false,
+                savingPhoto = false,
                 selected = saved,
                 editing = false,
                 error = null,
@@ -223,8 +251,10 @@ class JournalViewModel @Inject constructor(
     }
 
     private suspend fun refreshItems() {
+        val generationAtStart = generation
         try {
-            val result = journal.journal(1)
+            val result = journal.journal(1, listWeek)
+            if (generationAtStart != generation) return
             stateFlow.update { it.copy(items = result.items, page = result.page, hasMore = result.hasMore) }
             loadCovers(result.items.map { it.id })
         } catch (_: ApiException) {
@@ -233,14 +263,16 @@ class JournalViewModel @Inject constructor(
     }
 
     private fun loadCovers(ids: List<String>) {
+        val generationAtStart = generation
         viewModelScope.launch {
             for (id in ids) {
-                if (photoRepository.mediaClosed() || covers.containsKey(id)) continue
+                if (generationAtStart != generation || photoRepository.mediaClosed() || covers.containsKey(id)) continue
                 val bytes = try {
                     photoRepository.cover(id)
                 } catch (_: ApiException) {
                     null
                 } ?: continue
+                if (generationAtStart != generation) return@launch
                 covers[id] = bytes
                 stateFlow.update { it.copy(thumbs = covers.toMap()) }
             }
@@ -249,13 +281,14 @@ class JournalViewModel @Inject constructor(
 
     private fun loadImages(entryId: String) {
         if (photoRepository.mediaClosed()) return
+        val generationAtStart = generation
         viewModelScope.launch {
             val bytes = try {
                 photoRepository.images(entryId)
             } catch (_: ApiException) {
                 emptyList()
             }
-            if (bytes.isEmpty()) return@launch
+            if (generationAtStart != generation || bytes.isEmpty()) return@launch
             covers[entryId] = bytes.first()
             stateFlow.update { current ->
                 val thumbs = covers.toMap()
@@ -264,16 +297,70 @@ class JournalViewModel @Inject constructor(
         }
     }
 
+    fun reloadWeek(week: Int) {
+        if (week !in 0..41) return
+        val ticket = ++weekTicket
+        val generationAtStart = generation
+        viewModelScope.launch {
+            stateFlow.update { it.copy(weekMemory = WeekMemoryUi(week = week, loading = true)) }
+            try {
+                val result = journal.journal(1, week)
+                if (ticket != weekTicket || generationAtStart != generation) return@launch
+                val latest = result.items.firstOrNull()
+                val known = latest?.id?.let { covers[it] }
+                stateFlow.update {
+                    it.copy(
+                        weekMemory = WeekMemoryUi(
+                            week = week,
+                            ready = true,
+                            items = result.items,
+                            hasMore = result.hasMore,
+                            thumb = known,
+                        ),
+                    )
+                }
+                if (latest != null && known == null) loadWeekCover(week, latest.id, ticket, generationAtStart)
+            } catch (_: ApiException) {
+                if (ticket != weekTicket || generationAtStart != generation) return@launch
+                stateFlow.update { it.copy(weekMemory = WeekMemoryUi(week = week, failed = true, ready = true)) }
+            }
+        }
+    }
+
+    private fun loadWeekCover(week: Int, entryId: String, ticket: Int, generationAtStart: Int) {
+        if (photoRepository.mediaClosed() || covers.containsKey(entryId)) return
+        viewModelScope.launch {
+            val bytes = try {
+                photoRepository.cover(entryId)
+            } catch (_: ApiException) {
+                null
+            } ?: return@launch
+            if (ticket != weekTicket || generationAtStart != generation) return@launch
+            covers[entryId] = bytes
+            stateFlow.update { state ->
+                val memory = state.weekMemory
+                if (memory.week != week || memory.items.firstOrNull()?.id != entryId) {
+                    state.copy(thumbs = covers.toMap())
+                } else {
+                    state.copy(weekMemory = memory.copy(thumb = bytes), thumbs = covers.toMap())
+                }
+            }
+        }
+    }
+
     fun confirmDelete() {
         val id = stateFlow.value.selected?.id ?: return
+        val generationAtStart = generation
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = true, confirmDelete = false, error = null) }
             try {
                 journal.deleteJournal(id)
+                if (generationAtStart != generation) return@launch
                 covers.remove(id)
                 stateFlow.update { it.copy(loading = false, selected = null, editing = false, photos = emptyList(), thumbs = covers.toMap()) }
                 load()
             } catch (error: ApiException) {
+                if (generationAtStart != generation) return@launch
                 stateFlow.update { it.copy(loading = false, error = journalErrorCopy(error.status, error.message)) }
             }
         }

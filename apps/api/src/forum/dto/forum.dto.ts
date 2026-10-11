@@ -35,6 +35,19 @@ export class ForumPageDto {
   @IsOptional()
   @IsIn(['latest', 'popular'])
   sort?: 'latest' | 'popular';
+
+  @IsOptional()
+  @IsUUID()
+  parentReplyId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  replyId?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => asFlag(value))
+  @IsBoolean()
+  roots?: boolean;
 }
 
 export class SaveForumTopicDto {
@@ -66,6 +79,10 @@ export class SaveForumReplyDto {
   @IsString()
   @MaxLength(FORUM_BODY_MAX)
   body!: string;
+
+  @IsOptional()
+  @IsUUID()
+  parentReplyId?: string;
 }
 
 export class ForumTargetDto {

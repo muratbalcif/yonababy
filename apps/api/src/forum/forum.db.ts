@@ -37,12 +37,19 @@ export type ForumReplyRow = {
   id: string;
   topicId: string;
   authorUserId: string;
+  parentReplyId: string | null;
+  targetUserId: string | null;
+  targetNickname: string | null;
   body: string;
   status: string;
   likeCount: number;
   createdAt: string;
   updatedAt: string;
 };
+
+export type ReplyListScope =
+  | { kind: 'roots'; viewerId: string }
+  | { kind: 'children'; parentReplyId: string; viewerId: string };
 
 export type ForumReportRow = {
   id: string;
@@ -194,7 +201,9 @@ export interface ForumDb {
   findTopic(id: string): Promise<ForumTopicRow | null>;
   insertTopic(row: ForumTopicRow): Promise<ForumTopicRow>;
   saveTopic(row: ForumTopicRow): Promise<ForumTopicRow>;
-  listReplies(topicId: string, page: number, limit: number): Promise<{ rows: ForumReplyRow[]; hasMore: boolean }>;
+  listReplies(topicId: string, page: number, limit: number, scope?: ReplyListScope): Promise<{ rows: ForumReplyRow[]; hasMore: boolean }>;
+  childCounts(parentIds: string[], viewerId: string): Promise<Map<string, number>>;
+  likedIds(userId: string, targetType: string, targetIds: string[]): Promise<Set<string>>;
   listOwnReplies(authorUserId: string, page: number, limit: number): Promise<{ rows: ForumReplyRow[]; hasMore: boolean }>;
   findReply(id: string): Promise<ForumReplyRow | null>;
   insertReply(row: ForumReplyRow): Promise<ForumReplyRow>;
