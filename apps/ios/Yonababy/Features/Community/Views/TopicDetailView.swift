@@ -19,11 +19,11 @@ struct TopicDetailView: View {
                 } else if let topic = detail.topic {
                     topicCard(topic)
                     Text(CommunityCopy.comments(topic.replyCount))
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(YonababyFont.sectionTitle)
                         .foregroundStyle(YonababyColor.ink)
                     if detail.replies.isEmpty {
                         Text("Henüz yorum yok.")
-                            .font(.system(size: 15))
+                            .font(YonababyFont.body)
                             .foregroundStyle(YonababyColor.muted)
                     } else {
                         ForEach(detail.replies) { reply in
@@ -40,7 +40,7 @@ struct TopicDetailView: View {
                     }
                     if let notice = detail.notice {
                         Text(notice)
-                            .font(.footnote)
+                            .font(YonababyFont.bodySmall)
                             .foregroundStyle(YonababyColor.ink)
                     }
                 }
@@ -97,7 +97,7 @@ struct TopicDetailView: View {
         VStack(alignment: .leading, spacing: 12) {
             if let name = topic.category?.name, !name.isEmpty {
                 Text(name)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(YonababyFont.badge)
                     .foregroundStyle(YonababyColor.accent)
                     .lineLimit(1)
                     .padding(.horizontal, 10)
@@ -105,18 +105,18 @@ struct TopicDetailView: View {
                     .background(YonababyColor.accentWash, in: Capsule())
             }
             Text(topic.title)
-                .font(.system(size: 28, weight: .semibold))
+                .font(YonababyFont.heroTitle)
                 .foregroundStyle(YonababyColor.ink)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 10) {
                 Text(String(topic.author.nickname.prefix(1)).uppercased())
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(YonababyFont.cardTitle)
                     .frame(width: 40, height: 40)
                     .background(YonababyColor.accentWash, in: Circle())
                     .foregroundStyle(YonababyColor.accent)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(topic.author.nickname).font(.system(size: 15, weight: .semibold)).foregroundStyle(YonababyColor.ink).lineLimit(1)
-                    Text(String((topic.createdAt ?? "").prefix(10))).font(.system(size: 13)).foregroundStyle(YonababyColor.muted)
+                    Text(topic.author.nickname).font(YonababyFont.button).foregroundStyle(YonababyColor.ink).lineLimit(1)
+                    Text(String((topic.createdAt ?? "").prefix(10))).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
                 }
                 Spacer(minLength: 8)
                 if topic.status == "visible" {
@@ -124,16 +124,16 @@ struct TopicDetailView: View {
                         Task { await detail.toggleFollow() }
                     }
                     .disabled(detail.followingBusy)
-                    .font(.subheadline.weight(.semibold))
+                    .font(YonababyFont.button)
                     .foregroundStyle(YonababyColor.accent)
                 }
             }
             if let body = topic.body, !body.isEmpty {
-                Text(body).font(.system(size: 16)).lineSpacing(6).foregroundStyle(YonababyColor.ink)
+                Text(body).font(YonababyFont.bodyLarge).lineSpacing(6).foregroundStyle(YonababyColor.ink)
             }
             if let noticeText = detail.noticeText, !noticeText.isEmpty {
                 Text(noticeText)
-                    .font(.system(size: 13))
+                    .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.muted)
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -149,7 +149,7 @@ struct TopicDetailView: View {
                     Text(CommunityCopy.share)
                 }
             }
-            .font(.subheadline.weight(.semibold))
+            .font(YonababyFont.button)
             .foregroundStyle(YonababyColor.accent)
         }
     }
@@ -159,11 +159,11 @@ struct TopicDetailView: View {
             if let name = detail.replyToName {
                 HStack {
                     Text(CommunityCopy.replying(to: name))
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(YonababyFont.cardTitle)
                         .foregroundStyle(YonababyColor.accent)
                     Spacer()
                     Button("Vazgeç") { detail.clearReplyTarget() }
-                        .font(.subheadline.weight(.semibold))
+                        .font(YonababyFont.button)
                 }
             }
             HStack(alignment: .bottom, spacing: 8) {
@@ -227,9 +227,9 @@ private struct ForumReplyRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(reply.author.nickname).font(.system(size: 14, weight: .semibold)).foregroundStyle(YonababyColor.ink).lineLimit(1)
+                Text(reply.author.nickname).font(YonababyFont.cardTitle).foregroundStyle(YonababyColor.ink).lineLimit(1)
                 if let target = reply.targetNickname, nested {
-                    Text("@\(target)").font(.system(size: 13)).foregroundStyle(YonababyColor.accent).lineLimit(1)
+                    Text("@\(target)").font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.accent).lineLimit(1)
                 }
                 Spacer(minLength: 8)
                 Menu {
@@ -254,10 +254,10 @@ private struct ForumReplyRow: View {
                     Button("Vazgeç") { detail.cancelEditReply() }
                         .disabled(detail.savingReply)
                 }
-                .font(.subheadline.weight(.semibold))
+                .font(YonababyFont.button)
                 .foregroundStyle(YonababyColor.accent)
             } else if !reply.body.isEmpty {
-                Text(reply.body).font(.system(size: 15)).lineSpacing(6).foregroundStyle(YonababyColor.ink)
+                Text(reply.body).font(YonababyFont.body).lineSpacing(6).foregroundStyle(YonababyColor.ink)
             }
             HStack(spacing: 12) {
                 Button(reply.liked ? "Beğenildi \(reply.likeCount)" : "Beğen \(reply.likeCount)") {
@@ -267,13 +267,13 @@ private struct ForumReplyRow: View {
                 .lineLimit(1)
                 Button("Yanıtla") { detail.reply(to: reply) }.lineLimit(1)
             }
-            .font(.subheadline.weight(.semibold))
+            .font(YonababyFont.button)
             .foregroundStyle(YonababyColor.accent)
             if !nested, reply.replyCount > 0 || detail.threadOpen.contains(reply.id) {
                 let hidden = max(0, reply.replyCount - (detail.threads[reply.id]?.count ?? 0))
                 if !detail.threadOpen.contains(reply.id), hidden > 0 {
                     Button(CommunityCopy.moreReplies(hidden)) { Task { await detail.toggleThread(reply.id) } }
-                        .font(.subheadline.weight(.semibold))
+                        .font(YonababyFont.button)
                         .foregroundStyle(YonababyColor.accent)
                 }
                 if detail.threadOpen.contains(reply.id) {
@@ -284,7 +284,7 @@ private struct ForumReplyRow: View {
                     }
                     if detail.threadMore[reply.id] == true {
                         Button(CommunityCopy.moreReplies(hidden)) { Task { await detail.moreThread(reply.id) } }
-                            .font(.subheadline.weight(.semibold))
+                            .font(YonababyFont.button)
                             .foregroundStyle(YonababyColor.accent)
                     }
                 }

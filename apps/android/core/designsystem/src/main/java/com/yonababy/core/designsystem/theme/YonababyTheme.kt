@@ -41,6 +41,7 @@ fun YonababyTheme(content: @Composable () -> Unit) {
             error = Error,
             onError = White,
         ),
+        typography = YonababyTypography,
         content = content,
     )
 }

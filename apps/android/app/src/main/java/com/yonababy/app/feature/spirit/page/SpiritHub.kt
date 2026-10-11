@@ -2,6 +2,10 @@ package com.yonababy.app.feature.spirit.page
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.ButtonLabel
+import com.yonababy.core.designsystem.theme.BadgeLabel
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -41,7 +45,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,10 +70,8 @@ internal fun SpiritThemePicker(
         return
     }
     Text(
-        stringResource(R.string.theme_choose_stays_next_day),
-        color = SpiritMuted,
-        fontSize = 14.sp,
-        lineHeight = 20.sp
+        stringResource(R.string.theme_choose_stays_next_day), style = BodySmall,
+        color = SpiritMuted
     )
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         themes.forEach { theme ->
@@ -83,10 +84,8 @@ internal fun SpiritThemePicker(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
-                    theme.label,
+                    theme.label, style = ButtonLabel,
                     color = if (on) SpiritRose else SpiritInk,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                 )
             }
@@ -184,10 +183,8 @@ private fun SpiritMast(onBack: () -> Unit) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = White)
             }
             Text(
-                stringResource(R.string.spiritual_journey),
+                stringResource(R.string.spiritual_journey), style = SectionTitle,
                 color = White,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.align(Alignment.Center),
             )
         }
@@ -221,10 +218,8 @@ internal fun SpiritPills(selected: String, onPage: (String) -> Unit) {
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    label,
+                    label, style = BadgeLabel,
                     color = if (on) SpiritRose else SpiritInk,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

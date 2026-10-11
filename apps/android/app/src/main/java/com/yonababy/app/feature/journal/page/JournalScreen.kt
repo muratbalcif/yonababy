@@ -2,6 +2,11 @@ package com.yonababy.app.feature.journal.page
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.ScreenTitle
+import com.yonababy.core.designsystem.theme.CardTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.Body
+import com.yonababy.core.designsystem.theme.BodySmall
 
 import com.yonababy.app.feature.journal.presentation.JournalEvent
 
@@ -50,7 +55,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -120,15 +124,13 @@ private fun JournalDetail(state: JournalUi, guest: Boolean, babyName: String?, o
     Column(Modifier.fillMaxSize().background(JournalPaper)) {
         ScreenToolbar(stringResource(R.string.journal_memory), { onEvent(JournalEvent.BackToList) }, inset = false)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(journalDateLabel(entry.entryDate, true), color = JournalMuted, fontSize = 14.sp)
-        journalWeekLabel(entry.pregnancyWeek, entry.pregnancyDay, true)?.let { Text(it, color = JournalMuted, fontSize = 14.sp) }
+        Text(journalDateLabel(entry.entryDate, true), style = BodySmall, color = JournalMuted)
+        journalWeekLabel(entry.pregnancyWeek, entry.pregnancyDay, true)?.let { Text(it, style = BodySmall, color = JournalMuted) }
         Text(
-            if (entry.entryType == "letter") journalLetterHeading(babyName) else journalTypeLabel(entry.entryType),
+            if (entry.entryType == "letter") journalLetterHeading(babyName) else journalTypeLabel(entry.entryType), style = CardTitle,
             color = JournalInk,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
         )
-        journalMoodLabel(entry.mood)?.let { Text(it, color = JournalInk, fontSize = 16.sp) }
+        journalMoodLabel(entry.mood)?.let { Text(it, style = BodyLarge, color = JournalInk) }
         if (state.photos.size > 1) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 state.photos.forEach { bytes ->
@@ -141,16 +143,16 @@ private fun JournalDetail(state: JournalUi, guest: Boolean, babyName: String?, o
             }
         }
         if (!entry.title.isNullOrBlank()) {
-            Text(entry.title, color = JournalInk, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, lineHeight = 30.sp)
+            Text(entry.title, style = ScreenTitle, color = JournalInk)
         }
         if (entry.body.isNotBlank()) {
-            Text(entry.body, color = JournalInk, fontSize = 17.sp, lineHeight = 28.sp)
+            Text(entry.body, style = BodyLarge, color = JournalInk)
         }
-        Text(stringResource(R.string.record_not_medical_follow_up), color = JournalMuted, fontSize = 13.sp)
+        Text(stringResource(R.string.record_not_medical_follow_up), style = BodySmall, color = JournalMuted)
         if (guest) {
-            Text(stringResource(R.string.memory_belongs_guest_account), color = JournalMuted, fontSize = 13.sp)
+            Text(stringResource(R.string.memory_belongs_guest_account), style = BodySmall, color = JournalMuted)
         }
-        state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
+        state.error?.let { Text(it, style = BodyLarge, color = ErrorRed) }
         if (state.loading) {
             CircularProgressIndicator(color = JournalClay)
         }
@@ -209,10 +211,10 @@ private fun JournalEditor(
     Column(Modifier.fillMaxSize().background(JournalPaper).imePadding()) {
         ScreenToolbar(stringResource(if (existing == null) R.string.journal_write_today else R.string.journal_edit_memory), ::leave, inset = false)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(journalDateLabel(entryDate, true), color = JournalInk, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-        Text(stringResource(R.string.journal_write_warm), color = JournalMuted, fontSize = 15.sp, lineHeight = 22.sp)
+        Text(journalDateLabel(entryDate, true), style = ScreenTitle, color = JournalInk)
+        Text(stringResource(R.string.journal_write_warm), style = Body, color = JournalMuted)
         ChoiceRow(journalComposerTypes(existing?.entryType), entryType, ::journalTypeLabel) { entryType = it }
-        Text(stringResource(R.string.how_feeling_today), color = JournalInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.how_feeling_today), style = CardTitle, color = JournalInk)
         FeelingRow(journalFeelingChoices(mood), mood) { mood = if (mood == it) null else it }
         if (entryType == "moment") {
             ChoiceRow(journalSuggestions, title, { it }) { title = it }
@@ -238,7 +240,7 @@ private fun JournalEditor(
                 entryDate = "%04d-%02d-%02d".format(year, month + 1, day)
             }, date.year, date.monthValue - 1, date.dayOfMonth).show()
         }
-        Text(stringResource(R.string.record_not_medical_follow_up_if), color = JournalMuted, fontSize = 13.sp, lineHeight = 18.sp)
+        Text(stringResource(R.string.record_not_medical_follow_up_if), style = BodySmall, color = JournalMuted)
         if (state.stagedPreviews.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 state.stagedPreviews.forEach { JournalPhotoThumb(it, 64.dp, JournalPhotoCopy.chosen) }
@@ -247,28 +249,28 @@ private fun JournalEditor(
         SecondaryButton(stringResource(R.string.choose_photo_ultrasound), enabled = state.photoRemaining > 0 && !preparing) {
             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
-        Text(state.photoSummary.ifBlank { stringResource(R.string.photos_ultrasound_images_use_same_allowance) }, color = JournalMuted, fontSize = 13.sp, lineHeight = 18.sp)
+        Text(state.photoSummary.ifBlank { stringResource(R.string.photos_ultrasound_images_use_same_allowance) }, style = BodySmall, color = JournalMuted)
         if (state.hasStagedPhoto) {
             val note = when {
                 state.rewardRequired -> JournalPhotoCopy.watch
                 state.stagedPreviews.size > 1 -> JournalPhotoCopy.laterNeedsAd
                 else -> JournalPhotoCopy.withSave
             }
-            Text(note, color = JournalMuted, fontSize = 13.sp)
+            Text(note, style = BodySmall, color = JournalMuted)
         }
         if (state.selected != null && state.photoNotice != null) {
-            Text(stringResource(R.string.journal_text_saved), color = JournalInk, fontSize = 15.sp, lineHeight = 22.sp)
+            Text(stringResource(R.string.journal_text_saved), style = Body, color = JournalInk)
         }
-        state.photoNotice?.let { Text(it, color = ErrorRed, fontSize = 15.sp) }
-        state.error?.takeIf { it != state.photoNotice }?.let { Text(it, color = ErrorRed, fontSize = 15.sp) }
+        state.photoNotice?.let { Text(it, style = Body, color = ErrorRed) }
+        state.error?.takeIf { it != state.photoNotice }?.let { Text(it, style = Body, color = ErrorRed) }
         if (preparing) {
-            Text(stringResource(R.string.journal_photo_preparing), color = JournalMuted, fontSize = 14.sp)
+            Text(stringResource(R.string.journal_photo_preparing), style = BodySmall, color = JournalMuted)
         }
         if (state.loading) {
-            Text(stringResource(R.string.journal_saving_text), color = JournalMuted, fontSize = 14.sp)
+            Text(stringResource(R.string.journal_saving_text), style = BodySmall, color = JournalMuted)
         }
         if (state.savingPhoto) {
-            Text(stringResource(R.string.journal_saving_photo), color = JournalMuted, fontSize = 14.sp)
+            Text(stringResource(R.string.journal_saving_photo), style = BodySmall, color = JournalMuted)
         }
         }
         Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
@@ -298,10 +300,9 @@ private fun ChoiceRow(values: List<String>, current: String?, label: (String) ->
                 },
             ) {
                 Text(
-                    label(value),
+                    label(value), style = BodySmall,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
                     color = if (chosen) JournalClay else JournalInk,
-                    fontSize = 14.sp,
                 )
             }
         }
@@ -325,10 +326,9 @@ private fun FeelingRow(values: List<String>, current: String?, onSelect: (String
                 },
             ) {
                 Text(
-                    label,
+                    label, style = BodySmall,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
                     color = if (chosen) JournalClay else JournalInk,
-                    fontSize = 14.sp,
                 )
             }
         }

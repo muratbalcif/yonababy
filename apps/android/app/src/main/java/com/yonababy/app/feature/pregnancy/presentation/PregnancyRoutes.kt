@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yonababy.app.feature.birth.page.BirthDialog
 import com.yonababy.app.feature.journal.viewmodel.JournalViewModel
 import com.yonababy.app.feature.pregnancy.navigation.PregnancyDestination
 import com.yonababy.app.feature.pregnancy.page.PregnancyDatesScreen
@@ -24,7 +25,18 @@ fun SetupRoute(state: UiState) {
 @Composable
 fun PregnancyDatesRoute(state: UiState) {
     val pregnancy: PregnancyViewModel = hiltViewModel()
-    PregnancyDatesScreen(state, pregnancy::savePregnancyDates)
+    val birth by pregnancy.birth.collectAsStateWithLifecycle()
+    PregnancyDatesScreen(state, pregnancy::savePregnancyDates) { pregnancy.openBirth(false) }
+    if (birth.open) {
+        BirthDialog(
+            birth,
+            state.pregnancy,
+            pregnancy::editBirthDate,
+            pregnancy::editBirthName,
+            pregnancy::submitBirth,
+            pregnancy::dismissBirth,
+        )
+    }
 }
 
 @Composable

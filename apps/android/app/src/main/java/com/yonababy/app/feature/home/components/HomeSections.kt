@@ -2,6 +2,16 @@ package com.yonababy.app.feature.home.components
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.HeroTitle
+import com.yonababy.core.designsystem.theme.ScreenTitle
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.CardTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.Body
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.ButtonLabel
+import com.yonababy.core.designsystem.theme.Caption
+import com.yonababy.core.designsystem.theme.BadgeLabel
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -72,12 +82,11 @@ private val CardShape = RoundedCornerShape(24.dp)
 fun HomeHeader(name: String, greeting: String, onNotifications: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("$greeting,", color = MutedInk, fontSize = 15.sp)
+            Text("$greeting,", style = BodySmall, color = MutedInk)
             Text(
                 "$name, nasılsın?",
+                style = HeroTitle,
                 color = TextPrimary,
-                fontSize = 26.sp,
-                fontWeight = FontWeight.SemiBold
             )
         }
         IconButton(onClick = onNotifications) {
@@ -112,10 +121,8 @@ fun HomeHero(
         if (week == null || day == null) {
             Text(
                 if (pregnancy == null) "Gebelik tarihin eklendiğinde haftan burada görünür." else (pregnancy.message
-                    ?: "Bu tarih aralığın dışında."),
+                    ?: "Bu tarih aralığın dışında."), style = BodyLarge,
                 color = Color.White,
-                fontSize = 18.sp,
-                lineHeight = 26.sp,
             )
             Text(
                 stringResource(R.string.add_pregnancy_date),
@@ -143,22 +150,18 @@ fun HomeHero(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        "$week",
-                        color = Color.White,
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.SemiBold
+                        "$week", style = HeroTitle,
+                        color = Color.White
                     )
-                    Text("hafta", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
-                    Text("$day. gün", color = FuchsiaWash, fontSize = 12.sp)
+                    Text("hafta", style = BodySmall, color = Color.White.copy(alpha = 0.85f))
+                    Text("$day. gün", style = Caption, color = FuchsiaWash)
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 pregnancy.trimester?.let {
                     Text(
-                        "$it. trimester",
+                        "$it. trimester", style = BadgeLabel,
                         color = DeepFuchsia,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
                         modifier = Modifier
                             .clip(RoundedCornerShape(20.dp))
                             .background(Color.White)
@@ -166,35 +169,29 @@ fun HomeHero(
                     )
                 }
                 Text(
-                    if (comparison != null) "Bebeğin $comparison kadar büyüdü" else "Bu haftanın ölçüsü henüz yok",
+                    if (comparison != null) "Bebeğin $comparison kadar büyüdü" else "Bu haftanın ölçüsü henüz yok", style = SectionTitle,
                     color = Color.White,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    lineHeight = 26.sp,
                 )
                 Text(
-                    "Tahmini doğum ${formatIsoDateTr(pregnancy.dueDate)}",
-                    color = Color.White.copy(alpha = 0.86f),
-                    fontSize = 13.sp
+                    "Tahmini doğum ${formatIsoDateTr(pregnancy.dueDate)}", style = BodySmall,
+                    color = Color.White.copy(alpha = 0.86f)
                 )
                 pregnancy.daysRemaining?.let { days ->
                     Text(
-                        if (days >= 0) "$days gün kaldı" else "Tahmini doğum tarihi geçti",
+                        if (days >= 0) "$days gün kaldı" else "Tahmini doğum tarihi geçti", style = BodySmall,
                         color = FuchsiaWash,
-                        fontSize = 13.sp,
                     )
                 }
             }
         }
         if (length != null || weight != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                length?.let { Text(it, color = Color.White, fontSize = 14.sp) }
-                weight?.let { Text(it, color = Color.White, fontSize = 14.sp) }
+                length?.let { Text(it, style = BodySmall, color = Color.White) }
+                weight?.let { Text(it, style = BodySmall, color = Color.White) }
             }
             Text(
-                stringResource(R.string.average_likeness_not_medical_measurement),
+                stringResource(R.string.average_likeness_not_medical_measurement), style = Caption,
                 color = Color.White.copy(alpha = 0.75f),
-                fontSize = 12.sp,
             )
         }
         if (month != null) {
@@ -213,9 +210,8 @@ fun HomeHero(
                         )
                         if (index == month || index == month - 1 || index == month + 1) {
                             Text(
-                                "$index. ay",
-                                color = Color.White.copy(alpha = 0.8f),
-                                fontSize = 10.sp
+                                "$index. ay", style = Caption,
+                                color = Color.White.copy(alpha = 0.8f)
                             )
                         }
                     }
@@ -245,7 +241,7 @@ fun HomeDevelopment(
     SectionCard {
         SectionTitle(copyBabysDevelopment, copyWeekByWeek1, onOpenWeek)
         if (!growthOpen) {
-            Text(copyPregnancyDevelopmentTurnedOff2, color = MutedInk, fontSize = 15.sp)
+            Text(copyPregnancyDevelopmentTurnedOff2, style = Body, color = MutedInk)
             return@SectionCard
         }
         Row(
@@ -269,39 +265,31 @@ fun HomeDevelopment(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        comparison ?: copyCommonWeek3,
-                        color = DeepFuchsia,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold
+                        comparison ?: copyCommonWeek3, style = BadgeLabel,
+                        color = DeepFuchsia
                     )
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    copyWeek4,
-                    color = Fuchsia,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold
+                    copyWeek4, style = BadgeLabel,
+                    color = Fuchsia
                 )
                 Text(
                     article?.babyDevelopment?.ifBlank { null } ?: note
-                    ?: copyThereNoPublishedDevelopmentNote5,
+                    ?: copyThereNoPublishedDevelopmentNote5, style = Body,
                     color = Ink,
-                    fontSize = 15.sp,
-                    lineHeight = 22.sp,
                     maxLines = 4,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
         Text(
-            copyDevelopmentDiffersPersonPersonNoteNot6,
+            copyDevelopmentDiffersPersonPersonNoteNot6, style = Caption,
             color = MutedInk,
-            fontSize = 12.sp,
-            lineHeight = 18.sp,
         )
         if (!article?.notes.isNullOrBlank()) {
-            Text(article?.notes.orEmpty(), color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
+            Text(article?.notes.orEmpty(), style = BodySmall, color = MutedInk)
         }
         Text(
             copyReadDevelopmentNote7,
@@ -338,7 +326,7 @@ fun HomeRituals(rituals: List<ReminderPlan>, onOpen: () -> Unit) {
     SectionCard {
         SectionTitle(copyRitualsToday, copyCommonEdit1, onOpen)
         if (rituals.isEmpty()) {
-            Text(copyThereNoReminderWaterWalkCare2, color = MutedInk, fontSize = 15.sp)
+            Text(copyThereNoReminderWaterWalkCare2, style = Body, color = MutedInk)
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 rituals.take(3).forEach { plan ->
@@ -353,14 +341,12 @@ fun HomeRituals(rituals: List<ReminderPlan>, onOpen: () -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
-                            plan.title,
+                            plan.title, style = CardTitle,
                             color = Ink,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
                             maxLines = 2
                         )
-                        Text(reminderTypeLabel(plan.type), color = MutedInk, fontSize = 12.sp)
-                        Text(plan.time, color = DeepFuchsia, fontSize = 12.sp)
+                        Text(reminderTypeLabel(plan.type), style = Caption, color = MutedInk)
+                        Text(plan.time, style = Caption, color = DeepFuchsia)
                     }
                 }
             }
@@ -391,7 +377,7 @@ fun HomeFeeling(
     val copyCommonSave3 = stringResource(R.string.common_save)
     SectionCard {
         SectionTitle(copyHowFeeling, copyMemoryBook1, onJournal)
-        Text(copyTodaysNoteWrittenMemoryBook2, color = MutedInk, fontSize = 13.sp)
+        Text(copyTodaysNoteWrittenMemoryBook2, style = BodySmall, color = MutedInk)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -399,10 +385,8 @@ fun HomeFeeling(
             journalMoods.forEach { mood ->
                 val selected = dash.mood == mood
                 Text(
-                    journalMoodLabel(mood) ?: mood,
+                    journalMoodLabel(mood) ?: mood, style = BadgeLabel,
                     color = if (selected) DeepFuchsia else MutedInk,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))
                         .background(if (selected) FuchsiaWash else SurfaceWhite)
@@ -419,7 +403,7 @@ fun HomeFeeling(
             label = { Text("Not") },
             minLines = 2,
         )
-        dash.saved?.let { Text(it, color = Ink, fontSize = 14.sp) }
+        dash.saved?.let { Text(it, style = BodySmall, color = Ink) }
         PrimaryButton(copyCommonSave3, enabled = !dash.saving, onClick = onSave)
     }
 }
@@ -436,7 +420,7 @@ fun HomeVisitCard(
     SectionCard {
         SectionTitle(title, action, onOpen)
         if (visit == null) {
-            Text(empty, color = MutedInk, fontSize = 15.sp)
+            Text(empty, style = Body, color = MutedInk)
         } else {
             val remaining = daysUntil(today, visit.slot.date)
             Row(
@@ -451,34 +435,28 @@ fun HomeVisitCard(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        formatIsoDateTr(visit.slot.date),
-                        color = DeepFuchsia,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
+                        formatIsoDateTr(visit.slot.date), style = BadgeLabel,
+                        color = DeepFuchsia
                     )
-                    Text(visit.slot.time, color = Ink, fontSize = 14.sp)
+                    Text(visit.slot.time, style = BodySmall, color = Ink)
                 }
                 Column(Modifier.weight(1f)) {
                     Text(
-                        visit.plan.title,
-                        color = Ink,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold
+                        visit.plan.title, style = CardTitle,
+                        color = Ink
                     )
-                    Text(reminderTypeLabel(visit.plan.type), color = MutedInk, fontSize = 13.sp)
+                    Text(reminderTypeLabel(visit.plan.type), style = BodySmall, color = MutedInk)
                     visit.plan.description?.let {
                         Text(
-                            it,
+                            it, style = BodySmall,
                             color = MutedInk,
-                            fontSize = 13.sp,
                             maxLines = 2
                         )
                     }
                     remaining?.let {
                         Text(
-                            if (it == 0) "Bugün" else "$it gün kaldı",
-                            color = Fuchsia,
-                            fontSize = 13.sp
+                            if (it == 0) "Bugün" else "$it gün kaldı", style = BodySmall,
+                            color = Fuchsia
                         )
                     }
                 }
@@ -496,7 +474,7 @@ fun HomeTasks(tasks: List<HomeVisit>, onOpen: () -> Unit) {
     SectionCard {
         SectionTitle(copyWeeksTasks, copyCommonAll1, onOpen)
         if (tasks.isEmpty()) {
-            Text(copyNoTasksNextSevenDays2, color = MutedInk, fontSize = 15.sp)
+            Text(copyNoTasksNextSevenDays2, style = Body, color = MutedInk)
         } else {
             tasks.forEach { task ->
                 Row(
@@ -508,12 +486,11 @@ fun HomeTasks(tasks: List<HomeVisit>, onOpen: () -> Unit) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        task.plan.title,
+                        task.plan.title, style = Body,
                         color = Ink,
-                        fontSize = 15.sp,
                         modifier = Modifier.weight(1f)
                     )
-                    Text(task.slot.date, color = MutedInk, fontSize = 13.sp)
+                    Text(task.slot.date, style = BodySmall, color = MutedInk)
                 }
             }
         }
@@ -545,7 +522,7 @@ fun HomeArticles(
     SectionCard {
         SectionTitle(copyWritingsChosen, copyCommonAll1, onDaily)
         if (writings.isEmpty()) {
-            Text(copyThereNoPublishedWritingToday2, color = MutedInk, fontSize = 15.sp)
+            Text(copyThereNoPublishedWritingToday2, style = Body, color = MutedInk)
         } else {
             writings.forEach { writing ->
                 ArticleRow(
@@ -564,7 +541,7 @@ fun HomeArticles(
                 onSpirit
             )
         }
-        date?.let { Text(formatIsoDateTr(it), color = MutedInk, fontSize = 12.sp) }
+        date?.let { Text(formatIsoDateTr(it), style = Caption, color = MutedInk) }
     }
 }
 
@@ -580,12 +557,11 @@ private fun ArticleRow(kicker: String, title: String, body: String, onClick: () 
             .semantics { role = Role.Button },
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(kicker, color = Fuchsia, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-        Text(title, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Text(kicker, style = BadgeLabel, color = Fuchsia)
+        Text(title, style = CardTitle, color = Ink)
         Text(
-            body,
+            body, style = BodySmall,
             color = MutedInk,
-            fontSize = 13.sp,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
@@ -600,10 +576,8 @@ fun HomeCommunity(onForum: () -> Unit) {
     SectionCard {
         SectionTitle(copyCommunity, copyOpen1, onForum)
         Text(
-            copyForumNicknamesReadingOpensGuestSession2,
-            color = MutedInk,
-            fontSize = 15.sp,
-            lineHeight = 22.sp
+            copyForumNicknamesReadingOpensGuestSession2, style = Body,
+            color = MutedInk
         )
     }
 }
@@ -629,12 +603,10 @@ private fun SectionTitle(title: String, action: String, onAction: () -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(title, color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text(title, style = SectionTitle, color = TextPrimary)
         Text(
-            action,
+            action, style = ButtonLabel,
             color = Fuchsia,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
             modifier = Modifier
                 .clickable(onClick = onAction)
                 .semantics {

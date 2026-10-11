@@ -15,7 +15,7 @@ struct SettingsNoticeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text(SettingsCatalog.noticeIntro)
-                    .font(.system(size: 16))
+                    .font(YonababyFont.bodyLarge)
                     .foregroundStyle(YonababyColor.muted)
                     .lineSpacing(4)
                 SecondaryButton(title: SettingsCatalog.inboxTitle(unread: unread)) {
@@ -37,11 +37,11 @@ struct SettingsNoticeView: View {
                     }
                 }
                 Text(SettingsCatalog.categoryNote)
-                    .font(.system(size: 14))
+                    .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.muted)
                     .lineSpacing(4)
                 Text(SettingsCatalog.noticeSafety)
-                    .font(.system(size: 14))
+                    .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.muted)
                     .lineSpacing(4)
                 ForEach(SettingsCatalog.noticeTypes, id: \.0) { item in
@@ -50,11 +50,11 @@ struct SettingsNoticeView: View {
                     }
                 }
                 Button("Sistem bildirim izni") { shell.explainNotices = true }
-                    .font(.body.weight(.semibold))
+                    .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.accent)
                     .accessibilityHint("Sistem izni bu düğmeden sonra sorulur")
                 if let error {
-                    Text(error).font(.system(size: 16)).foregroundStyle(YonababyColor.error)
+                    Text(error).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.error)
                 }
                 if shell.ads.bannerVisible, !keyboard.visible {
                     BannerAdView(unitID: shell.ads.bannerUnitID)

@@ -3,6 +3,16 @@ package com.yonababy.app.feature.home.page
 import android.annotation.SuppressLint
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.ArabicBody
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.CardTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.Body
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.ButtonLabel
+import com.yonababy.core.designsystem.theme.Caption
+import com.yonababy.core.designsystem.theme.BadgeLabel
+import com.yonababy.core.designsystem.theme.WeekNumber
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -24,6 +34,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Icon
@@ -41,14 +52,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.daily.model.DailyItem
 import com.yonababy.app.feature.daily.model.dailyCategoryLabel
 import com.yonababy.app.feature.home.model.homeSpiritArabic
@@ -81,139 +88,169 @@ val tile = RoundedCornerShape(20.dp)
 @Composable
 fun TodayHero(
     week: Int,
-    weekLine: String,
+    day: Int,
+    trimester: Int?,
     dueDate: String,
     daysRemaining: Int?,
     progress: Float,
-    onEditDate: () -> Unit,
-    onBabyDevelop:()->Unit
+    onBabyDevelop: () -> Unit,
 ) {
     val art = weekBabyDrawable(week)
-    val changeDate = stringResource(R.string.change_pregnancy_date)
     val progressNote = stringResource(R.string.home_progress_note)
+    val explore = stringResource(R.string.home_week_explore)
+    val artLabel = stringResource(R.string.week_art, week)
     Column(
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(FuchsiaWash)
+            .background(White)
+            .border(1.dp, Border, shape)
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Favorite, contentDescription = null, tint = Fuchsia, modifier = Modifier.size(16.dp))
+            Text(
+                stringResource(R.string.home_journey_title), style = SectionTitle,
+                color = WatchInk,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(start = 6.dp),
+            )
+            if (trimester != null && trimester in 1..3) {
+                Text(
+                    stringResource(R.string.trimester_chip, trimester), style = BadgeLabel,
+                    color = Fuchsia,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val artSize = if (maxWidth < 340.dp) 96.dp else 112.dp
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        stringResource(R.string.home_journey_title),
-                        color = Fuchsia,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            "$week",
-                            color = WatchInk,
-                            fontSize = 40.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            stringResource(R.string.home_week_unit),
-                            color = WatchInk,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(bottom = 6.dp),
-                        )
-                    }
-                    Text(
-                        weekLine,
-                        color = WatchMuted,
-                        fontSize = 15.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+            val artSize = if (maxWidth < 300.dp) 110.dp else 116.dp
+            if (maxWidth < artSize + 96.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    WeekFacts(week, day, dueDate)
+                    WeekArt(art, artSize, artLabel)
                 }
-                if (art != null) {
-                    Image(
-                        painterResource(art),
-                        contentDescription = stringResource(R.string.week_art, week),
-                        modifier = Modifier.size(artSize),
-                        contentScale = ContentScale.Fit,
-                    )
+            } else {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) { WeekFacts(week, day, dueDate) }
+                    WeekArt(art, artSize, artLabel)
                 }
             }
         }
-        if (dueDate.isNotBlank()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                stringResource(R.string.home_due_line, dueDate),
-                color = WatchInk,
-                fontSize = 14.sp,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (daysRemaining != null) {
-            Text(
-                stringResource(R.string.home_days_left, daysRemaining),
+                stringResource(R.string.home_progress_label), style = Caption,
                 color = WatchMuted,
-                fontSize = 14.sp,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
+            if (daysRemaining != null) {
+                Text(
+                    stringResource(R.string.home_days_short, daysRemaining), style = ButtonLabel,
+                    color = WatchInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         LinearProgressIndicator(
             progress = { progress.coerceIn(0f, 1f) },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(4.dp)
-                .clip(RoundedCornerShape(4.dp))
+                .height(6.dp)
+                .clip(RoundedCornerShape(6.dp))
                 .semantics { contentDescription = progressNote },
             color = Fuchsia,
-            trackColor = White,
+            trackColor = FuchsiaWash,
         )
         Text(
-            progressNote,
+            progressNote, style = Caption,
             color = WatchMuted,
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        Text(
-            changeDate,
-            color = Fuchsia,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
+        Row(
+            Modifier
+                .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .clickable(onClick = onEditDate)
-                .semantics { role = Role.Button; contentDescription = changeDate },
-        )
-
-        val explore = stringResource(R.string.home_week_explore)
-        Text(
-            explore,
-            color = Fuchsia,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(FuchsiaWash)
                 .clickable(onClick = onBabyDevelop)
-                .semantics { role = Role.Button; contentDescription = explore },
+                .semantics { role = Role.Button; contentDescription = explore }
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Outlined.FavoriteBorder, contentDescription = null, tint = Fuchsia, modifier = Modifier.size(18.dp))
+            Text(
+                explore, style = ButtonLabel,
+                color = Fuchsia,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+            )
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Fuchsia)
+        }
+    }
+}
+
+@Composable
+private fun WeekFacts(week: Int, day: Int, dueDate: String) {
+    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            "$week", style = WeekNumber,
+            color = WatchInk,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
+        Text(
+            stringResource(R.string.home_week_unit), style = CardTitle,
+            color = WatchInk,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(bottom = 6.dp),
+        )
+    }
+    if (day > 0) {
+        Text(
+            stringResource(R.string.home_plus_days, day), style = BodySmall,
+            color = WatchMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+    if (dueDate.isNotBlank()) {
+        Text(
+            stringResource(R.string.home_due_line, dueDate), style = BodySmall,
+            color = WatchInk,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+    }
+}
+
+@Composable
+private fun WeekArt(art: Int?, size: Dp, label: String) {
+    Box(
+        Modifier.size(size).clip(RoundedCornerShape(16.dp)).background(FuchsiaWash),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (art != null) {
+            Image(
+                painterResource(art),
+                contentDescription = label,
+                modifier = Modifier.size(size),
+                contentScale = ContentScale.FillBounds,
+            )
+        }
     }
 }
 @Composable
@@ -223,12 +260,10 @@ fun TodayDatePrompt(message: String, onEditDate: () -> Unit) {
         Modifier.fillMaxWidth().clip(shape).background(Card).border(1.dp, Border, shape).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(message, color = Ink, fontSize = 18.sp, lineHeight = 26.sp)
+        Text(message, style = BodyLarge, color = Ink)
         Text(
-            stringResource(R.string.add_pregnancy_date),
+            stringResource(R.string.add_pregnancy_date), style = CardTitle,
             color = Clay,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .clickable(onClick = onEditDate)
@@ -265,19 +300,15 @@ fun TodayBabyCard(week: Int, article: WeekContent, onOpen: () -> Unit) {
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        title,
+                        title, style = SectionTitle,
                         color = WatchInk,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.SemiBold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (preview.isNotBlank()) {
                         Text(
-                            preview,
+                            preview, style = Body,
                             color = WatchMuted,
-                            fontSize = 15.sp,
-                            lineHeight = 22.sp,
                             maxLines = 3,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -294,10 +325,8 @@ fun TodayBabyCard(week: Int, article: WeekContent, onOpen: () -> Unit) {
             }
         }
         Text(
-            explore,
+            explore, style = ButtonLabel,
             color = Fuchsia,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -306,7 +335,7 @@ fun TodayBabyCard(week: Int, article: WeekContent, onOpen: () -> Unit) {
 
 @Composable
 fun TodayQuiet(text: String) {
-    Text(text, color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
+    Text(text, style = Body, color = Muted)
 }
 
 @Composable
@@ -317,25 +346,23 @@ fun TodaySpiritCard(item: SpiritItem, onOpen: () -> Unit) {
     val arabic = homeSpiritArabic(item)
     val preview = homeSpiritPreview(item)
     TodayCard(onOpen, "Bugünün manevi yolculuğu, devamını oku", Lavender) {
-        Text(copyTodaysSpiritualJourneyPhrase, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-        Text(kind, color = Plum, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(copyTodaysSpiritualJourneyPhrase, style = SectionTitle, color = Ink)
+        Text(kind, style = BadgeLabel, color = Plum)
         if ((kind == "Bir Ayet" || kind == "Bir Dua") && arabic.isNotBlank()) {
             Text(
                 arabic,
+                style = ArabicBody,
                 color = Ink,
-                fontSize = 18.sp,
-                lineHeight = 30.sp,
                 textAlign = TextAlign.End,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth(),
-                style = TextStyle(textDirection = TextDirection.Rtl),
             )
         }
         if (preview.isNotBlank()) {
-            Text(preview, color = Muted, fontSize = 15.sp, lineHeight = 22.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(preview, style = Body, color = Muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
-        Text(copyRead1, color = Clay, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(copyRead1, style = ButtonLabel, color = Clay)
     }
 }
 
@@ -355,36 +382,28 @@ fun TodayDailyCard(item: DailyItem, onOpen: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
-            dailyCategoryLabel(item.category),
+            dailyCategoryLabel(item.category), style = BadgeLabel,
             color = Fuchsia,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            item.title,
+            item.title, style = CardTitle,
             color = WatchInk,
-            fontSize = 17.sp,
-            fontWeight = FontWeight.SemiBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         if (preview.isNotBlank()) {
             Text(
-                preview,
+                preview, style = Body,
                 color = WatchMuted,
-                fontSize = 15.sp,
-                lineHeight = 22.sp,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
         }
         Text(
-            more,
+            more, style = ButtonLabel,
             color = Fuchsia,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -435,18 +454,14 @@ fun TodayActions(items: List<TodayAction>) {
                             )
                         }
                         Text(
-                            item.title,
+                            item.title, style = CardTitle,
                             color = WatchInk,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            item.note,
+                            item.note, style = Caption,
                             color = WatchMuted,
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -476,18 +491,14 @@ fun TodayKindness(text: String, onOpen: () -> Unit) {
         Icon(Icons.Outlined.FavoriteBorder, contentDescription = null, tint = Fuchsia, modifier = Modifier.size(20.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                title,
+                title, style = CardTitle,
                 color = WatchInk,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text,
+                text, style = BodySmall,
                 color = WatchMuted,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -513,10 +524,10 @@ fun TodayJournalCard(preview: String?, onWrite: () -> Unit, onOpen: (() -> Unit)
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.my_journal), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.my_journal), style = CardTitle, color = Ink)
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Muted, modifier = Modifier.size(22.dp))
         }
-        Text(stringResource(R.string.how_feeling_today), color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
+        Text(stringResource(R.string.how_feeling_today), style = Body, color = Muted)
         if (!preview.isNullOrBlank() && onOpen != null) {
             Column(
                 Modifier
@@ -525,15 +536,13 @@ fun TodayJournalCard(preview: String?, onWrite: () -> Unit, onOpen: (() -> Unit)
                     .semantics { role = Role.Button; contentDescription = copyLatestMemory1 },
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Text(stringResource(R.string.latest_memory), color = Plum, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Text(preview, color = Ink, fontSize = 15.sp, lineHeight = 22.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.latest_memory), style = BadgeLabel, color = Plum)
+                Text(preview, style = Body, color = Ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         }
         Text(
-            stringResource(R.string.write_about_day),
+            stringResource(R.string.write_about_day), style = ButtonLabel,
             color = Clay,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .clickable(onClick = onWrite)
@@ -551,14 +560,14 @@ fun TodayNameCard(babyName: String?, weekLine: String?, onOpen: () -> Unit) {
     val copyChangeName3 = stringResource(R.string.change_name)
     val named = babyName?.trim().orEmpty()
     TodayCard(onOpen, if (named.isEmpty()) "İsim keşfet" else "İsmi değiştir") {
-        Text(copyMyBaby, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        Text(copyMyBaby, style = CardTitle, color = Ink)
         if (named.isEmpty()) {
-            Text(copyWouldLikeGiveBabyName1, color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
-            Text(copyExploreNames2, color = Clay, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(copyWouldLikeGiveBabyName1, style = Body, color = Muted)
+            Text(copyExploreNames2, style = ButtonLabel, color = Clay)
         } else {
-            Text("Bebeğim $named 💗", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-            weekLine?.let { Text(it, color = Muted, fontSize = 15.sp) }
-            Text(copyChangeName3, color = Clay, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text("Bebeğim $named 💗", style = SectionTitle, color = Ink)
+            weekLine?.let { Text(it, style = Body, color = Muted) }
+            Text(copyChangeName3, style = ButtonLabel, color = Clay)
         }
     }
 }
@@ -569,14 +578,12 @@ fun TodayBirthCard(onOpen: () -> Unit) {
     val copySetAsideFewMinutesFeelGood1 = stringResource(R.string.set_aside_few_minutes_feel_good)
     val copyBirthPreparation2 = stringResource(R.string.birth_preparation)
     TodayCard(onOpen, "Doğuma hazırlık") {
-        Text(copyWhilePrepareBirth, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        Text(copyWhilePrepareBirth, style = CardTitle, color = Ink)
         Text(
-            copySetAsideFewMinutesFeelGood1,
+            copySetAsideFewMinutesFeelGood1, style = Body,
             color = Muted,
-            fontSize = 15.sp,
-            lineHeight = 22.sp,
         )
-        Text(copyBirthPreparation2, color = Clay, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(copyBirthPreparation2, style = ButtonLabel, color = Clay)
     }
 }
 
@@ -584,12 +591,10 @@ fun TodayBirthCard(onOpen: () -> Unit) {
 fun TodayRetry(onRetry: () -> Unit) {
     val copyCommonRetry = stringResource(R.string.common_retry)
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(stringResource(R.string.cannot_loaded_right_now), color = Muted, fontSize = 15.sp)
+        Text(stringResource(R.string.cannot_loaded_right_now), style = Body, color = Muted)
         Text(
-            stringResource(R.string.common_retry),
+            stringResource(R.string.common_retry), style = ButtonLabel,
             color = Clay,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .clickable(onClick = onRetry)

@@ -9,11 +9,11 @@ struct BabyNameDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text(detail.card.name)
-                    .font(.largeTitle.weight(.semibold))
+                    .font(YonababyFont.display)
                     .foregroundStyle(YonababyColor.ink)
                     .accessibilityAddTraits(.isHeader)
                 if let gender = detail.genderText {
-                    Text(gender).font(.body).foregroundStyle(YonababyColor.muted)
+                    Text(gender).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.muted)
                 }
                 if let meaning = detail.card.meaning?.nilIfEmpty {
                     labeled("Anlam", meaning)
@@ -23,22 +23,22 @@ struct BabyNameDetailView: View {
                 }
                 if !detail.marks.isEmpty {
                     Text(detail.marks.joined(separator: "  "))
-                        .font(.body)
+                        .font(YonababyFont.bodyLarge)
                         .foregroundStyle(YonababyColor.ink)
                         .accessibilityLabel(detail.card.traitNames.joined(separator: ", "))
                 }
                 if let callout = detail.card.callout?.nilIfEmpty {
-                    Text(callout).font(.body).foregroundStyle(YonababyColor.ink)
+                    Text(callout).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.ink)
                 }
                 Button(detail.card.favorited ? "Favoriden çıkar" : "Favoriye ekle") {
                     Task { await detail.toggleFavorite() }
                 }
-                .font(.body.weight(.semibold))
+                .font(YonababyFont.cardTitle)
                 .frame(minHeight: 44)
                 .foregroundStyle(YonababyColor.accent)
                 .disabled(detail.busy)
                 if let notice = detail.notice {
-                    Text(notice).font(.body).foregroundStyle(YonababyColor.error)
+                    Text(notice).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.error)
                 }
                 SecondaryButton(
                     title: currentName?.nilIfEmpty == nil ? "Bu ismi seç" : "Bu isimle değiştir",
@@ -55,8 +55,8 @@ struct BabyNameDetailView: View {
 
     private func labeled(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.caption.weight(.semibold)).foregroundStyle(YonababyColor.muted)
-            Text(value).font(.body).foregroundStyle(YonababyColor.ink)
+            Text(title).font(YonababyFont.badge).foregroundStyle(YonababyColor.muted)
+            Text(value).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.ink)
         }
         .accessibilityElement(children: .combine)
     }

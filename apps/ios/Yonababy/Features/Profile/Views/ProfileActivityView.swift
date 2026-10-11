@@ -8,11 +8,11 @@ struct ProfileActivitySection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Topluluk hareketlerim")
-                .font(.system(size: 20, weight: .semibold))
+                .font(YonababyFont.sectionTitle)
                 .foregroundStyle(YonababyColor.ink)
             if activity.guest {
                 Text("Topluluk hareketlerin, hesabını oluşturduğunda burada görünür.")
-                    .font(.system(size: 14))
+                    .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.muted)
             } else {
                 stats
@@ -34,7 +34,7 @@ struct ProfileActivitySection: View {
         HStack(spacing: 6) {
             ForEach(ProfileActivityTab.allCases) { item in
                 Button(item.title) { Task { await activity.select(item) } }
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(YonababyFont.badge)
                     .foregroundStyle(activity.tab == item ? YonababyColor.white : YonababyColor.accent)
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .padding(.horizontal, 4)
@@ -50,16 +50,16 @@ struct ProfileActivitySection: View {
         if activity.loading && activity.ready == false {
             ProgressView("Yükleniyor")
         } else if let notice = activity.notice, currentEmpty {
-            Text(notice).font(.system(size: 14)).foregroundStyle(YonababyColor.muted)
+            Text(notice).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
             Button("Yeniden dene") { Task { await activity.retry(userId: userId) } }
                 .foregroundStyle(YonababyColor.accent)
         } else if currentEmpty {
-            Text(emptyText).font(.system(size: 14)).foregroundStyle(YonababyColor.muted)
+            Text(emptyText).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
         } else {
             VStack(alignment: .leading, spacing: 8) {
                 rows
                 if let notice = activity.notice {
-                    Text(notice).font(.system(size: 14)).foregroundStyle(YonababyColor.muted)
+                    Text(notice).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
                 }
                 if activity.hasMore {
                     Button(activity.loadingMore ? "Yükleniyor" : "Daha fazla") {
@@ -78,35 +78,35 @@ struct ProfileActivitySection: View {
         case .replies:
             ForEach(activity.replies) { row in
                 card {
-                    Text(row.author.nickname).font(.system(size: 15, weight: .semibold)).lineLimit(1)
-                    Text(row.topicTitle ?? "").font(.system(size: 13)).foregroundStyle(YonababyColor.muted).lineLimit(1)
-                    Text(preview(row)).font(.system(size: 14)).lineLimit(3)
+                    Text(row.author.nickname).font(YonababyFont.button).lineLimit(1)
+                    Text(row.topicTitle ?? "").font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted).lineLimit(1)
+                    Text(preview(row)).font(YonababyFont.bodySmall).lineLimit(3)
                     meta(date(row.createdAt), row.read ? nil : "Yeni")
                 } action: { onOpen(row.topicId ?? "", row.id) }
             }
         case .topics:
             ForEach(activity.topics) { row in
                 card {
-                    Text(row.title).font(.system(size: 15, weight: .semibold)).lineLimit(2)
-                    Text(row.category?.name ?? "").font(.system(size: 13)).foregroundStyle(YonababyColor.muted).lineLimit(1)
+                    Text(row.title).font(YonababyFont.button).lineLimit(2)
+                    Text(row.category?.name ?? "").font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted).lineLimit(1)
                     meta("\(row.replyCount) yorum · \(date(row.lastActivityAt ?? row.createdAt))", row.unread ? "Yeni" : nil)
                 } action: { onOpen(row.id, nil) }
             }
         case .comments:
             ForEach(activity.comments) { row in
                 card {
-                    Text(preview(row)).font(.system(size: 14)).lineLimit(3)
-                    Text(row.topicTitle ?? "").font(.system(size: 13)).foregroundStyle(YonababyColor.muted).lineLimit(1)
+                    Text(preview(row)).font(YonababyFont.bodySmall).lineLimit(3)
+                    Text(row.topicTitle ?? "").font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted).lineLimit(1)
                     meta("\(row.replyCount) yanıt · \(date(row.createdAt))", nil)
                 } action: { onOpen(row.topicId ?? "", row.id) }
             }
         case .following:
             ForEach(activity.following) { row in
                 card {
-                    Text(row.title).font(.system(size: 15, weight: .semibold)).lineLimit(2)
+                    Text(row.title).font(YonababyFont.button).lineLimit(2)
                     meta(date(row.lastActivityAt ?? row.createdAt), row.unread ? "Yeni" : nil)
                     Button("Takibi bırak") { Task { await activity.unfollow(row.id) } }
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(YonababyFont.cardTitle)
                         .foregroundStyle(YonababyColor.accent)
                 } action: { onOpen(row.id, nil) }
             }
@@ -117,14 +117,14 @@ struct ProfileActivitySection: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(activity.ready ? "\(count)" : "–")
-                    .font(.system(size: 22, weight: .semibold))
+                    .font(YonababyFont.statValue)
                     .foregroundStyle(YonababyColor.ink)
                 Text(label)
-                    .font(.system(size: 12))
+                    .font(YonababyFont.caption)
                     .foregroundStyle(YonababyColor.muted)
                     .lineLimit(2)
                 if marked {
-                    Text("Yeni").font(.system(size: 11, weight: .semibold)).foregroundStyle(YonababyColor.accent)
+                    Text("Yeni").font(YonababyFont.badge).foregroundStyle(YonababyColor.accent)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
@@ -153,10 +153,10 @@ struct ProfileActivitySection: View {
 
     private func meta(_ text: String, _ mark: String?) -> some View {
         HStack {
-            Text(text).font(.system(size: 12)).foregroundStyle(YonababyColor.muted).lineLimit(2)
+            Text(text).font(YonababyFont.caption).foregroundStyle(YonababyColor.muted).lineLimit(2)
             Spacer()
             if let mark {
-                Text(mark).font(.system(size: 11, weight: .semibold)).foregroundStyle(YonababyColor.accent)
+                Text(mark).font(YonababyFont.badge).foregroundStyle(YonababyColor.accent)
             }
         }
     }

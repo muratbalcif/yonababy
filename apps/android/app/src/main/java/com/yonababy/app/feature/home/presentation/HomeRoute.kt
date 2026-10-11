@@ -117,7 +117,6 @@ fun HomeRoute(
         onRetryJournal = home::loadJournal,
         onRetrySpirit = { home.loadSpirit(true) },
         onRetryBirth = { home.loadBirth(true) },
-        onAskBirth = { pregnancy.openBirth(false) },
         onCorrectBirth = { pregnancy.openBirth(true) },
         onUndoBirth = { undoAsk = true },
         onOpenStory = onOpenStory,

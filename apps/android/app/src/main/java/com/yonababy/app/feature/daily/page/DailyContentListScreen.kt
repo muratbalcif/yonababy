@@ -2,6 +2,10 @@ package com.yonababy.app.feature.daily.page
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.CardTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.Body
+import com.yonababy.core.designsystem.theme.BadgeLabel
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,7 +34,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -98,10 +101,10 @@ private fun DailyListRow(item: DailyItem, onOpen: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(dailyCategoryLabel(item.category), color = Spiritual, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text(item.title, color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(dailyCategoryLabel(item.category), style = BadgeLabel, color = Spiritual)
+            Text(item.title, style = CardTitle, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (preview.isNotBlank()) {
-                Text(preview, color = TextSecondary, fontSize = 15.sp, lineHeight = 22.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(preview, style = Body, color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = TextSecondary)
@@ -110,19 +113,17 @@ private fun DailyListRow(item: DailyItem, onOpen: () -> Unit) {
 
 @Composable
 private fun DailyListMessage(text: String) {
-    Text(text, color = TextSecondary, fontSize = 16.sp, lineHeight = 24.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
+    Text(text, style = BodyLarge, color = TextSecondary, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
 }
 
 @Composable
 private fun DailyListRetry(text: String, onRetry: () -> Unit) {
     val copyCommonRetry = stringResource(R.string.common_retry)
     Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(text, color = TextSecondary, fontSize = 16.sp, lineHeight = 24.sp)
+        Text(text, style = BodyLarge, color = TextSecondary)
         Text(
-            stringResource(R.string.common_retry),
+            stringResource(R.string.common_retry), style = CardTitle,
             color = Spiritual,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .clickable(onClick = onRetry)

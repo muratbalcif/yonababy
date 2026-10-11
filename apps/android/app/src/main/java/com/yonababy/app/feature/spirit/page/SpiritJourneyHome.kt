@@ -1,6 +1,15 @@
 package com.yonababy.app.feature.spirit.page
 
 import androidx.compose.ui.res.stringResource
+import com.yonababy.core.designsystem.theme.HeroTitle
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.CardTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.Body
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.ButtonLabel
+import com.yonababy.core.designsystem.theme.BadgeLabel
+import com.yonababy.core.designsystem.theme.ArabicBody
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -142,7 +151,7 @@ internal fun SpiritJourneyHome(
         JourneyBar(onBack, onFavorites)
         spiritWeekPill(week, day)?.let { pill ->
             Surface(shape = RoundedCornerShape(20.dp), color = White) {
-                Text(pill, color = Plum, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+                Text(pill, style = BadgeLabel, color = Plum, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
             }
         }
         JourneyHero()
@@ -154,7 +163,7 @@ internal fun SpiritJourneyHome(
             )
         }*/
         if (finished) {
-            Text(stringResource(R.string.have_completed_todays_journey), color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
+            Text(stringResource(R.string.have_completed_todays_journey), style = BodyLarge, color = Ink)
         }
         when {
             loading && journey == null -> JourneySkeleton()
@@ -197,7 +206,7 @@ internal fun SpiritJourneyHome(
                 }
             }
         }
-        refreshNotice?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }
+        refreshNotice?.let { Text(it, style = BodySmall, color = ErrorRed) }
         if (!loading && journey != null) {
             //Text("Bugünün küçük adımı", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             //QuietLink(if ("step" in done) "Tamamlandı" else "Tamamlandı olarak işaretle", { onDone("step") })
@@ -219,7 +228,7 @@ private fun JourneyBar(onBack: () -> Unit, onFavorites: () -> Unit) {
         IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart)) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = Ink)
         }
-        Text(stringResource(R.string.spiritual_journey), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.spiritual_journey), style = SectionTitle, color = Ink)
         IconButton(onClick = onFavorites, modifier = Modifier.align(Alignment.CenterEnd)) {
             Icon(ImageVector.vectorResource(R.drawable.ic_heart), contentDescription = stringResource(R.string.favorites), tint = Clay, modifier = Modifier.size(22.dp))
         }
@@ -230,12 +239,10 @@ private fun JourneyBar(onBack: () -> Unit, onFavorites: () -> Unit) {
 private fun JourneyHero() {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.todays_spiritual_journey), color = Ink, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.todays_spiritual_journey), style = HeroTitle, color = Ink)
             Text(
-                stringResource(R.string.few_quiet_minutes_yourself_today_can),
+                stringResource(R.string.few_quiet_minutes_yourself_today_can), style = Body,
                 color = Muted,
-                fontSize = 15.sp,
-                lineHeight = 22.sp,
             )
         }
         Image(
@@ -291,10 +298,8 @@ private fun MomentCard(
                     Icon(ImageVector.vectorResource(cardIcon(moment.kind)), contentDescription = cardTitle(moment.kind, item), tint = tint, modifier = Modifier.size(18.dp))
                 }
                 Text(
-                    (if (marked) "✓ " else "") + cardTitle(moment.kind, item),
+                    (if (marked) "✓ " else "") + cardTitle(moment.kind, item), style = CardTitle,
                     color = Ink,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),
                 )
                 if (moment.kind == "prayer" || moment.kind == "verse") {
@@ -314,25 +319,23 @@ private fun MomentCard(
                 }
             }
             if (quote && item.title.isNotBlank()) {
-                Text(item.title, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp)
+                Text(item.title, style = CardTitle, color = Ink)
             }
             if (spiritVerseUnavailable(item)) {
-                Text(spiritVerseMissing, color = Ink, fontSize = 14.sp, lineHeight = 22.sp)
+                Text(spiritVerseMissing, style = BodySmall, color = Ink)
             } else {
                 spiritCardArabic(item)?.let { arabic ->
-                    Text(arabic, color = Ink, fontSize = 18.sp, lineHeight = 30.sp, textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
+                    Text(arabic, style = ArabicBody, color = Ink, textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
                 }
                 Text(
-                    spiritCardPreview(item),
+                    spiritCardPreview(item), style = BodySmall,
                     color = Ink,
-                    fontSize = 14.sp,
-                    lineHeight = 22.sp,
                     maxLines = if (quote) 4 else 3,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             if (moment.kind == "verse") {
-                spiritVerseReference(item)?.let { Text(it, color = Muted, fontSize = 13.sp) }
+                spiritVerseReference(item)?.let { Text(it, style = BodySmall, color = Muted) }
             }
             if (!quote) {
                 Text(
@@ -340,10 +343,8 @@ private fun MomentCard(
                         moment.kind == "reflection" && journalOpen -> "Anı defterine yaz →"
                         moment.kind == "dhikr" -> "Zikirmatiği aç →"
                         else -> "Devamını oku →"
-                    },
+                    }, style = ButtonLabel,
                     color = Clay,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
                 )
             }
             if (!isKeyboardVisible()) BannerAd()
@@ -415,10 +416,10 @@ private fun IntentionEmpty(refreshing: Boolean, onRefresh: () -> Unit) {
                 Box(Modifier.size(36.dp).background(SageWash, CircleShape), contentAlignment = Alignment.Center) {
                     Icon(ImageVector.vectorResource(R.drawable.ic_filiz), contentDescription = stringResource(R.string.todays_intention), tint = Sage, modifier = Modifier.size(18.dp))
                 }
-                Text(stringResource(R.string.todays_intention), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.todays_intention), style = CardTitle, color = Ink, modifier = Modifier.weight(1f))
                 RefreshMark("intention", refreshing, onRefresh)
             }
-            Text(intentionEmpty, color = Ink, fontSize = 14.sp, lineHeight = 22.sp)
+            Text(intentionEmpty, style = BodySmall, color = Ink)
         }
     }
 }
@@ -426,8 +427,8 @@ private fun IntentionEmpty(refreshing: Boolean, onRefresh: () -> Unit) {
 @Composable
 private fun JourneyEmpty(error: String?, onRetry: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(R.string.there_no_spiritual_reading_set_aside), color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
-        Text(spiritCalmNotice(error), color = Muted, fontSize = 14.sp, lineHeight = 20.sp)
+        Text(stringResource(R.string.there_no_spiritual_reading_set_aside), style = BodyLarge, color = Ink)
+        Text(spiritCalmNotice(error), style = BodySmall, color = Muted)
         if (!error.isNullOrBlank()) {
             QuietLink(stringResource(R.string.common_retry), onRetry)
         }
@@ -437,9 +438,8 @@ private fun JourneyEmpty(error: String?, onRetry: () -> Unit) {
 @Composable
 private fun QuietLink(label: String, onClick: () -> Unit) {
     Text(
-        label,
+        label, style = BodySmall,
         color = Muted,
-        fontSize = 14.sp,
         modifier = Modifier
             .clickable(onClick = onClick)
             .semantics { role = Role.Button; contentDescription = label }

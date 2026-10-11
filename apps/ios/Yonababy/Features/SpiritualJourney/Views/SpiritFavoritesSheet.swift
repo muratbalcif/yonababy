@@ -12,22 +12,22 @@ struct SpiritFavoritesSheet: View {
                     }
                     if let notice = spirit.favoritesNotice {
                         Text(notice)
-                            .font(.system(size: 15))
+                            .font(YonababyFont.body)
                             .foregroundStyle(YonababyColor.error)
                     }
                     if !spirit.favoritesBusy && spirit.favorites.isEmpty && spirit.favoritesNotice == nil {
                         Text("Henüz kaydettiğin bir içerik yok.")
-                            .font(.system(size: 16))
+                            .font(YonababyFont.bodyLarge)
                             .foregroundStyle(YonababyColor.muted)
                     }
                     ForEach(spirit.favorites, id: \.id) { item in
                         VStack(alignment: .leading, spacing: 4) {
                             Text(item.title)
-                                .font(.system(size: 17, weight: .semibold))
+                                .font(YonababyFont.cardTitle)
                                 .foregroundStyle(YonababyColor.ink)
                             if let summary = item.summary?.nilIfEmpty ?? item.body?.nilIfEmpty {
                                 Text(summary)
-                                    .font(.system(size: 15))
+                                    .font(YonababyFont.body)
                                     .foregroundStyle(YonababyColor.muted)
                                     .lineLimit(2)
                             }

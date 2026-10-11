@@ -12,30 +12,30 @@ struct JournalListView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Anne Günlüğüm")
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(YonababyFont.sectionTitle)
                     .foregroundStyle(YonababyColor.ink)
                     .accessibilityAddTraits(.isHeader)
                 Text("Bu yolculuğun güzel anları burada.")
-                    .font(.system(size: 16))
+                    .font(YonababyFont.bodyLarge)
                     .foregroundStyle(YonababyColor.muted)
                 PrimaryButton(title: "+ Yeni anı ekle", enabled: !list.busy, action: onCreate)
                 if guest {
                     Text(JournalCopy.guestNote)
-                        .font(.body)
+                        .font(YonababyFont.bodyLarge)
                         .foregroundStyle(YonababyColor.muted)
                 }
                 if list.busy && list.items.isEmpty {
                     ProgressView("Yükleniyor")
                 }
                 if list.items.isEmpty, let notice = list.notice {
-                    Text(notice).font(.body).foregroundStyle(YonababyColor.error)
+                    Text(notice).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.error)
                     SecondaryButton(title: "Yeniden dene", enabled: !list.busy) {
                         Task { await list.load() }
                     }
                 }
                 if !list.busy, list.notice == nil, list.items.isEmpty {
-                    Text(JournalCopy.emptyTitle).font(.headline).foregroundStyle(YonababyColor.ink)
-                    Text(JournalCopy.emptyNote).font(.body).foregroundStyle(YonababyColor.muted)
+                    Text(JournalCopy.emptyTitle).font(YonababyFont.cardTitle).foregroundStyle(YonababyColor.ink)
+                    Text(JournalCopy.emptyNote).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.muted)
                 }
                 ForEach(Array(list.items.enumerated()), id: \.element.id) { index, entry in
                     Button { onOpen(entry) } label: {
@@ -79,7 +79,7 @@ struct JournalMemoryCard: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 14, height: 14)
-                    Text(date).font(.system(size: 12, weight: .semibold))
+                    Text(date).font(YonababyFont.badge)
                 }
                 .foregroundStyle(YonababyColor.fuchsia)
                 .padding(.horizontal, 10)
@@ -104,12 +104,12 @@ struct JournalMemoryCard: View {
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(YonababyFont.cardTitle)
                         .foregroundStyle(YonababyColor.ink)
                         .lineLimit(2)
                     if !preview.isEmpty {
                         Text(preview)
-                            .font(.system(size: 14))
+                            .font(YonababyFont.bodySmall)
                             .foregroundStyle(YonababyColor.muted)
                             .lineLimit(2)
                     }

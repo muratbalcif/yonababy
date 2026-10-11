@@ -2,6 +2,10 @@ package com.yonababy.app.feature.settings.page
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.ScreenTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.ButtonLabel
 
 import com.yonababy.app.feature.profile.model.emailVerificationLabel
 import com.yonababy.app.feature.profile.model.showsSignOut
@@ -54,7 +58,6 @@ import com.yonababy.app.feature.notification.model.nextNoticeStep
 import com.yonababy.app.feature.notification.page.NoticeOsNote
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -121,31 +124,27 @@ fun AccountScreen(
     ) {
         if (state.role == "guest") {
             Text(
-                stringResource(R.string.guest_session_open_session_has_no),
-                color = MutedInk,
-                fontSize = 16.sp,
-                lineHeight = 24.sp
+                stringResource(R.string.guest_session_open_session_has_no), style = BodyLarge,
+                color = MutedInk
             )
             PrimaryButton(stringResource(R.string.create_account), onClick = onRegister)
             SecondaryButton(stringResource(R.string.common_sign_in), onClick = onLogin)
         } else {
             val missingEmail = stringResource(R.string.email_not_registered)
-            Text(state.email ?: missingEmail, color = Ink, fontSize = 16.sp)
+            Text(state.email ?: missingEmail, style = BodyLarge, color = Ink)
             emailVerificationLabel(state.emailVerified)?.let {
-                Text(it, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+                Text(it, style = BodyLarge, color = MutedInk)
             }
             if (state.hasGoogle) {
                 Text(
-                    stringResource(R.string.google_sign_already_saved_account_cannot),
-                    color = MutedInk,
-                    fontSize = 16.sp,
-                    lineHeight = 24.sp
+                    stringResource(R.string.google_sign_already_saved_account_cannot), style = BodyLarge,
+                    color = MutedInk
                 )
             }
             if (state.hasPassword) {
                 MenuRow(stringResource(R.string.change_password), enabled = !state.busy, onClick = onPassword)
             } else if (state.hasGoogle) {
-                Text(stringResource(R.string.account_has_no_password), color = MutedInk, fontSize = 16.sp)
+                Text(stringResource(R.string.account_has_no_password), style = BodyLarge, color = MutedInk)
             }
             if (!state.email.isNullOrBlank()) {
                 MenuRow(stringResource(R.string.password_reset), enabled = !state.busy, onClick = onPasswordReset)
@@ -160,8 +159,8 @@ fun AccountScreen(
             if (!state.hasGoogle && !state.email.isNullOrBlank()) {
                 MenuRow(stringResource(R.string.link_google_account), enabled = !state.busy, onClick = onLinkGoogle)
             }
-            state.notice?.let { Text(it, color = Ink, fontSize = 16.sp) }
-            state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
+            state.notice?.let { Text(it, style = BodyLarge, color = Ink) }
+            state.error?.let { Text(it, style = BodyLarge, color = ErrorRed) }
             MenuRow(stringResource(R.string.account_deletion_request), onClick = onDeletion)
             if (showsSignOut(state.role)) {
                 SecondaryButton(stringResource(R.string.sign_out), enabled = !state.busy, onClick = onSignOut)
@@ -182,7 +181,7 @@ fun PasswordChangeScreen(state: UiState, onSave: (String, String, String) -> Uni
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (state.busy) Text("Kaydediliyor.", color = MutedInk, fontSize = 16.sp)
+        if (state.busy) Text("Kaydediliyor.", style = BodyLarge, color = MutedInk)
         OutlinedTextField(
             current,
             { current = it },
@@ -214,12 +213,10 @@ fun PasswordChangeScreen(state: UiState, onSave: (String, String, String) -> Uni
             visualTransformation = PasswordVisualTransformation()
         )
         Text(
-            stringResource(R.string.sessions_other_devices_will_close_session),
-            color = MutedInk,
-            fontSize = 14.sp,
-            lineHeight = 20.sp
+            stringResource(R.string.sessions_other_devices_will_close_session), style = BodySmall,
+            color = MutedInk
         )
-        state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
+        state.error?.let { Text(it, style = BodyLarge, color = ErrorRed) }
         PrimaryButton(stringResource(R.string.common_save), enabled = !state.busy) { onSave(current, next, again) }
     }
 }
@@ -234,16 +231,14 @@ fun PasswordResetRequestScreen(state: UiState, onRequest: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         val missingEmail = stringResource(R.string.email_not_registered)
-        Text(state.email ?: missingEmail, color = Ink, fontSize = 16.sp)
+        Text(state.email ?: missingEmail, style = BodyLarge, color = Ink)
         Text(
-            stringResource(R.string.request_gives_same_general_reply_saved),
-            color = MutedInk,
-            fontSize = 16.sp,
-            lineHeight = 24.sp
+            stringResource(R.string.request_gives_same_general_reply_saved), style = BodyLarge,
+            color = MutedInk
         )
-        if (state.busy) Text(stringResource(R.string.sending), color = MutedInk, fontSize = 16.sp)
-        state.notice?.let { Text(it, color = Ink, fontSize = 16.sp, lineHeight = 24.sp) }
-        state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
+        if (state.busy) Text(stringResource(R.string.sending), style = BodyLarge, color = MutedInk)
+        state.notice?.let { Text(it, style = BodyLarge, color = Ink) }
+        state.error?.let { Text(it, style = BodyLarge, color = ErrorRed) }
         PrimaryButton(
             stringResource(R.string.request_reset),
             enabled = !state.busy && !state.email.isNullOrBlank()
@@ -301,10 +296,8 @@ fun NotificationSettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            stringResource(R.string.app_permission_saved_preference_separate_quiet),
-            color = MutedInk,
-            fontSize = 16.sp,
-            lineHeight = 24.sp
+            stringResource(R.string.app_permission_saved_preference_separate_quiet), style = BodyLarge,
+            color = MutedInk
         )
         /* SecondaryButton(
              if (savingToken) "Kaydediliyor…" else "Cihaz jetonunu kaydet",
@@ -324,9 +317,8 @@ fun NotificationSettingsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                stringResource(R.string.daily_readings),
+                stringResource(R.string.daily_readings), style = BodyLarge,
                 color = MutedInk,
-                fontSize = 16.sp,
                 modifier = Modifier.weight(1f)
             )
             Switch(
@@ -383,9 +375,8 @@ fun NotificationSettingsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    dailyCategoryLabel(category),
+                    dailyCategoryLabel(category), style = BodyLarge,
                     color = MutedInk,
-                    fontSize = 16.sp,
                     modifier = Modifier.weight(1f)
                 )
                 Switch(
@@ -402,14 +393,12 @@ fun NotificationSettingsScreen(
             }
         }
         Text(
-            stringResource(R.string.welcome_home_page_stays_even_if),
-            color = MutedInk,
-            fontSize = 14.sp,
-            lineHeight = 20.sp
+            stringResource(R.string.welcome_home_page_stays_even_if), style = BodySmall,
+            color = MutedInk
         )
         types()
         SecondaryButton(stringResource(R.string.personal_reminders), onClick = onReminders)
-        state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
+        state.error?.let { Text(it, style = BodyLarge, color = ErrorRed) }
         if (!isKeyboardVisible()) BannerAd()
 
 
@@ -429,10 +418,8 @@ fun AppPreferencesScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            stringResource(R.string.app_language_turkish_light_theme_used),
-            color = MutedInk,
-            fontSize = 16.sp,
-            lineHeight = 24.sp
+            stringResource(R.string.app_language_turkish_light_theme_used), style = BodyLarge,
+            color = MutedInk
         )
         preferenceRow("Gelişim", state.preferences.growth, state.busy) {
             onPreference(
@@ -451,7 +438,7 @@ fun AppPreferencesScreen(
             state.preferences.journal,
             state.busy
         ) { onPreference("journal", it) }
-        state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
+        state.error?.let { Text(it, style = BodyLarge, color = ErrorRed) }
         if (!isKeyboardVisible()) BannerAd()
     }
 }
@@ -468,7 +455,7 @@ private fun preferenceRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = MutedInk, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        Text(label, style = BodyLarge, color = MutedInk, modifier = Modifier.weight(1f))
         Switch(
             checked = checked,
             onCheckedChange = onChange,
@@ -500,10 +487,8 @@ fun PrivacyScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            stringResource(R.string.deleting_account_request_account_not_deleted),
-            color = MutedInk,
-            fontSize = 16.sp,
-            lineHeight = 24.sp
+            stringResource(R.string.deleting_account_request_account_not_deleted), style = BodyLarge,
+            color = MutedInk
         )
         if (policyUrl != null) {
             MenuRow(stringResource(R.string.privacy_policy)) {
@@ -516,12 +501,10 @@ fun PrivacyScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.usage_measurement), color = MutedInk, fontSize = 16.sp)
+                Text(stringResource(R.string.usage_measurement), style = BodyLarge, color = MutedInk)
                 Text(
-                    stringResource(R.string.stays_off_until_turn_then_screen),
+                    stringResource(R.string.stays_off_until_turn_then_screen), style = BodySmall,
                     color = MutedInk,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
                 )
             }
             Switch(
@@ -579,17 +562,13 @@ fun SupportScreen() {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
-            stringResource(R.string.frequently_asked_questions),
+            stringResource(R.string.frequently_asked_questions), style = ScreenTitle,
             color = Ink,
-            fontSize = 24.sp,
-            fontWeight = FontWeight.SemiBold,
         )
 
         Text(
-            stringResource(R.string.answers_common_questions_about_yonababy_pregnancy),
+            stringResource(R.string.answers_common_questions_about_yonababy_pregnancy), style = BodySmall,
             color = MutedInk,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
         )
 
         questions.forEachIndexed { index, (question, answer) ->
@@ -613,26 +592,20 @@ fun SupportScreen() {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            question,
+                            question, style = ButtonLabel,
                             modifier = Modifier.weight(1f),
                             color = Ink,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
                         )
                         Text(
-                            if (expanded) "−" else "+",
+                            if (expanded) "−" else "+", style = ScreenTitle,
                             color = Clay,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.SemiBold,
                         )
                     }
 
                     if (expanded) {
                         Text(
-                            answer,
+                            answer, style = BodySmall,
                             color = MutedInk,
-                            fontSize = 14.sp,
-                            lineHeight = 21.sp,
                         )
                     }
                 }
@@ -653,13 +626,11 @@ fun AboutScreen() {
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("yonababy", color = Ink, fontSize = 16.sp)
-        Text("Sürüm ${BuildConfig.VERSION_NAME}", color = MutedInk, fontSize = 16.sp)
+        Text("yonababy", style = BodyLarge, color = Ink)
+        Text("Sürüm ${BuildConfig.VERSION_NAME}", style = BodyLarge, color = MutedInk)
         Text(
-            stringResource(R.string.not_health_service_religious_authority),
-            color = MutedInk,
-            fontSize = 16.sp,
-            lineHeight = 24.sp
+            stringResource(R.string.not_health_service_religious_authority), style = BodyLarge,
+            color = MutedInk
         )
     }
 }

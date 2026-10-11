@@ -9,7 +9,7 @@ struct SettingsPreferenceView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text(SettingsCatalog.preferenceIntro)
-                    .font(.system(size: 16))
+                    .font(YonababyFont.bodyLarge)
                     .foregroundStyle(YonababyColor.muted)
                     .lineSpacing(4)
                 if let preferences = profile.preferences {
@@ -24,7 +24,7 @@ struct SettingsPreferenceView: View {
                         .foregroundStyle(YonababyColor.accent)
                 }
                 if let notice = profile.notice {
-                    Text(notice).font(.footnote).foregroundStyle(YonababyColor.ink)
+                    Text(notice).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.ink)
                 }
                 if shell.ads.bannerVisible, !keyboard.visible {
                     BannerAdView(unitID: shell.ads.bannerUnitID)
@@ -56,7 +56,7 @@ struct SettingsPrivacyView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text(SettingsCatalog.privacyIntro)
-                    .font(.system(size: 16))
+                    .font(YonababyFont.bodyLarge)
                     .foregroundStyle(YonababyColor.muted)
                     .lineSpacing(4)
                 if let url = SettingsCatalog.httpsPolicyURL(SettingsCatalog.privacyPolicyURL) {
@@ -101,10 +101,10 @@ struct SettingsSupportView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Sıkça sorulan sorular")
-                    .font(.system(size: 24, weight: .semibold))
+                    .font(YonababyFont.screenTitle)
                     .foregroundStyle(YonababyColor.ink)
                 Text(SettingsCatalog.supportIntro)
-                    .font(.system(size: 14))
+                    .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.muted)
                     .lineSpacing(4)
                 ForEach(Array(SettingsCatalog.questions.enumerated()), id: \.offset) { index, item in
@@ -114,17 +114,17 @@ struct SettingsSupportView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack(alignment: .center) {
                                 Text(item.0)
-                                    .font(.system(size: 15, weight: .semibold))
+                                    .font(YonababyFont.button)
                                     .foregroundStyle(YonababyColor.ink)
                                     .multilineTextAlignment(.leading)
                                 Spacer()
                                 Text(expanded == index ? "−" : "+")
-                                    .font(.system(size: 22, weight: .semibold))
+                                    .font(YonababyFont.screenTitle)
                                     .foregroundStyle(YonababyColor.accent)
                             }
                             if expanded == index {
                                 Text(item.1)
-                                    .font(.system(size: 14))
+                                    .font(YonababyFont.bodySmall)
                                     .foregroundStyle(YonababyColor.muted)
                                     .multilineTextAlignment(.leading)
                             }
@@ -154,13 +154,13 @@ struct SettingsAboutView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(SettingsCatalog.aboutName)
-                .font(.system(size: 16))
+                .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.ink)
             Text(SettingsCatalog.versionLine(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
-                .font(.system(size: 16))
+                .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
             Text(SettingsCatalog.aboutDisclaimer)
-                .font(.system(size: 16))
+                .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
                 .lineSpacing(4)
             Spacer()
@@ -177,7 +177,7 @@ struct SettingsAboutView: View {
 private func settingsRow(_ title: String) -> some View {
     HStack {
         Text(title)
-            .font(.system(size: 14))
+            .font(YonababyFont.cardTitle)
             .foregroundStyle(YonababyColor.ink)
         Spacer()
         Text("›")

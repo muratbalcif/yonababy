@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -57,6 +58,7 @@ import com.yonababy.app.R
 import com.yonababy.app.feature.daily.model.DailyItem
 import com.yonababy.app.feature.daily.model.dailyCategoryLabel
 import com.yonababy.app.feature.home.model.HomeWeekSpan
+import com.yonababy.app.feature.home.model.homeUnreadBadge
 import com.yonababy.app.feature.pregnancy.model.WeekContent
 import com.yonababy.app.feature.pregnancy.weekBabyDrawable
 import com.yonababy.app.ui.Border
@@ -67,6 +69,14 @@ import com.yonababy.app.ui.TextSecondary
 import com.yonababy.app.ui.White
 import com.yonababy.core.designsystem.color.WatchCanvas
 import java.util.Locale
+import com.yonababy.core.designsystem.theme.HeroTitle
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.CardTitle
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.ButtonLabel
+import com.yonababy.core.designsystem.theme.Caption
+import com.yonababy.core.designsystem.theme.BadgeLabel
+import com.yonababy.core.designsystem.theme.NotificationBadge
 
 private val card = RoundedCornerShape(20.dp)
 private val growthCard = RoundedCornerShape(22.dp)
@@ -80,7 +90,6 @@ fun HomeMast(
     onNotifications: () -> Unit,
     onProfile: () -> Unit,
 ) {
-    val unreadLabel = stringResource(R.string.home_unread, unread)
     Row(Modifier.fillMaxWidth().padding(top = 24.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
@@ -90,41 +99,22 @@ fun HomeMast(
                         word.replaceFirstChar {
                             it.titlecase(Locale.forLanguageTag("tr-TR"))
                         }
-                    },
+                    }, style = SectionTitle,
                 color = TextPrimary,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                stringResource(R.string.home_together),
+                stringResource(R.string.home_together), style = BodySmall,
                 color = TextSecondary,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Box {
-            IconButton(onClick = onNotifications) {
-                Icon(Icons.Outlined.Notifications, contentDescription = stringResource(R.string.notifications), tint = TextSecondary)
-            }
-            if (unread > 0) {
-                Text(
-                    if (unread > 9) "9+" else "$unread",
-                    color = White,
-                    fontSize = 8.sp,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 9.dp, end = 6.dp)
-                        .clip(CircleShape)
-                        .background(Fuchsia)
-                        .padding(horizontal = 5.dp, vertical = 1.dp)
-                        .semantics { contentDescription = unreadLabel },
-                )
-            }
-        }
+        HomeNotificationButton(
+            unreadCount = unread,
+            onClick = onNotifications
+        )
       /*  Box(
             Modifier
                 .size(48.dp)
@@ -142,7 +132,55 @@ fun HomeMast(
         }*/
     }
 }
+@Composable
+fun HomeNotificationButton(
+    unreadCount: Int,
+    onClick: () -> Unit
+) {
+    val mark = homeUnreadBadge(unreadCount)
+    val label = if (mark == null) {
+        stringResource(R.string.notifications)
+    } else {
+        stringResource(R.string.home_unread, unreadCount)
+    }
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .clip(CircleShape)
+                .background(Color(0xFFFAF1F6)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Notifications,
+                contentDescription = null,
+                tint = Color(0xFF8C306D),
+                modifier = Modifier.size(22.dp)
+            )
+        }
 
+        if (mark != null) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 4.dp, end = 2.dp)
+                    .defaultMinSize(minWidth = 16.dp)
+                    .height(16.dp)
+                    .clip(CircleShape)
+                    .padding(horizontal = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(mark, style = NotificationBadge, color = Fuchsia, maxLines = 1)
+            }
+        }
+    }
+}
 @Composable
 fun HomeHeroCard(
     week: Int,
@@ -160,11 +198,11 @@ fun HomeHeroCard(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Hamilelik Haftası", color = Fuchsia, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Text("$week. Hafta", color = TextPrimary, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-                Text(line, color = TextSecondary, fontSize = 14.sp)
+                Text("Hamilelik Haftası", style = BadgeLabel, color = Fuchsia)
+                Text("$week. Hafta", style = HeroTitle, color = TextPrimary)
+                Text(line, style = BodySmall, color = TextSecondary)
                 if (note.isNotBlank()) {
-                    Text(note, color = TextPrimary, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    Text(note, style = BodySmall, color = TextPrimary, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (art != null) {
@@ -182,27 +220,21 @@ fun HomeHeroCard(
             color = Fuchsia,
             trackColor = White,
         )
-        Text("${span.passed} hafta geçti · ${span.left} hafta kaldı", color = TextSecondary, fontSize = 12.sp)
-        if (due.isNotBlank()) Text(due, color = TextPrimary, fontSize = 14.sp)
+        Text("${span.passed} hafta geçti · ${span.left} hafta kaldı", style = Caption, color = TextSecondary)
+        if (due.isNotBlank()) Text(due, style = BodySmall, color = TextPrimary)
         Text(
-            "Detayları gör",
+            "Detayları gör", style = ButtonLabel,
             color = Fuchsia,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
             modifier = Modifier.heightIn(min = 48.dp).clickable(onClick = onOpen).semantics { role = Role.Button },
         )
         Text(
-            "Gebelik tarihini değiştir",
+            "Gebelik tarihini değiştir", style = ButtonLabel,
             color = Fuchsia,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
             modifier = Modifier.heightIn(min = 48.dp).clickable(onClick = onEditDate).semantics { role = Role.Button },
         )
         Text(
-            "Haftayı Keşfet",
+            "Haftayı Keşfet", style = ButtonLabel,
             color = Fuchsia,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
             modifier = Modifier.heightIn(min = 48.dp).clickable(onClick = onEditDate).semantics { role = Role.Button },
         )
     }
@@ -244,8 +276,8 @@ private fun FactCell(icon: ImageVector, value: String, label: String, modifier: 
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Icon(icon, contentDescription = null, tint = Fuchsia, modifier = Modifier.size(18.dp))
-        Text(value, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(label, color = TextSecondary, fontSize = 12.sp)
+        Text(value, style = ButtonLabel, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(label, style = Caption, color = TextSecondary)
     }
 }
 
@@ -277,10 +309,8 @@ fun HomeGrowthCard(week: Int, article: WeekContent, onOpen: () -> Unit) {
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        stringResource(R.string.week_chip, week),
+                        stringResource(R.string.week_chip, week), style = BadgeLabel,
                         color = Fuchsia,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
@@ -289,19 +319,15 @@ fun HomeGrowthCard(week: Int, article: WeekContent, onOpen: () -> Unit) {
                             .padding(horizontal = 10.dp, vertical = 4.dp),
                     )
                     Text(
-                        title,
+                        title, style = SectionTitle,
                         color = TextPrimary,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.SemiBold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (preview.isNotBlank()) {
                         Text(
-                            preview,
+                            preview, style = BodySmall,
                             color = TextSecondary,
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
                             maxLines = 3,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -318,10 +344,8 @@ fun HomeGrowthCard(week: Int, article: WeekContent, onOpen: () -> Unit) {
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    explore,
+                    explore, style = ButtonLabel,
                     color = Fuchsia,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
@@ -349,10 +373,8 @@ fun HomeSectionTitle(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(
-            text = title,
+            text = title, style = CardTitle,
             color = TextPrimary,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -361,10 +383,8 @@ fun HomeSectionTitle(
 
         if (action != null && onAction != null) {
             Text(
-                text = action,
+                text = action, style = BadgeLabel,
                 color = Fuchsia,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.End,
@@ -395,9 +415,9 @@ fun HomeMomentRow(title: String, body: String, wash: Color, onOpen: () -> Unit) 
     ) {
         Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(wash))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(title, style = CardTitle, color = TextPrimary)
             if (body.isNotBlank()) {
-                Text(body, color = TextSecondary, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(body, style = BodySmall, color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = TextSecondary)
@@ -418,36 +438,28 @@ fun HomeMessageCard(kicker: String, title: String, body: String, onOpen: () -> U
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
-            kicker,
+            kicker, style = BadgeLabel,
             color = Fuchsia,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            title,
+            title, style = CardTitle,
             color = TextPrimary,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         if (body.isNotBlank()) {
             Text(
-                body,
+                body, style = BodySmall,
                 color = TextSecondary,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
         Text(
-            more,
+            more, style = ButtonLabel,
             color = Fuchsia,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -498,18 +510,14 @@ fun HomeShortcuts(items: List<HomeShortcut>) {
                             )
                         }
                         Text(
-                            item.label,
+                            item.label, style = CardTitle,
                             color = TextPrimary,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            item.note,
+                            item.note, style = Caption,
                             color = TextSecondary,
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -537,10 +545,10 @@ fun HomeReadingRow(items: List<DailyItem>, onOpen: (String) -> Unit) {
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(dailyCategoryLabel(item.category), color = Fuchsia, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                Text(item.title, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(dailyCategoryLabel(item.category), style = BadgeLabel, color = Fuchsia)
+                Text(item.title, style = ButtonLabel, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (item.summary.isNotBlank()) {
-                    Text(item.summary, color = TextSecondary, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(item.summary, style = BodySmall, color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

@@ -2,6 +2,13 @@ package com.yonababy.app.feature.dhikr.page
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.Display
+import com.yonababy.core.designsystem.theme.ScreenTitle
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.CardTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.Body
+import com.yonababy.core.designsystem.theme.BodySmall
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -38,7 +45,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.dhikr.model.CustomDhikr
@@ -99,19 +105,19 @@ fun DhikrPicker(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(stringResource(R.string.choose_dhikr), color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.choose_dhikr), style = ScreenTitle, color = TextPrimary)
         if (notice.isNotBlank()) {
-            Text(notice, color = DeepFuchsia, fontSize = 15.sp)
+            Text(notice, style = Body, color = DeepFuchsia)
         }
-        Text(stringResource(R.string.suggestions), color = TextSecondary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.suggestions), style = CardTitle, color = TextSecondary)
         dhikrNames.forEach { name ->
             val chosen = sessionDhikrId == null && name == sessionName
             DhikrChoice(name, null, chosen) { onSelectSuggested(name) }
         }
-        Text(stringResource(R.string.my_dhikr), color = TextSecondary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.my_dhikr), style = CardTitle, color = TextSecondary)
         if (customs.isEmpty()) {
-            Text(stringResource(R.string.have_not_added_own_dhikr_yet), color = TextPrimary, fontSize = 16.sp)
-            Text(stringResource(R.string.can_add_dhikr_repeat_often), color = TextSecondary, fontSize = 14.sp)
+            Text(stringResource(R.string.have_not_added_own_dhikr_yet), style = BodyLarge, color = TextPrimary)
+            Text(stringResource(R.string.can_add_dhikr_repeat_often), style = BodySmall, color = TextSecondary)
         }
         customs.forEach { item ->
             val chosen = item.id == sessionDhikrId || item.id == highlightedId
@@ -178,9 +184,9 @@ private fun DhikrChoice(
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(if (chosen) "✓ $name" else name, color = TextPrimary, fontSize = 16.sp)
+                Text(if (chosen) "✓ $name" else name, style = BodyLarge, color = TextPrimary)
                 if (target != null) {
-                    Text("$target hedef", color = TextSecondary, fontSize = 13.sp)
+                    Text("$target hedef", style = BodySmall, color = TextSecondary)
                 }
             }
             menu()
@@ -192,12 +198,12 @@ private fun DhikrChoice(
 fun DhikrStats(today: Int, bars: List<DhikrBar>, history: List<DhikrRecord> = emptyList()) {
     val peak = bars.maxOf { it.total }.coerceAtLeast(1)
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(stringResource(R.string.common_today), color = TextSecondary, fontSize = 14.sp)
-        Text("$today", color = TextPrimary, fontSize = 36.sp, fontWeight = FontWeight.SemiBold)
-        Text(stringResource(R.string.last_days), color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.common_today), style = BodySmall, color = TextSecondary)
+        Text("$today", style = Display, color = TextPrimary)
+        Text(stringResource(R.string.last_days), style = SectionTitle, color = TextPrimary)
         bars.forEach { bar ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(bar.label, color = TextSecondary, fontSize = 14.sp, modifier = Modifier.weight(0.22f))
+                Text(bar.label, style = BodySmall, color = TextSecondary, modifier = Modifier.weight(0.22f))
                 Box(
                     Modifier
                         .weight(1f)
@@ -212,18 +218,18 @@ fun DhikrStats(today: Int, bars: List<DhikrBar>, history: List<DhikrRecord> = em
                             .background(DeepFuchsia),
                     )
                 }
-                Text("${bar.total}", color = TextPrimary, fontSize = 14.sp)
+                Text("${bar.total}", style = BodySmall, color = TextPrimary)
             }
         }
         if (history.isNotEmpty()) {
             val format = DateTimeFormatter.ofPattern("d MMMM", Locale.forLanguageTag("tr"))
-            Text(stringResource(R.string.history), color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.history), style = SectionTitle, color = TextPrimary)
             history.takeLast(8).asReversed().forEach { record ->
                 val day = Instant.ofEpochMilli(record.completedAt ?: record.startedAt)
                     .atZone(ZoneId.of("Europe/Istanbul"))
                     .toLocalDate()
                     .format(format)
-                Text("${record.dhikrName}  ${record.count} / ${record.target}  $day", color = TextSecondary, fontSize = 14.sp)
+                Text("${record.dhikrName}  ${record.count} / ${record.target}  $day", style = BodySmall, color = TextSecondary)
             }
         }
     }

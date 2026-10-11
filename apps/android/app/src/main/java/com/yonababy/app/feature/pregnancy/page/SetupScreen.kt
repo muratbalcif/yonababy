@@ -1,6 +1,12 @@
 package com.yonababy.app.feature.pregnancy.page
 
 import androidx.compose.ui.res.stringResource
+import com.yonababy.core.designsystem.theme.HeroTitle
+import com.yonababy.core.designsystem.theme.CardTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.Body
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.BadgeLabel
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -36,7 +42,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.R
@@ -61,10 +66,10 @@ fun SetupScreen(state: UiState, onSave: (String, String, ContentPreferences) -> 
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Adım ${step + 1} / 3", color = MutedInk, fontSize = 14.sp)
+            Text("Adım ${step + 1} / 3", style = BodySmall, color = MutedInk)
             if (step == 0) {
-                Text(stringResource(R.string.let_us_mark_where_journey_begins), color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, lineHeight = 36.sp)
-                Text(stringResource(R.string.choose_date_so_can_follow_babys), color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+                Text(stringResource(R.string.let_us_mark_where_journey_begins), style = HeroTitle, color = Ink)
+                Text(stringResource(R.string.choose_date_so_can_follow_babys), style = BodyLarge, color = MutedInk)
                 PregnancyDateChooser(
                     kind,
                     date,
@@ -77,8 +82,8 @@ fun SetupScreen(state: UiState, onSave: (String, String, ContentPreferences) -> 
                 )
                 PrimaryButton(stringResource(R.string.common_continue), enabled = date.isNotBlank()) { step = 1 }
             } else {
-                Text(stringResource(R.string.what_should_keep_company), color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, lineHeight = 36.sp)
-                Text(stringResource(R.string.can_turn_off_anything_like_notification), color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+                Text(stringResource(R.string.what_should_keep_company), style = HeroTitle, color = Ink)
+                Text(stringResource(R.string.can_turn_off_anything_like_notification), style = BodyLarge, color = MutedInk)
                 Choice("Gebelik gelişimi", "Haftalık takip.", growth) { growth = it }
                 Choice("Manevi içerikler", "İsteğe bağlı.", spirit) { spirit = it }
                 Choice("Sağlıklı yaşam önerileri", "Kaynaklı notlar sonraki aşamada.", care) { care = it }
@@ -115,10 +120,8 @@ fun ReadyScreen(
         // ---------------------------------------------------------
 
         Text(
-            text = stringResource(R.string.step),
+            text = stringResource(R.string.step), style = CardTitle,
             color = MutedInk,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(top = 24.dp)
         )
 
@@ -145,19 +148,14 @@ fun ReadyScreen(
         ) {
 
             Text(
-                text = stringResource(R.string.ready),
-                color = Ink,
-                fontSize = 30.sp,
-                lineHeight = 38.sp,
-                fontWeight = FontWeight.SemiBold
+                text = stringResource(R.string.ready), style = HeroTitle,
+                color = Ink
             )
 
             Text(
                 text = "Gebelik yolculuğun için her şey hazır. " +
-                        "Artık bebeğinin gelişimini hafta hafta takip edebilirsin.",
-                color = MutedInk,
-                fontSize = 16.sp,
-                lineHeight = 24.sp
+                        "Artık bebeğinin gelişimini hafta hafta takip edebilirsin.", style = BodyLarge,
+                color = MutedInk
             )
 
             Spacer(
@@ -185,7 +183,7 @@ fun ReadyScreen(
         // PRIMARY ACTION
         // ---------------------------------------------------------
 
-        error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
+        error?.let { Text(it, style = BodyLarge, color = ErrorRed) }
         PrimaryButton(
             label = stringResource(R.string.go_home_page),
             enabled = enabled,
@@ -215,10 +213,8 @@ private fun ReadyFeature(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "✓",
-                color = Fuchsia,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold
+                text = "✓", style = BadgeLabel,
+                color = Fuchsia
             )
         }
 
@@ -227,10 +223,8 @@ private fun ReadyFeature(
         )
 
         Text(
-            text = text,
-            color = Ink,
-            fontSize = 15.sp,
-            lineHeight = 22.sp
+            text = text, style = Body,
+            color = Ink
         )
     }
 }
@@ -249,8 +243,8 @@ private fun ReadyHero() {
 private fun Choice(title: String, body: String, value: Boolean, onChange: (Boolean) -> Unit) {
     androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f)) {
-            Text(title, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text(body, color = MutedInk, fontSize = 14.sp)
+            Text(title, style = CardTitle, color = Ink)
+            Text(body, style = BodySmall, color = MutedInk)
         }
         Switch(checked = value, onCheckedChange = onChange,colors = SwitchDefaults.colors(
             checkedThumbColor = Color.White,

@@ -2,6 +2,13 @@ package com.yonababy.app.feature.spirit.page
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.ArabicBody
+import com.yonababy.core.designsystem.theme.HeroTitle
+import com.yonababy.core.designsystem.theme.ScreenTitle
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.CardTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.BodySmall
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -22,12 +29,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.spirit.model.SpiritItem
 import com.yonababy.app.feature.spirit.model.SpiritJourney
 import com.yonababy.app.feature.spirit.model.birthHasContent
@@ -67,14 +70,14 @@ internal fun BirthPreparationPage(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.common_back), color = Ink, fontSize = 16.sp)
+            Text(stringResource(R.string.common_back), style = BodyLarge, color = Ink)
         }
-        Text(stringResource(R.string.birth_preparation), color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-        Text(stringResource(R.string.special_moment_comes_closer_take_quiet), color = Muted, fontSize = 16.sp, lineHeight = 24.sp)
+        Text(stringResource(R.string.birth_preparation), style = HeroTitle, color = Ink)
+        Text(stringResource(R.string.special_moment_comes_closer_take_quiet), style = BodyLarge, color = Muted)
         Surface(shape = CardShape, color = Wash, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.birth_draws_near), color = Plum, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-                Text(stringResource(R.string.set_aside_few_minutes_feel_good), color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
+                Text(stringResource(R.string.birth_draws_near), style = ScreenTitle, color = Plum)
+                Text(stringResource(R.string.set_aside_few_minutes_feel_good), style = BodyLarge, color = Ink)
             }
         }
         when {
@@ -83,12 +86,12 @@ internal fun BirthPreparationPage(
                 Box(Modifier.fillMaxWidth().height(96.dp).background(Color.White, CardShape))
             }
             error != null && !birthHasContent(journey) -> {
-                Text(error, color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
+                Text(error, style = BodyLarge, color = Ink)
                 TextButton(onClick = onLoad, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.common_retry), color = Clay, fontSize = 16.sp)
+                    Text(stringResource(R.string.common_retry), style = BodyLarge, color = Clay)
                 }
             }
-            !birthHasContent(journey) -> Text(birthPreparationEmpty, color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
+            !birthHasContent(journey) -> Text(birthPreparationEmpty, style = BodyLarge, color = Ink)
             else -> {
                 journey?.prayer?.let { item ->
                     BirthCard("Bir Dua", previewSpiritText(item.summary.ifBlank { item.body }), "Duayı oku") { onOpen("item:${item.id}") }
@@ -119,25 +122,23 @@ private fun BirthVerseCard(item: SpiritItem, onOpen: () -> Unit) {
     val meaning = verse?.translationText?.ifBlank { null } ?: item.body
     Surface(onClick = onOpen, shape = CardShape, color = Color.White, shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.verse), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.verse), style = SectionTitle, color = Ink)
             if (!arabic.isNullOrBlank()) {
                 Text(
                     arabic,
+                    style = ArabicBody,
                     color = Ink,
-                    fontSize = 26.sp,
-                    lineHeight = 40.sp,
                     textAlign = TextAlign.End,
-                    style = TextStyle(textDirection = TextDirection.Rtl),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
             if (reference.isNotBlank()) {
-                Text(reference, color = Muted, fontSize = 14.sp)
+                Text(reference, style = BodySmall, color = Muted)
             }
             if (meaning.isNotBlank()) {
-                Text(previewSpiritText(meaning), color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
+                Text(previewSpiritText(meaning), style = BodyLarge, color = Ink)
             }
-            Text(stringResource(R.string.read_verse), color = Clay, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.read_verse), style = CardTitle, color = Clay)
         }
     }
 }
@@ -146,11 +147,11 @@ private fun BirthVerseCard(item: SpiritItem, onOpen: () -> Unit) {
 private fun BirthCard(title: String, preview: String, action: String, onOpen: () -> Unit) {
     Surface(onClick = onOpen, shape = CardShape, color = Color.White, shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(title, style = SectionTitle, color = Ink)
             if (preview.isNotBlank()) {
-                Text(preview, color = Muted, fontSize = 16.sp, lineHeight = 24.sp)
+                Text(preview, style = BodyLarge, color = Muted)
             }
-            Text(action, color = Clay, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(action, style = CardTitle, color = Clay)
         }
     }
 }

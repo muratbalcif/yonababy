@@ -513,10 +513,13 @@
     <string name="home_unread">%1$d okunmamış bildirim</string>
     <string name="home_journey_title">Gebelik yolculuğum</string>
     <string name="home_week_unit">hafta</string>
-    <string name="home_due_line">Tahmini doğum %1$s</string>
+    <string name="home_due_line">Tahmini doğum: %1$s</string>
     <string name="home_days_left">Doğuma %1$d gün kaldı</string>
+    <string name="home_days_short">%1$d gün kaldı</string>
+    <string name="home_plus_days">+ %1$d gün</string>
+    <string name="home_progress_label">Yolculuğun ilerlemesi</string>
     <string name="home_progress_note">Takvim ilerlemesi. Tıbbi bir ölçü değildir.</string>
-    <string name="home_week_explore">Haftayı keşfet</string>
+    <string name="home_week_explore">Bu haftayı keşfet</string>
     <string name="home_discovery_title">Bugünün küçük keşfi</string>
     <string name="home_actions_title">Bugün ne yapmak istersin?</string>
     <string name="home_write_note">Bir anı bırak</string>

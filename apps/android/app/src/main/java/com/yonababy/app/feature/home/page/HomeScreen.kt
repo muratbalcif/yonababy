@@ -2,6 +2,10 @@ package com.yonababy.app.feature.home.page
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.CardTitle
+import com.yonababy.core.designsystem.theme.Body
+import com.yonababy.core.designsystem.theme.BodySmall
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,7 +25,6 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -30,7 +33,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,6 +51,7 @@ import com.yonababy.app.feature.home.state.HomeDash
 import com.yonababy.app.feature.birth.page.PostpartumHome
 import com.yonababy.app.feature.journal.model.JournalEntry
 import com.yonababy.app.feature.pregnancy.model.approachingBirth
+import com.yonababy.app.feature.pregnancy.model.formatDueCompact
 import com.yonababy.app.feature.pregnancy.model.formatIsoDateTr
 import com.yonababy.app.feature.pregnancy.model.homeCopy
 import com.yonababy.app.feature.spirit.model.birthHasContent
@@ -94,7 +97,6 @@ fun HomeScreen(
     onRetryJournal: () -> Unit,
     onRetrySpirit: () -> Unit,
     onRetryBirth: () -> Unit,
-    onAskBirth: () -> Unit,
     onCorrectBirth: () -> Unit,
     onUndoBirth: () -> Unit,
     onOpenStory: () -> Unit,
@@ -151,16 +153,18 @@ fun HomeScreen(
                 val week = pregnancy.week
                 CountedCard(cards, "home") {
                     TodayHero(
-                        week,
-                        weekLine,
-                        formatIsoDateTr(pregnancy.dueDate),
-                        pregnancy.daysRemaining,
-                        homeWeekSpan(week).progress,
-                        onEditDate,
-                        onBabyDevelop,
+                        week = week,
+                        day = pregnancy.day,
+                        trimester = pregnancy.trimester,
+                        dueDate = formatDueCompact(
+                            pregnancy.dueDate,
+                            LocalDate.now(ZoneId.of("Europe/Istanbul")).year,
+                        ),
+                        daysRemaining = pregnancy.daysRemaining,
+                        progress = homeWeekSpan(week).progress,
+                        onBabyDevelop = onBabyDevelop,
                     )
                 }
-                QuietBirthAction(onAskBirth)
             }
         }
        /* if (state.preferences.growth && pregnancy?.week != null && !born) {
@@ -196,10 +200,8 @@ fun HomeScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    stringResource(R.string.home_actions_title),
+                    stringResource(R.string.home_actions_title), style = SectionTitle,
                     color = TextPrimary,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -226,8 +228,8 @@ fun HomeScreen(
             }
         }
         item {
-            state.notice?.let { Text(it, color = TextPrimary, fontSize = 15.sp) }
-            state.error?.let { Text(it, color = ErrorRed, fontSize = 15.sp) }
+            state.notice?.let { Text(it, style = Body, color = TextPrimary) }
+            state.error?.let { Text(it, style = Body, color = ErrorRed) }
         }
     }
 }
@@ -261,16 +263,10 @@ private fun HomeVisitCard(visit: com.yonababy.app.feature.home.model.HomeVisit, 
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(title, color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(reminderTypeLabel(visit.plan.type), color = TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(visit.plan.title, color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(remain, color = TextSecondary, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(title, style = SectionTitle, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(reminderTypeLabel(visit.plan.type), style = BodySmall, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(visit.plan.title, style = CardTitle, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(remain, style = BodySmall, color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
-@Composable
-private fun QuietBirthAction(onAskBirth: () -> Unit) {
-    TextButton(onClick = onAskBirth, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.have_given_birth), color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-    }
-}

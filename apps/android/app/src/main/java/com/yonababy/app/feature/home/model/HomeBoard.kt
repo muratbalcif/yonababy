@@ -55,6 +55,12 @@ fun homeWeekSpan(week: Int): HomeWeekSpan {
     return HomeWeekSpan(passed / 40f, passed, left)
 }
 
+fun homeUnreadBadge(count: Int): String? = when {
+    count <= 0 -> null
+    count >= 10 -> "9+"
+    else -> count.toString()
+}
+
 fun homeWeekLine(week: Int?, day: Int?): String? {
     if (week == null || day == null) {
         return null

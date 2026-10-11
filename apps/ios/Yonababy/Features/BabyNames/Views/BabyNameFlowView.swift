@@ -11,7 +11,7 @@ struct BabyNameFlowView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     if names.step != "chosen", let current = names.currentName?.nilIfEmpty {
                         Text("Bebeğin adı: \(current)")
-                            .font(.body.weight(.semibold))
+                            .font(YonababyFont.cardTitle)
                             .foregroundStyle(YonababyColor.ink)
                     }
                     switch names.step {
@@ -25,10 +25,10 @@ struct BabyNameFlowView: View {
                         introStep
                     }
                     if let notice = names.notice {
-                        Text(notice).font(.body).foregroundStyle(YonababyColor.muted)
+                        Text(notice).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.muted)
                     }
                     if let error = names.error {
-                        Text(error).font(.body).foregroundStyle(YonababyColor.error)
+                        Text(error).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.error)
                         SecondaryButton(title: "Yeniden dene", enabled: !names.loading) {
                             Task { await names.retry() }
                         }
@@ -64,13 +64,13 @@ struct BabyNameFlowView: View {
     private var introStep: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(names.currentName?.nilIfEmpty == nil ? "Bebeğine bir isim ver 💗" : "İsmi değiştir")
-                .font(.system(size: 26, weight: .semibold))
+                .font(YonababyFont.screenTitle)
                 .foregroundStyle(YonababyColor.ink)
                 .accessibilityAddTraits(.isHeader)
             Text(names.currentName?.nilIfEmpty == nil
                  ? "Henüz bir isim belirlemediysen sana uygun isimleri birlikte keşfedelim."
                  : "Yeni bir isim yazabilir veya aşağıdan keşfedebilirsin.")
-                .font(.body)
+                .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
             TextField("İsim", text: Binding(get: { names.typed }, set: { names.type($0) }))
                 .textInputAutocapitalization(.words)
@@ -94,11 +94,11 @@ struct BabyNameFlowView: View {
     private var traitStep: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Bebeğini nasıl hayal ediyorsun?")
-                .font(.system(size: 26, weight: .semibold))
+                .font(YonababyFont.screenTitle)
                 .foregroundStyle(YonababyColor.ink)
                 .accessibilityAddTraits(.isHeader)
             Text("Sana en yakın gelen özellikleri seç. Buna göre isimler önereceğiz.")
-                .font(.body)
+                .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
             if names.loading && names.traits.isEmpty {
                 ProgressView(BabyNameCopy.loading)
@@ -115,7 +115,7 @@ struct BabyNameFlowView: View {
                 }
             }
             Text("Cinsiyet")
-                .font(.body.weight(.semibold))
+                .font(YonababyFont.cardTitle)
                 .foregroundStyle(YonababyColor.ink)
             BabyNameChipFlow(spacing: 8) {
                 ForEach(BabyNameRules.genders, id: \.self) { key in
@@ -135,7 +135,7 @@ struct BabyNameFlowView: View {
     private var chosenStep: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("\(names.chosen ?? "") bebeğin için seçildi 💗")
-                .font(.system(size: 26, weight: .semibold))
+                .font(YonababyFont.screenTitle)
                 .foregroundStyle(YonababyColor.ink)
                 .accessibilityAddTraits(.isHeader)
             if let saved = names.saved {
@@ -163,7 +163,7 @@ struct BabyNameChipStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 15))
+            .font(YonababyFont.body)
             .foregroundStyle(selected ? YonababyColor.fuchsia : YonababyColor.ink)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)

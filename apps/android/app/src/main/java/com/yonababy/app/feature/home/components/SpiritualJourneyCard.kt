@@ -1,6 +1,9 @@
 package com.yonababy.app.feature.home.components
 
 import androidx.compose.ui.res.stringResource
+import com.yonababy.core.designsystem.theme.ScreenTitle
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.ButtonLabel
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -27,7 +30,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -92,26 +94,19 @@ fun SpiritualJourneyCard(
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
-                            text = stringResource(R.string.spiritual_journey),
-                            color = SpiritRose,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium
+                            text = stringResource(R.string.spiritual_journey), style = ButtonLabel,
+                            color = SpiritRose
                         )
                     }
 
                     Text(
-                        text = stringResource(R.string.take_little_time_yourself_baby_today),
-                        color = SpiritInk,
-                        fontSize = 22.sp,
-                        lineHeight = 28.sp,
-                        fontWeight = FontWeight.Bold
+                        text = stringResource(R.string.take_little_time_yourself_baby_today), style = ScreenTitle,
+                        color = SpiritInk
                     )
 
                     Text(
-                        text = stringResource(R.string.begin_todays_journey),
+                        text = stringResource(R.string.begin_todays_journey), style = BodySmall,
                         color = SpiritMuted,
-                        fontSize = 14.sp,
-                        lineHeight = 21.sp,
                         maxLines = 4,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -228,11 +223,8 @@ private fun SpiritualShortcut(
         }
 
         Text(
-            text = title,
+            text = title, style = ButtonLabel,
             color = SpiritInk,
-            fontSize = 11.sp,
-            lineHeight = 15.sp,
-            fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center
         )
     }

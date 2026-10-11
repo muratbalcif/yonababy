@@ -70,6 +70,15 @@ import com.yonababy.app.ui.Ink
 import com.yonababy.app.ui.MutedInk
 import com.yonababy.app.ui.SurfaceWhite
 import com.yonababy.app.ui.TextPrimary
+import com.yonababy.core.designsystem.theme.HeroTitle
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.CardTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.Body
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.ButtonLabel
+import com.yonababy.core.designsystem.theme.Caption
+import com.yonababy.core.designsystem.theme.BadgeLabel
 
 private val card = RoundedCornerShape(24.dp)
 private val weeks = (0..41).toList()
@@ -105,9 +114,9 @@ fun WeekDetail(
             )
         }
         if (state.loading) {
-            Text(stringResource(R.string.development_note_loading), color = MutedInk, fontSize = 16.sp)
+            Text(stringResource(R.string.development_note_loading), style = BodyLarge, color = MutedInk)
         }
-        state.failure?.let { Text(it, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp) }
+        state.failure?.let { Text(it, style = BodyLarge, color = MutedInk) }
         if (state.showRetry) {
             Text(
                 stringResource(R.string.common_retry),
@@ -119,7 +128,7 @@ fun WeekDetail(
                     .semantics { role = Role.Button },
             )
         }
-        state.future?.let { Text(it, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp) }
+        state.future?.let { Text(it, style = BodyLarge, color = MutedInk) }
         WeekHeading(state.week, trimester)
         Illustration(state.week)
         state.size?.let { Measurements(it) }
@@ -129,14 +138,14 @@ fun WeekDetail(
         if (section == "anne") {
             MotherCard(article?.motherChanges.orEmpty(), article?.notes.orEmpty())
         } else if (article == null) {
-            Text(stringResource(R.string.there_no_note_baby_week), color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+            Text(stringResource(R.string.there_no_note_baby_week), style = BodyLarge, color = MutedInk)
         } else {
             BabyCard(article)
         }
        /* article?.sources?.let { sources ->
             if (sources.isNotEmpty()) Sources(sources) { onEffect(PregnancyUiEffect.OpenSource(it)) }
         }*/
-        state.status?.let { Text(it, color = MutedInk, fontSize = 15.sp, lineHeight = 22.sp) }
+        state.status?.let { Text(it, style = Body, color = MutedInk) }
        // WeekRuler(state.week)
         BabyWorld(babyName, memories, onChooseName, onAddMemory, onOpenMemory, onOpenMemories, onRetryMemories)
     }
@@ -147,10 +156,8 @@ private fun WeekHeading(week: Int, trimester: Int?) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (trimester != null && trimester in 1..3) {
             Text(
-                stringResource(R.string.trimester_chip, trimester),
+                stringResource(R.string.trimester_chip, trimester), style = BadgeLabel,
                 color = Fuchsia,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -160,18 +167,14 @@ private fun WeekHeading(week: Int, trimester: Int?) {
             )
         }
         Text(
-            stringResource(R.string.week_heading, week),
+            stringResource(R.string.week_heading, week), style = HeroTitle,
             color = TextPrimary,
-            fontSize = 28.sp,
-            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            stringResource(R.string.week_together),
+            stringResource(R.string.week_together), style = Body,
             color = MutedInk,
-            fontSize = 15.sp,
-            lineHeight = 22.sp,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -195,10 +198,8 @@ private fun Header(onBack: () -> Unit, onShare: () -> Unit) {
             Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = TextPrimary)
         }
         Text(
-            stringResource(R.string.weekly_development),
+            stringResource(R.string.weekly_development), style = SectionTitle,
             color = TextPrimary,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f),
         )
@@ -237,10 +238,9 @@ private fun WeekChips(state: PregnancyUiState, onAction: (PregnancyUiAction) -> 
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    "$week",
+                    "$week", style = ButtonLabel,
                     color = if (selected) SurfaceWhite else Ink,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                    fontSize = 15.sp,
                 )
             }
         }
@@ -262,9 +262,8 @@ private fun Illustration(week: Int) {
         ) {
             if (art == null) {
                 Text(
-                    stringResource(R.string.there_no_development_illustration_week),
+                    stringResource(R.string.there_no_development_illustration_week), style = Body,
                     color = MutedInk,
-                    fontSize = 15.sp,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(16.dp),
                 )
@@ -278,10 +277,8 @@ private fun Illustration(week: Int) {
             }
         }
         Text(
-            stringResource(R.string.illustration_development_not_medical_image_measurement),
+            stringResource(R.string.illustration_development_not_medical_image_measurement), style = Caption,
             color = MutedInk,
-            fontSize = 12.sp,
-            lineHeight = 18.sp,
         )
     }
 }
@@ -295,8 +292,8 @@ private fun Measurements(size: PregnancySizeUi) {
                 MeasureCard(stringResource(R.string.week_weight), amount, size.weightLine.orEmpty(), Modifier.weight(1f))
             }
         }
-        Text(size.measurementLine, color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
-        Text(size.disclaimer, color = MutedInk, fontSize = 13.sp, lineHeight = 18.sp)
+        Text(size.measurementLine, style = BodySmall, color = MutedInk)
+        Text(size.disclaimer, style = BodySmall, color = MutedInk)
     }
 }
 
@@ -311,8 +308,8 @@ private fun MeasureCard(label: String, value: String, description: String, modif
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(label, color = MutedInk, fontSize = 13.sp)
-        Text(value, color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text(label, style = BodySmall, color = MutedInk)
+        Text(value, style = SectionTitle, color = Ink)
     }
 }
 
@@ -329,10 +326,8 @@ private fun SectionTabs(selected: String, onSelect: (String) -> Unit) {
         listOf("bebek" to stringResource(R.string.week_tab_baby), "anne" to stringResource(R.string.week_tab_mother)).forEach { (key, label) ->
             val on = key == selected
             Text(
-                label,
+                label, style = CardTitle,
                 color = if (on) SurfaceWhite else Ink,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .weight(1f)
@@ -351,10 +346,8 @@ private fun SectionTabs(selected: String, onSelect: (String) -> Unit) {
 private fun BabyCard(article: PregnancyArticleUi) {
     NoteCard(stringResource(R.string.baby_week), weekParagraphs(article.babyDevelopment), article.notes) {
         Text(
-            stringResource(R.string.development_differs_person_person_note_not),
+            stringResource(R.string.development_differs_person_person_note_not), style = Caption,
             color = MutedInk,
-            fontSize = 12.sp,
-            lineHeight = 18.sp,
         )
     }
 }
@@ -364,7 +357,7 @@ private fun MotherCard(text: String, notes: String) {
     val lines = weekParagraphs(text)
     NoteCard(stringResource(R.string.in_you_this_week), lines, notes) {
         if (lines.isEmpty()) {
-            Text(stringResource(R.string.there_no_note_mother_week), color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+            Text(stringResource(R.string.there_no_note_mother_week), style = BodyLarge, color = MutedInk)
         }
     }
 }
@@ -375,16 +368,14 @@ private fun NoteCard(title: String, paragraphs: List<String>, notes: String, ext
         Modifier.fillMaxWidth().clip(card).background(SurfaceWhite).border(1.dp, Border, card).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(title, color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text(title, style = SectionTitle, color = TextPrimary)
         paragraphs.forEach { line ->
-            Text(line, color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
+            Text(line, style = BodyLarge, color = Ink)
         }
         if (notes.isNotBlank()) {
             Text(
-                notes,
+                notes, style = BodySmall,
                 color = Ink,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(FuchsiaWash).padding(12.dp),
             )
         }
@@ -398,14 +389,12 @@ private fun Sources(sources: List<PregnancySourceUi>, onOpen: (String) -> Unit) 
         Modifier.fillMaxWidth().clip(card).background(SurfaceWhite).border(1.dp, Border, card).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(stringResource(R.string.week_sources), color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.week_sources), style = CardTitle, color = TextPrimary)
         sources.forEach { source ->
             val link = sourceLink(source.url)
             Text(
-                source.label,
+                source.label, style = BodySmall,
                 color = if (link == null) Ink else Fuchsia,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
                 modifier = Modifier.then(
                     if (link == null) {
                         Modifier
@@ -428,9 +417,9 @@ private fun WeekRuler(week: Int) {
         Modifier.fillMaxWidth().clip(card).background(SurfaceWhite).border(1.dp, Border, card).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(stringResource(R.string.where_week), color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-        Text(stringResource(R.string.week_number, mark), color = DeepFuchsia, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-        Text(stringResource(R.string.bars_show_week_they_not_length), color = MutedInk, fontSize = 12.sp, lineHeight = 18.sp)
+        Text(stringResource(R.string.where_week), style = SectionTitle, color = TextPrimary)
+        Text(stringResource(R.string.week_number, mark), style = CardTitle, color = DeepFuchsia)
+        Text(stringResource(R.string.bars_show_week_they_not_length), style = Caption, color = MutedInk)
         BoxWithConstraints(Modifier.fillMaxWidth().height(24.dp)) {
             val travel = (maxWidth - 16.dp).coerceAtLeast(0.dp)
             Box(
@@ -451,8 +440,8 @@ private fun WeekRuler(week: Int) {
             )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(stringResource(R.string.week_number, 0), color = MutedInk, fontSize = 12.sp)
-            Text(stringResource(R.string.week_number, 41), color = MutedInk, fontSize = 12.sp)
+            Text(stringResource(R.string.week_number, 0), style = Caption, color = MutedInk)
+            Text(stringResource(R.string.week_number, 41), style = Caption, color = MutedInk)
         }
     }
 }

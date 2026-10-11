@@ -13,12 +13,12 @@ struct JournalEditorView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text(editor.existing == nil ? "Bugününü yaz" : "Anıyı düzenle")
-                    .font(.system(size: 28, weight: .semibold))
+                    .font(YonababyFont.heroTitle)
                     .foregroundStyle(YonababyColor.ink)
                     .accessibilityAddTraits(.isHeader)
                 typeRow
                 Text("Bugün nasıl hissediyorsun?")
-                    .font(.headline)
+                    .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.ink)
                 feelingRow
                 TextField("Başlık", text: $editor.title)
@@ -34,11 +34,11 @@ struct JournalEditorView: View {
                     .accessibilityIdentifier("journal.date")
                     .accessibilityLabel("Anı tarihi")
                 Text(JournalCopy.disclaimer)
-                    .font(.footnote)
+                    .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.muted)
                 photoSection
                 if let notice = editor.notice {
-                    Text(notice).font(.body).foregroundStyle(YonababyColor.error)
+                    Text(notice).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.error)
                 }
                 if editor.busy {
                     ProgressView("Kaydediliyor")
@@ -74,10 +74,10 @@ struct JournalEditorView: View {
     @ViewBuilder
     private var photoSection: some View {
         Text(photos.summary.isEmpty ? JournalCopy.photoWithSave : photos.summary)
-            .font(.footnote)
+            .font(YonababyFont.bodySmall)
             .foregroundStyle(YonababyColor.ink)
         Text("Fotoğraf ve ultrason aynı hakka girer. Bir anıda en fazla 3 görsel durur.")
-            .font(.footnote)
+            .font(YonababyFont.bodySmall)
             .foregroundStyle(YonababyColor.muted)
         let chosen = photos.sent + photos.queued
         if !chosen.isEmpty {
@@ -104,11 +104,11 @@ struct JournalEditorView: View {
         .disabled(photoRoom == 0)
         if photos.pending != nil {
             Text(photos.allowance?.rewardRequired == true ? JournalCopy.photoWatch : "Seçilen görseller Kaydet ile yüklenir. Ücretsiz haktan sonraki her görsel reklam ister.")
-                .font(.footnote)
+                .font(YonababyFont.bodySmall)
                 .foregroundStyle(YonababyColor.muted)
         }
         if let notice = photos.notice {
-            Text(notice).font(.body).foregroundStyle(YonababyColor.error)
+            Text(notice).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.error)
         }
     }
 
@@ -145,7 +145,7 @@ struct JournalEditorView: View {
 
     private func choice(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(title, action: action)
-            .font(.system(size: 15, weight: selected ? .semibold : .regular))
+            .font(selected ? YonababyFont.button : YonababyFont.body)
             .padding(.horizontal, 14)
             .frame(minHeight: 44)
             .foregroundStyle(selected ? YonababyColor.fuchsia : YonababyColor.ink)

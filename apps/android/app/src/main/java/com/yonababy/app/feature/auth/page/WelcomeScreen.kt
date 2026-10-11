@@ -1,6 +1,14 @@
 package com.yonababy.app.feature.auth.page
 
 import androidx.compose.ui.res.stringResource
+import com.yonababy.core.designsystem.theme.HeroTitle
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.Body
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.ButtonLabel
+import com.yonababy.core.designsystem.theme.Caption
+import com.yonababy.core.designsystem.theme.BadgeLabel
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
@@ -25,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.R
@@ -59,10 +66,8 @@ fun WelcomeScreen(
                 .weight(1.2f),
          ) {
             Text(
-                text = "Atla",
+                text = "Atla", style = ButtonLabel,
                 color = Fuchsia,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(top = 8.dp).clickable(enabled = true){
@@ -79,36 +84,28 @@ fun WelcomeScreen(
         ) {
 
             Text(
-                text = stringResource(R.string.journey_grows_together),
+                text = stringResource(R.string.journey_grows_together), style = ButtonLabel,
                 color = MutedInk,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.8.sp
             )
 
             Text(
-                text = stringResource(R.string.ready_meet_miracle_carry),
-                color = Ink,
-                fontSize = 18.sp,
-                lineHeight = 22.sp,
-                fontWeight = FontWeight.SemiBold
+                text = stringResource(R.string.ready_meet_miracle_carry), style = SectionTitle,
+                color = Ink
             )
 
             Text(
                 text = "Gebelik yolculuğunu hafta hafta keşfet. " +
                         "Bebeğinin gelişimini takip et, güzel anlarını " +
                         "biriktir ve kendine iyi bak.",
-                color = MutedInk,
-                fontSize = 12.sp,
-                lineHeight = 24.sp
+                style = Body,
+                color = MutedInk
             )
 
             state.error?.let { error ->
                 Text(
-                    text = error,
-                    color = ErrorRed,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp
+                    text = error, style = BodySmall,
+                    color = ErrorRed
                 )
             }
         }
@@ -199,18 +196,14 @@ private fun ReleaseSessionCard() {
     ) {
 
         Text(
-            text = stringResource(R.string.saved_session_was_found),
-            color = Ink,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold
+            text = stringResource(R.string.saved_session_was_found), style = ButtonLabel,
+            color = Ink
         )
 
         Text(
             text = "Oturumu bırakırsan yalnızca bu cihazdaki " +
-                    "oturum silinir. Sunucudaki hesabın silinmez.",
-            color = MutedInk,
-            fontSize = 14.sp,
-            lineHeight = 20.sp
+                    "oturum silinir. Sunucudaki hesabın silinmez.", style = BodySmall,
+            color = MutedInk
         )
     }
 }
@@ -250,20 +243,15 @@ fun GuestScreen(
         ) {
 
             Text(
-                text = stringResource(R.string.continue_guest),
-                color = Ink,
-                fontSize = 30.sp,
-                lineHeight = 38.sp,
-                fontWeight = FontWeight.SemiBold
+                text = stringResource(R.string.continue_guest), style = HeroTitle,
+                color = Ink
             )
 
             Text(
                 text = "Hesap oluşturmadan yolculuğuna başlayabilirsin. " +
                         "İstediğin zaman hesap oluşturarak kaldığın yerden " +
-                        "devam edebilirsin.",
-                color = MutedInk,
-                fontSize = 16.sp,
-                lineHeight = 24.sp
+                        "devam edebilirsin.", style = BodyLarge,
+                color = MutedInk
             )
 
             Spacer(
@@ -284,10 +272,8 @@ fun GuestScreen(
 
             state.error?.let { error ->
                 Text(
-                    text = error,
-                    color = ErrorRed,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp
+                    text = error, style = BodySmall,
+                    color = ErrorRed
                 )
             }
         }
@@ -329,10 +315,8 @@ private fun GuestFeature(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "✓",
-                color = Fuchsia,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold
+                text = "✓", style = BadgeLabel,
+                color = Fuchsia
             )
         }
 
@@ -341,10 +325,8 @@ private fun GuestFeature(
         )
 
         Text(
-            text = text,
-            color = Ink,
-            fontSize = 15.sp,
-            lineHeight = 22.sp
+            text = text, style = Body,
+            color = Ink
         )
     }
 }

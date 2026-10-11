@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,6 +44,13 @@ import com.yonababy.app.ui.Fuchsia
 import com.yonababy.app.ui.White
 import com.yonababy.core.designsystem.color.WatchInk
 import com.yonababy.core.designsystem.color.WatchMuted
+import com.yonababy.core.designsystem.theme.ScreenTitle
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.CardTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.ButtonLabel
+import com.yonababy.core.designsystem.theme.BadgeLabel
 
 private val worldCard = RoundedCornerShape(22.dp)
 
@@ -60,10 +66,8 @@ fun BabyWorld(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            stringResource(R.string.baby_world_title),
+            stringResource(R.string.baby_world_title), style = SectionTitle,
             color = WatchInk,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.SemiBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -86,21 +90,18 @@ private fun NameCard(babyName: String?, onChooseName: () -> Unit) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(title, color = WatchMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, style = BodySmall, color = WatchMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (name.isEmpty()) {
             Text(
-                stringResource(R.string.baby_name_empty),
+                stringResource(R.string.baby_name_empty), style = BodyLarge,
                 color = WatchInk,
-                fontSize = 16.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             val choose = stringResource(R.string.baby_name_choose)
             Text(
-                choose,
+                choose, style = ButtonLabel,
                 color = Fuchsia,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -111,10 +112,8 @@ private fun NameCard(babyName: String?, onChooseName: () -> Unit) {
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    name,
+                    name, style = ScreenTitle,
                     color = WatchInk,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.SemiBold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
@@ -148,28 +147,24 @@ private fun MemoryCard(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(title, color = WatchInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(title, style = CardTitle, color = WatchInk, maxLines = 2, overflow = TextOverflow.Ellipsis)
         when {
-            memories.loading && latest == null -> Text(stringResource(R.string.development_note_loading), color = WatchMuted, fontSize = 14.sp)
+            memories.loading && latest == null -> Text(stringResource(R.string.development_note_loading), style = BodySmall, color = WatchMuted)
             memories.failed && latest == null -> {
-                Text(stringResource(R.string.cannot_loaded_right_now), color = WatchMuted, fontSize = 14.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.cannot_loaded_right_now), style = BodySmall, color = WatchMuted, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 val retry = stringResource(R.string.common_retry)
                 Text(
-                    retry,
+                    retry, style = ButtonLabel,
                     color = Fuchsia,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.heightIn(min = 48.dp).clickable(onClick = onRetry).semantics { role = Role.Button; contentDescription = retry },
                 )
             }
             latest == null -> {
-                Text(note, color = WatchMuted, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                Text(note, style = BodySmall, color = WatchMuted, maxLines = 4, overflow = TextOverflow.Ellipsis)
                 val add = stringResource(R.string.baby_memory_add)
                 Text(
-                    add,
+                    add, style = ButtonLabel,
                     color = Fuchsia,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.heightIn(min = 48.dp).clickable(onClick = onAdd).semantics { role = Role.Button; contentDescription = add },
@@ -187,20 +182,18 @@ private fun MemoryCard(
                 ) {
                     memories.thumb?.let { bytes -> MemoryThumb(bytes, latest.displayTitle) }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(latest.displayTitle, color = WatchInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(journalListDate(latest.entryDate), color = Fuchsia, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(latest.displayTitle, style = CardTitle, color = WatchInk, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(journalListDate(latest.entryDate), style = BadgeLabel, color = Fuchsia, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (preview.isNotBlank()) {
-                            Text(preview, color = WatchMuted, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(preview, style = BodySmall, color = WatchMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
                 if (memories.items.size > 1 || memories.hasMore) {
                     val all = stringResource(R.string.baby_memories_all)
                     Text(
-                        all,
+                        all, style = ButtonLabel,
                         color = Fuchsia,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.heightIn(min = 48.dp).clickable(onClick = onOpenAll).semantics { role = Role.Button; contentDescription = all },

@@ -2,6 +2,12 @@ package com.yonababy.app.feature.babyname.page
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.ScreenTitle
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.CardTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.Body
+import com.yonababy.core.designsystem.theme.BodySmall
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -22,7 +28,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.babyname.model.BabyNameCard
@@ -64,7 +69,7 @@ fun BabyNameScreen(
         ) {
             if (state.step != "chosen") {
                 state.currentName?.let { name ->
-                    Text("Bebeğin adı: $name", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Bebeğin adı: $name", style = SectionTitle, color = TextPrimary)
                 }
             }
             when (state.step) {
@@ -73,8 +78,8 @@ fun BabyNameScreen(
                 "chosen" -> ChosenStep(state.chosen.orEmpty()) { actions.finish(onSaved) }
                 else -> IntroStep(state, actions)
             }
-            state.notice?.let { Text(it, color = TextSecondary, fontSize = 14.sp) }
-            state.error?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }
+            state.notice?.let { Text(it, style = BodySmall, color = TextSecondary) }
+            state.error?.let { Text(it, style = BodySmall, color = ErrorRed) }
         }
     }
 }
@@ -82,20 +87,16 @@ fun BabyNameScreen(
 @Composable
 private fun IntroStep(state: BabyNameUi, actions: BabyNameActions) {
     Text(
-        if (state.currentName.isNullOrBlank()) "Bebeğine bir isim ver 💗" else "İsmi değiştir",
+        if (state.currentName.isNullOrBlank()) "Bebeğine bir isim ver 💗" else "İsmi değiştir", style = ScreenTitle,
         color = TextPrimary,
-        fontSize = 26.sp,
-        fontWeight = FontWeight.SemiBold,
     )
     Text(
         if (state.currentName.isNullOrBlank()) {
             "Henüz bir isim belirlemediysen sana uygun isimleri birlikte keşfedelim."
         } else {
             "Yeni bir isim yazabilir veya aşağıdan keşfedebilirsin."
-        },
+        }, style = BodyLarge,
         color = TextSecondary,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
     )
     OutlinedTextField(
         value = state.typed,
@@ -115,15 +116,14 @@ private fun IntroStep(state: BabyNameUi, actions: BabyNameActions) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TraitStep(state: BabyNameUi, actions: BabyNameActions) {
-    Text(stringResource(R.string.how_do_picture_baby), color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
-    Text(stringResource(R.string.choose_qualities_feel_closest_names_will), color = TextSecondary, fontSize = 16.sp, lineHeight = 24.sp)
+    Text(stringResource(R.string.how_do_picture_baby), style = ScreenTitle, color = TextPrimary)
+    Text(stringResource(R.string.choose_qualities_feel_closest_names_will), style = BodyLarge, color = TextSecondary)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         state.traits.forEach { trait ->
             val selected = state.selected.contains(trait.key)
             Text(
-                "${babyTraitEmoji(trait.key)} ${trait.name}",
+                "${babyTraitEmoji(trait.key)} ${trait.name}", style = Body,
                 color = if (selected) Fuchsia else TextPrimary,
-                fontSize = 15.sp,
                 modifier = Modifier
                     .background(if (selected) FuchsiaWash else White, RoundedCornerShape(20.dp))
                     .border(1.dp, if (selected) Fuchsia else Border, RoundedCornerShape(20.dp))
@@ -132,7 +132,7 @@ private fun TraitStep(state: BabyNameUi, actions: BabyNameActions) {
             )
         }
     }
-    Text(stringResource(R.string.gender), color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    Text(stringResource(R.string.gender), style = CardTitle, color = TextPrimary)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         genders.forEach { (key, label) ->
             val selected = state.gender == key
@@ -152,18 +152,18 @@ private fun TraitStep(state: BabyNameUi, actions: BabyNameActions) {
 
 @Composable
 private fun ResultStep(state: BabyNameUi, actions: BabyNameActions) {
-    Text(stringResource(R.string.chosen), color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
-    Text(stringResource(R.string.names_fit_qualities_chose), color = TextSecondary, fontSize = 16.sp)
+    Text(stringResource(R.string.chosen), style = ScreenTitle, color = TextPrimary)
+    Text(stringResource(R.string.names_fit_qualities_chose), style = BodyLarge, color = TextSecondary)
     if (state.loading && state.names.isEmpty()) {
         CircularProgressIndicator(color = Fuchsia)
-        Text(stringResource(R.string.new_names_coming), color = TextSecondary, fontSize = 15.sp)
+        Text(stringResource(R.string.new_names_coming), style = Body, color = TextSecondary)
     }
     state.names.forEach { card -> NameCard(card, state.currentName, actions) }
     when {
-        state.loadingMore -> Text(stringResource(R.string.new_names_coming), color = TextSecondary, fontSize = 15.sp)
+        state.loadingMore -> Text(stringResource(R.string.new_names_coming), style = Body, color = TextSecondary)
         state.hasMore -> SecondaryButton(stringResource(R.string.more_names), onClick = actions::more)
-        state.names.isNotEmpty() -> Text(stringResource(R.string.have_seen_every_suggestion_now), color = TextSecondary, fontSize = 15.sp)
-        !state.loading -> Text(stringResource(R.string.no_published_name_matches_choice), color = TextSecondary, fontSize = 15.sp)
+        state.names.isNotEmpty() -> Text(stringResource(R.string.have_seen_every_suggestion_now), style = Body, color = TextSecondary)
+        !state.loading -> Text(stringResource(R.string.no_published_name_matches_choice), style = Body, color = TextSecondary)
     }
 }
 
@@ -177,15 +177,14 @@ private fun NameCard(card: BabyNameCard, currentName: String?, actions: BabyName
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(card.name, color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+        Text(card.name, style = ScreenTitle, color = TextPrimary)
         if (card.traitNames.isNotEmpty()) {
-            Text(card.traitNames.joinToString(" · "), color = TextSecondary, fontSize = 14.sp)
+            Text(card.traitNames.joinToString(" · "), style = BodySmall, color = TextSecondary)
         }
-        card.callout?.let { Text(it, color = TextPrimary, fontSize = 15.sp, lineHeight = 22.sp) }
+        card.callout?.let { Text(it, style = Body, color = TextPrimary) }
         Text(
-            if (card.favorited) "♥" else "♡",
+            if (card.favorited) "♥" else "♡", style = ScreenTitle,
             color = Fuchsia,
-            fontSize = 22.sp,
             modifier = Modifier.clickable { actions.favorite(card.id, !card.favorited) },
         )
         SecondaryButton(
@@ -197,6 +196,6 @@ private fun NameCard(card: BabyNameCard, currentName: String?, actions: BabyName
 
 @Composable
 private fun ChosenStep(name: String, onDone: () -> Unit) {
-    Text("$name bebeğin için seçildi 💗", color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+    Text("$name bebeğin için seçildi 💗", style = ScreenTitle, color = TextPrimary)
     PrimaryButton(if (name.isBlank()) "Bebeğim" else "Bebeğim $name", onClick = onDone)
 }

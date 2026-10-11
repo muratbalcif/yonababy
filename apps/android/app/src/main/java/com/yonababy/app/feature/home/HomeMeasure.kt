@@ -2,6 +2,10 @@ package com.yonababy.app.feature.home
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.CardTitle
+import com.yonababy.core.designsystem.theme.Body
+import com.yonababy.core.designsystem.theme.Caption
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,33 +53,29 @@ fun HomeMeasure(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(stringResource(R.string.weeks_measurement), color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.weeks_measurement), style = SectionTitle, color = TextPrimary)
         when {
             week == null -> {
                 Text(
-                    stringResource(R.string.when_pregnancy_date_added_published_measurement),
+                    stringResource(R.string.when_pregnancy_date_added_published_measurement), style = Body,
                     color = MutedInk,
-                    fontSize = 15.sp,
-                    lineHeight = 22.sp,
                 )
                 MeasureAction("Gebelik tarihi ekle", onEditDate)
             }
-            !growthOpen -> Text(stringResource(R.string.pregnancy_development_turned_off), color = MutedInk, fontSize = 15.sp)
+            !growthOpen -> Text(stringResource(R.string.pregnancy_development_turned_off), style = Body, color = MutedInk)
             length == null && weight == null -> {
-                Text(stringResource(R.string.there_no_published_measurement_week), color = MutedInk, fontSize = 15.sp, lineHeight = 22.sp)
+                Text(stringResource(R.string.there_no_published_measurement_week), style = Body, color = MutedInk)
                 MeasureAction("Haftalık gelişimi aç", onOpenWeek)
             }
             else -> {
                 sizeLine?.let {
-                    Text(it, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp)
+                    Text(it, style = CardTitle, color = Ink)
                 }
-                length?.let { Text(it, color = Ink, fontSize = 15.sp) }
-                weight?.let { Text(it, color = Ink, fontSize = 15.sp) }
+                length?.let { Text(it, style = Body, color = Ink) }
+                weight?.let { Text(it, style = Body, color = Ink) }
                 Text(
-                    stringResource(R.string.average_likeness_not_medical_measurement),
+                    stringResource(R.string.average_likeness_not_medical_measurement), style = Caption,
                     color = MutedInk,
-                    fontSize = 12.sp,
-                    lineHeight = 18.sp,
                 )
                 MeasureAction("Haftalık gelişimi aç", onOpenWeek)
             }

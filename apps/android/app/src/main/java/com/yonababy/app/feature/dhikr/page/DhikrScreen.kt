@@ -2,6 +2,12 @@ package com.yonababy.app.feature.dhikr.page
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.HeroTitle
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.Body
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.DhikrCounter
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -59,7 +65,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -133,10 +138,8 @@ fun DhikrScreen(
                 )
             }
             Text(
-                stringResource(R.string.dhikr_counter),
-                color = TextPrimary,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold
+                stringResource(R.string.dhikr_counter), style = SectionTitle,
+                color = TextPrimary
             )
             IconButton(
                 onClick = { sheet = "stats" },
@@ -156,15 +159,13 @@ fun DhikrScreen(
                 .semantics { role = Role.Button }) {
             Row() {
                 Text(
-                    session.name,
+                    session.name, style = HeroTitle,
                     color = TextPrimary,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center
                 )
                 Icon(Icons.Filled.Edit, contentDescription = "")
             }
-            Text("${session.target} hedef", color = TextSecondary, fontSize = 15.sp)
+            Text("${session.target} hedef", style = Body, color = TextSecondary)
         }
         Box(
             Modifier
@@ -209,12 +210,10 @@ fun DhikrScreen(
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    "${session.count}",
-                    color = TextPrimary,
-                    fontSize = 64.sp,
-                    fontWeight = FontWeight.SemiBold
+                    "${session.count}", style = DhikrCounter,
+                    color = TextPrimary
                 )
-                Text("/${session.target}", color = TextSecondary, fontSize = 18.sp)
+                Text("/${session.target}", style = BodyLarge, color = TextSecondary)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -222,9 +221,8 @@ fun DhikrScreen(
                 val chosen = target == session.target
                 TextButton(onClick = { onTarget(target) }) {
                     Text(
-                        if (chosen) "● $target" else "$target",
-                        color = if (chosen) DeepFuchsia else TextSecondary,
-                        fontSize = 16.sp
+                        if (chosen) "● $target" else "$target", style = BodyLarge,
+                        color = if (chosen) DeepFuchsia else TextSecondary
                     )
                 }
             }
@@ -232,29 +230,25 @@ fun DhikrScreen(
         if (session.completed) {
             Text("✓", color = DeepFuchsia, fontSize = 28.sp)
             Text(
-                "${session.count} zikir tamamlandı",
-                color = TextPrimary,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold
+                "${session.count} zikir tamamlandı", style = SectionTitle,
+                color = TextPrimary
             )
-            Text(stringResource(R.string.mashallah), color = TextSecondary, fontSize = 16.sp)
+            Text(stringResource(R.string.mashallah), style = BodyLarge, color = TextSecondary)
             PrimaryButton(stringResource(R.string.start_new_dhikr)) { onAgain() }
         } else {
             TextButton(onClick = { confirmReset = true }) { Text(stringResource(R.string.reset)) }
         }
-        Text(stringResource(R.string.todays_dhikr), color = TextSecondary, fontSize = 14.sp)
+        Text(stringResource(R.string.todays_dhikr), style = BodySmall, color = TextSecondary)
         Text(
-            "${todayTotal(saved, today.toString())}",
-            color = TextPrimary,
-            fontSize = 28.sp,
-            fontWeight = FontWeight.SemiBold
+            "${todayTotal(saved, today.toString())}", style = HeroTitle,
+            color = TextPrimary
         )
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(stringResource(R.string.vibration), color = TextPrimary, fontSize = 16.sp)
+            Text(stringResource(R.string.vibration), style = BodyLarge, color = TextPrimary)
             Switch(
                 checked = session.hapticEnabled,
                 onCheckedChange = onHaptic,

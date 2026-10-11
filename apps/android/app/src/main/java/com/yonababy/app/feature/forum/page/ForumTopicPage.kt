@@ -2,6 +2,13 @@ package com.yonababy.app.feature.forum.page
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.HeroTitle
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.Body
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.ButtonLabel
+import com.yonababy.core.designsystem.theme.BadgeLabel
 
 import com.yonababy.app.feature.forum.presentation.ForumActions
 
@@ -57,7 +64,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.VectorPainter
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -110,7 +116,7 @@ fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumActions, onBack: 
             CircularProgressIndicator(color = Fuchsia, modifier = Modifier.padding(24.dp))
         }
         if (state.topicMissing) {
-            Text(state.error ?: stringResource(R.string.topic_no_longer_here), color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp, modifier = Modifier.padding(20.dp))
+            Text(state.error ?: stringResource(R.string.topic_no_longer_here), style = BodyLarge, color = MutedInk, modifier = Modifier.padding(20.dp))
         }
         if (topic != null) {
             LazyColumn(
@@ -129,16 +135,16 @@ fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumActions, onBack: 
                     }
                 }
                 item(key = "comments") {
-                    Text(stringResource(R.string.forum_comments_count, topic.replyCount), color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.forum_comments_count, topic.replyCount), style = SectionTitle, color = Ink)
                 }
                 state.error?.takeIf { !state.topicMissing }?.let { message ->
-                    item(key = "error") { Text(message, color = ErrorRed, fontSize = 15.sp) }
+                    item(key = "error") { Text(message, style = Body, color = ErrorRed) }
                 }
                 state.message?.let { message ->
-                    item(key = "message") { Text(message, color = Ink, fontSize = 15.sp) }
+                    item(key = "message") { Text(message, style = Body, color = Ink) }
                 }
                 if (state.replies.isEmpty() && !state.replyHasMore) {
-                    item(key = "empty") { Text(stringResource(R.string.no_replies_yet), color = MutedInk, fontSize = 15.sp, lineHeight = 22.sp) }
+                    item(key = "empty") { Text(stringResource(R.string.no_replies_yet), style = Body, color = MutedInk) }
                 }
                 items(state.replies, key = { it.id }) { replyItem ->
                     ForumPostCard {
@@ -149,7 +155,7 @@ fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumActions, onBack: 
                     item(key = "more") { SecondaryButton(stringResource(R.string.other_replies), enabled = !state.loading, onClick = model::loadMoreReplies) }
                 }
                 if (state.replyMissing) {
-                    item(key = "missing") { Text(stringResource(R.string.forum_reply_missing), color = MutedInk, fontSize = 14.sp) }
+                    item(key = "missing") { Text(stringResource(R.string.forum_reply_missing), style = BodySmall, color = MutedInk) }
                 }
             }
             CommentComposer(reply, { reply = it }, state, guest, model)
@@ -162,21 +168,19 @@ private fun TopicBody(topic: com.yonababy.app.feature.forum.model.ForumTopic, st
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (topic.categoryName.isNotBlank()) {
             Text(
-                topic.categoryName,
+                topic.categoryName, style = BadgeLabel,
                 color = Fuchsia,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(FuchsiaWash).padding(horizontal = 10.dp, vertical = 6.dp),
             )
         }
-        Text(topic.title, color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, lineHeight = 34.sp)
+        Text(topic.title, style = HeroTitle, color = Ink)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ForumAvatar(topic.nickname, 40.dp)
             Column(Modifier.weight(1f)) {
-                Text(topic.nickname, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(forumWhen(topic.createdAt), color = MutedInk, fontSize = 13.sp, maxLines = 1)
+                Text(topic.nickname, style = ButtonLabel, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(forumWhen(topic.createdAt), style = BodySmall, color = MutedInk, maxLines = 1)
             }
             if (topic.status == "visible") {
                 TextButton(onClick = { model.toggleFollow(guest) }, enabled = !state.followBusy) {
@@ -185,10 +189,10 @@ private fun TopicBody(topic: com.yonababy.app.feature.forum.model.ForumTopic, st
                 }
             }
         }
-        if (topic.status == "hidden") Text(stringResource(R.string.topic_was_withdrawn), color = MutedInk, fontSize = 14.sp)
-        topic.body?.takeIf { it.isNotBlank() }?.let { Text(it, color = Ink, fontSize = 16.sp, lineHeight = 24.sp) }
+        if (topic.status == "hidden") Text(stringResource(R.string.topic_was_withdrawn), style = BodySmall, color = MutedInk)
+        topic.body?.takeIf { it.isNotBlank() }?.let { Text(it, style = BodyLarge, color = Ink) }
         state.notice?.takeIf { it.isNotBlank() }?.let {
-            Text(it, color = MutedInk, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(FuchsiaWash).padding(12.dp))
+            Text(it, style = BodySmall, color = MutedInk, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(FuchsiaWash).padding(12.dp))
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             QuietLink(
@@ -196,7 +200,7 @@ private fun TopicBody(topic: com.yonababy.app.feature.forum.model.ForumTopic, st
                 enabled = !state.liking.contains("topic:${topic.id}"),
                 onClick = { model.toggleLike(guest, "topic", topic.id) },
             )
-            Text(stringResource(R.string.forum_comments_count, topic.replyCount), color = MutedInk, fontSize = 14.sp, maxLines = 1)
+            Text(stringResource(R.string.forum_comments_count, topic.replyCount), style = BodySmall, color = MutedInk, maxLines = 1)
             QuietLink(stringResource(R.string.forum_share), onClick = onShare)
         }
     }
@@ -207,7 +211,7 @@ private fun CommentComposer(reply: String, onReply: (String) -> Unit, state: For
     Column(Modifier.imePadding().background(White).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         state.replyToNickname?.let { name ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.forum_replying_line, name), color = Fuchsia, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.forum_replying_line, name), style = ButtonLabel, color = Fuchsia, maxLines = 2, modifier = Modifier.weight(1f))
                 TextButton(onClick = model::clearReplyTo) { Text(stringResource(R.string.common_cancel)) }
             }
         }
@@ -224,7 +228,7 @@ private fun CommentComposer(reply: String, onReply: (String) -> Unit, state: For
                 Text(if (state.busy) stringResource(R.string.forum_sending) else stringResource(R.string.common_send), color = Fuchsia, maxLines = 1)
             }
         }
-        state.fields.body?.let { Text(it, color = ErrorRed, fontSize = 13.sp) }
+        state.fields.body?.let { Text(it, style = BodySmall, color = ErrorRed) }
     }
 }
 
@@ -244,7 +248,7 @@ private fun ForumPostCard(content: @Composable () -> Unit) {
 internal fun ReplyEditor(initial: String, error: String?, busy: Boolean, onSave: (String) -> Unit, onCancel: () -> Unit) {
     var text by rememberSaveable(initial) { mutableStateOf(initial) }
     OutlinedTextField(value = text, onValueChange = { if (it.length <= 4000) text = it }, modifier = Modifier.fillMaxWidth().aboveKeyboard(), minLines = 3)
-    error?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }
+    error?.let { Text(it, style = BodySmall, color = ErrorRed) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TextButton(onClick = { onSave(text) }, enabled = !busy) { Text(stringResource(R.string.common_save)) }
         TextButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) }
@@ -276,8 +280,8 @@ private fun ReportDialog(state: ForumUi, model: ForumActions) {
                     label = { Text(stringResource(R.string.note_optional)) },
                     supportingText = { Text("${note.length}/280") },
                 )
-                state.fields.note?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }
-                state.error?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }
+                state.fields.note?.let { Text(it, style = BodySmall, color = ErrorRed) }
+                state.error?.let { Text(it, style = BodySmall, color = ErrorRed) }
             }
         },
         confirmButton = { TextButton(onClick = { model.submitReport(reason, note) }, enabled = !state.busy) { Text(stringResource(R.string.common_send)) } },

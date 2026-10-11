@@ -11,6 +11,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -47,7 +48,13 @@ fun PrimaryButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
         ),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
     ) {
-        Text(text = label, style = PrimaryButtonLabel)
+        Text(
+            text = label,
+            style = PrimaryButtonLabel,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -70,7 +77,13 @@ fun SecondaryButton(label: String, enabled: Boolean = true, onClick: () -> Unit)
         border = BorderStroke(width = 1.dp, color = Border),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
     ) {
-        Text(text = label, style = SecondaryButtonLabel)
+        Text(
+            text = label,
+            style = SecondaryButtonLabel,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

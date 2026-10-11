@@ -14,7 +14,9 @@ import com.yonababy.app.feature.home.model.homeSpiritArabic
 import com.yonababy.app.feature.home.model.homeSpiritKind
 import com.yonababy.app.feature.home.model.homeSpiritPick
 import com.yonababy.app.feature.home.model.homeSpiritPreview
+import com.yonababy.app.feature.home.model.homeUnreadBadge
 import com.yonababy.app.feature.home.model.homeWeekLine
+import com.yonababy.app.feature.pregnancy.model.formatDueCompact
 import com.yonababy.app.feature.home.model.homeWeekSpan
 import com.yonababy.app.feature.home.model.showBirthOnHome
 import com.yonababy.app.feature.journal.model.JournalEntry
@@ -119,6 +121,13 @@ class HomeBoardTest {
         val late = homeWeekSpan(41)
         assertEquals(1f, late.progress)
         assertEquals(0, late.left)
+        assertEquals("10 Aralık", formatDueCompact("2026-12-10", 2026))
+        assertEquals("20 Mayıs 2027", formatDueCompact("2027-05-20", 2026))
+        assertNull(homeUnreadBadge(0))
+        assertNull(homeUnreadBadge(-1))
+        assertEquals("3", homeUnreadBadge(3))
+        assertEquals("9", homeUnreadBadge(9))
+        assertEquals("9+", homeUnreadBadge(10))
     }
 
     @Test

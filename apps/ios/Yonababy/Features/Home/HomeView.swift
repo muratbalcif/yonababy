@@ -10,12 +10,12 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .center) {
                     Text("yonababy")
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(YonababyFont.sectionTitle)
                         .foregroundStyle(YonababyColor.fuchsia)
                     Spacer()
                     Button { shell.inboxOpen = true } label: {
                         Image(systemName: "bell")
-                            .font(.system(size: 22))
+                            .font(YonababyFont.screenTitle)
                             .foregroundStyle(YonababyColor.muted)
                             .frame(width: 44, height: 44)
                     }
@@ -23,11 +23,11 @@ struct HomeView: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(home.headline(displayName: shell.session?.displayName))
-                        .font(.system(size: 30, weight: .semibold))
+                        .font(YonababyFont.heroTitle)
                         .foregroundStyle(YonababyColor.ink)
                         .accessibilityAddTraits(.isHeader)
                     Text("Bugün sana ayrılmış küçük bir yer.")
-                        .font(.system(size: 15))
+                        .font(YonababyFont.bodySmall)
                         .foregroundStyle(YonababyColor.muted)
                 }
                 if home.busy && home.board == nil {
@@ -46,7 +46,7 @@ struct HomeView: View {
                 if home.board == nil, let notice = home.notice ?? shell.notice {
                     Text(notice)
                         .foregroundStyle(YonababyColor.error)
-                        .font(.system(size: 15))
+                        .font(YonababyFont.body)
                     SecondaryButton(title: "Tekrar dene", enabled: !home.busy && !shell.busy) {
                         Task { await shell.loadHome() }
                     }
@@ -90,17 +90,17 @@ struct HomeView: View {
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Hamilelik")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(YonababyFont.badge)
                             .foregroundStyle(YonababyColor.fuchsia)
                         HStack(alignment: .lastTextBaseline, spacing: 8) {
                             Text("\(week)")
-                                .font(.system(size: 56, weight: .bold))
+                                .font(YonababyFont.weekNumber)
                             Text("hafta")
-                                .font(.system(size: 18, weight: .medium))
+                                .font(YonababyFont.sectionTitle)
                         }
                         .foregroundStyle(YonababyColor.ink)
                         Text(line)
-                            .font(.system(size: 15))
+                            .font(YonababyFont.body)
                             .foregroundStyle(YonababyColor.muted)
                     }
                     Spacer()
@@ -119,23 +119,23 @@ struct HomeView: View {
                 ProgressView(value: progress)
                     .tint(YonababyColor.fuchsia)
                 Text("\(week) / 41")
-                    .font(.system(size: 12))
+                    .font(YonababyFont.caption)
                     .foregroundStyle(YonababyColor.muted)
                 if let due = HomeCopy.dueLine(board.dueDate) {
-                    Text(due).font(.system(size: 14)).foregroundStyle(YonababyColor.ink)
+                    Text(due).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.ink)
                 }
                 Button("Detayları gör") {
                     shell.tab = .baby
                     Task { await baby.openWeek(week) }
                 }
-                .font(.system(size: 15, weight: .semibold))
+                .font(YonababyFont.button)
                 .foregroundStyle(YonababyColor.fuchsia)
                 Button("Gebelik tarihini değiştir") { shell.prepareDateEdit() }
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(YonababyFont.button)
                     .foregroundStyle(YonababyColor.fuchsia)
                     .frame(minHeight: 44, alignment: .leading)
                 Button("Doğum yaptım") { shell.openBirth(correcting: false) }
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(YonababyFont.button)
                     .foregroundStyle(YonababyColor.ink)
                     .frame(minHeight: 44, alignment: .leading)
                     .accessibilityIdentifier("birth.open")
@@ -148,10 +148,10 @@ struct HomeView: View {
             YonababyCard {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(board.message?.nilIfEmpty ?? HomeCopy.missingPregnancy)
-                        .font(.system(size: 18))
+                        .font(YonababyFont.bodyLarge)
                         .foregroundStyle(YonababyColor.ink)
                     Button("Gebelik tarihi ekle") { shell.prepareDateEdit() }
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(YonababyFont.cardTitle)
                         .foregroundStyle(YonababyColor.deepFuchsia)
                         .frame(minHeight: 48, alignment: .leading)
                 }
@@ -172,7 +172,7 @@ struct HomeView: View {
     private func pathTile(_ title: String, _ wash: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 15, weight: .semibold))
+                .font(YonababyFont.button)
                 .foregroundStyle(YonababyColor.ink)
                 .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
                 .padding(12)
@@ -187,19 +187,19 @@ struct HomeView: View {
         return YonababyCard {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Bebeğim")
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.ink)
                 if let named {
                     Text("Bebeğim \(named) 💗")
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(YonababyFont.sectionTitle)
                         .foregroundStyle(YonababyColor.ink)
                     if let line = HomeCopy.weekLine(week: board.week, day: board.day) {
-                        Text(line).font(.system(size: 15)).foregroundStyle(YonababyColor.muted)
+                        Text(line).font(YonababyFont.body).foregroundStyle(YonababyColor.muted)
                     }
                     link("İsmi değiştir") { shell.openNames() }
                 } else {
                     Text("Bebeğine bir isim vermek ister misin?")
-                        .font(.system(size: 15))
+                        .font(YonababyFont.body)
                         .foregroundStyle(YonababyColor.muted)
                     link("İsim keşfet") { shell.openNames() }
                 }
@@ -216,10 +216,10 @@ struct HomeView: View {
             if board.developmentFailed {
                 EmptyView()
             } else if board.development.isEmpty {
-                Text(HomeCopy.missingDevelopment).font(.body).foregroundStyle(YonababyColor.muted)
+                Text(HomeCopy.missingDevelopment).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.muted)
             } else {
                 Text(board.development)
-                    .font(.system(size: 15))
+                    .font(YonababyFont.body)
                     .foregroundStyle(YonababyColor.muted)
                     .lineLimit(4)
                 link("Devamını oku") { shell.tab = .baby }
@@ -231,14 +231,14 @@ struct HomeView: View {
         YonababyCard(fill: YonababyColor.lavender) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Bugünün manevi yolculuğu")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(YonababyFont.sectionTitle)
                     .foregroundStyle(YonababyColor.ink)
                 if board.intentionFailed {
-                    Text("Şu anda yüklenemiyor.").font(.system(size: 15)).foregroundStyle(YonababyColor.muted)
+                    Text("Şu anda yüklenemiyor.").font(YonababyFont.body).foregroundStyle(YonababyColor.muted)
                     link("Tekrar dene") { Task { await shell.reloadHome() } }
                 } else {
                     Text(board.intentionTitle)
-                        .font(.system(size: 15))
+                        .font(YonababyFont.body)
                         .foregroundStyle(YonababyColor.muted)
                         .lineLimit(3)
                     link("Devamını oku") { shell.tab = .spirit }
@@ -251,16 +251,16 @@ struct HomeView: View {
         YonababyCard {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Günlük içerik")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(YonababyFont.sectionTitle)
                     .foregroundStyle(YonababyColor.ink)
                 if board.dailyFailed {
-                    Text("Şu anda yüklenemiyor.").font(.system(size: 15)).foregroundStyle(YonababyColor.muted)
+                    Text("Şu anda yüklenemiyor.").font(YonababyFont.body).foregroundStyle(YonababyColor.muted)
                     link("Tekrar dene") { Task { await shell.reloadHome() } }
                 } else {
-                    Text(board.dailyTitle).font(.system(size: 17, weight: .semibold)).foregroundStyle(YonababyColor.ink)
+                    Text(board.dailyTitle).font(YonababyFont.cardTitle).foregroundStyle(YonababyColor.ink)
                     if !board.dailySummary.isEmpty {
                         Text(board.dailySummary)
-                            .font(.system(size: 15))
+                            .font(YonababyFont.body)
                             .foregroundStyle(YonababyColor.muted)
                             .lineLimit(3)
                     }
@@ -275,7 +275,7 @@ struct HomeView: View {
                 Button { shell.openJournal() } label: {
                     HStack {
                         Text("Anne Günlüğüm")
-                            .font(.system(size: 17, weight: .semibold))
+                            .font(YonababyFont.cardTitle)
                             .foregroundStyle(YonababyColor.ink)
                         Spacer()
                         Text("›").font(.system(size: 18)).foregroundStyle(YonababyColor.muted)
@@ -283,18 +283,18 @@ struct HomeView: View {
                 }
                 .buttonStyle(.plain)
                 Text("Bugün nasıl hissediyorsun?")
-                    .font(.system(size: 15))
+                    .font(YonababyFont.body)
                     .foregroundStyle(YonababyColor.muted)
                 if board.journalFailed {
-                    Text("Şu anda yüklenemiyor.").font(.system(size: 15)).foregroundStyle(YonababyColor.muted)
+                    Text("Şu anda yüklenemiyor.").font(YonababyFont.body).foregroundStyle(YonababyColor.muted)
                     link("Tekrar dene") { Task { await shell.reloadHome() } }
                 } else if let title = board.journalTitle {
                     Text("Son anın")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(YonababyFont.badge)
                         .foregroundStyle(YonababyColor.spiritual)
-                    Text(title).font(.system(size: 15)).foregroundStyle(YonababyColor.ink)
+                    Text(title).font(YonababyFont.body).foregroundStyle(YonababyColor.ink)
                     if let preview = board.journalPreview {
-                        Text(preview).font(.system(size: 15)).foregroundStyle(YonababyColor.ink).lineLimit(3)
+                        Text(preview).font(YonababyFont.body).foregroundStyle(YonababyColor.ink).lineLimit(3)
                     }
                 }
                 link("Bugününü yaz") { shell.openJournal() }
@@ -304,7 +304,7 @@ struct HomeView: View {
 
     private func link(_ title: String, action: @escaping () -> Void) -> some View {
         Button(title, action: action)
-            .font(.system(size: 15, weight: .semibold))
+            .font(YonababyFont.button)
             .foregroundStyle(YonababyColor.deepFuchsia)
             .frame(minHeight: 48, alignment: .leading)
     }
@@ -318,9 +318,9 @@ struct HomeView: View {
     ) -> some View {
         YonababyCard {
             VStack(alignment: .leading, spacing: 8) {
-                Text(title).font(.system(size: 20, weight: .semibold)).foregroundStyle(YonababyColor.ink)
+                Text(title).font(YonababyFont.sectionTitle).foregroundStyle(YonababyColor.ink)
                 if failed {
-                    Text("Şu anda yüklenemiyor.").font(.system(size: 15)).foregroundStyle(YonababyColor.muted)
+                    Text("Şu anda yüklenemiyor.").font(YonababyFont.body).foregroundStyle(YonababyColor.muted)
                     link(retry, action: reload)
                 } else {
                     content()
@@ -337,8 +337,8 @@ struct LaterView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.title2.weight(.semibold)).foregroundStyle(YonababyColor.ink)
-            Text(note).font(.body).foregroundStyle(YonababyColor.muted)
+            Text(title).font(YonababyFont.screenTitle).foregroundStyle(YonababyColor.ink)
+            Text(note).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.muted)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(24)

@@ -54,7 +54,7 @@ struct DhikrPickerView: View {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(item.name).foregroundStyle(YonababyColor.ink)
                                         Text("\(item.defaultTarget) hedef")
-                                            .font(.footnote)
+                                            .font(YonababyFont.bodySmall)
                                             .foregroundStyle(YonababyColor.muted)
                                     }
                                 }
@@ -151,7 +151,7 @@ struct DhikrHistoryView: View {
             List {
                 Section("Bugün") {
                     Text("\(DhikrPolicy.today(saved, day: IstanbulDay.key(for: Date())))")
-                        .font(.title.weight(.semibold))
+                        .font(YonababyFont.heroTitle)
                 }
                 Section("Son 7 gün") {
                     ForEach(DhikrPolicy.weekBars(saved.days, today: Date())) { bar in

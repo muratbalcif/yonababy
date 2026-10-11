@@ -19,10 +19,10 @@ struct DhikrView: View {
                     Button { picking = true } label: {
                         VStack(spacing: 4) {
                             Text(session.name)
-                                .font(.system(size: 28, weight: .semibold))
+                                .font(YonababyFont.heroTitle)
                                 .foregroundStyle(YonababyColor.ink)
                             Text("\(session.target) hedef")
-                                .font(.system(size: 15))
+                                .font(YonababyFont.body)
                                 .foregroundStyle(YonababyColor.muted)
                         }
                     }
@@ -31,24 +31,24 @@ struct DhikrView: View {
                     targets(session)
                     if session.completed {
                         Text("\(session.count) zikir tamamlandı")
-                            .font(.title3.weight(.semibold))
+                            .font(YonababyFont.sectionTitle)
                             .foregroundStyle(YonababyColor.ink)
                         Text("Maşallah").foregroundStyle(YonababyColor.muted)
                         Button("Yeni zikre başla") { dhikr.again() }
-                            .font(.body.weight(.semibold))
+                            .font(YonababyFont.cardTitle)
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .foregroundStyle(.white)
                             .background(YonababyColor.accent)
                             .clipShape(RoundedRectangle(cornerRadius: 16))
                     } else {
                         Button("Sıfırla") { confirmReset = true }
-                            .font(.body.weight(.semibold))
+                            .font(YonababyFont.cardTitle)
                             .frame(minHeight: 44)
                             .foregroundStyle(YonababyColor.accent)
                     }
-                    Text("Bugünkü zikir").font(.system(size: 14)).foregroundStyle(YonababyColor.muted)
+                    Text("Bugünkü zikir").font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
                     Text("\(DhikrPolicy.today(dhikr.saved, day: IstanbulDay.key(for: Date())))")
-                        .font(.system(size: 28, weight: .semibold))
+                        .font(YonababyFont.heroTitle)
                         .foregroundStyle(YonababyColor.ink)
                     Toggle("Titreşim", isOn: Binding(
                         get: { session.hapticEnabled },
@@ -56,7 +56,7 @@ struct DhikrView: View {
                     ))
                     .tint(YonababyColor.accent)
                     if let notice = dhikr.notice {
-                        Text(notice).font(.footnote).foregroundStyle(YonababyColor.ink)
+                        Text(notice).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.ink)
                     }
                     if bannerVisible {
                         BannerAdView(unitID: bannerUnitID)
@@ -103,11 +103,11 @@ struct DhikrView: View {
                     .rotationEffect(.degrees(-90))
                 VStack(spacing: 4) {
                     Text("\(session.count)")
-                        .font(.system(size: 64, weight: .semibold))
+                        .font(YonababyFont.dhikrCounter)
                         .foregroundStyle(YonababyColor.ink)
                         .minimumScaleFactor(0.5)
                     Text("/\(session.target)")
-                        .font(.system(size: 18))
+                        .font(YonababyFont.bodyLarge)
                         .foregroundStyle(YonababyColor.muted)
                 }
             }
@@ -123,7 +123,7 @@ struct DhikrView: View {
         HStack(spacing: 8) {
             ForEach(DhikrCatalog.targets, id: \.self) { target in
                 Button(target == session.target ? "● \(target)" : "\(target)") { dhikr.target(target) }
-                    .font(.body.weight(target == session.target ? .semibold : .regular))
+                    .font(target == session.target ? YonababyFont.button : YonababyFont.body)
                     .frame(minWidth: 44, minHeight: 44)
                     .foregroundStyle(target == session.target ? YonababyColor.accent : YonababyColor.muted)
                     .accessibilityLabel("Hedef \(target)")

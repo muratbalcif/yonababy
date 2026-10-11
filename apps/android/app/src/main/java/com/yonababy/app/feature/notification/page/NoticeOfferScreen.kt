@@ -2,6 +2,9 @@ package com.yonababy.app.feature.notification.page
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.HeroTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.Body
 
 import android.Manifest
 import android.content.Intent
@@ -24,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
@@ -70,12 +72,10 @@ fun NoticeOfferScreen(onAllow: () -> Unit, onSkip: () -> Unit, onDenied: () -> U
         Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(stringResource(R.string.follow_journey_notifications), color = Ink, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.follow_journey_notifications), style = HeroTitle, color = Ink)
         Text(
-            stringResource(R.string.nur_can_remind_time_babys_weekly),
+            stringResource(R.string.nur_can_remind_time_babys_weekly), style = BodyLarge,
             color = MutedInk,
-            fontSize = 16.sp,
-            lineHeight = 24.sp,
         )
         PrimaryButton(stringResource(R.string.turn_notifications)) {
             val step = nextNoticeStep(
@@ -121,10 +121,8 @@ fun NoticeOsNote(asked: Boolean) {
         return
     }
     Text(
-        stringResource(R.string.notification_permission_off_hear_nur_turn),
+        stringResource(R.string.notification_permission_off_hear_nur_turn), style = Body,
         color = MutedInk,
-        fontSize = 15.sp,
-        lineHeight = 22.sp,
     )
     SecondaryButton(stringResource(R.string.open_settings)) {
         val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {

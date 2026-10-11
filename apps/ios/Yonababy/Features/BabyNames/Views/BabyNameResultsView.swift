@@ -6,11 +6,11 @@ struct BabyNameResultsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Senin için seçtik 💗")
-                .font(.system(size: 26, weight: .semibold))
+                .font(YonababyFont.screenTitle)
                 .foregroundStyle(YonababyColor.ink)
                 .accessibilityAddTraits(.isHeader)
             Text("Seçtiğin özelliklere uygun isimler.")
-                .font(.body)
+                .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
             TextField("İsim ara", text: $names.searchText)
                 .textInputAutocapitalization(.never)
@@ -36,15 +36,15 @@ struct BabyNameResultsView: View {
                 nameCard(card)
             }
             if names.loadingMore {
-                Text(BabyNameCopy.loading).font(.body).foregroundStyle(YonababyColor.muted)
+                Text(BabyNameCopy.loading).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.muted)
             } else if names.hasMore {
                 SecondaryButton(title: "Daha fazla isim", enabled: !names.loading) {
                     Task { await names.more() }
                 }
             } else if !names.names.isEmpty {
-                Text(BabyNameCopy.end).font(.body).foregroundStyle(YonababyColor.muted)
+                Text(BabyNameCopy.end).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.muted)
             } else if !names.loading && names.error == nil {
-                Text(names.emptyCopy).font(.body).foregroundStyle(YonababyColor.muted)
+                Text(names.emptyCopy).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.muted)
             }
         }
     }
@@ -53,20 +53,20 @@ struct BabyNameResultsView: View {
         YonababyCard {
             VStack(alignment: .leading, spacing: 6) {
                 Text(card.name)
-                    .font(.title2.weight(.semibold))
+                    .font(YonababyFont.screenTitle)
                     .foregroundStyle(YonababyColor.ink)
                 if !card.traitNames.isEmpty {
                     Text(card.traitNames.joined(separator: " · "))
-                        .font(.subheadline)
+                        .font(YonababyFont.body)
                         .foregroundStyle(YonababyColor.muted)
                 }
                 if let callout = card.callout?.nilIfEmpty {
-                    Text(callout).font(.body).foregroundStyle(YonababyColor.ink)
+                    Text(callout).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.ink)
                 }
                 Button(card.favorited ? "Favoriden çıkar" : "Favoriye ekle") {
                     Task { await names.favorite(card.id) }
                 }
-                .font(.title3)
+                .font(YonababyFont.sectionTitle)
                 .frame(minHeight: 44)
                 .foregroundStyle(YonababyColor.accent)
                 .accessibilityLabel(card.favorited ? "Favoriden çıkar" : "Favoriye ekle")

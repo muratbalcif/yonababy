@@ -2,6 +2,13 @@ package com.yonababy.app.feature.spirit.page
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.ScreenTitle
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.Body
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.BadgeLabel
+import com.yonababy.core.designsystem.theme.ArabicBody
 
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
@@ -57,14 +64,12 @@ internal fun SpiritJourneySection(
             "Bugün kendine ve bebeğine biraz zaman ayır."
         } else {
             "$shownWeek. haftandaki yolculuğuna eşlik eden küçük bir manevi durak."
-        },
+        }, style = BodyLarge,
         color = SpiritInk,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
     )
-    Text(stringResource(R.string.todays_spiritual_journey_title), color = SpiritInk, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+    Text(stringResource(R.string.todays_spiritual_journey_title), style = ScreenTitle, color = SpiritInk)
     if (loading && journey == null) {
-        Text(stringResource(R.string.reading_loading), color = SpiritMuted, fontSize = 16.sp)
+        Text(stringResource(R.string.reading_loading), style = BodyLarge, color = SpiritMuted)
         return
     }
     val steps = listOfNotNull(
@@ -75,17 +80,15 @@ internal fun SpiritJourneySection(
         journey?.dhikr?.let { "Kısa bir sakinleşme" to it },
     )
     if (steps.isEmpty()) {
-        Text(unpublishedSpirit, color = SpiritMuted, fontSize = 15.sp, lineHeight = 22.sp)
+        Text(unpublishedSpirit, style = Body, color = SpiritMuted)
     }
     steps.forEach { (label, item) ->
         JourneyCard(label, item, onFavorite)
     }
     BabyNote(journey?.prompt ?: "Bugün sana söylemek istediğim...", journey?.babyNote, noteSaving, onSaveNote)
     Text(
-        stringResource(R.string.stop_not_medical_advice_psychological_treatment),
+        stringResource(R.string.stop_not_medical_advice_psychological_treatment), style = BodySmall,
         color = SpiritMuted,
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
     )
 }
 
@@ -100,32 +103,31 @@ private fun JourneyCard(label: String, item: SpiritItem, onFavorite: (String) ->
         border = BorderStroke(1.dp, Border),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(label, color = SpiritRose, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text(item.title, color = SpiritInk, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp)
+            Text(label, style = BadgeLabel, color = SpiritRose)
+            Text(item.title, style = SectionTitle, color = SpiritInk)
             if (item.summary.isNotBlank()) {
-                Text(item.summary, color = SpiritMuted, fontSize = 15.sp, lineHeight = 22.sp)
+                Text(item.summary, style = Body, color = SpiritMuted)
             }
             if (item.surahName.isNotBlank() || item.ayahNumber != null) {
                 Text(
                     listOf(item.surahName, item.surahNumber?.toString(), item.ayahNumber?.let { "ayet $it" })
                         .filter { !it.isNullOrBlank() }
-                        .joinToString(" "),
+                        .joinToString(" "), style = BodySmall,
                     color = SpiritMuted,
-                    fontSize = 14.sp,
                 )
             }
             if (item.arabicText.isNotBlank()) {
-                Text(item.arabicText, color = SpiritInk, fontSize = 22.sp, lineHeight = 36.sp, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+                Text(item.arabicText, style = ArabicBody, color = SpiritInk, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
             }
             if (item.transliteration.isNotBlank()) {
-                Text(item.transliteration, color = SpiritMuted, fontSize = 15.sp, lineHeight = 22.sp)
+                Text(item.transliteration, style = Body, color = SpiritMuted)
             }
-            Text(item.body, color = SpiritInk, fontSize = 16.sp, lineHeight = 24.sp)
+            Text(item.body, style = BodyLarge, color = SpiritInk)
             if (item.type == "ayet" && item.mealSource.isNotBlank()) {
-                Text("Meal kaynağı: ${item.mealSource}. Bu meal tek yorum değildir.", color = SpiritMuted, fontSize = 13.sp, lineHeight = 18.sp)
+                Text("Meal kaynağı: ${item.mealSource}. Bu meal tek yorum değildir.", style = BodySmall, color = SpiritMuted)
             }
             item.sources.firstOrNull()?.let { source ->
-                Text(listOf(source.title, source.organization).filter { !it.isNullOrBlank() }.joinToString(" · "), color = SpiritMuted, fontSize = 13.sp)
+                Text(listOf(source.title, source.organization).filter { !it.isNullOrBlank() }.joinToString(" · "), style = BodySmall, color = SpiritMuted)
             }
             TextButton(onClick = { done = true }) {
                 Text(if (done) "Tamamladın" else "Tamamladım", color = SpiritRose)

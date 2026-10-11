@@ -25,7 +25,7 @@ struct CommunityView: View {
                     tabPicker
                     if let outcome = composer.outcome, !outcome.isEmpty {
                         Text(outcome)
-                            .font(.system(size: 13))
+                            .font(YonababyFont.bodySmall)
                             .foregroundStyle(YonababyColor.ink)
                             .lineLimit(2)
                     }
@@ -33,7 +33,7 @@ struct CommunityView: View {
                         Button("Kategori: \(name). Tümünü göster") {
                             Task { await list.clearCategory(guest: guest) }
                         }
-                        .font(.system(size: 13, weight: .medium))
+                        .font(YonababyFont.badge)
                         .foregroundStyle(YonababyColor.deepFuchsia)
                         .frame(minHeight: 44, alignment: .leading)
                     }
@@ -53,10 +53,10 @@ struct CommunityView: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "plus")
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(YonababyFont.cardTitle)
                         if !compact {
                             Text(CommunityCopy.askAction)
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(YonababyFont.cardTitle)
                         }
                     }
                     .foregroundStyle(YonababyColor.white)
@@ -74,11 +74,11 @@ struct CommunityView: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 12) {
                             Text(CommunityCopy.homeNotice)
-                                .font(.system(size: 15))
+                                .font(YonababyFont.body)
                                 .foregroundStyle(YonababyColor.ink)
                             if let noticeText = list.noticeText, !noticeText.isEmpty {
                                 Text(noticeText)
-                                    .font(.system(size: 14))
+                                    .font(YonababyFont.bodySmall)
                                     .foregroundStyle(YonababyColor.muted)
                             }
                         }
@@ -125,7 +125,7 @@ struct CommunityView: View {
     private var header: some View {
         HStack(spacing: 0) {
             Text("Topluluk")
-                .font(.system(size: 20, weight: .semibold))
+                .font(YonababyFont.sectionTitle)
                 .foregroundStyle(YonababyColor.ink)
                 .lineLimit(1)
             Spacer(minLength: 8)
@@ -145,7 +145,7 @@ struct CommunityView: View {
                     .overlay(alignment: .topTrailing) {
                         if unread > 0 {
                             Text(unread > 9 ? "9+" : "\(unread)")
-                                .font(.system(size: 8, weight: .bold))
+                                .font(YonababyFont.notificationBadge)
                                 .foregroundStyle(YonababyColor.white)
                                 .padding(.horizontal, 4)
                                 .padding(.vertical, 1)
@@ -169,7 +169,7 @@ struct CommunityView: View {
             ForEach(CommunityTab.allCases) { tab in
                 let on = list.tab == tab
                 Button(tab.title) { Task { await list.select(tab, guest: guest) } }
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(YonababyFont.badge)
                     .foregroundStyle(on ? YonababyColor.deepFuchsia : YonababyColor.muted)
                     .frame(maxWidth: .infinity, minHeight: 36, maxHeight: 40)
                     .background(on ? YonababyColor.fuchsiaWash : YonababyColor.white)
@@ -193,11 +193,11 @@ struct CommunityView: View {
             .yonababyField()
             .accessibilityLabel("Konu ara")
             Text("Başlık ve metinde aranır. Gizli ve silinmiş konular listelenmez.")
-                .font(.system(size: 12))
+                .font(YonababyFont.caption)
                 .foregroundStyle(YonababyColor.muted)
             if let searchNotice = list.searchNotice {
                 Text(searchNotice)
-                    .font(.system(size: 12))
+                    .font(YonababyFont.caption)
                     .foregroundStyle(YonababyColor.muted)
             }
         }
@@ -209,10 +209,10 @@ struct CommunityView: View {
         if list.tab == .following, guest {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Takip için hesap gerekir.")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(YonababyFont.sectionTitle)
                     .foregroundStyle(YonababyColor.ink)
                 Text("Konu takibi kayıtlı hesapla açılır. Okuma misafir oturumuyla sürer.")
-                    .font(.system(size: 15))
+                    .font(YonababyFont.body)
                     .foregroundStyle(YonababyColor.muted)
             }
             .padding(.top, 8)
@@ -222,7 +222,7 @@ struct CommunityView: View {
             }
         } else if let notice = list.notice, list.items.isEmpty, list.tab != .categories {
             VStack(alignment: .leading, spacing: 12) {
-                Text(notice).font(.system(size: 16)).foregroundStyle(YonababyColor.error)
+                Text(notice).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.error)
                 SecondaryButton(title: "Tekrar dene", enabled: !list.busy) { Task { await list.load(guest: guest) } }
             }
         } else if list.tab == .categories {
@@ -236,14 +236,14 @@ struct CommunityView: View {
         } else if list.items.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text(list.isSearching ? CommunityCopy.noResults : CommunityCopy.emptyTitle(list.tab, filtered: list.categoryId != nil, searching: false))
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.ink)
                 if !list.isSearching, list.categoryId == nil, let hint = CommunityCopy.emptyHint(list.tab) {
-                    Text(hint).font(.system(size: 14)).foregroundStyle(YonababyColor.muted)
+                    Text(hint).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
                 }
                 if list.tab == .following, !list.isSearching {
                     Button("Konuları keşfet") { Task { await list.select(.latest, guest: guest) } }
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(YonababyFont.button)
                         .foregroundStyle(YonababyColor.deepFuchsia)
                         .frame(minHeight: 44, alignment: .leading)
                 }
@@ -265,7 +265,7 @@ struct CommunityView: View {
                     }
                 }
                 if let notice = list.notice, !list.items.isEmpty {
-                    Text(notice).font(.system(size: 14)).foregroundStyle(YonababyColor.error)
+                    Text(notice).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.error)
                     SecondaryButton(title: "Tekrar dene", enabled: !list.busy) {
                         Task { await list.more(guest: guest) }
                     }
@@ -278,7 +278,7 @@ struct CommunityView: View {
     private var categoryList: some View {
         if list.categories.isEmpty {
             Text(list.notice ?? "Açık kategori yok.")
-                .font(.system(size: 16))
+                .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
         } else {
             VStack(spacing: 10) {
@@ -287,10 +287,10 @@ struct CommunityView: View {
                         Task { await list.choose(category, guest: guest) }
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(category.name).font(.system(size: 17, weight: .semibold)).foregroundStyle(YonababyColor.ink)
-                            Text("\(category.topicCount) konu").font(.system(size: 13)).foregroundStyle(YonababyColor.muted)
+                            Text(category.name).font(YonababyFont.cardTitle).foregroundStyle(YonababyColor.ink)
+                            Text("\(category.topicCount) konu").font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
                             if let description = category.description, !description.isEmpty {
-                                Text(description).font(.system(size: 14)).foregroundStyle(YonababyColor.muted).lineLimit(3)
+                                Text(description).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted).lineLimit(3)
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -334,39 +334,39 @@ private struct TopicRow: View {
                     Circle().fill(YonababyColor.fuchsia).frame(width: 6, height: 6)
                 }
                 Text(topic.category?.name ?? "")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(YonababyFont.badge)
                     .foregroundStyle(YonababyColor.fuchsia)
                     .lineLimit(1)
                 Spacer(minLength: 8)
                 if topic.pinned {
                     Text(CommunityCopy.pinned)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(YonababyFont.badge)
                         .foregroundStyle(YonababyColor.fuchsia)
                 }
                 Text(CommunityCopy.ago(topic.lastActivityAt ?? topic.createdAt))
-                    .font(.system(size: 12))
+                    .font(YonababyFont.caption)
                     .foregroundStyle(YonababyColor.muted)
                     .lineLimit(1)
             }
             Text(topic.title)
-                .font(.system(size: 15, weight: .semibold))
+                .font(YonababyFont.button)
                 .foregroundStyle(YonababyColor.ink)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
             if topic.status == "hidden" {
                 Text("Bu konu yayından kaldırıldı.")
-                    .font(.system(size: 12))
+                    .font(YonababyFont.caption)
                     .foregroundStyle(YonababyColor.muted)
                     .lineLimit(1)
             }
             HStack(spacing: 8) {
                 Text(topic.author.nickname.hasPrefix("@") ? topic.author.nickname : "@\(topic.author.nickname)")
-                    .font(.system(size: 12))
+                    .font(YonababyFont.caption)
                     .foregroundStyle(YonababyColor.muted)
                     .lineLimit(1)
                 Spacer(minLength: 8)
                 Text(CommunityCopy.topicMeta(comments: topic.replyCount, likes: topic.likeCount))
-                    .font(.system(size: 12))
+                    .font(YonababyFont.caption)
                     .foregroundStyle(YonababyColor.muted)
                     .lineLimit(1)
             }

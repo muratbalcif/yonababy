@@ -2,6 +2,8 @@ package com.yonababy.app.feature.notification.page
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.BodySmall
 
 import android.Manifest
 import android.content.Intent
@@ -55,10 +57,10 @@ fun NotificationTypeSwitches(state: NotificationCenterState, actions: Notificati
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.safety_account_notifications_stay), color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
+        Text(stringResource(R.string.safety_account_notifications_stay), style = BodySmall, color = MutedInk)
         switches.forEach { (type, label) ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(label, color = MutedInk, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                Text(label, style = BodyLarge, color = MutedInk, modifier = Modifier.weight(1f))
                 Switch(checked = state.types[type] != false, colors = SwitchDefaults.colors(
                     checkedThumbColor = Color.White,
                     checkedTrackColor = Color(0xFF8C306D),

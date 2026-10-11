@@ -109,7 +109,7 @@ struct InboxView: View {
                         HStack(spacing: 8) {
                             ForEach(InboxKind.filters, id: \.key) { filter in
                                 Button(filter.label) { typeFilter = filter.key }
-                                    .font(.system(size: 13, weight: typeFilter == filter.key ? .semibold : .regular))
+                                    .font(typeFilter == filter.key ? YonababyFont.button : YonababyFont.bodySmall)
                                     .padding(.horizontal, 12)
                                     .frame(minHeight: 36)
                                     .foregroundStyle(typeFilter == filter.key ? YonababyColor.deepFuchsia : YonababyColor.muted)
@@ -123,12 +123,12 @@ struct InboxView: View {
                         ProgressView("Yükleniyor").tint(YonababyColor.fuchsia)
                     }
                     if let notice = inbox.notice, inbox.items.isEmpty {
-                        Text(notice).font(.system(size: 16)).foregroundStyle(YonababyColor.error)
+                        Text(notice).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.error)
                         SecondaryButton(title: "Tekrar dene", enabled: !inbox.busy) { Task { await inbox.load() } }
                     }
                     if !inbox.busy, inbox.notice == nil, visible.isEmpty {
                         Text(inbox.unreadOnly ? "Okunmamış bildirim yok." : "Henüz bildirimin yok.")
-                            .font(.system(size: 18, weight: .semibold))
+                            .font(YonababyFont.sectionTitle)
                             .foregroundStyle(YonababyColor.ink)
                     }
                     InboxFeed(notes: visible) { item in
@@ -180,7 +180,7 @@ struct InboxFeed: View {
     var body: some View {
         ForEach(sections, id: \.0) { day, rows in
             Text(day.title)
-                .font(.system(size: 13, weight: .semibold))
+                .font(YonababyFont.badge)
                 .foregroundStyle(YonababyColor.muted)
                 .padding(.top, 4)
                 .accessibilityAddTraits(.isHeader)
@@ -206,22 +206,22 @@ private struct InboxRow: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(InboxKind.label(item.type))
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(YonababyFont.badge)
                     .foregroundStyle(YonababyColor.fuchsia)
                 Text(item.title)
-                    .font(.system(size: 16, weight: item.isRead ? .regular : .semibold))
+                    .font(item.isRead ? YonababyFont.bodyLarge : YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.ink)
                     .lineLimit(2)
                 if !item.body.isEmpty {
                     Text(item.body)
-                        .font(.system(size: 14))
+                        .font(YonababyFont.bodySmall)
                         .foregroundStyle(YonababyColor.muted)
                         .lineLimit(2)
                 }
                 let clock = InboxKind.clock(item.createdAt)
                 if !clock.isEmpty {
                     Text(clock)
-                        .font(.system(size: 12))
+                        .font(YonababyFont.caption)
                         .foregroundStyle(YonababyColor.muted)
                 }
             }

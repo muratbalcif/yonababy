@@ -2,6 +2,11 @@ package com.yonababy.app.feature.spirit.page
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.HeroTitle
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.CardTitle
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.ButtonLabel
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -45,12 +50,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.spirit.model.SpiritItem
 import com.yonababy.app.feature.spirit.model.SpiritPalette
+import com.yonababy.core.designsystem.theme.readingScale
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -146,8 +151,8 @@ private fun FavoriteHeading(palette: SpiritPalette, scale: Float) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Outlined.Favorite, contentDescription = null, tint = Clay, modifier = Modifier.size(22.dp))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.spirit_favorites_title), color = palette.ink, fontSize = (28 * scale).sp, fontWeight = FontWeight.SemiBold)
-            Text(stringResource(R.string.spirit_favorites_subtitle), color = palette.muted, fontSize = (14 * scale).sp, lineHeight = (20 * scale).sp)
+            Text(stringResource(R.string.spirit_favorites_title), style = HeroTitle.readingScale(scale), color = palette.ink)
+            Text(stringResource(R.string.spirit_favorites_subtitle), style = BodySmall.readingScale(scale), color = palette.muted)
         }
     }
 }
@@ -156,7 +161,7 @@ private fun FavoriteHeading(palette: SpiritPalette, scale: Float) {
 private fun FavoriteSummary(count: Int, typeCount: Int, palette: SpiritPalette, scale: Float) {
     val detail = if (typeCount > 0) "$count kayıt · $typeCount tür" else "$count kayıt"
     Surface(shape = CardShape, color = palette.surface, border = BorderStroke(1.dp, Line), modifier = Modifier.fillMaxWidth()) {
-        Text(detail, color = palette.ink, fontSize = (15 * scale).sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp))
+        Text(detail, style = ButtonLabel.readingScale(scale), color = palette.ink, modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp))
     }
 }
 
@@ -173,7 +178,7 @@ private fun FavoriteChipButton(label: String, chosen: Boolean, palette: SpiritPa
         },
     ) {
         Box(Modifier.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
-            Text(label, color = if (chosen) Color.White else palette.ink, fontSize = (14 * scale).sp, fontWeight = FontWeight.SemiBold)
+            Text(label, style = CardTitle.readingScale(scale), color = if (chosen) Color.White else palette.ink)
         }
     }
 }
@@ -195,8 +200,8 @@ private fun FavoriteCard(item: SpiritItem, palette: SpiritPalette, scale: Float,
                     Icon(favoriteIcon(item.type), contentDescription = null, tint = Plum, modifier = Modifier.size(18.dp))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(item.title, color = palette.ink, fontSize = (16 * scale).sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(favoriteCaption(item), color = palette.muted, fontSize = (13 * scale).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(item.title, style = CardTitle.readingScale(scale), color = palette.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(favoriteCaption(item), style = BodySmall.readingScale(scale), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             IconButton(onClick = onRemove, modifier = Modifier.size(48.dp)) {
@@ -216,17 +221,15 @@ private fun FavoriteEmpty(key: String, palette: SpiritPalette, scale: Float, onF
     ) {
         Icon(Icons.Outlined.FavoriteBorder, contentDescription = null, tint = Clay, modifier = Modifier.size(28.dp))
         if (key.isEmpty()) {
-            Text(stringResource(R.string.spirit_favorites_empty_title), color = palette.ink, fontSize = (18 * scale).sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.spirit_favorites_empty_title), style = SectionTitle.readingScale(scale), color = palette.ink)
             Text(
-                stringResource(R.string.save_prayers_verses_writings_love_so),
+                stringResource(R.string.save_prayers_verses_writings_love_so), style = BodySmall.readingScale(scale),
                 color = palette.muted,
-                fontSize = (14 * scale).sp,
-                lineHeight = (20 * scale).sp,
             )
             FavoriteChipButton("İçeriklere göz at", false, palette, scale) { onPage("categories") }
         } else {
-            Text("${label ?: "Bu kategori"} içinde kayıtlı içerik yok", color = palette.ink, fontSize = (18 * scale).sp, fontWeight = FontWeight.SemiBold)
-            Text(stringResource(R.string.spirit_favorites_filtered_empty), color = palette.muted, fontSize = (14 * scale).sp, lineHeight = (20 * scale).sp)
+            Text("${label ?: "Bu kategori"} içinde kayıtlı içerik yok", style = SectionTitle.readingScale(scale), color = palette.ink)
+            Text(stringResource(R.string.spirit_favorites_filtered_empty), style = BodySmall.readingScale(scale), color = palette.muted)
             FavoriteChipButton("Tümünü göster", false, palette, scale) { onFilter("") }
         }
     }

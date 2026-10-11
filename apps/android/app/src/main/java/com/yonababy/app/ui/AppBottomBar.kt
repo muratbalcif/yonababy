@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yonababy.core.designsystem.theme.Caption
 
 @Composable
 fun AppBottomBar(selected: MainTab, onSelect: (MainTab) -> Unit) {
@@ -51,10 +52,9 @@ fun AppBottomBar(selected: MainTab, onSelect: (MainTab) -> Unit) {
                 },
                 label = {
                     Text(
-                        tab.label,
+                        tab.label, style = Caption,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        fontSize = 11.sp,
                     )
                 },
                 alwaysShowLabel = true,

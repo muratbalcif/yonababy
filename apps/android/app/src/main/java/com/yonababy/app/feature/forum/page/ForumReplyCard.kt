@@ -30,10 +30,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yonababy.app.R
 import com.yonababy.app.feature.forum.model.ForumReply
 import com.yonababy.app.feature.forum.model.forumInitial
@@ -48,6 +46,11 @@ import com.yonababy.app.ui.Ink
 import com.yonababy.app.ui.MutedInk
 import com.yonababy.app.ui.QuietLink
 import com.yonababy.app.ui.SecondaryButton
+import com.yonababy.core.designsystem.theme.BadgeLabel
+import com.yonababy.core.designsystem.theme.Body
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.Caption
+import com.yonababy.core.designsystem.theme.CardTitle
 
 @Composable
 internal fun ForumReplyCard(
@@ -72,20 +75,20 @@ internal fun ForumReplyCard(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
             ForumAvatar(reply.nickname, if (nested) 28.dp else 40.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("${reply.nickname} · ${forumWhen(reply.createdAt)}", color = MutedInk, fontSize = if (nested) 12.sp else 13.sp)
+                Text("${reply.nickname} · ${forumWhen(reply.createdAt)}", style = Caption, color = MutedInk)
                 if (deleted) {
-                    Text(stringResource(R.string.forum_reply_deleted), color = MutedInk, fontSize = 14.sp)
+                    Text(stringResource(R.string.forum_reply_deleted), style = BodySmall, color = MutedInk)
                 } else {
                     if (reply.status == "hidden") {
-                        Text(stringResource(R.string.reply_was_withdrawn), color = MutedInk, fontSize = 13.sp)
+                        Text(stringResource(R.string.reply_was_withdrawn), style = BodySmall, color = MutedInk)
                     }
                     reply.targetNickname?.let { name ->
-                        Text(stringResource(R.string.forum_mention, name), color = Fuchsia, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.forum_mention, name), style = BadgeLabel, color = Fuchsia)
                     }
                     if (state.editingReplyId == reply.id) {
                         ReplyEditor(reply.body, state.fields.body, state.busy, onSave = { model.saveReply(reply.id, it) }, onCancel = model::cancelEditReply)
                     } else {
-                        Text(reply.body, color = Ink, fontSize = if (nested) 14.sp else 15.sp, lineHeight = 22.sp)
+                        Text(reply.body, style = Body, color = Ink)
                         ReplyActions(reply, mine, state, guest, model)
                     }
                 }
@@ -166,6 +169,6 @@ private fun ReplyActions(reply: ForumReply, mine: Boolean, state: ForumUi, guest
 @Composable
 internal fun ForumAvatar(nickname: String, size: Dp) {
     Box(Modifier.size(size).clip(CircleShape).background(FuchsiaWash), contentAlignment = Alignment.Center) {
-        Text(forumInitial(nickname), color = Fuchsia, fontWeight = FontWeight.SemiBold, fontSize = if (size < 36.dp) 12.sp else 16.sp)
+        Text(forumInitial(nickname), style = if (size < 36.dp) BadgeLabel else CardTitle, color = Fuchsia)
     }
 }

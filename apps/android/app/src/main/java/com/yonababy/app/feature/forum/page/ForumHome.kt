@@ -2,6 +2,13 @@ package com.yonababy.app.feature.forum.page
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.CardTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.ButtonLabel
+import com.yonababy.core.designsystem.theme.Caption
+import com.yonababy.core.designsystem.theme.BadgeLabel
 
 import com.yonababy.app.feature.forum.presentation.ForumActions
 
@@ -60,7 +67,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -77,6 +83,7 @@ import com.yonababy.app.feature.forum.model.forumFollowHint
 import com.yonababy.app.feature.forum.model.forumLatestEmpty
 import com.yonababy.app.feature.forum.model.forumLatestHint
 import com.yonababy.app.feature.forum.model.forumPopularEmpty
+import com.yonababy.app.feature.home.page.HomeNotificationButton
 import com.yonababy.app.ui.aboveKeyboard
 import com.yonababy.app.ui.Border
 import com.yonababy.app.ui.DeepFuchsia
@@ -189,10 +196,8 @@ fun ForumHomePage(
                 )
 
                 Text(
-                    stringResource(R.string.title_text_searched_hidden_deleted_topics),
-                    color = Muted,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp
+                    stringResource(R.string.title_text_searched_hidden_deleted_topics), style = Caption,
+                    color = Muted
                 )
             }
         }
@@ -206,7 +211,7 @@ fun ForumHomePage(
 
         if (state.error != null && state.topics.isEmpty() && state.tab != ForumTab.Categories) {
             item(key = "error") {
-                Text(state.error, color = ErrorRed, fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp))
+                Text(state.error, style = BodyLarge, color = ErrorRed, modifier = Modifier.padding(top = 8.dp))
                 SecondaryButton(copyCommonRetry, onClick = model::loadHome)
             }
         }
@@ -247,8 +252,8 @@ fun ForumHomePage(
             ForumTab.Following -> if (guest) {
                 item(key = "guest") {
                     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.account_needed_follow), color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                        Text(stringResource(R.string.following_topic_opens_saved_account_reading), color = Muted, fontSize = 14.sp, lineHeight = 20.sp)
+                        Text(stringResource(R.string.account_needed_follow), style = CardTitle, color = Ink)
+                        Text(stringResource(R.string.following_topic_opens_saved_account_reading), style = BodySmall, color = Muted)
                         PrimaryButton(stringResource(R.string.common_sign_in), onClick = onLogin)
                         SecondaryButton(stringResource(R.string.create_account), onClick = onRegister)
                     }
@@ -289,9 +294,9 @@ fun ForumHomePage(
             title = { Text(stringResource(R.string.forum_notice_details)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.forum_home_notice), color = Ink, fontSize = 14.sp, lineHeight = 20.sp)
+                    Text(stringResource(R.string.forum_home_notice), style = BodySmall, color = Ink)
                     state.notice?.takeIf { it.isNotBlank() }?.let {
-                        Text(it, color = Muted, fontSize = 13.sp, lineHeight = 18.sp)
+                        Text(it, style = BodySmall, color = Muted)
                     }
                 }
             },
@@ -317,10 +322,8 @@ private fun CommunityHeader(
             Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = Ink)
         }
         Text(
-            stringResource(R.string.community),
+            stringResource(R.string.community), style = SectionTitle,
             color = Ink,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -331,25 +334,10 @@ private fun CommunityHeader(
         IconButton(onClick = onSearch) {
             Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.common_search), tint = Muted)
         }
-        Box {
-            IconButton(onClick = onNotifications) {
-                Icon(Icons.Outlined.Notifications, contentDescription = stringResource(R.string.notifications), tint = Muted)
-            }
-            if (unread > 0) {
-                Text(
-                    if (unread > 9) "9+" else "$unread",
-                    color = White,
-                    fontSize = 8.sp,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 9.dp, end = 6.dp)
-                        .clip(CircleShape)
-                        .background(Fuchsia)
-                        .padding(horizontal = 5.dp, vertical = 1.dp)
-                        .semantics { contentDescription = unreadLabel },
-                )
-            }
-        }
+        HomeNotificationButton(
+            unreadCount = unread,
+            onClick = onNotifications
+        )
     }
 }
 
@@ -374,12 +362,10 @@ private fun LazyListScope.forumTopics(
         item(key = "empty") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    if (searching) stringResource(R.string.forum_no_results) else empty,
+                    if (searching) stringResource(R.string.forum_no_results) else empty, style = CardTitle,
                     color = Ink,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
                 )
-                if (!searching) hint?.let { Text(it, color = Muted, fontSize = 14.sp, lineHeight = 20.sp) }
+                if (!searching) hint?.let { Text(it, style = BodySmall, color = Muted) }
                 if (!searching && emptyAction != null && onEmpty != null) {
                     PrimaryButton(emptyAction, onClick = onEmpty)
                 }
@@ -393,7 +379,7 @@ private fun LazyListScope.forumTopics(
     }
     if (error != null && topics.isNotEmpty()) {
         item(key = "page-error") {
-            Text(error, color = ErrorRed, fontSize = 14.sp)
+            Text(error, style = BodySmall, color = ErrorRed)
             SecondaryButton(stringResource(R.string.common_retry), onClick = onRetry)
         }
     }
@@ -415,10 +401,8 @@ private fun CategoryList(
 ) {
     if (categories.isEmpty()) {
         Text(
-            stringResource(R.string.there_no_open_category),
-            color = Muted,
-            fontSize = 16.sp,
-            lineHeight = 24.sp
+            stringResource(R.string.there_no_open_category), style = BodyLarge,
+            color = Muted
         )
         return
     }
@@ -446,26 +430,21 @@ private fun CategoryList(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        category.name,
-                        color = Ink,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.SemiBold
+                        category.name, style = CardTitle,
+                        color = Ink
                     )
 
                     Text(
-                        "${category.topicCount} konu",
-                        color = Muted,
-                        fontSize = 13.sp
+                        "${category.topicCount} konu", style = BodySmall,
+                        color = Muted
                     )
 
                     category.description
                         ?.takeIf { it.isNotBlank() }
                         ?.let {
                             Text(
-                                it,
+                                it, style = BodySmall,
                                 color = Muted,
-                                fontSize = 14.sp,
-                                lineHeight = 20.sp,
                                 maxLines = 3,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -497,7 +476,7 @@ private fun ForumTabs(selected: ForumTab, onSelect: (ForumTab) -> Unit) {
                 },
             ) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(label, color = if (on) DeepFuchsia else TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(label, style = BadgeLabel, color = if (on) DeepFuchsia else TextSecondary, maxLines = 1)
                 }
             }
         }
@@ -528,42 +507,36 @@ internal fun ForumTopicCard(topic: ForumTopic, onOpen: (String) -> Unit) {
                 Box(Modifier.padding(end = 6.dp).size(6.dp).clip(CircleShape).background(Fuchsia))
             }
             Text(
-                topic.categoryName,
+                topic.categoryName, style = BadgeLabel,
                 color = Fuchsia,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             if (topic.pinned) {
-                Text(stringResource(R.string.forum_pinned), color = Fuchsia, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 6.dp))
+                Text(stringResource(R.string.forum_pinned), style = Caption, color = Fuchsia, modifier = Modifier.padding(horizontal = 6.dp))
             }
-            Text(whenLabel, color = Muted, fontSize = 12.sp, maxLines = 1)
+            Text(whenLabel, style = Caption, color = Muted, maxLines = 1)
         }
         Text(
-            topic.title,
+            topic.title, style = ButtonLabel,
             color = Ink,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-            lineHeight = 18.sp,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 2.dp),
         )
         if (topic.status == "hidden") {
-            Text(stringResource(R.string.topic_was_withdrawn), color = Muted, fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+            Text(stringResource(R.string.topic_was_withdrawn), style = Caption, color = Muted, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
         }
         Row(Modifier.padding(top = 2.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                handle,
+                handle, style = Caption,
                 color = Muted,
-                fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            Text(meta, color = Muted, fontSize = 12.sp, maxLines = 1)
+            Text(meta, style = Caption, color = Muted, maxLines = 1)
         }
         HorizontalDivider(color = Border, thickness = 1.dp)
     }

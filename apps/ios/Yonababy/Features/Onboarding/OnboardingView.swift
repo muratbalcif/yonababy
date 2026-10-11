@@ -35,7 +35,7 @@ struct OnboardingView: View {
                         if let notice = model.notice {
                             Text(notice)
                                 .foregroundStyle(YonababyColor.error)
-                                .font(.system(size: 14))
+                                .font(YonababyFont.bodySmall)
                         }
                     }
                     .padding(24)
@@ -56,14 +56,14 @@ struct OnboardingView: View {
                     .accessibilityLabel("Anne ve bebeği")
             }
             Text("BİRLİKTE BÜYÜYEN BİR YOLCULUK")
-                .font(.system(size: 10, weight: .semibold))
+                .font(YonababyFont.badge)
                 .tracking(0.8)
                 .foregroundStyle(YonababyColor.muted)
             Text("İçindeki mucizeyle tanışmaya hazır mısın?")
-                .font(.system(size: 18, weight: .semibold))
+                .font(YonababyFont.sectionTitle)
                 .foregroundStyle(YonababyColor.ink)
             Text("Gebelik yolculuğunu hafta hafta keşfet. Bebeğinin gelişimini takip et, güzel anlarını biriktir ve kendine iyi bak.")
-                .font(.system(size: 12))
+                .font(YonababyFont.caption)
                 .lineSpacing(6)
                 .foregroundStyle(YonababyColor.muted)
             PrimaryButton(title: "Yolculuğa başla", enabled: !model.busy) { model.step = .intro }
@@ -72,7 +72,7 @@ struct OnboardingView: View {
             }
             QuietLink(title: "Giriş yap", enabled: !model.busy) { model.step = .login }
             if let notice = model.notice {
-                Text(notice).font(.system(size: 14)).foregroundStyle(YonababyColor.error)
+                Text(notice).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.error)
             }
         }
         .padding(.horizontal, 24)
@@ -96,14 +96,14 @@ struct OnboardingView: View {
                     .accessibilityLabel(item.title)
             }
             Text(item.title)
-                .font(.system(size: 18, weight: .semibold))
+                .font(YonababyFont.sectionTitle)
                 .foregroundStyle(YonababyColor.ink)
             Text(item.body)
-                .font(.system(size: 13))
+                .font(YonababyFont.bodySmall)
                 .lineSpacing(6)
                 .foregroundStyle(YonababyColor.muted)
             Text("\(slide + 1) / \(slides.count)")
-                .font(.system(size: 13))
+                .font(YonababyFont.bodySmall)
                 .foregroundStyle(YonababyColor.muted)
             PrimaryButton(title: slide == slides.count - 1 ? "Başla" : "İleri", enabled: !model.busy) {
                 if slide == slides.count - 1 {
@@ -121,10 +121,10 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 16) {
             QuietLink(title: "Geri", enabled: !model.busy) { model.step = .welcome }
             Text("Giriş yap")
-                .font(.system(size: 28, weight: .semibold))
+                .font(YonababyFont.heroTitle)
                 .foregroundStyle(YonababyColor.ink)
             Text("E-postanla veya Google ile devam edebilirsin.")
-                .font(.system(size: 16))
+                .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
             TextField("E-posta", text: $model.email)
                 .accessibilityIdentifier("login.email")
@@ -139,7 +139,7 @@ struct OnboardingView: View {
             SecondaryButton(title: "Google ile giriş yap", enabled: !model.busy) {
                 Task { await model.google() }
             }
-            Text("veya").font(.system(size: 16)).foregroundStyle(YonababyColor.muted)
+            Text("veya").font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.muted)
             PrimaryButton(title: "Giriş yap", enabled: !model.busy) {
                 Task { await model.login() }
             }
@@ -152,10 +152,10 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 16) {
             QuietLink(title: "Geri", enabled: !model.busy) { model.step = .login }
             Text("Hesabını oluştur")
-                .font(.system(size: 28, weight: .semibold))
+                .font(YonababyFont.heroTitle)
                 .foregroundStyle(YonababyColor.ink)
             Text("Yolculuğunu güvene saklamak için hesabını oluştur.")
-                .font(.system(size: 16))
+                .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
             field("Ad soyad", text: $model.displayName, identifier: "register.name")
             field("E-posta", text: $model.email, identifier: "register.email")
@@ -164,7 +164,7 @@ struct OnboardingView: View {
                 .textContentType(.newPassword)
                 .yonababyField()
             Text("En az 12 karakter; harf ve rakam birlikte.")
-                .font(.system(size: 14))
+                .font(YonababyFont.bodySmall)
                 .foregroundStyle(YonababyColor.muted)
             PrimaryButton(title: "Hesap oluştur", enabled: !model.busy) {
                 Task { await model.register() }
@@ -176,10 +176,10 @@ struct OnboardingView: View {
     private var reset: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Parola sıfırlama")
-                .font(.system(size: 28, weight: .semibold))
+                .font(YonababyFont.heroTitle)
                 .foregroundStyle(YonababyColor.ink)
             Text("Kayıtlı adres aynı genel yanıtı alır. Kod e-postadaysa aşağıya yazılır.")
-                .font(.system(size: 16))
+                .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
             field("E-posta", text: $model.email, identifier: "reset.email")
             PrimaryButton(title: "Sıfırlama iste", enabled: !model.busy) {
@@ -207,10 +207,10 @@ struct OnboardingView: View {
     private var date: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Yolculuğunun başlangıcını belirleyelim.")
-                .font(.system(size: 28, weight: .semibold))
+                .font(YonababyFont.heroTitle)
                 .foregroundStyle(YonababyColor.ink)
             Text("Bebeğinin gelişimini doğru haftada takip edebilmen için bir tarih seç. Haftayı sunucu hesaplar.")
-                .font(.system(size: 16))
+                .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
             Picker("Tarih türü", selection: $model.dateKind) {
                 Text("Son adet").tag("lastPeriod")

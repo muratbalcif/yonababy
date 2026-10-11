@@ -2,6 +2,8 @@ package com.yonababy.app.feature.notification.page
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.CardTitle
+import com.yonababy.core.designsystem.theme.BodySmall
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -21,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -66,8 +67,8 @@ fun InAppNoticeBanner(
                     }
                 }.padding(vertical = 8.dp),
             ) {
-                Text(item.title, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(item.body, color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(item.title, style = CardTitle, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(item.body, style = BodySmall, color = MutedInk, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Text("›", color = Ink, fontSize = 22.sp, modifier = Modifier.padding(horizontal = 4.dp))
             TextButton(onClick = {

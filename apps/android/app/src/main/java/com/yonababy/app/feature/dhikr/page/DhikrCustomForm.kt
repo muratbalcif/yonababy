@@ -2,6 +2,9 @@ package com.yonababy.app.feature.dhikr.page
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.ScreenTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.BodySmall
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -66,10 +68,8 @@ internal fun DhikrCustomForm(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            if (editing == null) "Kendi zikrini ekle" else "Kendi zikrini düzenle",
+            if (editing == null) "Kendi zikrini ekle" else "Kendi zikrini düzenle", style = ScreenTitle,
             color = TextPrimary,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.SemiBold,
         )
         OutlinedTextField(
             value = name,
@@ -86,9 +86,9 @@ internal fun DhikrCustomForm(
             keyboardActions = KeyboardActions(onDone = { submit() }),
         )
         if (error.isNotBlank()) {
-            Text(error, color = Error, fontSize = 14.sp)
+            Text(error, style = BodySmall, color = Error)
         }
-        Text("Hedef", color = TextPrimary, fontSize = 16.sp)
+        Text("Hedef", style = BodyLarge, color = TextPrimary)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             dhikrTargets.forEach { value ->
                 val chosen = value == target

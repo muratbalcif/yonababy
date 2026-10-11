@@ -12,7 +12,7 @@ struct SpiritualJourneyView: View {
                 bar
                 if let pill = weekPill {
                     Text(pill)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(YonababyFont.badge)
                         .foregroundStyle(YonababyColor.spiritual)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
@@ -34,11 +34,11 @@ struct SpiritualJourneyView: View {
                 }
                 if let refreshNotice = spirit.refreshNotice {
                     Text(refreshNotice)
-                        .font(.system(size: 14))
+                        .font(YonababyFont.bodySmall)
                         .foregroundStyle(YonababyColor.error)
                 }
                 Button("Zikirmatik") { shell.dhikrOpen = true }
-                    .font(.system(size: 14))
+                    .font(YonababyFont.bodySmall)
                     .frame(minHeight: 44, alignment: .leading)
                     .foregroundStyle(YonababyColor.muted)
                 if shell.ads.bannerVisible, !keyboard.visible {
@@ -46,10 +46,10 @@ struct SpiritualJourneyView: View {
                 }
                 if spirit.page == nil, let notice = spirit.notice {
                     Text("Bugün için sana ayrılmış bir manevi içerik bulunmuyor.")
-                        .font(.system(size: 16))
+                        .font(YonababyFont.bodyLarge)
                         .foregroundStyle(YonababyColor.ink)
                     Text(notice)
-                        .font(.system(size: 14))
+                        .font(YonababyFont.bodySmall)
                         .foregroundStyle(YonababyColor.muted)
                     QuietLink(title: "Tekrar dene") {
                         guard let userId = shell.session?.userId else { return }
@@ -95,13 +95,13 @@ struct SpiritualJourneyView: View {
                 shell.tab = .home
             } label: {
                 Image(systemName: "chevron.left")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(YonababyFont.sectionTitle)
                     .foregroundStyle(YonababyColor.ink)
                     .frame(width: 44, height: 44)
             }
             .accessibilityLabel("Geri")
             Text("Manevi Yolculuk")
-                .font(.system(size: 18, weight: .semibold))
+                .font(YonababyFont.sectionTitle)
                 .foregroundStyle(YonababyColor.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -111,7 +111,7 @@ struct SpiritualJourneyView: View {
                 Task { await spirit.openFavorites() }
             } label: {
                 Image(systemName: "heart")
-                    .font(.system(size: 20))
+                    .font(YonababyFont.bodyLarge)
                     .foregroundStyle(YonababyColor.deepFuchsia)
                     .frame(width: 44, height: 44)
             }
@@ -123,12 +123,12 @@ struct SpiritualJourneyView: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Bugünün\nmanevi yolculuğu")
-                    .font(.system(size: 32, weight: .semibold))
+                    .font(YonababyFont.heroTitle)
                     .foregroundStyle(YonababyColor.ink)
                     .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("Bugün kendine ayırdığın birkaç dakika senin ve bebeğin için güzel bir mola olabilir.")
-                    .font(.system(size: 15))
+                    .font(YonababyFont.body)
                     .foregroundStyle(YonababyColor.muted)
                     .lineSpacing(4)
                     .fixedSize(horizontal: false, vertical: true)
@@ -168,7 +168,7 @@ struct SpiritualJourneyView: View {
                     .background(wash)
                     .clipShape(Circle())
                 Text(Self.cardTitle(stop))
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.ink)
                     .lineLimit(2)
                     .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
@@ -181,7 +181,7 @@ struct SpiritualJourneyView: View {
                                 .controlSize(.small)
                         } else {
                             Image(systemName: "arrow.clockwise")
-                                .font(.system(size: 16))
+                                .font(YonababyFont.bodyLarge)
                                 .foregroundStyle(YonababyColor.muted)
                         }
                     }
@@ -192,26 +192,27 @@ struct SpiritualJourneyView: View {
             }
             if !stop.empty, stop.id == "intention", !stop.heading.isEmpty {
                 Text(stop.heading)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.ink)
                     .lineSpacing(4)
             }
             if let arabic = stop.arabic, !arabic.isEmpty {
                 Text(arabic)
-                    .font(.system(size: 18))
+                    .font(YonababyFont.arabic)
+                    .lineSpacing(8)
                     .foregroundStyle(YonababyColor.ink)
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
             if !stop.detail.isEmpty {
                 Text(stop.detail)
-                    .font(.system(size: 14))
+                    .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.ink)
                     .lineSpacing(6)
                     .lineLimit(stop.id == "intention" ? 4 : 3)
             } else if stop.empty {
                 Text(stop.heading)
-                    .font(.system(size: 14))
+                    .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.ink)
                     .lineSpacing(6)
             }
@@ -245,15 +246,15 @@ struct SpiritualJourneyView: View {
     private func follow(_ stop: SpiritStop) -> some View {
         if stop.id == "dhikr" {
             Button("Zikirmatiği aç →") { shell.dhikrOpen = true }
-                .font(.system(size: 14, weight: .semibold))
+                .font(YonababyFont.cardTitle)
                 .foregroundStyle(YonababyColor.deepFuchsia)
         } else if stop.id == "reflection" {
             Button("Anı defterine yaz →") { shell.journalOpen = true }
-                .font(.system(size: 14, weight: .semibold))
+                .font(YonababyFont.cardTitle)
                 .foregroundStyle(YonababyColor.deepFuchsia)
         } else {
             Text("Devamını oku →")
-                .font(.system(size: 14, weight: .semibold))
+                .font(YonababyFont.cardTitle)
                 .foregroundStyle(YonababyColor.deepFuchsia)
         }
     }

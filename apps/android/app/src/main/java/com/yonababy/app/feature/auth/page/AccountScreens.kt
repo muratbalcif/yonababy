@@ -1,6 +1,11 @@
 package com.yonababy.app.feature.auth.page
 
 import androidx.compose.ui.res.stringResource
+import com.yonababy.core.designsystem.theme.HeroTitle
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.ButtonLabel
 
 import com.yonababy.app.state.UiState
 import com.yonababy.app.ui.*
@@ -35,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -80,10 +84,8 @@ fun IntroScreen(onGuest: () -> Unit, onRegister: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = "Atla",
+            text = "Atla", style = ButtonLabel,
             color = Fuchsia,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
             modifier = Modifier
                 .padding(top = 8.dp, start = 16.dp, end = 16.dp)
                 .clickable(enabled = true){
@@ -109,20 +111,15 @@ fun IntroScreen(onGuest: () -> Unit, onRegister: () -> Unit) {
         ) {
             Column() {
                 Text(
-                    slide.title,
-                    color = Ink,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    lineHeight = 22.sp
+                    slide.title, style = SectionTitle,
+                    color = Ink
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(slide.body, color = MutedInk, fontSize = 13.sp, lineHeight = 24.sp)
+                Text(slide.body, style = BodySmall, color = MutedInk)
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    "${index + 1} / ${introSlides.size}",
-                    color = MutedInk,
-                    fontSize = 13.sp,
-                    lineHeight = 24.sp
+                    "${index + 1} / ${introSlides.size}", style = BodySmall,
+                    color = MutedInk
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 PrimaryButton(if (index == introSlides.lastIndex) "Başla" else "İleri") {
@@ -191,29 +188,23 @@ fun CredentialsScreen(
             QuietLink(copyCommonBack, enabled = !state.busy, onClick = onBack)
         }
         Text(
-            if (login) "Giriş yap" else "Hesabını oluştur",
-            color = Ink,
-            fontSize = 28.sp,
-            fontWeight = FontWeight.SemiBold
+            if (login) "Giriş yap" else "Hesabını oluştur", style = HeroTitle,
+            color = Ink
         )
         Text(
-            if (login) "E-postanla veya Google ile devam edebilirsin." else "Yolculuğunu güvene saklamak için hesabını oluştur.",
+            if (login) "E-postanla veya Google ile devam edebilirsin." else "Yolculuğunu güvene saklamak için hesabını oluştur.", style = BodyLarge,
             color = MutedInk,
-            fontSize = 16.sp,
-            lineHeight = 24.sp,
         )
         if (!login && state.role == "guest" && state.userId.isNotBlank()) {
             Text(
-                copyGuestRecordLinkedAccountDataStays1,
-                color = MutedInk,
-                fontSize = 16.sp
+                copyGuestRecordLinkedAccountDataStays1, style = BodyLarge,
+                color = MutedInk
             )
         }
         if (login && state.role == "guest" && state.userId.isNotBlank()) {
             Text(
-                copySigningExistingAccountDoesNotMove2,
-                color = MutedInk,
-                fontSize = 16.sp
+                copySigningExistingAccountDoesNotMove2, style = BodyLarge,
+                color = MutedInk
             )
         }
         if (!state.googlePending) {
@@ -221,7 +212,7 @@ fun CredentialsScreen(
                 if (login) "Google ile giriş yap" else "Google ile kayıt ol",
                 enabled = !state.busy,
             ) { onGoogle(given, family) }
-            Text("veya", color = MutedInk, fontSize = 16.sp)
+            Text("veya", style = BodyLarge, color = MutedInk)
         }
         if (!login) {
             OutlinedTextField(
@@ -269,10 +260,10 @@ fun CredentialsScreen(
                 visualTransformation = PasswordVisualTransformation(),
                 isError = state.fields.passwordAgain != null,
                 supportingText = { state.fields.passwordAgain?.let { Text(it) } })
-            Text(copyAtLeast12CharactersUsingBoth8, color = MutedInk, fontSize = 14.sp)
+            Text(copyAtLeast12CharactersUsingBoth8, style = BodySmall, color = MutedInk)
         }
         if (login) QuietLink(copyForgotMyPassword9, enabled = !state.busy, onClick = onForgot)
-        state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
+        state.error?.let { Text(it, style = BodyLarge, color = ErrorRed) }
         PrimaryButton(
             when {
                 state.googlePending -> "Kaydı tamamla"
@@ -313,12 +304,10 @@ fun ForgotScreen(state: UiState, onSubmit: (String) -> Unit, onBack: () -> Unit)
         contentPadding = PaddingValues(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(copyPasswordReset, color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+        Text(copyPasswordReset, style = HeroTitle, color = Ink)
         Text(
-            copyResetLinkSentByEmailIf1,
-            color = MutedInk,
-            fontSize = 16.sp,
-            lineHeight = 24.sp
+            copyResetLinkSentByEmailIf1, style = BodyLarge,
+            color = MutedInk
         )
         OutlinedTextField(
             email,
@@ -327,8 +316,8 @@ fun ForgotScreen(state: UiState, onSubmit: (String) -> Unit, onBack: () -> Unit)
             label = { Text("E-posta") },
             singleLine = true
         )
-        state.notice?.let { Text(it, color = Ink, fontSize = 16.sp) }
-        state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
+        state.notice?.let { Text(it, style = BodyLarge, color = Ink) }
+        state.error?.let { Text(it, style = BodyLarge, color = ErrorRed) }
         PrimaryButton(copyRequestReset2, enabled = !state.busy) { onSubmit(email) }
         SecondaryButton(copyBackSign3, onClick = onBack)
     }
@@ -343,19 +332,16 @@ fun DeletionScreen(state: UiState, onRequest: () -> Unit, onCancel: () -> Unit) 
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            stringResource(R.string.does_not_delete_account_request_saved),
-            color = MutedInk,
-            fontSize = 16.sp,
-            lineHeight = 24.sp
+            stringResource(R.string.does_not_delete_account_request_saved), style = BodyLarge,
+            color = MutedInk
         )
         state.deletion?.let {
             Text(
-                "Talep durumu: ${it.status}. Tarih: ${it.requestedAt}",
-                color = Ink,
-                fontSize = 16.sp
+                "Talep durumu: ${it.status}. Tarih: ${it.requestedAt}", style = BodyLarge,
+                color = Ink
             )
         }
-        state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
+        state.error?.let { Text(it, style = BodyLarge, color = ErrorRed) }
         SecondaryButton(stringResource(R.string.create_deletion_request), enabled = !state.busy, onClick = onRequest)
         if (state.deletion?.status == "pending") SecondaryButton(
             stringResource(R.string.cancel_request),
@@ -374,16 +360,12 @@ fun LinkScreen() {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            stringResource(R.string.google_account_linked_only_when_matches),
-            color = MutedInk,
-            fontSize = 16.sp,
-            lineHeight = 24.sp
+            stringResource(R.string.google_account_linked_only_when_matches), style = BodyLarge,
+            color = MutedInk
         )
         Text(
-            stringResource(R.string.linking_done_google_button_account_screen),
+            stringResource(R.string.linking_done_google_button_account_screen), style = BodyLarge,
             color = MutedInk,
-            fontSize = 16.sp,
-            lineHeight = 24.sp,
         )
     }
 }

@@ -11,11 +11,11 @@ struct BirthSheetView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Doğum tarihini kaydetmeden gebelik durumu değişmez.")
-                        .font(.system(size: 15))
+                        .font(YonababyFont.body)
                         .foregroundStyle(YonababyColor.muted)
                     summary
                     Text("Doğum tarihi")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(YonababyFont.button)
                         .foregroundStyle(YonababyColor.ink)
                     if let range = BirthRules.selectableRange(startDate: form.startDate, today: form.today()) {
                         DatePicker(
@@ -37,14 +37,14 @@ struct BirthSheetView: View {
                         .accessibilityIdentifier("birth.date")
                     }
                     Text("Bebeğin adı")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(YonababyFont.button)
                         .foregroundStyle(YonababyColor.ink)
                     TextField("İsteğe bağlı", text: $form.babyName)
                         .yonababyField()
                         .accessibilityIdentifier("birth.name")
                     if let notice = form.notice {
                         Text(notice)
-                            .font(.system(size: 15))
+                            .font(YonababyFont.body)
                             .foregroundStyle(YonababyColor.error)
                     }
                     PrimaryButton(title: "Devam et", enabled: !form.busy) {
@@ -69,21 +69,21 @@ struct BirthSheetView: View {
         YonababyCard {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Gebelik özeti")
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.ink)
                 if let start = form.startDate?.nilIfEmpty {
                     Text("Başlangıç \(JournalCopy.dateLabel(start))")
-                        .font(.system(size: 15))
+                        .font(YonababyFont.body)
                         .foregroundStyle(YonababyColor.muted)
                 }
                 if let due = form.dueDate?.nilIfEmpty {
                     Text("Tahmini doğum \(JournalCopy.dateLabel(due))")
-                        .font(.system(size: 15))
+                        .font(YonababyFont.body)
                         .foregroundStyle(YonababyColor.muted)
                 }
                 if let weekLine = form.weekLine {
                     Text(weekLine)
-                        .font(.system(size: 15))
+                        .font(YonababyFont.body)
                         .foregroundStyle(YonababyColor.muted)
                 }
             }
@@ -101,20 +101,20 @@ struct PostpartumCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Hoş geldin")
-                .font(.system(size: 28, weight: .semibold))
+                .font(YonababyFont.heroTitle)
                 .foregroundStyle(YonababyColor.ink)
             Text(greeting)
-                .font(.system(size: 16))
+                .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
             if let birthDate, !birthDate.isEmpty {
                 Text("Doğum tarihi \(JournalCopy.dateLabel(birthDate))")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.ink)
             }
             PrimaryButton(title: BirthRules.defaultTitle, action: onStory)
             SecondaryButton(title: "Doğum tarihini düzelt", action: onCorrect)
             Button("Yanlışlıkla işaretledim", action: onUndo)
-                .font(.system(size: 15, weight: .semibold))
+                .font(YonababyFont.button)
                 .foregroundStyle(YonababyColor.muted)
                 .frame(minHeight: 44)
         }
@@ -153,17 +153,17 @@ struct StoryView: View {
                     YonababyCard {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Henüz bir anın yok.")
-                                .font(.system(size: 18, weight: .semibold))
+                                .font(YonababyFont.sectionTitle)
                                 .foregroundStyle(YonababyColor.ink)
                             Text("Hamilelik hikâyen, yazdığın anılarla burada toplanacak.")
-                                .font(.system(size: 15))
+                                .font(YonababyFont.body)
                                 .foregroundStyle(YonababyColor.muted)
                         }
                     }
                 }
                 ForEach(story.sections) { section in
                     Text(sectionTitle(section.week))
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(YonababyFont.sectionTitle)
                         .foregroundStyle(YonababyColor.ink)
                     ForEach(section.entries) { entry in
                         Button { onOpen(entry) } label: { memory(entry) }
@@ -180,7 +180,7 @@ struct StoryView: View {
         .safeAreaInset(edge: .top) {
             HStack {
                 Button("Kapat", action: onClose)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.deepFuchsia)
                 Spacer()
             }
@@ -193,21 +193,21 @@ struct StoryView: View {
     private var cover: some View {
         VStack(alignment: .leading, spacing: 8) {
             TextField(BirthRules.defaultTitle, text: $story.title)
-                .font(.system(size: 28, weight: .semibold))
+                .font(YonababyFont.heroTitle)
                 .foregroundStyle(YonababyColor.ink)
                 .onSubmit { story.saveTitle(story.title) }
             if let babyName, !babyName.isEmpty {
                 Text(babyName)
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(YonababyFont.sectionTitle)
                     .foregroundStyle(YonababyColor.fuchsia)
             }
             if let birthDate, !birthDate.isEmpty {
                 Text("Doğum tarihi \(JournalCopy.dateLabel(birthDate))")
-                    .font(.system(size: 15))
+                    .font(YonababyFont.body)
                     .foregroundStyle(YonababyColor.muted)
             }
             Text("\(story.items.count) anı")
-                .font(.system(size: 14))
+                .font(YonababyFont.bodySmall)
                 .foregroundStyle(YonababyColor.muted)
             purchase
         }
@@ -221,7 +221,7 @@ struct StoryView: View {
         VStack(alignment: .leading, spacing: 8) {
             if let purchaseNotice = story.purchaseNotice {
                 Text(purchaseNotice)
-                    .font(.system(size: 14))
+                    .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.error)
             }
             #if DEBUG
@@ -245,7 +245,7 @@ struct StoryView: View {
             } else {
                 #if !DEBUG
                 Text("Satın alma henüz yapılandırılmadı.")
-                    .font(.system(size: 14))
+                    .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.muted)
                 #endif
             }
@@ -256,23 +256,23 @@ struct StoryView: View {
         YonababyCard {
             VStack(alignment: .leading, spacing: 8) {
                 Text(entry.displayTitle)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.ink)
                 Text(JournalCopy.dateLabel(entry.entryDate))
-                    .font(.system(size: 14))
+                    .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.muted)
                 if let line = JournalCopy.weekLine(week: entry.pregnancyWeek, day: entry.pregnancyDay) {
                     Text(line)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(YonababyFont.cardTitle)
                         .foregroundStyle(YonababyColor.deepFuchsia)
                 }
                 if let mood = JournalCopy.moodLabel(entry.mood) {
                     Text(mood)
-                        .font(.system(size: 14))
+                        .font(YonababyFont.bodySmall)
                         .foregroundStyle(YonababyColor.muted)
                 }
                 Text(entry.body)
-                    .font(.system(size: 16))
+                    .font(YonababyFont.bodyLarge)
                     .foregroundStyle(YonababyColor.ink)
                     .lineSpacing(4)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -280,7 +280,7 @@ struct StoryView: View {
                     ForEach(Array(images.enumerated()), id: \.offset) { _, data in
                         if let image = UIImage(data: data) {
                             Text("Fotoğraf")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(YonababyFont.badge)
                                 .foregroundStyle(YonababyColor.fuchsia)
                             Image(uiImage: image)
                                 .resizable()

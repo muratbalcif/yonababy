@@ -2,6 +2,8 @@ package com.yonababy.app.feature.pregnancy
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.ButtonLabel
 
 import android.app.DatePickerDialog
 import androidx.compose.foundation.background
@@ -25,7 +27,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,10 +66,8 @@ fun PregnancyDateChooser(
             }
         }
         Text(
-            stringResource(R.string.server_calculates_week_date_leave_empty),
+            stringResource(R.string.server_calculates_week_date_leave_empty), style = BodySmall,
             color = MutedInk,
-            fontSize = 13.sp,
-            lineHeight = 18.sp,
         )
         SecondaryButton(
             if (date.isBlank()) "Tarih seç" else formatIsoDateTr(date),
@@ -123,12 +122,9 @@ private fun KindButton(
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            label,
+            label, style = ButtonLabel,
             color = if (chosen) DeepFuchsia else Ink,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
-            lineHeight = 18.sp,
         )
     }
 }

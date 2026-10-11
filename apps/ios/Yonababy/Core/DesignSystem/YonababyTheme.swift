@@ -1,6 +1,25 @@
 import SwiftUI
 import UIKit
 
+enum YonababyFont {
+    static let display = Font.system(.largeTitle, weight: .bold)
+    static let heroTitle = Font.system(.title, weight: .semibold)
+    static let screenTitle = Font.system(.title2, weight: .semibold)
+    static let sectionTitle = Font.system(.title3, weight: .semibold)
+    static let cardTitle = Font.system(.headline, weight: .semibold)
+    static let bodyLarge = Font.system(.body)
+    static let body = Font.system(.subheadline)
+    static let bodySmall = Font.system(.footnote)
+    static let button = Font.system(.subheadline, weight: .semibold)
+    static let caption = Font.system(.caption)
+    static let badge = Font.system(.caption2, weight: .semibold)
+    static let arabic = Font.system(.title2)
+    static let weekNumber = Font.system(.largeTitle, weight: .bold)
+    static let statValue = Font.system(.title2, weight: .semibold)
+    static let dhikrCounter = Font.system(size: 64, weight: .semibold)
+    static let notificationBadge = Font.system(size: 9, weight: .bold)
+}
+
 enum YonababyColor {
     static let fuchsia = Color(red: 140 / 255, green: 48 / 255, blue: 109 / 255)
     static let deepFuchsia = Color(red: 112 / 255, green: 36 / 255, blue: 87 / 255)
@@ -31,7 +50,8 @@ struct PrimaryButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 16, weight: .semibold))
+                .font(YonababyFont.button)
+                .lineLimit(1)
                 .foregroundStyle(YonababyColor.white)
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 52)
@@ -52,7 +72,8 @@ struct SecondaryButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 16, weight: .semibold))
+                .font(YonababyFont.button)
+                .lineLimit(1)
                 .foregroundStyle(enabled ? YonababyColor.deepFuchsia : YonababyColor.muted)
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 52)
@@ -73,7 +94,7 @@ struct QuietLink: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 13, weight: .medium))
+                .font(YonababyFont.button)
                 .foregroundStyle(enabled ? YonababyColor.deepFuchsia : YonababyColor.muted)
                 .frame(minHeight: 44)
         }
@@ -104,7 +125,7 @@ struct MenuRow: View {
         Button(action: action) {
             HStack {
                 Text(title)
-                    .font(.system(size: 14))
+                    .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.ink)
                 Spacer()
                 Text("›")
@@ -124,7 +145,7 @@ struct MenuRow: View {
 struct YonababyField: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .font(.system(size: 16))
+            .font(YonababyFont.bodyLarge)
             .padding(12)
             .background(YonababyColor.white)
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(YonababyColor.border, lineWidth: 1))

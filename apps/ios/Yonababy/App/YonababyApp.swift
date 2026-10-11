@@ -86,8 +86,8 @@ struct RootView: View {
                     model.openBanner()
                 } label: {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(banner.title).font(.headline).foregroundStyle(YonababyColor.ink)
-                        Text(banner.body).font(.subheadline).foregroundStyle(YonababyColor.muted)
+                        Text(banner.title).font(YonababyFont.cardTitle).foregroundStyle(YonababyColor.ink)
+                        Text(banner.body).font(YonababyFont.body).foregroundStyle(YonababyColor.muted)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
@@ -192,10 +192,10 @@ struct NoticePromptView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Bildirimler")
-                .font(.title2.weight(.semibold))
+                .font(YonababyFont.screenTitle)
                 .foregroundStyle(YonababyColor.ink)
             Text("Haftalık gelişim ve günlük içerik için kısa hatırlatmalar. İzin vermezsen uygulama aynı şekilde çalışır. Sistem sorusu yalnızca Bildirimleri aç düğmesine basınca çıkar.")
-                .font(.body)
+                .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
             PrimaryButton(title: "Bildirimleri aç", enabled: !model.busy) {
                 Task { await model.enableNotices() }

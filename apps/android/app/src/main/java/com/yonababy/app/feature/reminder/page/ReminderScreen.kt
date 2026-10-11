@@ -2,6 +2,11 @@ package com.yonababy.app.feature.reminder.page
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.HeroTitle
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.CardTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.BodySmall
 
 import com.yonababy.app.feature.reminder.presentation.ReminderActions
 
@@ -45,7 +50,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.reminder.model.ReminderPlan
@@ -102,17 +106,17 @@ private fun ReminderList(
     Column(Modifier.fillMaxSize()) {
         ScreenToolbar(stringResource(R.string.reminders), onBack, inset = false)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(if (dailyEnabled) "Günlük içerik bildirimi açık ($dailyTime). Kişisel hatırlatmalardan ayrıdır." else "Günlük içerik bildirimi kapalı. Kişisel hatırlatmalar bundan etkilenmez.", color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
+        Text(if (dailyEnabled) "Günlük içerik bildirimi açık ($dailyTime). Kişisel hatırlatmalardan ayrıdır." else "Günlük içerik bildirimi kapalı. Kişisel hatırlatmalar bundan etkilenmez.", style = BodySmall, color = MutedInk)
         QuietLink(stringResource(R.string.change_daily_notification_profile), onClick = onProfile)
         if (!allowed) {
-            Text(stringResource(R.string.notification_permission_off_reminders_saved_but), color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
+            Text(stringResource(R.string.notification_permission_off_reminders_saved_but), style = BodySmall, color = MutedInk)
             SecondaryButton(stringResource(R.string.open_settings_lower)) {
                 context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
             }
         }
-        Text(stringResource(R.string.battery_protection_can_shift_notification_by), color = MutedInk, fontSize = 13.sp, lineHeight = 18.sp)
+        Text(stringResource(R.string.battery_protection_can_shift_notification_by), style = BodySmall, color = MutedInk)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(stringResource(R.string.show_title_lock_screen), color = MutedInk, fontSize = 14.sp, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.show_title_lock_screen), style = BodySmall, color = MutedInk, modifier = Modifier.weight(1f))
             Switch(checked = state.showPreview, onCheckedChange = actions::setPreview,colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
                 checkedTrackColor = Color(0xFF8C306D),
@@ -121,22 +125,22 @@ private fun ReminderList(
             ))
         }
         if (guest) {
-            Text(stringResource(R.string.reminders_stay_guest_account_if_create), color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
+            Text(stringResource(R.string.reminders_stay_guest_account_if_create), style = BodySmall, color = MutedInk)
         }
-        if (state.missing) Text(stringResource(R.string.reminder_no_longer_here), color = MutedInk, fontSize = 14.sp)
+        if (state.missing) Text(stringResource(R.string.reminder_no_longer_here), style = BodySmall, color = MutedInk)
         if (state.loading && state.items.isEmpty()) CircularProgressIndicator(color = Clay)
         state.error?.let {
-            Text(it, color = ErrorRed, fontSize = 16.sp)
+            Text(it, style = BodyLarge, color = ErrorRed)
             SecondaryButton(copyCommonRetry) { actions.load() }
         }
         if (!state.loading && state.error == null && state.items.isEmpty()) {
-            Text(stringResource(R.string.do_not_have_personal_reminder_yet), color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
+            Text(stringResource(R.string.do_not_have_personal_reminder_yet), style = BodyLarge, color = MutedInk)
         }
         val active = state.items.filter { it.isEnabled }
         val paused = state.items.filter { !it.isEnabled }
-        if (active.isNotEmpty()) Text(stringResource(R.string.upcoming), color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        if (active.isNotEmpty()) Text(stringResource(R.string.upcoming), style = CardTitle, color = Ink)
         active.sortedBy { nextReminderSlot(it, now)?.date ?: "9999" }.forEach { ReminderCard(it, now) { actions.open(it) } }
-        if (paused.isNotEmpty()) Text(stringResource(R.string.paused), color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        if (paused.isNotEmpty()) Text(stringResource(R.string.paused), style = CardTitle, color = Ink)
         paused.forEach { ReminderCard(it, now) { actions.open(it) } }
         PrimaryButton(stringResource(R.string.new_reminder), enabled = !state.loading, onClick = actions::startCreate)
         }
@@ -148,11 +152,11 @@ private fun ReminderCard(plan: ReminderPlan, now: ZonedDateTime, onClick: () -> 
     val next = nextReminderSlot(plan, now)
     Surface(onClick = onClick, shape = RoundedCornerShape(20.dp), color = androidx.compose.ui.graphics.Color.White, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(plan.title, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            plan.description?.let { Text(it, color = MutedInk, fontSize = 14.sp) }
-            Text(reminderRecurrenceLabel(plan), color = MutedInk, fontSize = 13.sp)
+            Text(plan.title, style = SectionTitle, color = Ink)
+            plan.description?.let { Text(it, style = BodySmall, color = MutedInk) }
+            Text(reminderRecurrenceLabel(plan), style = BodySmall, color = MutedInk)
             val unplanned = stringResource(R.string.nothing_planned)
-            Text(next?.let { "${it.date} ${it.time}" } ?: unplanned, color = MutedInk, fontSize = 13.sp)
+            Text(next?.let { "${it.date} ${it.time}" } ?: unplanned, style = BodySmall, color = MutedInk)
         }
     }
 }
@@ -171,13 +175,13 @@ private fun ReminderDetail(state: ReminderUi, actions: ReminderActions, onProfil
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         QuietLink(stringResource(R.string.back_list), onClick = actions::backToList)
-        Text(plan.title, color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-        Text(reminderTypeLabel(plan.type), color = MutedInk, fontSize = 14.sp)
-        Text(reminderRecurrenceLabel(plan), color = MutedInk, fontSize = 14.sp)
-        plan.description?.let { Text(it, color = Ink, fontSize = 16.sp, lineHeight = 24.sp) }
-        Text(if (plan.isEnabled) "Açık" else "Durduruldu", color = MutedInk, fontSize = 14.sp)
-        Text(stringResource(R.string.reminder_not_medical_instruction), color = MutedInk, fontSize = 13.sp)
-        state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
+        Text(plan.title, style = HeroTitle, color = Ink)
+        Text(reminderTypeLabel(plan.type), style = BodySmall, color = MutedInk)
+        Text(reminderRecurrenceLabel(plan), style = BodySmall, color = MutedInk)
+        plan.description?.let { Text(it, style = BodyLarge, color = Ink) }
+        Text(if (plan.isEnabled) "Açık" else "Durduruldu", style = BodySmall, color = MutedInk)
+        Text(stringResource(R.string.reminder_not_medical_instruction), style = BodySmall, color = MutedInk)
+        state.error?.let { Text(it, style = BodyLarge, color = ErrorRed) }
         PrimaryButton(stringResource(R.string.common_edit), enabled = !state.loading, onClick = actions::startEdit)
         SecondaryButton(stringResource(R.string.common_delete), enabled = !state.loading, onClick = actions::askDelete)
         QuietLink(stringResource(R.string.back_profile), onClick = onProfile)
@@ -209,7 +213,7 @@ private fun ReminderEditor(
     }
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         QuietLink(stringResource(R.string.common_cancel), onClick = onClose)
-        Text(if (existing == null) "Yeni hatırlatma" else "Hatırlatmayı düzenle", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+        Text(if (existing == null) "Yeni hatırlatma" else "Hatırlatmayı düzenle", style = HeroTitle, color = Ink)
         if (!more) QuietLink(stringResource(R.string.ready_made_types)) { more = true } else {
             listOf("water", "rest", "walk", "appointment", "journal", "spirit", "custom").forEach { kind ->
                 TextButton(onClick = {
@@ -223,7 +227,7 @@ private fun ReminderEditor(
         OutlinedTextField(time, { time = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Saat") }, singleLine = true)
         Row {
             listOf("once" to "Bir kez", "daily" to "Her gün", "weekly" to "Haftalık", "custom" to "Özel").forEach { (value, label) ->
-                TextButton(onClick = { recurrence = value }) { Text(label, color = if (recurrence == value) Clay else MutedInk, fontSize = 13.sp) }
+                TextButton(onClick = { recurrence = value }) { Text(label, style = BodySmall, color = if (recurrence == value) Clay else MutedInk) }
             }
         }
         if (recurrence == "once") OutlinedTextField(onceDate, { onceDate = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Tarih") }, singleLine = true)
@@ -234,13 +238,13 @@ private fun ReminderEditor(
                     TextButton(onClick = {
                         val next = if (day in selected) selected - day else selected + day
                         days = next.sorted().joinToString(",")
-                    }) { Text(label, color = if (day in selected) Clay else MutedInk, fontSize = 13.sp) }
+                    }) { Text(label, style = BodySmall, color = if (day in selected) Clay else MutedInk) }
                 }
             }
         }
         OutlinedTextField(endDate, { endDate = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text(stringResource(R.string.end_date)) }, singleLine = true)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(stringResource(R.string.common_on), color = Ink, fontSize = 16.sp)
+            Text(stringResource(R.string.common_on), style = BodyLarge, color = Ink)
             Switch(checked = enabled, onCheckedChange = { checked ->
                 if (!checked) enabled = false
                 else if (Build.VERSION.SDK_INT >= 33 && !context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()) {
@@ -254,8 +258,8 @@ private fun ReminderEditor(
                 uncheckedTrackColor = Color(0xFFE8E2E5)
             ))
         }
-        Text(stringResource(R.string.note_about_water_walk_appointment_not), color = MutedInk, fontSize = 13.sp, lineHeight = 18.sp)
-        error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
+        Text(stringResource(R.string.note_about_water_walk_appointment_not), style = BodySmall, color = MutedInk)
+        error?.let { Text(it, style = BodyLarge, color = ErrorRed) }
         if (loading) CircularProgressIndicator(color = Clay)
         PrimaryButton(stringResource(R.string.common_save), enabled = !loading && title.isNotBlank(), onClick = {
             val parsedDays = days.split(",").mapNotNull { it.trim().toIntOrNull() }

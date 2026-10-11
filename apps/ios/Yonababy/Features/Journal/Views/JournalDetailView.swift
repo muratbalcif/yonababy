@@ -12,14 +12,14 @@ struct JournalDetailView: View {
             if let entry = detail.entry {
                 VStack(alignment: .leading, spacing: 16) {
                     Text(entry.entryType == "letter" ? JournalCopy.letterHeading(babyName) : entry.displayTitle)
-                        .font(.system(size: 28, weight: .semibold))
+                        .font(YonababyFont.heroTitle)
                         .foregroundStyle(YonababyColor.ink)
                         .accessibilityAddTraits(.isHeader)
                     Text(JournalCopy.dateLabel(entry.entryDate))
-                        .font(.system(size: 14))
+                        .font(YonababyFont.bodySmall)
                         .foregroundStyle(YonababyColor.muted)
                     if let week = JournalCopy.weekLine(week: entry.pregnancyWeek, day: entry.pregnancyDay) {
-                        Text(week).font(.body).foregroundStyle(YonababyColor.muted)
+                        Text(week).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.muted)
                     }
                     ForEach(Array(detail.images.enumerated()), id: \.offset) { _, data in
                         if let image = UIImage(data: data) {
@@ -32,19 +32,19 @@ struct JournalDetailView: View {
                         }
                     }
                     Text(JournalCopy.badge(type: entry.entryType, mood: entry.mood))
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(YonababyFont.sectionTitle)
                         .foregroundStyle(YonababyColor.ink)
                     if !entry.body.isEmpty {
                         Text(entry.body)
-                            .font(.system(size: 16))
+                            .font(YonababyFont.bodyLarge)
                             .lineSpacing(8)
                             .foregroundStyle(YonababyColor.ink)
                     }
                     Text("Bu kayıt tıbbi takip değildir.")
-                        .font(.system(size: 13))
+                        .font(YonababyFont.bodySmall)
                         .foregroundStyle(YonababyColor.muted)
                     if let notice = detail.notice {
-                        Text(notice).font(.body).foregroundStyle(YonababyColor.error)
+                        Text(notice).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.error)
                     }
                     if detail.busy {
                         ProgressView("Kaydediliyor")

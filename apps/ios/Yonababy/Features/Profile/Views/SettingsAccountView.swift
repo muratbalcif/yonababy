@@ -9,7 +9,7 @@ struct SettingsAccountView: View {
             VStack(alignment: .leading, spacing: 12) {
                 if profile.isGuest {
                     Text(SettingsCatalog.guestAccount)
-                        .font(.system(size: 16))
+                        .font(YonababyFont.bodyLarge)
                         .foregroundStyle(YonababyColor.muted)
                         .lineSpacing(4)
                     PrimaryButton(title: "Hesap oluştur", enabled: !shell.busy) {
@@ -20,14 +20,14 @@ struct SettingsAccountView: View {
                     }
                 } else {
                     Text(profile.account?.email?.nilIfEmpty ?? SettingsCatalog.missingEmail)
-                        .font(.system(size: 16))
+                        .font(YonababyFont.bodyLarge)
                         .foregroundStyle(YonababyColor.ink)
                     if let line = SettingsCatalog.verification(profile.account?.emailVerified) {
-                        Text(line).font(.system(size: 16)).foregroundStyle(YonababyColor.muted).lineSpacing(4)
+                        Text(line).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.muted).lineSpacing(4)
                     }
                     if profile.account?.hasGoogle == true {
                         Text(SettingsCatalog.googleLinked)
-                            .font(.system(size: 16))
+                            .font(YonababyFont.bodyLarge)
                             .foregroundStyle(YonababyColor.muted)
                             .lineSpacing(4)
                     }
@@ -37,7 +37,7 @@ struct SettingsAccountView: View {
                         }
                     } else if profile.account?.hasGoogle == true {
                         Text(SettingsCatalog.noPassword)
-                            .font(.system(size: 16))
+                            .font(YonababyFont.bodyLarge)
                             .foregroundStyle(YonababyColor.muted)
                     }
                     if profile.account?.email?.nilIfEmpty != nil {
@@ -58,14 +58,14 @@ struct SettingsAccountView: View {
                             }
                         }
                         .disabled(shell.busy || profile.saving)
-                        .font(.system(size: 14))
+                        .font(YonababyFont.bodySmall)
                         .foregroundStyle(YonababyColor.ink)
                     }
                     if let notice = profile.notice?.nilIfEmpty {
-                        Text(notice).font(.system(size: 16)).foregroundStyle(YonababyColor.ink)
+                        Text(notice).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.ink)
                     }
                     if let notice = shell.notice?.nilIfEmpty {
-                        Text(notice).font(.system(size: 16)).foregroundStyle(YonababyColor.ink)
+                        Text(notice).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.ink)
                     }
                     deletion
                     if profile.showsSignOut {
@@ -124,11 +124,11 @@ struct SettingsPasswordView: View {
                 SecureField("Yeni parola", text: $next).yonababyField()
                 SecureField("Yeni parola, yeniden", text: $again).yonababyField()
                 Text(SettingsCatalog.otherSessions)
-                    .font(.system(size: 14))
+                    .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.muted)
                     .lineSpacing(4)
                 if let error {
-                    Text(error).font(.system(size: 16)).foregroundStyle(YonababyColor.error)
+                    Text(error).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.error)
                 }
                 PrimaryButton(title: "Kaydet", enabled: !shell.busy) {
                     Task {
@@ -154,15 +154,15 @@ struct SettingsResetView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text(profile.account?.email?.nilIfEmpty ?? SettingsCatalog.missingEmail)
-                    .font(.system(size: 16))
+                    .font(YonababyFont.bodyLarge)
                     .foregroundStyle(YonababyColor.ink)
                 Text(SettingsCatalog.resetReply)
-                    .font(.system(size: 16))
+                    .font(YonababyFont.bodyLarge)
                     .foregroundStyle(YonababyColor.muted)
                     .lineSpacing(4)
                 if shell.busy { Text("Gönderiliyor.").foregroundStyle(YonababyColor.muted) }
                 if let notice = shell.notice?.nilIfEmpty {
-                    Text(notice).font(.system(size: 16)).foregroundStyle(YonababyColor.ink)
+                    Text(notice).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.ink)
                 }
                 PrimaryButton(title: "Sıfırlama iste", enabled: !shell.busy && profile.account?.email?.nilIfEmpty != nil) {
                     shell.email = profile.account?.email ?? ""

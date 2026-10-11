@@ -11,7 +11,7 @@ struct TopicEditorView: View {
                         .foregroundStyle(YonababyColor.ink)
                         .accessibilityLabel("Kategori \(name)")
                     Text(CommunityCopy.categoryFixed)
-                        .font(.footnote)
+                        .font(YonababyFont.bodySmall)
                         .foregroundStyle(YonababyColor.muted)
                 }
                 TextField("Başlık", text: $detail.editTitle)

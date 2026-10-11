@@ -23,7 +23,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,6 +37,12 @@ import com.yonababy.app.ui.FuchsiaWash
 import com.yonababy.app.ui.TextPrimary
 import com.yonababy.app.ui.TextSecondary
 import com.yonababy.app.ui.White
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.ButtonLabel
+import com.yonababy.core.designsystem.theme.Caption
+import com.yonababy.core.designsystem.theme.BadgeLabel
+import com.yonababy.core.designsystem.theme.StatValue
 
 private val card = RoundedCornerShape(22.dp)
 
@@ -51,9 +56,9 @@ fun ProfileCommunitySection(
     onLoadMore: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.profile_community_title), color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.profile_community_title), style = SectionTitle, color = TextPrimary)
         if (state.guest) {
-            Text(stringResource(R.string.profile_community_guest), color = TextSecondary, fontSize = 14.sp, lineHeight = 20.sp)
+            Text(stringResource(R.string.profile_community_guest), style = BodySmall, color = TextSecondary)
             return
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -68,9 +73,9 @@ fun ProfileCommunitySection(
             TabChip(stringResource(R.string.profile_tab_following), state.tab == ProfileCommunityTab.Following, Modifier.weight(1f)) { onSelect(ProfileCommunityTab.Following) }
         }
         when {
-            state.loading -> Text(stringResource(R.string.common_loading), color = TextSecondary, fontSize = 14.sp)
+            state.loading -> Text(stringResource(R.string.common_loading), style = BodySmall, color = TextSecondary)
             state.error != null && currentEmpty(state) -> {
-                Text(state.error, color = TextSecondary, fontSize = 14.sp, lineHeight = 20.sp)
+                Text(state.error, style = BodySmall, color = TextSecondary)
                 TextButton(onClick = onRetry) { Text(stringResource(R.string.common_retry), color = Fuchsia) }
             }
             else -> ActivityList(state, onOpenTopic, onUnfollow, onLoadMore)
@@ -87,7 +92,7 @@ private fun ActivityList(
 ) {
     val empty = currentEmpty(state)
     if (empty && state.error == null) {
-        Text(stringResource(emptyText(state.tab)), color = TextSecondary, fontSize = 14.sp, lineHeight = 20.sp)
+        Text(stringResource(emptyText(state.tab)), style = BodySmall, color = TextSecondary)
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -105,7 +110,7 @@ private fun ActivityList(
                 FollowRow(row, { onOpenTopic(row.id, null) }, { onUnfollow(row.id) })
             }
         }
-        state.error?.let { Text(it, color = TextSecondary, fontSize = 14.sp) }
+        state.error?.let { Text(it, style = BodySmall, color = TextSecondary) }
         if (state.hasMore) {
             TextButton(onClick = onLoadMore, enabled = !state.loadingMore) {
                 Text(if (state.loadingMore) stringResource(R.string.common_loading) else stringResource(R.string.profile_load_more), color = Fuchsia)
@@ -128,19 +133,17 @@ private fun StatCard(label: String, count: Int, ready: Boolean, marked: Boolean,
             .semantics { role = Role.Button },
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(if (ready) count.toString() else "–", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        Text(label, color = TextSecondary, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (marked) Text(stringResource(R.string.profile_unread_mark), color = Fuchsia, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(if (ready) count.toString() else "–", style = StatValue, color = TextPrimary, maxLines = 1)
+        Text(label, style = Caption, color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (marked) Text(stringResource(R.string.profile_unread_mark), style = BadgeLabel, color = Fuchsia, maxLines = 1)
     }
 }
 
 @Composable
 private fun TabChip(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Text(
-        label,
+        label, style = BadgeLabel,
         color = if (selected) White else Fuchsia,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.SemiBold,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
@@ -156,9 +159,9 @@ private fun TabChip(label: String, selected: Boolean, modifier: Modifier, onClic
 @Composable
 private fun ReplyRow(row: ForumReply, onClick: () -> Unit) {
     ActivityCard(onClick) {
-        Text(row.nickname, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(row.topicTitle.orEmpty(), color = TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(preview(row), color = TextPrimary, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Text(row.nickname, style = ButtonLabel, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(row.topicTitle.orEmpty(), style = BodySmall, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(preview(row), style = BodySmall, color = TextPrimary, maxLines = 3, overflow = TextOverflow.Ellipsis)
         Meta(activityDate(row.createdAt), if (row.read) null else stringResource(R.string.profile_unread_mark))
     }
 }
@@ -166,8 +169,8 @@ private fun ReplyRow(row: ForumReply, onClick: () -> Unit) {
 @Composable
 private fun TopicRow(row: ForumTopic, onClick: () -> Unit) {
     ActivityCard(onClick) {
-        Text(row.title, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(row.categoryName, color = TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(row.title, style = ButtonLabel, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(row.categoryName, style = BodySmall, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Meta(
             stringResource(R.string.profile_topic_meta, row.replyCount, activityDate(row.lastActivityAt)),
             if (row.unread) stringResource(R.string.profile_unread_mark) else null,
@@ -178,8 +181,8 @@ private fun TopicRow(row: ForumTopic, onClick: () -> Unit) {
 @Composable
 private fun CommentRow(row: ForumReply, onClick: () -> Unit) {
     ActivityCard(onClick) {
-        Text(preview(row), color = TextPrimary, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        Text(row.topicTitle.orEmpty(), color = TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(preview(row), style = BodySmall, color = TextPrimary, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Text(row.topicTitle.orEmpty(), style = BodySmall, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Meta(stringResource(R.string.profile_comment_meta, row.replyCount, activityDate(row.createdAt)), null)
     }
 }
@@ -187,7 +190,7 @@ private fun CommentRow(row: ForumReply, onClick: () -> Unit) {
 @Composable
 private fun FollowRow(row: ForumTopic, onClick: () -> Unit, onUnfollow: () -> Unit) {
     ActivityCard(onClick) {
-        Text(row.title, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(row.title, style = ButtonLabel, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Meta(activityDate(row.lastActivityAt), if (row.unread) stringResource(R.string.profile_unread_mark) else null)
         TextButton(onClick = onUnfollow) { Text(stringResource(R.string.profile_unfollow), color = Fuchsia) }
     }
@@ -211,9 +214,9 @@ private fun ActivityCard(onClick: () -> Unit, content: @Composable () -> Unit) {
 @Composable
 private fun Meta(text: String, mark: String?) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(text, color = TextSecondary, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(text, style = Caption, color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (mark != null) {
-            Text(mark, color = Fuchsia, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.size(width = 72.dp, height = 16.dp))
+            Text(mark, style = BadgeLabel, color = Fuchsia, modifier = Modifier.size(width = 72.dp, height = 16.dp))
         }
     }
 }

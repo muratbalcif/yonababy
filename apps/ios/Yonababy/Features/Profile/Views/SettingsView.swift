@@ -62,7 +62,7 @@ struct SettingsLink<Destination: View>: View {
         } label: {
             HStack {
                 Text(title)
-                    .font(.system(size: 14))
+                    .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.ink)
                 Spacer()
                 Text("›")

@@ -2,6 +2,11 @@ package com.yonababy.app.feature.forum.page
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.HeroTitle
+import com.yonababy.core.designsystem.theme.ScreenTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.Body
+import com.yonababy.core.designsystem.theme.BodySmall
 
 import com.yonababy.app.feature.forum.model.ForumCategory
 import com.yonababy.app.feature.forum.model.matchingForumCategories
@@ -45,7 +50,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -73,14 +77,14 @@ fun ForumComposePage(state: ForumUi, model: ForumActions, onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         QuietLink(copyCommonCancel, onClick = onBack)
-        Text(if (editing) "Konuyu düzenle" else "Yeni konu", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+        Text(if (editing) "Konuyu düzenle" else "Yeni konu", style = HeroTitle, color = Ink)
         if (!editing) {
             CategoryField(selected, state.categories.isEmpty() && state.loading) {
                 focus.clearFocus(force = true)
                 keyboard?.hide()
                 sheet = true
             }
-            state.fields.category?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }
+            state.fields.category?.let { Text(it, style = BodySmall, color = ErrorRed) }
             CategoryCatalogNote(state, model::loadHome)
         }
         OutlinedTextField(
@@ -92,7 +96,7 @@ fun ForumComposePage(state: ForumUi, model: ForumActions, onBack: () -> Unit) {
             supportingText = { Text("${title.length}/120") },
             singleLine = true,
         )
-        state.fields.title?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }
+        state.fields.title?.let { Text(it, style = BodySmall, color = ErrorRed) }
         OutlinedTextField(
             value = body,
             onValueChange = { if (it.length <= 4000) body = it },
@@ -102,9 +106,9 @@ fun ForumComposePage(state: ForumUi, model: ForumActions, onBack: () -> Unit) {
             supportingText = { Text("${body.length}/4000") },
             minLines = 5,
         )
-        state.fields.body?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }
+        state.fields.body?.let { Text(it, style = BodySmall, color = ErrorRed) }
         Notice(state.notice)
-        state.error?.takeIf { state.categories.isNotEmpty() || editing }?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
+        state.error?.takeIf { state.categories.isNotEmpty() || editing }?.let { Text(it, style = BodyLarge, color = ErrorRed) }
         PrimaryButton(
             when {
                 state.busy && editing -> "Kaydediliyor…"
@@ -151,14 +155,13 @@ private fun CategoryField(selected: ForumCategory?, loading: Boolean, onOpen: ()
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.category), color = MutedInk, fontSize = 13.sp)
+                Text(stringResource(R.string.category), style = BodySmall, color = MutedInk)
                 Text(
-                    selected?.name ?: if (loading) "Yükleniyor..." else "Kategori seçin",
+                    selected?.name ?: if (loading) "Yükleniyor..." else "Kategori seçin", style = BodyLarge,
                     color = Ink,
-                    fontSize = 16.sp,
                 )
                 selected?.description?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
+                    Text(it, style = BodySmall, color = MutedInk)
                 }
             }
             if (selected == null) {
@@ -175,10 +178,10 @@ private fun CategoryCatalogNote(state: ForumUi, onRetry: () -> Unit) {
     if (state.categories.isNotEmpty()) return
     if (state.loading) return
     if (state.error != null) {
-        Text(stringResource(R.string.categories_could_not_loaded), color = ErrorRed, fontSize = 14.sp)
+        Text(stringResource(R.string.categories_could_not_loaded), style = BodySmall, color = ErrorRed)
         SecondaryButton(stringResource(R.string.common_retry_label), onClick = onRetry)
     } else {
-        Text(stringResource(R.string.no_categories_yet), color = MutedInk, fontSize = 14.sp)
+        Text(stringResource(R.string.no_categories_yet), style = BodySmall, color = MutedInk)
     }
 }
 
@@ -202,7 +205,7 @@ private fun CategorySheet(
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(stringResource(R.string.choose_category), color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.choose_category), style = ScreenTitle, color = Ink)
         if (categories.size >= categorySearchFrom) {
             OutlinedTextField(
                 value = query,
@@ -213,13 +216,13 @@ private fun CategorySheet(
             )
         }
         when {
-            categories.isEmpty() && loading -> Text(stringResource(R.string.common_loading_ellipsis), color = MutedInk, fontSize = 15.sp)
+            categories.isEmpty() && loading -> Text(stringResource(R.string.common_loading_ellipsis), style = Body, color = MutedInk)
             categories.isEmpty() && error != null -> {
-                Text(stringResource(R.string.categories_could_not_loaded), color = ErrorRed, fontSize = 15.sp)
+                Text(stringResource(R.string.categories_could_not_loaded), style = Body, color = ErrorRed)
                 SecondaryButton(stringResource(R.string.common_retry_label), onClick = onRetry)
             }
-            categories.isEmpty() -> Text(stringResource(R.string.no_categories_yet), color = MutedInk, fontSize = 15.sp)
-            shown.isEmpty() -> Text(stringResource(R.string.category_not_found), color = MutedInk, fontSize = 15.sp)
+            categories.isEmpty() -> Text(stringResource(R.string.no_categories_yet), style = Body, color = MutedInk)
+            shown.isEmpty() -> Text(stringResource(R.string.category_not_found), style = Body, color = MutedInk)
             else -> shown.forEach { category ->
                 val chosen = category.id == selectedId
                 Surface(
@@ -236,9 +239,9 @@ private fun CategorySheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(category.name, color = Ink, fontSize = 16.sp)
+                            Text(category.name, style = BodyLarge, color = Ink)
                             category.description?.takeIf { it.isNotBlank() }?.let {
-                                Text(it, color = MutedInk, fontSize = 14.sp)
+                                Text(it, style = BodySmall, color = MutedInk)
                             }
                         }
                         if (chosen) Icon(Icons.Filled.Check, contentDescription = copySelected, tint = Clay)
@@ -257,17 +260,17 @@ fun ForumNicknamePage(state: ForumUi, model: ForumActions, onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         QuietLink(stringResource(R.string.common_cancel), onClick = onBack)
-        Text(stringResource(R.string.forum_nickname), color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-        Text(stringResource(R.string.nickname_24_characters_starts_letter_then), color = MutedInk, fontSize = 15.sp, lineHeight = 22.sp)
-        state.nickname?.let { Text("Şu anki rumuzun: $it", color = Ink, fontSize = 15.sp) }
+        Text(stringResource(R.string.forum_nickname), style = HeroTitle, color = Ink)
+        Text(stringResource(R.string.nickname_24_characters_starts_letter_then), style = Body, color = MutedInk)
+        state.nickname?.let { Text("Şu anki rumuzun: $it", style = Body, color = Ink) }
         OutlinedTextField(
             value = nickname,
             onValueChange = { if (it.length <= 24) nickname = it },
             modifier = Modifier.fillMaxWidth().aboveKeyboard(),
             label = { Text("Rumuz") },
         )
-        state.fields.nickname?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }
-        state.error?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }
+        state.fields.nickname?.let { Text(it, style = BodySmall, color = ErrorRed) }
+        state.error?.let { Text(it, style = BodyLarge, color = ErrorRed) }
         PrimaryButton(stringResource(R.string.common_save), enabled = !state.busy, onClick = { model.saveNickname(nickname) })
     }
 }

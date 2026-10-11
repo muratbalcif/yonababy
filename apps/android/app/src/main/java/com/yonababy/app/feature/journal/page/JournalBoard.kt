@@ -39,7 +39,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -62,6 +61,12 @@ import com.yonababy.app.ui.ScreenToolbar
 import com.yonababy.app.ui.SecondaryButton
 import com.yonababy.app.ui.TextPrimary
 import com.yonababy.app.ui.TextSecondary
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.CardTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.Body
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.BadgeLabel
 
 @Composable
 internal fun JournalBoard(state: JournalUi, guest: Boolean, onEvent: (JournalEvent) -> Unit, onBack: () -> Unit) {
@@ -76,10 +81,8 @@ internal fun JournalBoard(state: JournalUi, guest: Boolean, onEvent: (JournalEve
         ) {
             item {
                 Text(
-                    stringResource(R.string.gentle_moments_journey_live_here),
+                    stringResource(R.string.gentle_moments_journey_live_here), style = BodyLarge,
                     color = TextSecondary,
-                    fontSize = 16.sp,
-                    lineHeight = 22.sp,
                 )
             }
             item {
@@ -88,10 +91,8 @@ internal fun JournalBoard(state: JournalUi, guest: Boolean, onEvent: (JournalEve
             if (guest) {
                 item {
                     Text(
-                        stringResource(R.string.memories_stay_guest_account_if_create),
+                        stringResource(R.string.memories_stay_guest_account_if_create), style = BodySmall,
                         color = TextSecondary,
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp,
                     )
                 }
             }
@@ -101,7 +102,7 @@ internal fun JournalBoard(state: JournalUi, guest: Boolean, onEvent: (JournalEve
             state.error?.let { message ->
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(message, color = ErrorRed, fontSize = 16.sp)
+                        Text(message, style = BodyLarge, color = ErrorRed)
                         SecondaryButton(copyCommonRetry) { onEvent(JournalEvent.Load()) }
                     }
                 }
@@ -109,9 +110,9 @@ internal fun JournalBoard(state: JournalUi, guest: Boolean, onEvent: (JournalEve
             if (empty) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(stringResource(R.string.do_not_have_memory_yet), color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                        Text(stringResource(R.string.would_like_write_about_day), color = TextSecondary, fontSize = 16.sp, lineHeight = 24.sp)
-                        Text(stringResource(R.string.journal_empty_note), color = TextSecondary, fontSize = 15.sp, lineHeight = 22.sp)
+                        Text(stringResource(R.string.do_not_have_memory_yet), style = SectionTitle, color = TextPrimary)
+                        Text(stringResource(R.string.would_like_write_about_day), style = BodyLarge, color = TextSecondary)
+                        Text(stringResource(R.string.journal_empty_note), style = Body, color = TextSecondary)
                     }
                 }
             }
@@ -155,12 +156,12 @@ private fun JournalMemoryCard(entry: JournalEntry, thumb: ByteArray?, onOpen: ()
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(journalListDate(entry.entryDate), color = Fuchsia, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                week?.let { Text(it, color = TextSecondary, fontSize = 13.sp) }
-                Text(journalListBadge(entry.entryType, entry.mood), color = TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = CardTitle, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(journalListDate(entry.entryDate), style = BadgeLabel, color = Fuchsia)
+                week?.let { Text(it, style = BodySmall, color = TextSecondary) }
+                Text(journalListBadge(entry.entryType, entry.mood), style = BodySmall, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (preview.isNotBlank()) {
-                    Text(preview, color = TextSecondary, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(preview, style = BodySmall, color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(22.dp))

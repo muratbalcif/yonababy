@@ -2,6 +2,13 @@ package com.yonababy.app.feature.spirit.page
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.HeroTitle
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.CardTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.ButtonLabel
+import com.yonababy.core.designsystem.theme.ArabicBody
 
 import android.content.Intent
 import androidx.compose.foundation.background
@@ -41,7 +48,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,6 +63,7 @@ import com.yonababy.app.feature.spirit.model.spiritVerseUnavailable
 import com.yonababy.app.feature.spirit.model.unpublishedSpirit
 import com.yonababy.app.ui.Border
 import com.yonababy.app.ui.FuchsiaWash
+import com.yonababy.core.designsystem.theme.readingScale
 import java.util.Locale
 
 private val cardShape = RoundedCornerShape(20.dp)
@@ -86,22 +93,17 @@ internal fun SpiritText(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (item == null) {
-                Text(unpublishedSpirit, color = palette.ink, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp)
+                Text(unpublishedSpirit, style = BodyLarge.readingScale(scale), color = palette.ink)
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        spiritKindLabel(item).uppercase(turkish),
+                        spiritKindLabel(item).uppercase(turkish), style = ButtonLabel.readingScale(scale),
                         color = palette.accent,
-                        fontSize = (12 * scale).sp,
-                        fontWeight = FontWeight.SemiBold,
                         letterSpacing = 0.8.sp,
                     )
                     Text(
-                        item.title.ifBlank { "İçerik" },
+                        item.title.ifBlank { "İçerik" }, style = HeroTitle.readingScale(scale),
                         color = palette.ink,
-                        fontSize = (28 * scale).sp,
-                        fontWeight = FontWeight.SemiBold,
-                        lineHeight = (34 * scale).sp,
                     )
                 }
                 SpiritReadingCard(item, reading, palette)
@@ -123,10 +125,8 @@ private fun SpiritDetailBar(title: String, palette: SpiritPalette, onBack: () ->
             Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = palette.ink)
         }
         Text(
-            title,
+            title, style = CardTitle,
             color = palette.ink,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -165,18 +165,15 @@ private fun SpiritReadingCard(item: SpiritItem, reading: SpiritReading, palette:
                 verse != null -> {
                     if (reading.showArabic) {
                         Text(
-                            verse.arabicText,
+                            verse.arabicText, style = ArabicBody.readingScale(scale),
                             color = palette.ink,
-                            fontSize = (22 * scale).sp,
-                            lineHeight = (36 * scale).sp,
                             textAlign = TextAlign.End,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
                     Text(
-                        spiritQuranReference(verse.chapterName.ifBlank { item.surahName }, verse.verseNumber),
+                        spiritQuranReference(verse.chapterName.ifBlank { item.surahName }, verse.verseNumber), style = BodySmall.readingScale(scale),
                         color = palette.muted,
-                        fontSize = (14 * scale).sp,
                     )
                     ReadingBody(verse.translationText, palette, scale)
                     if (item.body.isNotBlank() && item.body.trim() != verse.translationText.trim()) {
@@ -187,20 +184,18 @@ private fun SpiritReadingCard(item: SpiritItem, reading: SpiritReading, palette:
                 else -> {
                     val place = listOf(item.surahName, item.ayahNumber?.let { "$it. ayet" }).filter { !it.isNullOrBlank() }.joinToString(" · ")
                     if (place.isNotBlank()) {
-                        Text(place, color = palette.muted, fontSize = (14 * scale).sp)
+                        Text(place, style = BodySmall.readingScale(scale), color = palette.muted)
                     }
                     if (reading.showArabic && item.arabicText.isNotBlank()) {
                         Text(
-                            item.arabicText,
+                            item.arabicText, style = ArabicBody.readingScale(scale),
                             color = palette.ink,
-                            fontSize = (22 * scale).sp,
-                            lineHeight = (36 * scale).sp,
                             textAlign = TextAlign.End,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
                     if (item.transliteration.isNotBlank()) {
-                        Text(item.transliteration, color = palette.muted, fontSize = (16 * scale).sp, lineHeight = (24 * scale).sp)
+                        Text(item.transliteration, style = BodyLarge.readingScale(scale), color = palette.muted)
                     }
                     ReadingBody(item.body, palette, scale)
                 }
@@ -212,10 +207,8 @@ private fun SpiritReadingCard(item: SpiritItem, reading: SpiritReading, palette:
 @Composable
 private fun ReadingBody(text: String, palette: SpiritPalette, scale: Float) {
     Text(
-        text,
+        text, style = BodyLarge.readingScale(scale),
         color = palette.ink,
-        fontSize = (17 * scale).sp,
-        lineHeight = (27 * scale).sp,
         textAlign = TextAlign.Start,
     )
 }
@@ -228,10 +221,10 @@ private fun SpiritEditorialNote(lines: List<String>, palette: SpiritPalette, sca
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(Icons.Outlined.Info, contentDescription = null, tint = palette.muted, modifier = Modifier.size(16.dp))
-            Text(stringResource(R.string.editorial_note), color = palette.muted, fontSize = (14 * scale).sp, fontWeight = FontWeight.Medium)
+            Text(stringResource(R.string.editorial_note), style = CardTitle.readingScale(scale), color = palette.muted)
         }
         lines.forEach { line ->
-            Text(line, color = palette.muted, fontSize = (14 * scale).sp, lineHeight = (20 * scale).sp)
+            Text(line, style = BodySmall.readingScale(scale), color = palette.muted)
         }
     }
 }
@@ -296,10 +289,8 @@ private fun ActionButton(
     ) {
         icon()
         Text(
-            label,
+            label, style = CardTitle,
             color = textColor,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
@@ -319,14 +310,12 @@ private fun RelatedHadiths(
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.related_hadith), color = palette.ink, fontSize = (18 * scale).sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.related_hadith), style = SectionTitle.readingScale(scale), color = palette.ink)
         items.forEach { row ->
             val label = listOf(row.title, row.collection, row.hadithNumber).filter { it.isNotBlank() }.joinToString(" · ")
             Text(
-                label,
+                label, style = BodyLarge.readingScale(scale),
                 color = palette.accent,
-                fontSize = (16 * scale).sp,
-                lineHeight = (24 * scale).sp,
                 modifier = Modifier.clickable { onOpen(row.id) },
             )
         }

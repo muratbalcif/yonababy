@@ -160,6 +160,17 @@ fun formatIsoDateTr(iso: String): String {
     return "$day ${months[month - 1]} $year"
 }
 
+fun formatDueCompact(iso: String, todayYear: Int): String {
+    val full = formatIsoDateTr(iso)
+    val parts = iso.split("-")
+    if (parts.size != 3) return full
+    val year = parts[0].toIntOrNull() ?: return full
+    val month = parts[1].toIntOrNull() ?: return full
+    val day = parts[2].toIntOrNull() ?: return full
+    if (month !in 1..12 || day !in 1..31 || year != todayYear) return full
+    return "$day ${months[month - 1]}"
+}
+
 fun rememberedWeek(payloads: Map<Int, WeekPayload>, week: Int, force: Boolean): WeekPayload? {
     if (force) {
         return null

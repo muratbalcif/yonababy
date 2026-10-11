@@ -513,10 +513,13 @@
     <string name="home_unread">%1$d unread notifications</string>
     <string name="home_journey_title">My pregnancy journey</string>
     <string name="home_week_unit">week</string>
-    <string name="home_due_line">Estimated due date %1$s</string>
+    <string name="home_due_line">Estimated due date: %1$s</string>
     <string name="home_days_left">%1$d days until the due date</string>
+    <string name="home_days_short">%1$d days left</string>
+    <string name="home_plus_days">+ %1$d days</string>
+    <string name="home_progress_label">Journey progress</string>
     <string name="home_progress_note">Calendar progress. This is not a medical measurement.</string>
-    <string name="home_week_explore">Explore the week</string>
+    <string name="home_week_explore">Explore this week</string>
     <string name="home_discovery_title">Today’s small discovery</string>
     <string name="home_actions_title">What would you like to do today?</string>
     <string name="home_write_note">Leave a memory</string>

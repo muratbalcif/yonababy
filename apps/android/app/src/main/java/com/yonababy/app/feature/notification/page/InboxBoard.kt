@@ -2,6 +2,14 @@ package com.yonababy.app.feature.notification.page
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.ScreenTitle
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.Body
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.ButtonLabel
+import com.yonababy.core.designsystem.theme.Caption
+import com.yonababy.core.designsystem.theme.BadgeLabel
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -148,7 +156,7 @@ fun NotificationInboxScreen(
             )
             InboxFilters(state, actions)
             state.error?.takeIf { state.items.isNotEmpty() }?.let {
-                Text(it, color = ErrorRed, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                Text(it, style = BodySmall, color = ErrorRed, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
@@ -224,10 +232,8 @@ private fun InboxHeader(
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = Ink)
         }
         Text(
-            stringResource(R.string.notifications),
+            stringResource(R.string.notifications), style = SectionTitle,
             color = Ink,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
@@ -235,10 +241,8 @@ private fun InboxHeader(
         if (unread > 0) {
             val label = if (unread > 99) "99+" else unread.toString()
             Text(
-                label,
+                label, style = BadgeLabel,
                 color = White,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
                     .padding(start = 8.dp)
                     .clip(CircleShape)
@@ -311,9 +315,8 @@ private fun TypeFilter(selected: String?, onSelect: (String?) -> Unit, modifier:
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                label,
+                label, style = BadgeLabel,
                 color = if (active) Fuchsia else MutedInk,
-                fontSize = 13.sp,
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -359,9 +362,8 @@ private fun SegmentLabel(label: String, chosen: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            label,
+            label, style = BadgeLabel,
             color = if (chosen) Fuchsia else MutedInk,
-            fontSize = 12.sp,
             fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 1,
         )
@@ -387,10 +389,8 @@ private fun InboxList(
             if (rows.isEmpty()) return@forEach
             item(key = "day-${day.name}") {
                 Text(
-                    noticeDayLabel(day),
+                    noticeDayLabel(day), style = ButtonLabel,
                     color = MutedInk,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
                 )
             }
@@ -429,7 +429,7 @@ private fun InboxError(onRetry: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(stringResource(R.string.notifications_could_not_loaded), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.notifications_could_not_loaded), style = SectionTitle, color = Ink)
         Spacer(Modifier.height(8.dp))
         QuietLink(stringResource(R.string.common_retry), onClick = onRetry)
     }
@@ -445,16 +445,13 @@ private fun EmptyInbox(filtered: Boolean) {
         Icon(Icons.Outlined.Notifications, contentDescription = null, tint = Fuchsia, modifier = Modifier.size(48.dp))
         Spacer(Modifier.height(12.dp))
         Text(
-            if (filtered) "Bu süzgeçte bildirim yok" else "Henüz bildirimin yok",
+            if (filtered) "Bu süzgeçte bildirim yok" else "Henüz bildirimin yok", style = SectionTitle,
             color = Ink,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.SemiBold,
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            if (filtered) "Başka bir tür seçebilirsin." else "Yeni bildirimlerin burada görünecek.",
+            if (filtered) "Başka bir tür seçebilirsin." else "Yeni bildirimlerin burada görünecek.", style = Body,
             color = MutedInk,
-            fontSize = 15.sp,
         )
     }
 }
@@ -521,9 +518,8 @@ private fun NoticeCard(item: InboxNote, onOpen: () -> Unit, onDelete: () -> Unit
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            item.title,
+                            item.title, style = BodyLarge,
                             color = Ink,
-                            fontSize = 16.sp,
                             fontWeight = if (item.isRead) FontWeight.Normal else FontWeight.SemiBold,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -545,10 +541,10 @@ private fun NoticeCard(item: InboxNote, onOpen: () -> Unit, onDelete: () -> Unit
                         }
                     }
                     if (item.body.isNotBlank()) {
-                        Text(item.body, color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(item.body, style = BodySmall, color = MutedInk, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     if (whenLabel.isNotEmpty()) {
-                        Text(whenLabel, color = MutedInk, fontSize = 12.sp, maxLines = 1)
+                        Text(whenLabel, style = Caption, color = MutedInk, maxLines = 1)
                     }
                 }
             }
@@ -562,13 +558,13 @@ private fun NoticeDetail(item: InboxNote, onBack: () -> Unit) {
         IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = Ink)
         }
-        Text(noticeKindLabel(item.type), color = Fuchsia, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-        Text(item.title, color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+        Text(noticeKindLabel(item.type), style = ButtonLabel, color = Fuchsia)
+        Text(item.title, style = ScreenTitle, color = Ink)
         val whenLabel = noticeClock(item.createdAt)
         if (whenLabel.isNotEmpty()) {
-            Text(whenLabel, color = MutedInk, fontSize = 14.sp)
+            Text(whenLabel, style = BodySmall, color = MutedInk)
         }
-        Text(item.body, color = Ink, fontSize = 16.sp, lineHeight = 24.sp)
+        Text(item.body, style = BodyLarge, color = Ink)
     }
 }
 

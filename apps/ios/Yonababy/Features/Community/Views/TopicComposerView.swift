@@ -24,7 +24,7 @@ struct TopicComposerView: View {
                     .accessibilityLabel("Metin")
                 if composer.needsNickname {
                     Text(CommunityCopy.nickname)
-                        .font(.footnote)
+                        .font(YonababyFont.bodySmall)
                         .foregroundStyle(YonababyColor.muted)
                     TextField("Rumuz", text: $composer.nickname)
                         .textInputAutocapitalization(.never)

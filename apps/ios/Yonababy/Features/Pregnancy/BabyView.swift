@@ -59,13 +59,13 @@ struct BabyView: View {
                 shell.tab = .home
             } label: {
                 Image(systemName: "chevron.left")
-                    .font(.system(size: 18, weight: .medium))
+                    .font(YonababyFont.sectionTitle)
                     .foregroundStyle(YonababyColor.ink)
                     .frame(width: 44, height: 44)
             }
             .accessibilityLabel("Geri")
             Text("Haftalık gelişim")
-                .font(.system(size: 18, weight: .semibold))
+                .font(YonababyFont.sectionTitle)
                 .foregroundStyle(YonababyColor.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -73,7 +73,7 @@ struct BabyView: View {
                 .accessibilityAddTraits(.isHeader)
             ShareLink(item: shareText) {
                 Image(systemName: "square.and.arrow.up")
-                    .font(.system(size: 18))
+                    .font(YonababyFont.bodyLarge)
                     .foregroundStyle(YonababyColor.ink)
                     .frame(width: 44, height: 44)
             }
@@ -107,13 +107,13 @@ struct BabyView: View {
         YonababyCard {
             VStack(alignment: .leading, spacing: 8) {
                 Text(home.board?.message?.nilIfEmpty ?? "Kayıtlı gebelik tarihi yok.")
-                    .font(.body)
+                    .font(YonababyFont.bodyLarge)
                     .foregroundStyle(YonababyColor.ink)
                 Text(HomeCopy.missingPregnancy)
-                    .font(.body)
+                    .font(YonababyFont.bodyLarge)
                     .foregroundStyle(YonababyColor.muted)
                 Button("Gebelik tarihi ekle") { shell.prepareDateEdit() }
-                    .font(.body.weight(.semibold))
+                    .font(YonababyFont.cardTitle)
                     .frame(minHeight: 44)
                     .foregroundStyle(YonababyColor.accent)
                 nameLink
@@ -127,7 +127,7 @@ struct BabyView: View {
             Button(home.board?.babyName?.nilIfEmpty == nil ? "İsim keşfet" : "İsmi değiştir") {
                 shell.openNames()
             }
-            .font(.body.weight(.semibold))
+            .font(YonababyFont.cardTitle)
             .frame(minHeight: 44)
             .foregroundStyle(YonababyColor.accent)
         }
@@ -145,7 +145,7 @@ struct BabyView: View {
                 ForEach(weeks, id: \.self) { week in
                     let on = week == selected
                     Button("\(week)") { Task { await baby.openWeek(week) } }
-                        .font(.system(size: 15, weight: on ? .semibold : .regular))
+                        .font(on ? YonababyFont.button : YonababyFont.body)
                         .frame(width: side, height: side)
                         .foregroundStyle(on ? YonababyColor.deepFuchsia : YonababyColor.ink)
                         .background(on ? YonababyColor.fuchsiaWash : YonababyColor.white)
@@ -164,27 +164,27 @@ struct BabyView: View {
     private func weekBody(_ week: Int) -> some View {
         if let current = baby.browsedWeek?.currentWeek, baby.browsedWeek?.week != current {
             Button("Güncel haftaya dön") { Task { await baby.openWeek(current) } }
-                .font(.system(size: 15, weight: .semibold))
+                .font(YonababyFont.button)
                 .frame(minHeight: 44, alignment: .leading)
                 .foregroundStyle(YonababyColor.fuchsia)
         }
         if baby.weekBusy && baby.browsedWeek == nil {
             Text("Gelişim notu yükleniyor.")
-                .font(.system(size: 16))
+                .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
         }
         if let notice = baby.weekNotice {
             Text(notice)
-                .font(.system(size: 16))
+                .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
             Button("Tekrar dene") { Task { await baby.openWeek(week) } }
-                .font(.system(size: 15, weight: .semibold))
+                .font(YonababyFont.button)
                 .frame(minHeight: 44, alignment: .leading)
                 .foregroundStyle(YonababyColor.deepFuchsia)
         }
         if baby.browsedWeek?.timing == "future" {
             Text("Bu hafta henüz gelmedi. Not, sunucunun yayımladığı metindir.")
-                .font(.system(size: 16))
+                .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
         }
         titleBlock(week)
@@ -200,20 +200,20 @@ struct BabyView: View {
                 babyCard(note, notes: baby.browsedWeek?.content?.notes)
             } else if baby.browsedWeek != nil {
                 Text("Bu hafta için bebek notu yok.")
-                    .font(.system(size: 16))
+                    .font(YonababyFont.bodyLarge)
                     .foregroundStyle(YonababyColor.muted)
             }
         }
         if let summary = baby.browsedWeek?.content?.summary?.nilIfEmpty {
             Text(summary)
-                .font(.system(size: 15))
+                .font(YonababyFont.body)
                 .foregroundStyle(YonababyColor.muted)
                 .lineSpacing(4)
         }
         weekRuler(week)
         if baby.browsedWeek?.size != nil {
             Text(HomeCopy.sizeDisclaimer)
-                .font(.system(size: 13))
+                .font(YonababyFont.bodySmall)
                 .foregroundStyle(YonababyColor.muted)
                 .lineSpacing(4)
         }
@@ -223,7 +223,7 @@ struct BabyView: View {
         VStack(alignment: .leading, spacing: 4) {
             let name = baby.browsedWeek?.size?.comparisonName.nilIfEmpty
             Text(name == nil ? "\(week). hafta" : "\(week). hafta · \(name ?? "")")
-                .font(.system(size: 28, weight: .semibold))
+                .font(YonababyFont.heroTitle)
                 .foregroundStyle(YonababyColor.ink)
                 .fixedSize(horizontal: false, vertical: true)
             if let size = baby.browsedWeek?.size {
@@ -231,10 +231,10 @@ struct BabyView: View {
                     .compactMap { $0 }
                     .joined(separator: ", ")
                 Text(measure)
-                    .font(.system(size: 16))
+                    .font(YonababyFont.bodyLarge)
                     .foregroundStyle(YonababyColor.ink)
                 Text("Ölçüm \(baby.measurementShort(size.length.measurementType).lowercased()) bazlı.")
-                    .font(.system(size: 14))
+                    .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.muted)
             }
         }
@@ -256,14 +256,14 @@ struct BabyView: View {
                     .accessibilityLabel("\(week). hafta gelişim çizimi")
             } else {
                 Text("Bu hafta için gelişim çizimi yok.")
-                    .font(.system(size: 15))
+                    .font(YonababyFont.body)
                     .foregroundStyle(YonababyColor.muted)
                     .frame(maxWidth: .infinity, minHeight: 168)
                     .background(YonababyColor.fuchsiaWash)
                     .clipShape(RoundedRectangle(cornerRadius: 28))
             }
             Text("Gelişim çizimidir. Tıbbi görüntü veya ölçü değildir.")
-                .font(.system(size: 12))
+                .font(YonababyFont.caption)
                 .foregroundStyle(YonababyColor.muted)
         }
     }
@@ -273,7 +273,7 @@ struct BabyView: View {
             ForEach([("bebek", "Bebek"), ("anne", "Anne")], id: \.0) { key, label in
                 let on = section == key
                 Button(label) { section = key }
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(YonababyFont.cardTitle)
                     .foregroundStyle(on ? Color.white : YonababyColor.ink)
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .background(on ? YonababyColor.fuchsia : Color.clear)
@@ -300,13 +300,13 @@ struct BabyView: View {
     private func stat(_ value: String, _ label: String, _ wash: Color) -> some View {
         VStack(spacing: 2) {
             Text(value)
-                .font(.system(size: 14, weight: .semibold))
+                .font(YonababyFont.cardTitle)
                 .foregroundStyle(YonababyColor.ink)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .minimumScaleFactor(0.75)
             Text(label)
-                .font(.system(size: 12))
+                .font(YonababyFont.caption)
                 .foregroundStyle(YonababyColor.muted)
         }
         .frame(maxWidth: .infinity)
@@ -319,15 +319,15 @@ struct BabyView: View {
     private func babyCard(_ body: String, notes: String?) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Bebekte bu hafta")
-                .font(.system(size: 20, weight: .semibold))
+                .font(YonababyFont.sectionTitle)
             ForEach(publishedLines(body), id: \.self) { line in
                 Text("• \(line)")
-                    .font(.system(size: 15))
+                    .font(YonababyFont.body)
                     .lineSpacing(4)
             }
             if let notes = notes?.nilIfEmpty {
                 Text(notes)
-                    .font(.system(size: 14))
+                    .font(YonababyFont.bodySmall)
                     .lineSpacing(4)
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -335,7 +335,7 @@ struct BabyView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 16))
             }
             Text("Gelişim kişiden kişiye değişebilir. Bu not teşhis veya tedavi önerisi değildir.")
-                .font(.system(size: 12))
+                .font(YonababyFont.caption)
                 .foregroundStyle(Color.white.opacity(0.8))
         }
         .foregroundStyle(Color.white)
@@ -348,15 +348,15 @@ struct BabyView: View {
 
     private func gradientCard(title: String, lines: [String], empty: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.system(size: 20, weight: .semibold))
+            Text(title).font(YonababyFont.sectionTitle)
             if lines.isEmpty {
                 Text(empty)
-                    .font(.system(size: 16))
+                    .font(YonababyFont.bodyLarge)
                     .foregroundStyle(Color.white.opacity(0.8))
             } else {
                 ForEach(lines, id: \.self) { line in
                     Text("• \(line)")
-                        .font(.system(size: 15))
+                        .font(YonababyFont.body)
                         .lineSpacing(4)
                 }
             }
@@ -376,11 +376,11 @@ struct BabyView: View {
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("Haftanın yeri")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(YonababyFont.sectionTitle)
                     .foregroundStyle(YonababyColor.ink)
                 Spacer()
                 Text("\(week). hf")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(YonababyFont.badge)
                     .foregroundStyle(YonababyColor.deepFuchsia)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
@@ -388,7 +388,7 @@ struct BabyView: View {
                     .clipShape(Capsule())
             }
             Text("Çubuklar haftayı gösterir. Boy ölçüsü veya normal aralık değildir.")
-                .font(.system(size: 12))
+                .font(YonababyFont.caption)
                 .foregroundStyle(YonababyColor.muted)
             HStack(alignment: .bottom, spacing: 4) {
                 ForEach(start...end, id: \.self) { mark in
@@ -404,7 +404,7 @@ struct BabyView: View {
                 Spacer()
                 Text("\(end). hf")
             }
-            .font(.system(size: 12))
+            .font(YonababyFont.caption)
             .foregroundStyle(YonababyColor.muted)
         }
         .padding(16)
@@ -439,7 +439,7 @@ struct DateEditSheet: View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Bir tarihi seç. Haftayı sunucu hesaplar.")
-                    .font(.body)
+                    .font(YonababyFont.bodyLarge)
                     .foregroundStyle(YonababyColor.muted)
                 Picker("Tarih türü", selection: $model.dateKind) {
                     Text("Son adet").tag("lastPeriod")

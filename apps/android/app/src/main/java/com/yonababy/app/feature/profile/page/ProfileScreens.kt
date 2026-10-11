@@ -2,6 +2,13 @@ package com.yonababy.app.feature.profile.page
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.HeroTitle
+import com.yonababy.core.designsystem.theme.ScreenTitle
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.core.designsystem.theme.CardTitle
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.ButtonLabel
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.pregnancy.model.formatIsoDateTr
@@ -85,13 +91,13 @@ fun ProfileHubScreen(
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         if (state.busy) {
-            Text(stringResource(R.string.common_loading_done), color = MutedInk, fontSize = 14.sp)
+            Text(stringResource(R.string.common_loading_done), style = BodySmall, color = MutedInk)
         }
 
         ProfileHeader(state, community.nickname, onEdit)
 
         state.notice?.let { InfoCard(it) }
-        state.error?.let { Text(it, color = ErrorRed, fontSize = 14.sp, lineHeight = 20.sp) }
+        state.error?.let { Text(it, style = BodySmall, color = ErrorRed) }
 
         ProfileCommunitySection(community, onCommunity, onCommunityRetry, onOpenTopic, onUnfollow, onLoadMore)
 
@@ -165,24 +171,22 @@ private fun ProfileHeader(state: UiState, forumName: String?, onEdit: () -> Unit
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                text = if (state.role == "guest") stringResource(R.string.guest_session) else state.name,
+                text = if (state.role == "guest") stringResource(R.string.guest_session) else state.name, style = SectionTitle,
                 color = Ink,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
             )
             if (state.role != "guest" && !forumName.isNullOrBlank()) {
-                Text(stringResource(R.string.profile_forum_name, forumName), color = MutedInk, fontSize = 14.sp, maxLines = 1)
+                Text(stringResource(R.string.profile_forum_name, forumName), style = BodySmall, color = MutedInk, maxLines = 1)
             }
             val week = state.pregnancy?.week
             val trimester = state.pregnancy?.trimester
             if (state.role != "guest" && week != null) {
                 val weekLine = stringResource(R.string.profile_week_line, week)
                 val trimesterLine = if (trimester != null && trimester in 1..3) stringResource(R.string.trimester_chip, trimester) else null
-                Text(listOfNotNull(weekLine, trimesterLine).joinToString(" · "), color = MutedInk, fontSize = 14.sp, maxLines = 2)
+                Text(listOfNotNull(weekLine, trimesterLine).joinToString(" · "), style = BodySmall, color = MutedInk, maxLines = 2)
             }
             if (state.role != "guest") {
-                Text(stringResource(R.string.edit_profile), color = DeepRose, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { onEdit() })
+                Text(stringResource(R.string.edit_profile), style = ButtonLabel, color = DeepRose, modifier = Modifier.clickable { onEdit() })
             }
         }
     }
@@ -218,10 +222,8 @@ private fun PregnancyCard(
             ) {
                 Column {
                     Text(
-                        stringResource(R.string.my_journey),
+                        stringResource(R.string.my_journey), style = ButtonLabel,
                         color = MutedInk,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
                         letterSpacing = 1.sp,
                     )
                     Text(
@@ -230,9 +232,8 @@ private fun PregnancyCard(
                             week != null && day != null -> "${week}. hafta, ${day}. gün"
                             else -> "Gebelik bilgilerin"
                         },
+                        style = ScreenTitle,
                         color = Ink,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.SemiBold,
                     )
                 }
 
@@ -249,9 +250,9 @@ private fun PregnancyCard(
 
             if (born) {
                 birthDate?.let {
-                    Text("Doğum tarihi ${formatIsoDateTr(it)}", color = MutedInk, fontSize = 14.sp)
+                    Text("Doğum tarihi ${formatIsoDateTr(it)}", style = BodySmall, color = MutedInk)
                 }
-                Text(stringResource(R.string.pregnancy_story), color = DeepRose, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.pregnancy_story), style = ButtonLabel, color = DeepRose)
             } else if (week != null) {
                 val progress = week.coerceIn(0, 40) / 40f
                 LinearProgressIndicator(
@@ -266,27 +267,22 @@ private fun PregnancyCard(
 
                 dueDate?.let {
                     Text(
-                        "Tahmini doğum ${formatIsoDateTr(it)}",
+                        "Tahmini doğum ${formatIsoDateTr(it)}", style = BodySmall,
                         color = MutedInk,
-                        fontSize = 14.sp,
                     )
                 }
             } else {
                 val addDateMessage = stringResource(R.string.add_pregnancy_date_see_week_estimated)
                 Text(
-                    message ?: addDateMessage,
+                    message ?: addDateMessage, style = BodySmall,
                     color = MutedInk,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
                 )
             }
 
             if (!born) {
                 Text(
-                    stringResource(R.string.edit_pregnancy_details),
+                    stringResource(R.string.edit_pregnancy_details), style = ButtonLabel,
                     color = DeepRose,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
                 )
             }
         }
@@ -317,8 +313,8 @@ private fun CoupleCard(enabled: Boolean, onClick: () -> Unit) {
                 Text("♥", color = DeepRose, fontSize = 22.sp)
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.invite_partner), color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                Text(stringResource(R.string.share_pregnancy_journey_partner), color = MutedInk, fontSize = 13.sp, lineHeight = 18.sp)
+                Text(stringResource(R.string.invite_partner), style = CardTitle, color = Ink)
+                Text(stringResource(R.string.share_pregnancy_journey_partner), style = BodySmall, color = MutedInk)
             }
             Text("›", color = MutedInk, fontSize = 24.sp)
         }
@@ -342,10 +338,9 @@ private fun AccountCard(
                 QuietLink(stringResource(R.string.already_have_account_sign), onClick = onLogin)
             } else {
                 Text(
-                    if (state.hasGoogle) "Google hesabı bağlı" else "Hesabın aktif",
+                    if (state.hasGoogle) "Google hesabı bağlı" else "Hesabın aktif", style = BodySmall,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
                     color = MutedInk,
-                    fontSize = 14.sp,
                 )
             }
         }
@@ -367,7 +362,7 @@ private fun SettingsCard(content: @Composable () -> Unit) {
 
 @Composable
 private fun SectionTitle(title: String) {
-    Text(title, color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+    Text(title, style = SectionTitle, color = Ink)
 }
 
 @Composable
@@ -378,11 +373,9 @@ private fun InfoCard(text: String) {
         colors = CardDefaults.cardColors(containerColor = SageWash),
     ) {
         Text(
-            text,
+            text, style = BodySmall,
             modifier = Modifier.padding(16.dp),
             color = Ink,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
         )
     }
 }
@@ -396,7 +389,7 @@ private fun ProfileMonogram(name: String) {
             .background(FuchsiaWash),
         contentAlignment = Alignment.Center,
     ) {
-        Text(profileMonogram(name), color = DeepFuchsia, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+        Text(profileMonogram(name), style = HeroTitle, color = DeepFuchsia)
     }
 }
 
@@ -414,14 +407,12 @@ fun ProfileEditScreen(state: UiState, onSave: (String, String) -> Unit) {
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (state.busy) Text("Kaydediliyor.", color = MutedInk, fontSize = 16.sp)
+        if (state.busy) Text("Kaydediliyor.", style = BodyLarge, color = MutedInk)
 
-        Text(stringResource(R.string.profile), color = Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.profile), style = ScreenTitle, color = Ink)
         Text(
-            stringResource(R.string.keep_details_current_so_pregnancy_journey),
+            stringResource(R.string.keep_details_current_so_pregnancy_journey), style = BodySmall,
             color = MutedInk,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
         )
 
         OutlinedTextField(given, { given = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text(stringResource(R.string.common_given_name)) }, singleLine = true)
@@ -429,20 +420,18 @@ fun ProfileEditScreen(state: UiState, onSave: (String, String) -> Unit) {
 
         if (registered) {
             val missingEmail = stringResource(R.string.email_not_registered)
-            Text(state.email ?: missingEmail, color = Ink, fontSize = 16.sp)
+            Text(state.email ?: missingEmail, style = BodyLarge, color = Ink)
             emailVerificationLabel(state.emailVerified)?.let {
-                Text(it, color = MutedInk, fontSize = 14.sp, lineHeight = 20.sp)
+                Text(it, style = BodySmall, color = MutedInk)
             }
         }
 
         Text(
-            stringResource(R.string.profile_photo_not_uploaded_default_image),
+            stringResource(R.string.profile_photo_not_uploaded_default_image), style = BodySmall,
             color = MutedInk,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
         )
 
-        state.error?.let { Text(it, color = ErrorRed, fontSize = 14.sp, lineHeight = 20.sp) }
+        state.error?.let { Text(it, style = BodySmall, color = ErrorRed) }
 
         PrimaryButton(stringResource(R.string.common_save), enabled = !state.busy) {
             onSave(given, family)

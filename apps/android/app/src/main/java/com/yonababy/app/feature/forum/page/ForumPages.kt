@@ -2,6 +2,8 @@ package com.yonababy.app.feature.forum.page
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.BodyLarge
+import com.yonababy.core.designsystem.theme.BodySmall
 
 import com.yonababy.app.feature.forum.presentation.ForumActions
 
@@ -29,7 +31,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.forum.model.forumCategoryEmpty
@@ -53,12 +54,12 @@ fun ForumCategoryPage(state: ForumUi, guest: Boolean, model: ForumActions, onBac
             }
             state.error?.let { message ->
                 item {
-                    Text(message, color = ErrorRed, fontSize = 16.sp)
+                    Text(message, style = BodyLarge, color = ErrorRed)
                     SecondaryButton(copyCommonRetry, onClick = { model.loadTopics(reset = true) })
                 }
             }
             if (!state.loading && state.error == null && state.topics.isEmpty()) {
-                item { Text(forumCategoryEmpty, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp) }
+                item { Text(forumCategoryEmpty, style = BodyLarge, color = MutedInk) }
             }
             items(state.topics, key = { it.id }) { topic ->
                 ForumTopicCard(topic, model::openTopic)
@@ -86,6 +87,6 @@ fun ForumCategoryPage(state: ForumUi, guest: Boolean, model: ForumActions, onBac
 @Composable
 internal fun Notice(text: String?) {
     if (!text.isNullOrBlank()) {
-        Text(text, color = MutedInk, fontSize = 13.sp, lineHeight = 18.sp)
+        Text(text, style = BodySmall, color = MutedInk)
     }
 }
