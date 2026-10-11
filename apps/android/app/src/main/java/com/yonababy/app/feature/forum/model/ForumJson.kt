@@ -24,6 +24,7 @@ data class ForumTopic(
     val pinned: Boolean = false,
     val resolved: Boolean = false,
     val followed: Boolean = false,
+    val unread: Boolean = false,
 )
 
 data class ForumReply(
@@ -38,6 +39,8 @@ data class ForumReply(
     val parentReplyId: String? = null,
     val targetNickname: String? = null,
     val replyCount: Int = 0,
+    val topicTitle: String? = null,
+    val read: Boolean = true,
 )
 
 data class ForumCatalog(
@@ -67,6 +70,13 @@ data class ForumReplyPage(
 )
 
 data class ForumLikeResult(val liked: Boolean, val likeCount: Int)
+
+data class ForumActivitySummary(
+    val nickname: String?,
+    val topicCount: Int,
+    val replyCount: Int,
+    val unreadReplyCount: Int,
+)
 
 data class ForumSelf(
     val nickname: String?,

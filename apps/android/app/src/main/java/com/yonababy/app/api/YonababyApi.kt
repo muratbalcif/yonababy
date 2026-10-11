@@ -351,6 +351,16 @@ class YonababyApi @Inject constructor(
 
     suspend fun forumMe(page: Int = 1): ForumSelf = required { forumApi.me(page, 20) }.toSelf()
 
+    suspend fun forumActivitySummary() = required { forumApi.activitySummary() }.toSummary()
+
+    suspend fun forumMyTopics(page: Int) = required { forumApi.myTopics(page, 20) }.toPage()
+
+    suspend fun forumMyComments(page: Int) = required { forumApi.myComments(page, 20) }.toPage()
+
+    suspend fun forumDirectReplies(page: Int) = required { forumApi.directReplies(page, 20) }.toPage()
+
+    suspend fun forumMyFollowing(page: Int) = required { forumApi.myFollowing(page, 20) }.toPage()
+
     suspend fun saveForumNickname(nickname: String): String =
         required { forumApi.saveNickname(ForumNicknameBody(nickname)) }.toSelf().nickname.orEmpty()
 

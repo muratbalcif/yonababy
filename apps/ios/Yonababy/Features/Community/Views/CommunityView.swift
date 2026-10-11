@@ -7,6 +7,9 @@ struct CommunityView: View {
     @Bindable var ads: AdManager
     var guest: Bool
     var onNotifications: () -> Void = {}
+    var forumTopic: String?
+    var forumReply: String?
+    var onOpenedForum: () -> Void = {}
     @State private var searchOpen = false
 
     var body: some View {
@@ -57,6 +60,12 @@ struct CommunityView: View {
             }
             .refreshable { await list.load(guest: guest) }
             .task { await list.load(guest: guest) }
+            .onChange(of: forumTopic, initial: true) { _, id in
+                guard let id, !id.isEmpty else { return }
+                detail.focusReplyId = forumReply
+                list.opened = id
+                onOpenedForum()
+            }
         }
     }
 

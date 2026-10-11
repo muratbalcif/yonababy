@@ -3,6 +3,7 @@ package com.yonababy.app.feature.forum.data
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.api.YonababyApi
 import com.yonababy.app.feature.forum.domain.ForumRepository
+import com.yonababy.app.feature.forum.model.ForumActivitySummary
 import com.yonababy.app.feature.forum.model.ForumCatalog
 import com.yonababy.app.feature.forum.model.ForumLikeResult
 import com.yonababy.app.feature.forum.model.ForumReply
@@ -91,6 +92,26 @@ class ForumRepositoryImpl @Inject constructor(
 
     override suspend fun unfollow(id: String): AppResult<Boolean> = call("unfollow") {
         session.requireSession { api.unfollowForumTopic(id) }
+    }
+
+    override suspend fun activitySummary(): AppResult<ForumActivitySummary> = call("activity_summary") {
+        session.requireSession { api.forumActivitySummary() }
+    }
+
+    override suspend fun myTopics(page: Int): AppResult<ForumTopicPage> = call("my_topics") {
+        session.requireSession { api.forumMyTopics(page) }
+    }
+
+    override suspend fun myComments(page: Int): AppResult<ForumReplyPage> = call("my_comments") {
+        session.requireSession { api.forumMyComments(page) }
+    }
+
+    override suspend fun directReplies(page: Int): AppResult<ForumReplyPage> = call("direct_replies") {
+        session.requireSession { api.forumDirectReplies(page) }
+    }
+
+    override suspend fun myFollowing(page: Int): AppResult<ForumTopicPage> = call("my_following") {
+        session.requireSession { api.forumMyFollowing(page) }
     }
 
     override suspend fun me(): AppResult<ForumSelf> = call("me") {

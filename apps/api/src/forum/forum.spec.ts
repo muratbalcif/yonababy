@@ -11,7 +11,7 @@ import { IDENTITY_STORE } from '../identity/identity.store.js';
 import { TokenService } from '../identity/token.service.js';
 import { SaveForumTopicDto } from './dto/forum.dto.js';
 import { FORUM_DB } from './forum.db.js';
-import { replyNoticeRecipients, type ForumReplyNotice } from './forum-notices.js';
+import { forumUnreadMarks, replyNoticeRecipients, type ForumReplyNotice } from './forum-notices.js';
 import { ForumWriteLimit } from './forum-write-limit.js';
 import { ForumModerationService } from './forum-moderation.service.js';
 import { ForumController } from './forum.controller.js';
@@ -316,6 +316,44 @@ describe('forum reply threads', () => {
       parentAuthorUserId: 'other',
       body: 'kendi',
     })).toEqual(['member']);
+  });
+
+  it('lists only the signed-in member activity and keeps a direct reply unread until the topic opens', async () => {
+    const { db, forum } = harness();
+    await forum.saveNickname('member', 'Defne');
+    await forum.saveNickname('other', 'Ali');
+    const topic = await forum.createTopic('member', 'cat-open', 'Bulantı', 'Bugün zor geçti', now);
+    const root = await forum.createReply('other', topic.id, 'Geçmiş olsun', later);
+    const answer = await forum.createReply('member', topic.id, 'Sağ ol', new Date('2026-10-03T13:05:00.000Z'), root.id);
+    const back = await forum.createReply('other', topic.id, 'Rica ederim', new Date('2026-10-03T13:06:00.000Z'), answer.id);
+    expect((await code(forum.summary('guest'))).code).toBe('forum_account');
+    const summary = await forum.summary('member');
+    expect(summary.topicCount).toBe(1);
+    expect(summary.replyCount).toBe(1);
+    expect(summary.nickname).toBe('Defne');
+    db.notices.push({
+      userId: 'member',
+      type: 'FORUM_REPLY',
+      referenceId: `reply-to:${back.id}`,
+      deepLink: `nur://forum/topic/${topic.id}/reply/${back.id}`,
+      isRead: false,
+    });
+    const replies = await forum.directReplies('member');
+    expect(replies.items.map((item) => item.id)).toEqual([back.id]);
+    expect(replies.items[0]?.read).toBe(false);
+    expect(replies.items[0]?.topicTitle).toBe('Bulantı');
+    expect((await forum.directReplies('other')).items.map((item) => item.id)).toEqual([answer.id]);
+    const own = await forum.createReply('member', topic.id, 'Kendime', new Date('2026-10-03T13:07:00.000Z'), answer.id);
+    expect((await forum.directReplies('member')).items.map((item) => item.id)).not.toContain(own.id);
+    expect((await forum.myTopics('member')).items[0]?.unread).toBe(true);
+    await forum.topic('member', topic.id);
+    expect((await forum.summary('member')).unreadReplyCount).toBe(0);
+    expect((await forum.directReplies('member')).items[0]?.read).toBe(true);
+    expect(forumUnreadMarks([{
+      type: 'FORUM_FOLLOWING',
+      referenceId: `follow:${back.id}`,
+      deepLink: `nur://forum/topic/${topic.id}`,
+    }]).followedTopicIds).toEqual([topic.id]);
   });
 });
 

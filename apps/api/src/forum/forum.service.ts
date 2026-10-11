@@ -11,7 +11,7 @@ import {
 import { ApiError } from '../common/api-error.js';
 import { ForumWriteLimit } from './forum-write-limit.js';
 import { FORUM_DB, type ForumDb, type ForumReplyRow, type ForumTopicRow, type ReplyListScope } from './forum.db.js';
-import { FORUM_NOTICES, type ForumNotices } from './forum-notices.js';
+import { FORUM_NOTICES, forumUnreadMarks, type ForumNotices } from './forum-notices.js';
 import { presentReply, presentReplies, presentTopics } from './forum.present.js';
 
 @Injectable()
@@ -59,6 +59,7 @@ export class ForumService {
     const replies = await this.visibleReplies(row.id, viewer, page, size, options?.roots ? { kind: 'roots', viewerId: viewer } : undefined);
     const [view] = await presentTopics(this.db, [row], viewer, true);
     const focus = await this.focusReply(row.id, viewer, options?.focusReplyId);
+    if (userId) await this.db.markForumTopicRead(userId, row.id);
     return { notice: FORUM_NOTICE, topic: view, replies: replies.items, page, limit: size, hasMore: replies.hasMore, focus };
   }
 
@@ -291,6 +292,82 @@ export class ForumService {
     const size = cap(limit);
     const listed = await this.db.listFollowing(userId, { q: searchTerm(q), page, limit: size });
     return { items: await presentTopics(this.db, listed.rows, userId, false), page, limit: size, hasMore: listed.hasMore };
+  }
+
+  async summary(userId: string) {
+    await this.member(userId);
+    const [counts, profile, notices] = await Promise.all([
+      this.db.mineCounts(userId),
+      this.db.findProfile(userId),
+      this.db.unreadForumNotices(userId),
+    ]);
+    return {
+      nickname: profile?.nickname ?? null,
+      topicCount: counts.topics,
+      replyCount: counts.replies,
+      unreadReplyCount: forumUnreadMarks(notices).replyCount,
+    };
+  }
+
+  async myTopics(userId: string, page = 1, limit = FORUM_PAGE_MAX) {
+    await this.member(userId);
+    const size = cap(limit);
+    const listed = await this.db.listTopics({ authorUserId: userId, publicOnly: false, page, limit: size });
+    const marks = new Set(forumUnreadMarks(await this.db.unreadForumNotices(userId)).topicIds);
+    const items = await presentTopics(this.db, listed.rows.filter((row) => row.status !== 'deleted'), userId, false);
+    return { items: items.map((item) => ({ ...item, unread: marks.has(item.id) })), page, limit: size, hasMore: listed.hasMore };
+  }
+
+  async myComments(userId: string, page = 1, limit = FORUM_PAGE_MAX) {
+    await this.member(userId);
+    const size = cap(limit);
+    const listed = await this.db.listOwnReplies(userId, page, size);
+    const briefs = await this.db.topicBriefs(listed.rows.map((row) => row.topicId));
+    const items = await presentReplies(this.db, listed.rows, userId);
+    return {
+      items: items.map((item) => ({
+        ...item,
+        topicTitle: briefs.get(item.topicId)?.title ?? '',
+        topicStatus: briefs.get(item.topicId)?.status ?? 'deleted',
+      })),
+      page,
+      limit: size,
+      hasMore: listed.hasMore,
+    };
+  }
+
+  async directReplies(userId: string, page = 1, limit = FORUM_PAGE_MAX) {
+    await this.member(userId);
+    const size = cap(limit);
+    const listed = await this.db.listDirectReplies(userId, page, size);
+    const unread = new Set(forumUnreadMarks(await this.db.unreadForumNotices(userId)).directReplyIds);
+    const visible = listed.rows;
+    const items = await presentReplies(this.db, visible, userId);
+    return {
+      items: items.map((item) => {
+        const source = visible.find((row) => row.id === item.id);
+        const hidden = source?.status === 'hidden';
+        return {
+          ...item,
+          body: hidden ? '' : item.body,
+          status: hidden ? 'hidden' : item.status,
+          topicTitle: source?.topicTitle ?? '',
+          read: !unread.has(item.id),
+        };
+      }),
+      page,
+      limit: size,
+      hasMore: listed.hasMore,
+    };
+  }
+
+  async myFollowing(userId: string, page = 1, limit = FORUM_PAGE_MAX) {
+    await this.member(userId);
+    const size = cap(limit);
+    const listed = await this.db.listFollowing(userId, { page, limit: size });
+    const unread = new Set(forumUnreadMarks(await this.db.unreadForumNotices(userId)).followedTopicIds);
+    const items = await presentTopics(this.db, listed.rows, userId, false);
+    return { items: items.map((item) => ({ ...item, unread: unread.has(item.id) })), page, limit: size, hasMore: listed.hasMore };
   }
 
   async me(userId: string, page = 1, limit = FORUM_PAGE_MAX) {

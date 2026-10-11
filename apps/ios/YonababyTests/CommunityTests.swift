@@ -648,6 +648,39 @@ private final class FakeCommunityRepository: CommunityRepositoryProtocol, @unche
         if let failure { throw failure }
         return ForumSelf(nickname: body.nickname)
     }
+
+    var summary = ForumActivitySummary(nickname: "Defne", topicCount: 1, replyCount: 2, unreadReplyCount: 1)
+    var direct = ForumReplyPage(items: [], page: 1, hasMore: false)
+
+    func activitySummary() async throws -> ForumActivitySummary { summary }
+    func myTopics(page: Int) async throws -> ForumTopicPage { ForumTopicPage(items: [sampleTopic()], page: page, hasMore: false) }
+    func myComments(page: Int) async throws -> ForumReplyPage { ForumReplyPage(items: [createdReply], page: page, hasMore: false) }
+    func directReplies(page: Int) async throws -> ForumReplyPage { direct }
+    func myFollowing(page: Int) async throws -> ForumTopicPage { ForumTopicPage(items: [], page: page, hasMore: false) }
+}
+
+@MainActor
+final class ProfileActivityModelTests: XCTestCase {
+    func testGuestSkipsPrivateActivityAndMemberSeesOwnCounts() async {
+        let repository = FakeCommunityRepository()
+        let model = ProfileActivityModel(community: repository)
+        await model.open(guest: true, userId: "guest")
+        XCTAssertTrue(model.guest)
+        XCTAssertFalse(model.ready)
+        XCTAssertEqual(model.topicCount, 0)
+
+        await model.open(guest: false, userId: "member")
+        XCTAssertEqual(model.nickname, "Defne")
+        XCTAssertEqual(model.topicCount, 1)
+        XCTAssertEqual(model.replyCount, 2)
+        XCTAssertEqual(model.unreadReplyCount, 1)
+        XCTAssertTrue(model.replies.isEmpty)
+
+        await model.select(.topics)
+        XCTAssertEqual(model.topics.map(\.id), ["t1"])
+        await model.select(.comments)
+        XCTAssertEqual(model.comments.map(\.id), ["r1"])
+    }
 }
 
 private final class CommunityPause: @unchecked Sendable {

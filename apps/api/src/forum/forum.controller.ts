@@ -116,6 +116,36 @@ export class ForumController {
     return this.forum.followStatus(principal.userId, id);
   }
 
+  @Get('me/summary')
+  @UseGuards(AccessTokenGuard)
+  summary(@CurrentAuth() principal: AccessPrincipal) {
+    return this.forum.summary(principal.userId);
+  }
+
+  @Get('me/topics')
+  @UseGuards(AccessTokenGuard)
+  myTopics(@CurrentAuth() principal: AccessPrincipal, @Query() query: ForumPageDto) {
+    return this.forum.myTopics(principal.userId, query.page ?? 1, query.limit ?? 20);
+  }
+
+  @Get('me/comments')
+  @UseGuards(AccessTokenGuard)
+  myComments(@CurrentAuth() principal: AccessPrincipal, @Query() query: ForumPageDto) {
+    return this.forum.myComments(principal.userId, query.page ?? 1, query.limit ?? 20);
+  }
+
+  @Get('me/replies')
+  @UseGuards(AccessTokenGuard)
+  directReplies(@CurrentAuth() principal: AccessPrincipal, @Query() query: ForumPageDto) {
+    return this.forum.directReplies(principal.userId, query.page ?? 1, query.limit ?? 20);
+  }
+
+  @Get('me/following')
+  @UseGuards(AccessTokenGuard)
+  myFollowing(@CurrentAuth() principal: AccessPrincipal, @Query() query: ForumPageDto) {
+    return this.forum.myFollowing(principal.userId, query.page ?? 1, query.limit ?? 20);
+  }
+
   @Get('following')
   @UseGuards(AccessTokenGuard)
   following(@CurrentAuth() principal: AccessPrincipal, @Query() query: ForumPageDto) {

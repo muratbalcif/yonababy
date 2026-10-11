@@ -36,6 +36,7 @@ export class MemoryForumDb implements ForumDb {
   likes: Array<{ userId: string; targetType: string; targetId: string }> = [];
   follows: ForumFollowRow[] = [];
   reports: ForumReportRow[] = [];
+  notices: Array<{ userId: string; type: string; referenceId: string; deepLink: string; isRead: boolean }> = [];
   audits: Array<{ actorId: string; action: string; targetType: string; targetId: string; note: string; createdAt: string }> = [];
 
   async account(userId: string) {
@@ -268,6 +269,46 @@ export class MemoryForumDb implements ForumDb {
       .filter((row) => row.authorUserId === authorUserId)
       .sort((left, right) => right.createdAt.localeCompare(left.createdAt) || right.id.localeCompare(left.id));
     return page(rows, pageNo, limit);
+  }
+
+  async mineCounts(userId: string) {
+    return {
+      topics: this.topics.filter((row) => row.authorUserId === userId && row.status !== 'deleted').length,
+      replies: this.replies.filter((row) => row.authorUserId === userId && row.status !== 'deleted').length,
+    };
+  }
+
+  async listDirectReplies(userId: string, pageNo: number, limit: number) {
+    const rows = this.replies
+      .filter((row) => {
+        const topic = this.topics.find((item) => item.id === row.topicId);
+        return row.targetUserId === userId && row.authorUserId !== userId && row.status !== 'deleted' && topic?.status !== 'deleted';
+      })
+      .sort((left, right) => right.createdAt.localeCompare(left.createdAt) || right.id.localeCompare(left.id))
+      .map((row) => {
+        const topic = this.topics.find((item) => item.id === row.topicId);
+        return { ...row, topicTitle: topic?.title ?? '', topicStatus: topic?.status ?? 'deleted' };
+      });
+    return page(rows, pageNo, limit);
+  }
+
+  async topicBriefs(ids: string[]) {
+    const wanted = new Set(ids);
+    return new Map(
+      this.topics.filter((row) => wanted.has(row.id)).map((row) => [row.id, { title: row.title, status: row.status }] as const),
+    );
+  }
+
+  async unreadForumNotices(userId: string) {
+    return this.notices
+      .filter((row) => row.userId === userId && !row.isRead)
+      .map((row) => ({ type: row.type, referenceId: row.referenceId, deepLink: row.deepLink }));
+  }
+
+  async markForumTopicRead(userId: string, topicId: string) {
+    for (const row of this.notices) {
+      if (row.userId === userId && !row.isRead && row.deepLink.includes(topicId)) row.isRead = true;
+    }
   }
 
   async findReply(id: string) {

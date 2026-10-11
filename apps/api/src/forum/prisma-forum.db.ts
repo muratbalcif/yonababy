@@ -359,6 +359,58 @@ export class PrismaForumDb implements ForumDb {
     return { rows: rows.slice(0, limit).map(toReply), hasMore: rows.length > limit };
   }
 
+  async mineCounts(userId: string) {
+    const [topics, replies] = await Promise.all([
+      this.prisma.forumTopic.count({ where: { authorUserId: userId, status: { not: 'deleted' } } }),
+      this.prisma.forumReply.count({ where: { authorUserId: userId, status: { not: 'deleted' } } }),
+    ]);
+    return { topics, replies };
+  }
+
+  async listDirectReplies(userId: string, page: number, limit: number) {
+    const rows = await this.prisma.forumReply.findMany({
+      where: { targetUserId: userId, authorUserId: { not: userId }, status: { not: 'deleted' }, topic: { status: { not: 'deleted' } } },
+      include: { topic: { select: { title: true, status: true } } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip: (page - 1) * limit,
+      take: limit + 1,
+    });
+    return {
+      rows: rows.slice(0, limit).map((row) => ({ ...toReply(row), topicTitle: row.topic.title, topicStatus: row.topic.status })),
+      hasMore: rows.length > limit,
+    };
+  }
+
+  async topicBriefs(ids: string[]) {
+    if (ids.length === 0) return new Map<string, { title: string; status: string }>();
+    const rows = await this.prisma.forumTopic.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, title: true, status: true },
+    });
+    return new Map(rows.map((row) => [row.id, { title: row.title, status: row.status }] as const));
+  }
+
+  async unreadForumNotices(userId: string) {
+    return this.prisma.notification.findMany({
+      where: { userId, isRead: false, type: { in: ['FORUM_REPLY', 'FORUM_FOLLOWING'] } },
+      select: { type: true, referenceId: true, deepLink: true },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    });
+  }
+
+  async markForumTopicRead(userId: string, topicId: string) {
+    await this.prisma.notification.updateMany({
+      where: {
+        userId,
+        isRead: false,
+        type: { in: ['FORUM_REPLY', 'FORUM_FOLLOWING'] },
+        deepLink: { contains: topicId },
+      },
+      data: { isRead: true, readAt: new Date() },
+    });
+  }
+
   async findReply(id: string) {
     const row = await this.prisma.forumReply.findUnique({ where: { id } });
     return row ? toReply(row) : null;

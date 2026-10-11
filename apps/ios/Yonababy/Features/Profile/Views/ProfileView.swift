@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ProfileView: View {
     @Bindable var profile: ProfileViewModel
+    @Bindable var activity: ProfileActivityModel
     @Bindable var shell: AppModel
 
     var body: some View {
@@ -18,6 +19,14 @@ struct ProfileView: View {
                             .foregroundStyle(YonababyColor.accent)
                     } else {
                         header
+                        ProfileActivitySection(activity: activity, userId: profile.account?.id ?? "") { topic, reply in
+                            shell.forumReply = reply
+                            shell.forumTopic = topic
+                            shell.tab = .community
+                        }
+                        journey
+                        communityMenu
+                        accountMenu
                         pregnancyCard
                         nameCard
                         NavigationLink {
@@ -43,6 +52,10 @@ struct ProfileView: View {
                             Text(notice).font(.footnote).foregroundStyle(YonababyColor.ink)
                         }
                         if profile.showsSignOut {
+                            Button("Hesap silme talebi") { profile.confirmDeletion = true }
+                                .font(.body.weight(.semibold))
+                                .frame(maxWidth: .infinity, minHeight: 48)
+                                .foregroundStyle(YonababyColor.accent)
                             Button("Çıkış Yap") { Task { await shell.leave() } }
                                 .font(.body.weight(.semibold))
                                 .frame(maxWidth: .infinity, minHeight: 48)
@@ -55,8 +68,20 @@ struct ProfileView: View {
             }
             .background(YonababyColor.background)
             .navigationTitle("Profil")
-            .task { await open() }
-            .refreshable { await open() }
+            .alert("Silme talebi", isPresented: $profile.confirmDeletion) {
+                Button("Vazgeç", role: .cancel) {}
+                Button("Talep oluştur", role: .destructive) { Task { await profile.requestDeletion() } }
+            } message: {
+                Text(ProfileCopy.deletionNote)
+            }
+            .task {
+                await open()
+                await activity.open(guest: profile.isGuest, userId: profile.account?.id ?? "")
+            }
+            .refreshable {
+                await open()
+                await activity.refresh(guest: profile.isGuest, userId: profile.account?.id ?? "")
+            }
         }
     }
 
@@ -65,6 +90,17 @@ struct ProfileView: View {
             Text(profile.isGuest ? "Misafir oturumu" : (profile.account?.displayName?.nilIfEmpty ?? "Hesap"))
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(YonababyColor.ink)
+            if profile.isGuest == false, let forumName = activity.nickname?.nilIfEmpty {
+                Text("Forum adı: \(forumName)")
+                    .font(.subheadline)
+                    .foregroundStyle(YonababyColor.muted)
+            }
+            if profile.isGuest == false, let week = profile.pregnancy?.week {
+                let trimester = profile.pregnancy?.trimester
+                Text(trimester.map { $0 >= 1 && $0 <= 3 ? "\(week). hafta · \($0). trimester" : "\(week). hafta" } ?? "\(week). hafta")
+                    .font(.subheadline)
+                    .foregroundStyle(YonababyColor.muted)
+            }
             Text(profile.isGuest ? ProfileCopy.guest : ProfileCopy.registered)
                 .font(.body)
                 .foregroundStyle(YonababyColor.muted)
@@ -148,6 +184,56 @@ struct ProfileView: View {
                 .foregroundStyle(YonababyColor.accent)
             }
         }
+    }
+
+    private var journey: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Yolculuğum").font(.system(size: 18, weight: .semibold)).foregroundStyle(YonababyColor.ink)
+            menuButton("Gebelik bilgilerim") { shell.prepareDateEdit() }
+            menuButton("Bebeğimin ismi") { shell.namesOpen = true }
+            menuButton("Anı defterim") { shell.openJournal() }
+            menuButton("Favorilerim") {
+                shell.tab = .spirit
+                Task { await shell.spiritScreen.openFavorites() }
+            }
+        }
+    }
+
+    private var communityMenu: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Topluluğum").font(.system(size: 18, weight: .semibold)).foregroundStyle(YonababyColor.ink)
+            menuButton("Topluluk hareketlerim") { Task { await activity.select(.replies) } }
+            menuButton("Konularım") { Task { await activity.select(.topics) } }
+            menuButton("Yorumlarım") { Task { await activity.select(.comments) } }
+            menuButton("Takip ettiklerim") { Task { await activity.select(.following) } }
+        }
+    }
+
+    private var accountMenu: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Hesap ve ayarlar").font(.system(size: 18, weight: .semibold)).foregroundStyle(YonababyColor.ink)
+            SettingsLink("Profil düzenle") { SettingsAccountView(profile: profile, shell: shell) }
+            SettingsLink("Bildirim tercihleri") { SettingsNoticeView(profile: profile, shell: shell) }
+            SettingsLink("Gizlilik ve güvenlik") { SettingsPrivacyView(profile: profile, shell: shell) }
+            SettingsLink("Yardım ve destek") { SettingsSupportView(shell: shell) }
+        }
+    }
+
+    private func menuButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                Text(title).font(.system(size: 14)).foregroundStyle(YonababyColor.ink)
+                Spacer()
+                Text("›").font(.system(size: 18)).foregroundStyle(YonababyColor.deepFuchsia)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(YonababyColor.white)
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(YonababyColor.border, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
     }
 
     private func open() async {

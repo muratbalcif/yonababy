@@ -124,6 +124,12 @@ enum Endpoint {
         queryPath("/api/v1/forum/me", pageItems(page, limit))
     }
 
+    static let forumActivitySummary = "/api/v1/forum/me/summary"
+
+    static func forumMine(_ kind: String, page: Int, limit: Int) -> String {
+        queryPath("/api/v1/forum/me/\(kind)", pageItems(page, limit))
+    }
+
     static func forumTopics(page: Int, limit: Int, categoryId: String?, sort: String, query: String?) -> String {
         queryPath("/api/v1/forum/topics", [
             URLQueryItem(name: "page", value: String(page)),
@@ -134,8 +140,12 @@ enum Endpoint {
         ].compactMap { $0 })
     }
 
-    static func forumTopic(_ id: String, page: Int, limit: Int) -> String {
-        queryPath("/api/v1/forum/topics/\(id)", pageItems(page, limit))
+    static func forumTopic(_ id: String, page: Int, limit: Int, replyId: String? = nil) -> String {
+        var items = pageItems(page, limit)
+        if let replyId, !replyId.isEmpty {
+            items.append(URLQueryItem(name: "replyId", value: replyId))
+        }
+        return queryPath("/api/v1/forum/topics/\(id)", items)
     }
 
     static func forumReplies(_ id: String, page: Int, limit: Int) -> String {

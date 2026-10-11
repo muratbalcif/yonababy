@@ -42,13 +42,15 @@ final class TopicDetailViewModel {
     var deletingReply = false
     var changedTopic: ForumTopic?
     var rewardPrompt = false
+    var focusReplyId: String?
+    var focusToken = 0
 
     init(community: any CommunityRepositoryProtocol, ads: (any AdServing)? = nil) {
         self.community = community
         self.ads = ads ?? QuietAds()
     }
 
-    func load(id: String, guest: Bool = false) async {
+    func load(id: String, guest: Bool = false, replyId: String? = nil) async {
         guard !busy else { return }
         busy = true
         notice = nil
@@ -56,11 +58,17 @@ final class TopicDetailViewModel {
         editingReplyId = nil
         confirmDeleteTopic = false
         confirmDeleteReply = false
+        let focus = replyId ?? focusReplyId
         defer { busy = false }
         do {
-            let detail = try await community.topic(id: id, page: 1)
+            let detail = try await community.focusedTopic(id: id, page: 1, replyId: focus)
             topic = detail.topic
             replies = detail.replies
+            if let focused = detail.focus, replies.contains(where: { $0.id == focused.id }) == false {
+                replies.insert(focused, at: 0)
+            }
+            focusReplyId = detail.focus?.id ?? focus
+            if focusReplyId != nil { focusToken += 1 }
             noticeText = detail.notice
             page = detail.page
             hasMore = detail.hasMore
@@ -361,6 +369,8 @@ final class TopicDetailViewModel {
         pendingReplyId = ""
         deletingReply = false
         changedTopic = nil
+        focusReplyId = nil
+        focusToken = 0
     }
 
     private func refreshOwnership(guest: Bool) async {

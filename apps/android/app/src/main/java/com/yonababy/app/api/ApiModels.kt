@@ -328,6 +328,7 @@ data class ForumTopicWire(
     val pinned: Boolean? = null,
     val resolved: Boolean? = null,
     val followed: Boolean? = null,
+    val unread: Boolean? = null,
     val lastActivityAt: String? = null,
     val createdAt: String? = null,
 )
@@ -343,6 +344,8 @@ data class ForumReplyWire(
     val likeCount: Int? = null,
     val liked: Boolean? = null,
     val replyCount: Int? = null,
+    val topicTitle: String? = null,
+    val read: Boolean? = null,
     val createdAt: String? = null,
 )
 
@@ -360,6 +363,13 @@ data class ForumTopicDetailWire(
 data class ForumReplyPageWire(val items: List<ForumReplyWire>? = null, val page: Int? = null, val hasMore: Boolean? = null)
 data class ForumLikeWire(val liked: Boolean? = null, val likeCount: Int? = null)
 data class ForumFollowWire(val following: Boolean? = null)
+
+data class ForumActivitySummaryWire(
+    val nickname: String? = null,
+    val topicCount: Int? = null,
+    val replyCount: Int? = null,
+    val unreadReplyCount: Int? = null,
+)
 
 data class ForumSelfWire(
     val nickname: String? = null,
@@ -694,6 +704,7 @@ fun ForumTopicWire.toTopic() = ForumTopic(
     pinned = pinned == true,
     resolved = resolved == true,
     followed = followed == true,
+    unread = unread == true,
 )
 
 fun ForumReplyWire.toReply() = ForumReply(
@@ -708,9 +719,18 @@ fun ForumReplyWire.toReply() = ForumReply(
     parentReplyId = parentReplyId.blankToNull(),
     targetNickname = targetNickname.blankToNull(),
     replyCount = replyCount ?: 0,
+    topicTitle = topicTitle.blankToNull(),
+    read = read != false,
 )
 
 fun ForumLikeWire.toResult() = ForumLikeResult(liked == true, likeCount ?: 0)
+
+fun ForumActivitySummaryWire.toSummary() = com.yonababy.app.feature.forum.model.ForumActivitySummary(
+    nickname.blankToNull(),
+    topicCount ?: 0,
+    replyCount ?: 0,
+    unreadReplyCount ?: 0,
+)
 
 fun ForumSelfWire.toSelf() = ForumSelf(
     nickname.blankToNull(),

@@ -44,6 +44,8 @@ final class AppModel {
     var dhikrOpen = false
     var namesOpen = false
     var inboxOpen = false
+    var forumTopic: String?
+    var forumReply: String?
     var accountAuth = false
     var tab: ShellTab = .home
     var pendingLink: AppLink?
@@ -61,6 +63,7 @@ final class AppModel {
     let topicDetail: TopicDetailViewModel
     let topicComposer: TopicComposerViewModel
     let profileScreen: ProfileViewModel
+    let profileActivity: ProfileActivityModel
     let dhikrScreen: DhikrViewModel
     let namesScreen: BabyNameListViewModel
     let inboxScreen: InboxViewModel
@@ -130,6 +133,7 @@ final class AppModel {
         self.topicDetail = TopicDetailViewModel(community: container.community, ads: ads)
         self.topicComposer = TopicComposerViewModel(community: container.community, ads: ads)
         self.profileScreen = ProfileViewModel(profile: container.profile)
+        self.profileActivity = ProfileActivityModel(community: container.community)
         self.dhikrScreen = DhikrViewModel(store: container.dhikr)
         self.namesScreen = BabyNameListViewModel(names: container.babyNames)
         self.inboxScreen = InboxViewModel(api: container.api)
@@ -574,6 +578,9 @@ final class AppModel {
         journalEditor.reset()
         communityList.reset()
         topicDetail.reset()
+        profileActivity.reset()
+        forumTopic = nil
+        forumReply = nil
         topicComposer.reset()
         profileScreen.reset()
         dhikrScreen.close()
@@ -618,7 +625,9 @@ final class AppModel {
             Task { await openWeek(week) }
         case .spirit:
             tab = .spirit
-        case .forum:
+        case .forum(let topic, let reply):
+            forumTopic = topic
+            forumReply = reply
             tab = .community
         case .profile, .security:
             tab = .profile

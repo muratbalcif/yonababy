@@ -6,6 +6,7 @@ struct TopicDetailView: View {
     var guest: Bool = false
 
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if detail.busy && detail.topic == nil {
@@ -32,6 +33,7 @@ struct TopicDetailView: View {
                     } else {
                         ForEach(detail.replies) { reply in
                             replyCard(reply)
+                                .id(reply.id)
                         }
                     }
                     if detail.hasMore {
@@ -70,6 +72,11 @@ struct TopicDetailView: View {
             Button("Vazgeç", role: .cancel) {}
         }
         .task { await detail.load(id: topicId, guest: guest) }
+        .onChange(of: detail.focusToken) { _, _ in
+            guard let id = detail.focusReplyId else { return }
+            withAnimation { proxy.scrollTo(id, anchor: .center) }
+        }
+        }
     }
 
     private func topicCard(_ topic: ForumTopic) -> some View {
