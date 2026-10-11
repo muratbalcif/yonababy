@@ -11,6 +11,7 @@ struct DependencyContainer {
     var dhikr: DhikrRepository
     var babyNames: BabyNamesRepository
     var hospitalBag: HospitalBagRepository
+    var prenatal: PrenatalRepository
     var auth: AuthRepository
 
     init(
@@ -38,6 +39,7 @@ struct DependencyContainer {
         self.dhikr = DhikrRepository()
         self.babyNames = BabyNamesRepository(api: client)
         self.hospitalBag = HospitalBagRepository(api: client)
+        self.prenatal = PrenatalRepository(api: client)
         self.auth = AuthRepository(api: client)
     }
 }

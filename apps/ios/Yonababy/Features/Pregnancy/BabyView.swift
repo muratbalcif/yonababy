@@ -14,6 +14,11 @@ struct BabyView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header
+                Button("Tahlil ve Kontrollerim") { shell.openPrenatal() }
+                    .font(YonababyFont.cardTitle)
+                    .foregroundStyle(YonababyColor.fuchsia)
+                    .frame(minHeight: 48, alignment: .leading)
+                    .accessibilityLabel("Tahlil ve Kontrollerim")
                 if home.board == nil && home.busy {
                     ProgressView("Yükleniyor")
                 } else if home.board?.status == "born" {

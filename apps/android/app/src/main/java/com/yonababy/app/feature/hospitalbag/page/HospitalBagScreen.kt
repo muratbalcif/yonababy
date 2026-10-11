@@ -39,6 +39,7 @@ import com.yonababy.app.feature.hospitalbag.model.hospitalBagPriorityLabel
 import com.yonababy.app.feature.hospitalbag.model.hospitalBagStatusLabel
 import com.yonababy.app.feature.hospitalbag.model.key
 import com.yonababy.app.feature.hospitalbag.presentation.HospitalBagActions
+import com.yonababy.app.feature.hospitalbag.state.HospitalBagPage
 import com.yonababy.app.feature.hospitalbag.state.HospitalBagUi
 import com.yonababy.core.designsystem.color.Fuchsia
 import com.yonababy.core.designsystem.color.TextPrimary
@@ -67,6 +68,19 @@ fun HospitalBagScreen(state: HospitalBagUi, actions: HospitalBagActions, onBack:
                 Text(stringResource(R.string.common_back), style = Body, color = TextPrimary)
             }
             Text(stringResource(R.string.hospital_bag_title), style = ScreenTitle, color = TextPrimary)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                BagTab(stringResource(R.string.hospital_bag_tab_mine), state.page == HospitalBagPage.Mine) { actions.selectPage(HospitalBagPage.Mine) }
+                BagTab(stringResource(R.string.hospital_bag_tab_lists), state.page == HospitalBagPage.Lists) { actions.selectPage(HospitalBagPage.Lists) }
+                BagTab(stringResource(R.string.hospital_bag_tab_guides), state.page == HospitalBagPage.Guides) { actions.selectPage(HospitalBagPage.Guides) }
+            }
+        }
+        if (state.page == HospitalBagPage.Lists) {
+            hospitalBagLists(state, actions, english)
+            return@LazyColumn
+        }
+        if (state.page == HospitalBagPage.Guides) {
+            hospitalBagGuides(state, english)
+            return@LazyColumn
         }
         item {
             val packed = bag?.packedCount ?: 0
@@ -126,6 +140,13 @@ fun HospitalBagScreen(state: HospitalBagUi, actions: HospitalBagActions, onBack:
             confirmButton = { TextButton(onClick = actions::reset) { Text(stringResource(R.string.hospital_bag_reset)) } },
             dismissButton = { TextButton(onClick = { actions.askReset(false) }) { Text(stringResource(R.string.common_back)) } },
         )
+    }
+}
+
+@Composable
+private fun BagTab(label: String, selected: Boolean, onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(label, style = BodySmall, color = if (selected) Fuchsia else TextSecondary)
     }
 }
 

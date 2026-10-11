@@ -58,6 +58,58 @@ export type BagItemView = {
   note: string | null;
 };
 
+export type BagPackRow = {
+  id: string;
+  code: string;
+  titleTr: string;
+  titleEn: string;
+  descriptionTr: string | null;
+  descriptionEn: string | null;
+  sortOrder: number;
+  isActive: boolean;
+  items: Array<{ itemId: string; sortOrder: number }>;
+};
+
+export type BagGuideRow = {
+  id: string;
+  code: string;
+  titleTr: string;
+  titleEn: string;
+  bodyTr: string;
+  bodyEn: string;
+  sortOrder: number;
+  isActive: boolean;
+};
+
+export type BagListView = {
+  code: string;
+  titleTr: string;
+  titleEn: string;
+  descriptionTr: string | null;
+  descriptionEn: string | null;
+  itemCount: number;
+};
+
+export type BagListItemView = {
+  id: string;
+  nameTr: string;
+  nameEn: string;
+  descriptionTr: string | null;
+  descriptionEn: string | null;
+  quantity: number;
+  unit: string | null;
+  quantityLabelTr: string;
+  quantityLabelEn: string;
+  priority: string;
+  sortOrder: number;
+};
+
+export type BagApplyResult = {
+  added: number;
+  alreadyPresent: number;
+  bag: BagView;
+};
+
 export type BagView = {
   pregnancyId: string | null;
   disclaimerTr: string;

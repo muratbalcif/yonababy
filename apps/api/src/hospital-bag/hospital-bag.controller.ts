@@ -3,7 +3,7 @@ import { ApiError } from '../common/api-error.js';
 import { AccessTokenGuard } from '../identity/access-token.guard.js';
 import { CurrentAuth } from '../identity/current-auth.decorator.js';
 import type { AccessPrincipal } from '../identity/token.service.js';
-import { AddHospitalBagItemDto, PatchHospitalBagItemDto } from './dto/hospital-bag.dto.js';
+import { AddHospitalBagItemDto, ApplyHospitalBagListDto, PatchHospitalBagItemDto } from './dto/hospital-bag.dto.js';
 import { HospitalBagService } from './hospital-bag.service.js';
 
 @Controller('hospital-bag')
@@ -14,6 +14,27 @@ export class HospitalBagController {
   @Get('categories')
   categories() {
     return this.bags.categories();
+  }
+
+  @Get('lists')
+  lists() {
+    return this.bags.lists();
+  }
+
+  @Get('lists/:code')
+  list(@Param('code') code: string) {
+    return this.bags.list(code);
+  }
+
+  @Post('lists/:code')
+  @HttpCode(200)
+  applyList(@CurrentAuth() principal: AccessPrincipal, @Param('code') code: string, @Body() dto: ApplyHospitalBagListDto) {
+    return this.bags.applyList(principal.userId, code, dto.itemIds);
+  }
+
+  @Get('guides')
+  guides() {
+    return this.bags.guides();
   }
 
   @Get()

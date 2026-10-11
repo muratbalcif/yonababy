@@ -191,6 +191,7 @@ struct ProfileView: View {
             Text("Yolculuğum").font(YonababyFont.sectionTitle).foregroundStyle(YonababyColor.ink)
             menuButton("Gebelik bilgilerim") { shell.prepareDateEdit() }
             menuButton("Doğum Çantam") { shell.openBag() }
+            menuButton("Sağlık Takvimim") { shell.openPrenatal() }
             menuButton("Bebeğimin ismi") { shell.namesOpen = true }
             menuButton("Anı defterim") { shell.openJournal() }
             menuButton("Favorilerim") {

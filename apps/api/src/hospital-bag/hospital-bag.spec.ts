@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { hospitalBagCategories, hospitalBagItems } from './hospital-bag.catalog.js';
+import { planPackApply } from './hospital-bag.apply.js';
 import type { HospitalBagDb } from './hospital-bag.db.js';
-import type { BagCategoryRow, BagTemplateRow, BagUserRow } from './hospital-bag.model.js';
+import { hospitalBagGuides, hospitalBagPacks, packItemCodes } from './hospital-bag.library.js';
+import type { BagCategoryRow, BagGuideRow, BagPackRow, BagTemplateRow, BagUserRow } from './hospital-bag.model.js';
 import { HospitalBagService } from './hospital-bag.service.js';
 import { seedHospitalBag } from './seed-hospital-bag.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
@@ -41,9 +43,28 @@ class MemoryBag implements HospitalBagDb {
   pregnancies = new Map<string, string | null>();
   categoryRows: BagCategoryRow[] = [category(mother, 'MOTHER'), category(baby, 'BABY')];
   templateRows: BagTemplateRow[] = [template(gown, mother, 'gown'), template(sleeper, baby, 'sleeper')];
+  packRows: BagPackRow[] = [{
+    id: 'pack',
+    code: 'MOTHER_BAG',
+    titleTr: 'Anne Hastane Çantası',
+    titleEn: 'Mother’s hospital bag',
+    descriptionTr: 'Anne için',
+    descriptionEn: 'For mother',
+    sortOrder: 10,
+    isActive: true,
+    items: [{ itemId: gown, sortOrder: 10 }, { itemId: sleeper, sortOrder: 20 }],
+  }];
+  guideRows: BagGuideRow[] = [];
 
   categories() { return Promise.resolve(this.categoryRows); }
   templates() { return Promise.resolve(this.templateRows); }
+  packs() { return Promise.resolve(this.packRows); }
+  guides() { return Promise.resolve(this.guideRows); }
+  async commitPack(userId: string, pregnancyId: string | null, selected: BagTemplateRow[], now: string) {
+    const plan = planPackApply({ userId, pregnancyId, rows: this.rowsByUser.get(userId) ?? [], selected, now });
+    for (const row of plan.saves) await this.save(row);
+    return { added: plan.added, alreadyPresent: plan.alreadyPresent };
+  }
   rows(userId: string) { return Promise.resolve(this.rowsByUser.get(userId) ?? []); }
   pregnancyId(userId: string) { return Promise.resolve(this.pregnancies.get(userId) ?? null); }
   async save(row: BagUserRow) {
@@ -86,7 +107,7 @@ describe('hospital bag', () => {
     process.env.NODE_ENV = 'production';
     const calls: string[] = [];
     try {
-      await expect(seedHospitalBag({ $transaction: () => { calls.push('tx'); } } as unknown as PrismaService)).resolves.toEqual({ categories: 0, items: 0 });
+      await expect(seedHospitalBag({ $transaction: () => { calls.push('tx'); } } as unknown as PrismaService)).resolves.toEqual({ categories: 0, items: 0, lists: 0, guides: 0 });
       expect(calls).toEqual([]);
     } finally {
       process.env.NODE_ENV = previous;
@@ -102,6 +123,16 @@ describe('hospital bag', () => {
       },
       hospitalBagItem: {
         upsert: async () => { writes.push('item'); },
+        findMany: async () => hospitalBagItems.map((row) => ({ id: row.code, code: row.code })),
+      },
+      hospitalBagTemplate: {
+        upsert: async ({ where }: { where: { code: string } }) => { writes.push('list'); return { id: where.code }; },
+      },
+      hospitalBagTemplateItem: {
+        upsert: async () => { writes.push('link'); },
+      },
+      hospitalBagGuide: {
+        upsert: async () => { writes.push('guide'); },
       },
       userHospitalBagItem: { deleteMany: async () => { writes.push('user'); } },
     };
@@ -111,7 +142,80 @@ describe('hospital bag', () => {
     expect(first).toEqual(second);
     expect(writes.filter((name) => name === 'category')).toHaveLength(8);
     expect(writes.filter((name) => name === 'item')).toHaveLength(hospitalBagItems.length * 2);
+    expect(writes.filter((name) => name === 'list')).toHaveLength(hospitalBagPacks.length * 2);
+    expect(writes.filter((name) => name === 'guide')).toHaveLength(hospitalBagGuides.length * 2);
     expect(writes).not.toContain('user');
+  });
+
+  it('offers five starter packs and keeps a packed item when the pack is added again', async () => {
+    expect(hospitalBagPacks.map((pack) => pack.code)).toEqual(['MOTHER_BAG', 'BABY_BAG', 'DOCUMENTS_BAG', 'COMPANION_BAG', 'FULL_BAG']);
+    expect(packItemCodes(['MOTHER'])).toHaveLength(30);
+    expect(packItemCodes(['BABY'])).toHaveLength(19);
+    expect(packItemCodes(['DOCUMENTS'])).toHaveLength(12);
+    expect(packItemCodes(['COMPANION'])).toHaveLength(10);
+    expect(packItemCodes(['MOTHER', 'BABY', 'DOCUMENTS', 'COMPANION'])).toHaveLength(hospitalBagItems.length);
+    expect(hospitalBagGuides.map((guide) => guide.titleTr)).toEqual([
+      'Doğum çantası ne zaman hazırlanabilir?',
+      'Anne için çanta düzeni',
+      'Bebek için kıyafet seçimi',
+      'Hastaneye götürülecek belgeler',
+      'Hastanenin sağladığı malzemeler',
+      'Refakatçinin hazırlığı',
+      'Mevsime göre ihtiyaçlar',
+    ]);
+    const db = new MemoryBag();
+    db.pregnancies.set(userA, pregnancyA);
+    const custom: BagUserRow = {
+      id: 'custom',
+      userId: userA,
+      pregnancyId: pregnancyA,
+      templateItemId: null,
+      categoryId: mother,
+      customName: 'Ek not',
+      customQuantity: 1,
+      status: 'READY',
+      note: null,
+      removed: false,
+      createdAt: '2026-10-01T00:00:00.000Z',
+      updatedAt: '2026-10-01T00:00:00.000Z',
+    };
+    const packed: BagUserRow = {
+      id: 'row-gown',
+      userId: userA,
+      pregnancyId: pregnancyA,
+      templateItemId: gown,
+      categoryId: mother,
+      customName: null,
+      customQuantity: 3,
+      status: 'PACKED',
+      note: 'üst göz',
+      removed: false,
+      createdAt: '2026-10-01T00:00:00.000Z',
+      updatedAt: '2026-10-01T00:00:00.000Z',
+    };
+    const other: BagUserRow = { ...packed, id: 'other', userId: userB, pregnancyId: null };
+    await db.save(custom);
+    await db.save(packed);
+    await db.save(other);
+    const service = new HospitalBagService(db);
+    const lists = await service.lists();
+    expect(lists.items[0]?.itemCount).toBe(2);
+    const detail = await service.list('MOTHER_BAG');
+    expect(detail.items.map((item) => item.id)).toEqual([gown, sleeper]);
+    const first = await service.applyList(userA, 'MOTHER_BAG', [gown, sleeper]);
+    expect(first.added).toBe(1);
+    expect(first.alreadyPresent).toBe(1);
+    const gownRow = db.rowsByUser.get(userA)?.find((row) => row.templateItemId === gown);
+    expect(gownRow?.status).toBe('PACKED');
+    expect(gownRow?.customQuantity).toBe(3);
+    expect(gownRow?.note).toBe('üst göz');
+    const second = await service.applyList(userA, 'MOTHER_BAG', undefined);
+    expect(second.added).toBe(0);
+    expect(second.alreadyPresent).toBe(2);
+    expect(db.rowsByUser.get(userA)?.filter((row) => row.templateItemId === gown)).toHaveLength(1);
+    expect(db.rowsByUser.get(userA)?.some((row) => row.customName === 'Ek not' && row.status === 'READY')).toBe(true);
+    expect(db.rowsByUser.get(userB)).toHaveLength(1);
+    await expect(service.applyList(userA, 'MOTHER_BAG', ['20000000-0000-4000-8000-000000000099'])).rejects.toMatchObject({ status: 400 });
   });
 
   it('keeps packed progress when a new template appears and ignores another pregnancy', async () => {

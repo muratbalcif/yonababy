@@ -76,6 +76,7 @@ fun ProfileHubScreen(
     onPrivacy: () -> Unit = {},
     onDeletion: () -> Unit = {},
     onHospitalBag: () -> Unit = {},
+    onPrenatal: () -> Unit = {},
 ) {
     val copyEditProfile = stringResource(R.string.edit_profile)
     val copySettings1 = stringResource(R.string.settings)
@@ -102,59 +103,11 @@ fun ProfileHubScreen(
 
         ProfileCommunitySection(community, onCommunity, onCommunityRetry, onOpenTopic, onUnfollow, onLoadMore)
 
-        SectionTitle(stringResource(R.string.profile_group_journey))
-
-        PregnancyCard(
-            week = week,
-            day = day,
-            dueDate = pregnancy?.dueDate,
-            message = pregnancy?.message,
-            enabled = !state.busy,
-            born = pregnancy?.status == "born",
-            birthDate = pregnancy?.birthDate,
-            babyName = pregnancy?.babyName,
-            onClick = if (pregnancy?.status == "born") onStory else onPregnancy,
-        )
-        SettingsCard {
-            MenuRow(stringResource(R.string.hospital_bag_title), enabled = !state.busy, onClick = onHospitalBag)
-        }
-
-        SettingsCard {
-            MenuRow(stringResource(R.string.profile_menu_baby_name), enabled = !state.busy, onClick = onBabyName)
-            MenuRow(stringResource(R.string.profile_menu_journal), enabled = !state.busy, onClick = onJournal)
-            MenuRow(stringResource(R.string.profile_menu_favorites), enabled = !state.busy, onClick = onFavorites)
-        }
-
-        CoupleCard(enabled = !state.busy, onClick = onCouple)
-
-        SectionTitle(stringResource(R.string.profile_group_community))
-
-        SettingsCard {
-            MenuRow(stringResource(R.string.profile_community_title), enabled = !state.busy) { onCommunity(ProfileCommunityTab.Replies) }
-            MenuRow(stringResource(R.string.profile_stat_topics), enabled = !state.busy) { onCommunity(ProfileCommunityTab.Topics) }
-            MenuRow(stringResource(R.string.profile_stat_comments), enabled = !state.busy) { onCommunity(ProfileCommunityTab.Comments) }
-            MenuRow(stringResource(R.string.profile_tab_following), enabled = !state.busy) { onCommunity(ProfileCommunityTab.Following) }
-        }
-
-        SectionTitle(stringResource(R.string.profile_group_account))
-
-        SettingsCard {
-            MenuRow(copyEditProfile, enabled = !state.busy, onClick = onEdit)
-            MenuRow(stringResource(R.string.profile_menu_notifications), enabled = !state.busy, onClick = onNotifications)
-            MenuRow(stringResource(R.string.profile_menu_privacy), enabled = !state.busy, onClick = onPrivacy)
-            MenuRow(copySettings1, enabled = !state.busy, onClick = onSettings)
-            MenuRow(copyFrequentlyAskedQuestions2, enabled = !state.busy, onClick = onSupport)
-            if (state.role != "guest") {
-                MenuRow(stringResource(R.string.profile_menu_delete), enabled = !state.busy, onClick = onDeletion)
-            }
-        }
-
         AccountCard(
             state = state,
             onRegister = onRegister,
             onLogin = onLogin,
         )
-
         if (showsSignOut(state.role)) {
             SecondaryButton(stringResource(R.string.sign_out), enabled = !state.busy, onClick = onSignOut)
         }
@@ -226,7 +179,7 @@ private fun PregnancyCard(
             ) {
                 Column {
                     Text(
-                        stringResource(R.string.my_journey), style = ButtonLabel,
+                        stringResource(R.string.my_journey), style = BodySmall,
                         color = MutedInk,
                         letterSpacing = 1.sp,
                     )
@@ -289,6 +242,72 @@ private fun PregnancyCard(
                     color = DeepRose,
                 )
             }
+        }
+    }
+}
+
+@Composable
+internal fun ProfileSettingsMenus(
+    state: UiState,
+    onCouple: () -> Unit,
+    onPregnancy: () -> Unit,
+    onStory: () -> Unit,
+    onHospitalBag: () -> Unit,
+    onPrenatal: () -> Unit,
+    onBabyName: () -> Unit,
+    onJournal: () -> Unit,
+    onFavorites: () -> Unit,
+    onEdit: () -> Unit,
+    onNotifications: () -> Unit,
+    onPrivacy: () -> Unit,
+    onPreferences: () -> Unit,
+    onAccount: () -> Unit,
+    onSupport: () -> Unit,
+    onAbout: () -> Unit,
+    onDeletion: () -> Unit,
+    onCommunity: (ProfileCommunityTab) -> Unit,
+) {
+    val pregnancy = state.pregnancy
+    val week = pregnancy?.week
+    val day = pregnancy?.day
+    CoupleCard(enabled = !state.busy, onClick = onCouple)
+    SectionTitle(stringResource(R.string.profile_group_journey))
+    PregnancyCard(
+        week = week,
+        day = day,
+        dueDate = pregnancy?.dueDate,
+        message = pregnancy?.message,
+        enabled = !state.busy,
+        born = pregnancy?.status == "born",
+        birthDate = pregnancy?.birthDate,
+        babyName = pregnancy?.babyName,
+        onClick = if (pregnancy?.status == "born") onStory else onPregnancy,
+    )
+    SettingsCard {
+        MenuRow(stringResource(R.string.hospital_bag_title), enabled = !state.busy, onClick = onHospitalBag)
+        MenuRow(stringResource(R.string.prenatal_profile), enabled = !state.busy, onClick = onPrenatal)
+        MenuRow(stringResource(R.string.profile_menu_baby_name), enabled = !state.busy, onClick = onBabyName)
+        MenuRow(stringResource(R.string.profile_menu_journal), enabled = !state.busy, onClick = onJournal)
+        MenuRow(stringResource(R.string.profile_menu_favorites), enabled = !state.busy, onClick = onFavorites)
+    }
+    SectionTitle(stringResource(R.string.profile_group_community))
+    SettingsCard {
+        MenuRow(stringResource(R.string.profile_community_title), enabled = !state.busy) { onCommunity(ProfileCommunityTab.Replies) }
+        MenuRow(stringResource(R.string.profile_stat_topics), enabled = !state.busy) { onCommunity(ProfileCommunityTab.Topics) }
+        MenuRow(stringResource(R.string.profile_stat_comments), enabled = !state.busy) { onCommunity(ProfileCommunityTab.Comments) }
+        MenuRow(stringResource(R.string.profile_tab_following), enabled = !state.busy) { onCommunity(ProfileCommunityTab.Following) }
+    }
+    SectionTitle(stringResource(R.string.profile_group_account))
+    SettingsCard {
+        MenuRow(stringResource(R.string.edit_profile), enabled = !state.busy, onClick = onEdit)
+        MenuRow(stringResource(R.string.account_security), enabled = !state.busy, onClick = onAccount)
+        MenuRow(stringResource(R.string.profile_menu_notifications), enabled = !state.busy, onClick = onNotifications)
+        MenuRow(stringResource(R.string.app_preferences), enabled = !state.busy, onClick = onPreferences)
+        MenuRow(stringResource(R.string.profile_menu_privacy), enabled = !state.busy, onClick = onPrivacy)
+        MenuRow(stringResource(R.string.frequently_asked_questions), enabled = !state.busy, onClick = onSupport)
+        MenuRow(stringResource(R.string.about), enabled = !state.busy, onClick = onAbout)
+        if (state.role != "guest") {
+            MenuRow(stringResource(R.string.profile_menu_delete), enabled = !state.busy, onClick = onDeletion)
         }
     }
 }

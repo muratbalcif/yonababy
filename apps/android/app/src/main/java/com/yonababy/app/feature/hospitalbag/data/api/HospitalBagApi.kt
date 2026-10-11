@@ -1,6 +1,11 @@
 package com.yonababy.app.feature.hospitalbag.data.api
 
 import com.yonababy.app.feature.hospitalbag.model.HospitalBag
+import com.yonababy.app.feature.hospitalbag.model.HospitalBagApply
+import com.yonababy.app.feature.hospitalbag.model.HospitalBagApplyBody
+import com.yonababy.app.feature.hospitalbag.model.HospitalBagGuides
+import com.yonababy.app.feature.hospitalbag.model.HospitalBagListDetail
+import com.yonababy.app.feature.hospitalbag.model.HospitalBagLists
 import com.yonababy.app.feature.hospitalbag.model.HospitalBagWrite
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -24,4 +29,16 @@ interface HospitalBagApi {
 
     @POST("/api/v1/hospital-bag/reset")
     suspend fun reset(): HospitalBag
+
+    @GET("/api/v1/hospital-bag/lists")
+    suspend fun lists(): HospitalBagLists
+
+    @GET("/api/v1/hospital-bag/lists/{code}")
+    suspend fun list(@Path("code") code: String): HospitalBagListDetail
+
+    @POST("/api/v1/hospital-bag/lists/{code}")
+    suspend fun applyList(@Path("code") code: String, @Body body: HospitalBagApplyBody): HospitalBagApply
+
+    @GET("/api/v1/hospital-bag/guides")
+    suspend fun guides(): HospitalBagGuides
 }

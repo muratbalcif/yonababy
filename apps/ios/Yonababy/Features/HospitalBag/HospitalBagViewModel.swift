@@ -9,6 +9,13 @@ final class HospitalBagViewModel {
     var error: String?
     var busy = false
     var confirmReset = false
+    var page = "mine"
+    var lists: [HospitalBagList] = []
+    var guides: [HospitalBagGuide] = []
+    var listsError: String?
+    var guidesError: String?
+    var openList: HospitalBagListDetail?
+    var notice: String?
 
     init(bags: any HospitalBagRepositoryProtocol) {
         self.bags = bags
@@ -22,6 +29,41 @@ final class HospitalBagViewModel {
             error = nil
         } catch {
             self.error = HospitalBagViewModel.message(error)
+        }
+        do {
+            lists = try await bags.lists()
+            listsError = nil
+        } catch {
+            listsError = HospitalBagViewModel.message(error)
+        }
+        do {
+            guides = try await bags.guides()
+            guidesError = nil
+        } catch {
+            guidesError = HospitalBagViewModel.message(error)
+        }
+    }
+
+    func openList(code: String) async {
+        do {
+            openList = try await bags.list(code: code)
+            listsError = nil
+        } catch {
+            listsError = HospitalBagViewModel.message(error)
+        }
+    }
+
+    func applyList(code: String, itemIds: [String]?) async {
+        let previous = bag
+        do {
+            let result = try await bags.applyList(code: code, itemIds: itemIds)
+            bag = result.bag
+            openList = nil
+            notice = "\(result.added) ürün eklendi. \(result.alreadyPresent) ürün zaten çantandaydı."
+            listsError = nil
+        } catch {
+            bag = previous
+            listsError = HospitalBagViewModel.message(error)
         }
     }
 

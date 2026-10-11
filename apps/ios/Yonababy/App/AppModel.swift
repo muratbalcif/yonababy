@@ -39,6 +39,7 @@ final class AppModel {
     var editingDate = false
     var journalOpen = false
     var bagOpen = false
+    var prenatalOpen = false
     var birthOpen = false
     var storyOpen = false
     var undoBirthConfirm = false
@@ -69,6 +70,7 @@ final class AppModel {
     let namesScreen: BabyNameListViewModel
     let inboxScreen: InboxViewModel
     let bagScreen: HospitalBagViewModel
+    let prenatalScreen: PrenatalViewModel
     let ads: AdManager
     let settings: SettingsClient
     let watch: any WatchPublishing
@@ -140,6 +142,7 @@ final class AppModel {
         self.namesScreen = BabyNameListViewModel(names: container.babyNames)
         self.inboxScreen = InboxViewModel(api: container.api)
         self.bagScreen = HospitalBagViewModel(bags: container.hospitalBag)
+        self.prenatalScreen = PrenatalViewModel(tests: container.prenatal)
         self.watch = watch
         watch.onOpen = { [weak self] url in
             self?.open(url: url)
@@ -486,6 +489,10 @@ final class AppModel {
 
     func openBag() {
         bagOpen = true
+    }
+
+    func openPrenatal() {
+        prenatalOpen = true
     }
 
     func closeJournal() {

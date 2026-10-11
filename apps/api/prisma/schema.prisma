@@ -63,6 +63,7 @@ model User {
   journalPhotoRewards     JournalPhotoReward[]
   storyBookPurchases      StoryBookPurchase[]
   hospitalBagItems        UserHospitalBagItem[]
+  prenatalTests           UserPrenatalTest[]
 }
 
 model IdentityProviderAccount {
@@ -131,6 +132,7 @@ model Pregnancy {
   sharings  CoupleSharing[]
   storyBookPurchases StoryBookPurchase[]
   hospitalBagItems   UserHospitalBagItem[]
+  prenatalTests      UserPrenatalTest[]
 
   // Tek aktif kayıt PostgreSQL kısmi benzersiz indeksiyle tutulur.
   @@index([userId, status])
@@ -1028,6 +1030,7 @@ model HospitalBagItem {
   updatedAt      DateTime @updatedAt @default(now())
   category       HospitalBagCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   userItems      UserHospitalBagItem[]
+  packLinks      HospitalBagTemplateItem[]
 
   @@index([categoryId, sortOrder])
   @@index([isActive])
@@ -1054,4 +1057,112 @@ model UserHospitalBagItem {
   @@index([userId, pregnancyId])
   @@index([userId, templateItemId])
   @@index([categoryId])
+}
+
+model HospitalBagTemplate {
+  id             String   @id @default(uuid()) @db.Uuid
+  code           String   @unique
+  titleTr        String
+  titleEn        String
+  descriptionTr  String?
+  descriptionEn  String?
+  sortOrder      Int
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt @default(now())
+  items          HospitalBagTemplateItem[]
+
+  @@index([isActive, sortOrder])
+}
+
+model HospitalBagTemplateItem {
+  id         String   @id @default(uuid()) @db.Uuid
+  templateId String   @db.Uuid
+  itemId     String   @db.Uuid
+  sortOrder  Int
+  template   HospitalBagTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  item       HospitalBagItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@unique([templateId, itemId])
+  @@index([templateId, sortOrder])
+}
+
+model HospitalBagGuide {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique
+  titleTr   String
+  titleEn   String
+  bodyTr    String
+  bodyEn    String
+  sortOrder Int
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt @default(now())
+
+  @@index([isActive, sortOrder])
+}
+
+model PrenatalTestDefinition {
+  id                 String   @id @default(uuid()) @db.Uuid
+  code               String   @unique
+  titleTr            String
+  titleEn            String
+  descriptionTr      String?
+  descriptionEn      String?
+  startDay           Int?
+  endDay             Int?
+  category           String
+  testKind           String
+  recommendationType String
+  screeningGroup     String?
+  sourceName         String
+  sourceUrl          String
+  guidelineVersion   String
+  isActive           Boolean  @default(true)
+  sortOrder          Int
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt @default(now())
+  userTests          UserPrenatalTest[]
+
+  @@index([isActive, sortOrder])
+}
+
+model UserPrenatalTest {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @db.Uuid
+  pregnancyId      String?   @db.Uuid
+  definitionId     String?   @db.Uuid
+  customTitle      String?
+  status           String
+  appointmentAt    DateTime?
+  completedAt      DateTime?
+  doctorName       String?
+  hospitalName     String?
+  notes            String?
+  reminderEnabled  Boolean   @default(false)
+  reminderAt       DateTime?
+  reminderSentAt   DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt @default(now())
+  user             User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  pregnancy        Pregnancy? @relation(fields: [pregnancyId], references: [id], onDelete: Restrict)
+  definition       PrenatalTestDefinition? @relation(fields: [definitionId], references: [id], onDelete: Restrict)
+  attachments      PrenatalTestAttachment[]
+
+  @@index([userId, pregnancyId])
+  @@index([userId, definitionId])
+  @@index([reminderEnabled, reminderAt])
+}
+
+model PrenatalTestAttachment {
+  id               String   @id @default(uuid()) @db.Uuid
+  userTestId       String   @db.Uuid
+  storageKey       String   @unique
+  originalFileName String
+  mimeType         String
+  size             Int
+  createdAt        DateTime @default(now())
+  userTest         UserPrenatalTest @relation(fields: [userTestId], references: [id], onDelete: Restrict)
+
+  @@index([userTestId])
 }

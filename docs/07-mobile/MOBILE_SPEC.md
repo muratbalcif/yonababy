@@ -21,8 +21,11 @@ Bugün ekranı kayıtlı gebelik haftasını, yayımlanmış haftalık gelişimi
 ## Doğuma hazırlık
 Üçüncü trimesterde ana sayfada kısa bir kart açılır. Ekran mevcut manevi ayrıntıyı kullanır. İçerik `dogum-hazirlik` kategorisinden gelir. Tıbbi doğum önerisi yazılmaz. Doğum Çantam ana sayfa, profildeki gebelik yolculuğu ve doğuma hazırlık ekranından açılır. Açıldığı sekme seçili kalır. İlerleme yalnız çantaya konan ürünlerdendir. Liste genel bir hazırlık önerisidir.
 
+## Tahlil ve kontroller
+Tahlil ve Kontrollerim ana sayfadaki Yaklaşan Kontroller, Bebeğim ekranı ve profildeki Sağlık Takvimim satırından açılır. Açıldığı sekme seçili kalır. Liste sunucudaki gebelik günü pencerelerini kullanır. İkili, NIPT, üçlü ve dörtlü tarama birbirinin yerine geçen seçeneklerdir. Uygulama sonucu yorumlamaz.
+
 ## Doğum çantası
-Android ve iOS aynı `GET /api/v1/hospital-bag` yanıtını kullanır. Misafir de sunucu kullanıcısıdır; hesap bağlanınca aynı kullanıcı kimliği ve işaretler kalır. Başarısız kayıt önceki durumu ekranda bırakır.
+Android ve iOS aynı `GET /api/v1/hospital-bag` yanıtını kullanır. Ekranın iç sekmeleri Çantam, Hazır Listeler ve Önerilerdir. Alt menü değişmez; açıldığı sekme seçili kalır. Misafir de sunucu kullanıcısıdır; hesap bağlanınca aynı kullanıcı kimliği ve işaretler kalır. Başarısız kayıt önceki durumu ekranda bırakır.
 
 ## İçerik sunumu
 Gebelik bilgisi ile manevi içerik görsel ve metinsel olarak ayrıştırılır. Manevi modül tercihe bağlıdır. Kaynak bilgisi içerik detayında görülebilir.

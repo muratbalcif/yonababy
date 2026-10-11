@@ -102,6 +102,7 @@ fun WeekDetail(
     onOpenMemory: (JournalEntry) -> Unit,
     onOpenMemories: () -> Unit,
     onRetryMemories: () -> Unit,
+    onPrenatal: () -> Unit = {},
 ) {
     val weekLine = weekLine(state)
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -151,6 +152,15 @@ fun WeekDetail(
             if (sources.isNotEmpty()) Sources(sources) { onEffect(PregnancyUiEffect.OpenSource(it)) }
         }*/
        // WeekRuler(state.week)
+        Text(
+            stringResource(R.string.prenatal_baby),
+            color = Fuchsia,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .clickable(onClick = onPrenatal)
+                .semantics { role = Role.Button },
+        )
         BabyWorld(babyName, memories, onChooseName, onAddMemory, onOpenMemory, onOpenMemories, onRetryMemories)
     }
 }

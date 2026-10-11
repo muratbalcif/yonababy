@@ -47,6 +47,12 @@
 | HospitalBagCategory | id, code, nameTr, nameEn, descriptionTr, descriptionEn, icon, sortOrder, isActive | Hazır doğum çantası kategorisi. Kod tektir |
 | HospitalBagItem | id, categoryId, code, nameTr, nameEn, quantity, unit, priority, sortOrder, isActive | Hazır ürün. Miktar öneridir, tıbbi zorunluluk değildir. Kod tektir |
 | UserHospitalBagItem | id, userId, pregnancyId, templateItemId, categoryId, customName, customQuantity, status, note, removed | Kullanıcının hazırlık kaydı. Aynı gebelikte aynı hazır ürün bir kez durur. Özel üründe ad zorunludur. Başka gebeliğin satırı sıfırlanmaz |
+| PrenatalTestDefinition | id, code, titleTr, titleEn, descriptionTr, descriptionEn, startDay, endDay, category, testKind, recommendationType, screeningGroup, sourceName, sourceUrl, guidelineVersion, isActive, sortOrder | Katalog tanımı. Aralık gebelik günüdür. Kod tektir |
+| UserPrenatalTest | id, userId, pregnancyId, definitionId, customTitle, status, appointmentAt, completedAt, doctorName, hospitalName, notes, reminderEnabled, reminderAt, reminderSentAt | Kişisel plan. Gebelik tarihi değişince satır yeniden yazılmaz. Aynı gebelikte aynı tanım bir kez durur |
+| PrenatalTestAttachment | id, userTestId, storageKey, originalFileName, mimeType, size, createdAt | Sonuç belgesi. Gövde veritabanında durmaz. Herkese açık adres yoktur |
+| HospitalBagTemplate | id, code, titleTr, titleEn, descriptionTr, descriptionEn, sortOrder, isActive | Hazır liste paketi. Kod tektir. Kullanıcı satırını silmez |
+| HospitalBagTemplateItem | id, templateId, itemId, sortOrder | Paketteki hazır ürün. Aynı pakette aynı ürün bir kez durur |
+| HospitalBagGuide | id, code, titleTr, titleEn, bodyTr, bodyEn, sortOrder, isActive | Doğum çantası önerisi. Tıbbi zorunluluk değildir |
 | CoupleSharing | id, ownerUserId, partnerUserId, pregnancyId, status, createdAt, updatedAt, endedAt | Tek açık paylaşım. `pending` veya `active` gebelik başına bir satır |
 | CoupleInvitation | id, sharingId, invitedEmail, tokenHash, message, status, expiresAt, acceptedAt, createdAt, revokedAt | Ham token saklanmaz |
 | CoupleMemory | id, sharingId, createdByUserId, title, body, memoryDate, createdAt, updatedAt | Ortak anı. Sahibin kişisel anısından ayrıdır |

@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import { adminRequest, describeAdminError } from '@/features/content/content-api';
+import { HospitalBagLibraryPanel } from './library-panel';
 
 type Category = {
   id: string;
@@ -164,7 +165,7 @@ export default function HospitalBagAdminPage() {
   return (
     <main className="stack">
       <h1>Doğum Çantası</h1>
-      <p>Hazır kategoriler ve ürünler. Kullanıcı notları bu ekranda yoktur.</p>
+      <p>Ürünler, kategoriler ve hazır listeler. Kullanıcı notları bu ekranda yoktur.</p>
       {message ? <p>{message}</p> : null}
       <section>
         <h2>Yeni kategori</h2>
@@ -225,6 +226,7 @@ export default function HospitalBagAdminPage() {
           ))}
         </ul>
       </section>
+      <HospitalBagLibraryPanel />
     </main>
   );
 }

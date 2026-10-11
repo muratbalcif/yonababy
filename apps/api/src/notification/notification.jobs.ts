@@ -1,4 +1,4 @@
-import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, Optional, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   formatIsoDate,
@@ -11,6 +11,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { assertStaffPermission } from '../access/assert-staff.js';
 import { NotificationService, type NoticeDraft } from './notification.service.js';
 import { NotificationScheduleRunner } from './notification-schedule.runner.js';
+import { PrenatalReminderService, prenatalReminderCopy } from '../prenatal/prenatal-reminder.js';
 
 @Injectable()
 export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
@@ -23,6 +24,7 @@ export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly notices: NotificationService,
     private readonly schedules: NotificationScheduleRunner,
+    @Optional() private readonly prenatal: PrenatalReminderService | null = null,
   ) {}
 
   onModuleInit(): void {
@@ -52,6 +54,22 @@ export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
       await this.schedules.tick(now);
     } catch (error) {
       this.logger.error(error instanceof Error ? error.message : 'notification_schedule_failed');
+    }
+    try {
+      await this.prenatal?.dispatch(now, async (input) => {
+        const result = await this.notices.publish({
+          userId: input.userId,
+          type: 'CARE',
+          title: prenatalReminderCopy.title,
+          body: prenatalReminderCopy.body,
+          deepLink: 'nur://prenatal',
+          referenceId: `prenatal:${input.userTestId}:${input.reminderAt}`,
+          deduplicationKey: `prenatal:${input.userTestId}:${input.reminderAt}`,
+        });
+        return result.outcome === 'created';
+      });
+    } catch (error) {
+      this.logger.error(error instanceof Error ? error.message : 'prenatal_reminder_failed');
     }
     const date = formatIsoDate(istanbulToday(now));
     if (this.lastDaily !== date) {

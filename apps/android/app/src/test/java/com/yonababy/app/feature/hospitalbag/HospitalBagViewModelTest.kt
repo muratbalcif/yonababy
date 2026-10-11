@@ -5,6 +5,10 @@ import com.yonababy.app.feature.hospitalbag.domain.repository.HospitalBagReposit
 import com.yonababy.app.feature.hospitalbag.model.HospitalBag
 import com.yonababy.app.feature.hospitalbag.model.HospitalBagCategory
 import com.yonababy.app.feature.hospitalbag.model.HospitalBagItem
+import com.yonababy.app.feature.hospitalbag.model.HospitalBagApply
+import com.yonababy.app.feature.hospitalbag.model.HospitalBagGuide
+import com.yonababy.app.feature.hospitalbag.model.HospitalBagList
+import com.yonababy.app.feature.hospitalbag.model.HospitalBagListDetail
 import com.yonababy.app.feature.hospitalbag.model.HospitalBagWrite
 import com.yonababy.app.feature.hospitalbag.viewmodel.HospitalBagViewModel
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +67,10 @@ private class FakeBag(var bag: HospitalBag) : HospitalBagRepository {
     override suspend fun update(id: String, body: HospitalBagWrite) = reply()
     override suspend fun remove(id: String) = reply()
     override suspend fun reset() = reply()
+    override suspend fun lists() = emptyList<HospitalBagList>()
+    override suspend fun list(code: String) = HospitalBagListDetail(code = code)
+    override suspend fun applyList(code: String, itemIds: List<String>?) = HospitalBagApply(bag = reply())
+    override suspend fun guides() = emptyList<HospitalBagGuide>()
     private fun reply(): HospitalBag {
         if (fail) throw ApiException(400, "olmadı")
         return next ?: bag

@@ -67,15 +67,29 @@ import com.yonababy.app.BuildConfig
 import com.yonababy.app.feature.ads.page.BannerAd
 import com.yonababy.app.feature.daily.model.dailyCategoryLabel
 import com.yonababy.app.feature.daily.model.dailyUserCategories
+import com.yonababy.app.feature.profile.page.ProfileSettingsMenus
+import com.yonababy.app.feature.profile.state.ProfileCommunityTab
 
 @Composable
 fun SettingsHomeScreen(
+    state: UiState,
     onAccount: () -> Unit,
     onNotifications: () -> Unit,
     onPreferences: () -> Unit,
     onPrivacy: () -> Unit,
     onSupport: () -> Unit,
     onAbout: () -> Unit,
+    onCouple: () -> Unit,
+    onPregnancy: () -> Unit,
+    onStory: () -> Unit,
+    onHospitalBag: () -> Unit,
+    onPrenatal: () -> Unit,
+    onBabyName: () -> Unit,
+    onJournal: () -> Unit,
+    onFavorites: () -> Unit,
+    onEdit: () -> Unit,
+    onDeletion: () -> Unit,
+    onCommunity: (ProfileCommunityTab) -> Unit,
 ) {
     Column(
         Modifier
@@ -83,16 +97,29 @@ fun SettingsHomeScreen(
             .background(Color.White)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        MenuRow(stringResource(R.string.account_security), onClick = onAccount)
-        MenuRow(stringResource(R.string.notifications), onClick = onNotifications)
-        MenuRow(stringResource(R.string.app_preferences), onClick = onPreferences)
-        MenuRow(stringResource(R.string.privacy), onClick = onPrivacy)
-        MenuRow(stringResource(R.string.help_support), onClick = onSupport)
-        MenuRow(stringResource(R.string.about), onClick = onAbout)
+        ProfileSettingsMenus(
+            state = state,
+            onCouple = onCouple,
+            onPregnancy = onPregnancy,
+            onStory = onStory,
+            onHospitalBag = onHospitalBag,
+            onPrenatal = onPrenatal,
+            onBabyName = onBabyName,
+            onJournal = onJournal,
+            onFavorites = onFavorites,
+            onEdit = onEdit,
+            onNotifications = onNotifications,
+            onPrivacy = onPrivacy,
+            onPreferences = onPreferences,
+            onAccount = onAccount,
+            onSupport = onSupport,
+            onAbout = onAbout,
+            onDeletion = onDeletion,
+            onCommunity = onCommunity,
+        )
         if (!isKeyboardVisible()) BannerAd()
-
     }
 }
 

@@ -53,6 +53,14 @@ private final class FakeHospitalBag: HospitalBagRepositoryProtocol, @unchecked S
     func update(id: String, body: HospitalBagWrite) async throws -> HospitalBag { try reply() }
     func remove(id: String) async throws -> HospitalBag { try reply() }
     func reset() async throws -> HospitalBag { try reply() }
+    func lists() async throws -> [HospitalBagList] { [] }
+    func list(code: String) async throws -> HospitalBagListDetail {
+        HospitalBagListDetail(code: code, titleTr: code, titleEn: code, descriptionTr: nil, descriptionEn: nil, itemCount: 0, items: [])
+    }
+    func applyList(code: String, itemIds: [String]?) async throws -> HospitalBagApply {
+        HospitalBagApply(added: 0, alreadyPresent: 0, bag: try reply())
+    }
+    func guides() async throws -> [HospitalBagGuide] { [] }
     private func reply() throws -> HospitalBag {
         if fail { throw APIFailure(status: 400, message: "olmadı") }
         return bag

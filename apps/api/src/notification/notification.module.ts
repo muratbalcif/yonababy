@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ContentModule } from '../content/content.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import { PregnancyModule } from '../pregnancy/pregnancy.module.js';
+import { PrenatalModule } from '../prenatal/prenatal.module.js';
 import { FcmProvider } from './fcm.provider.js';
 import { FcmService } from './fcm.service.js';
 import { AdminNotificationService } from './admin-notification.service.js';
@@ -15,7 +16,7 @@ import { NotificationService } from './notification.service.js';
 import { PUSH_PROVIDER } from './push-provider.js';
 
 @Module({
-  imports: [IdentityModule, ContentModule, PregnancyModule],
+  imports: [IdentityModule, ContentModule, PregnancyModule, PrenatalModule],
   controllers: [NotificationController, NotificationAdminController],
   providers: [
     NotificationService,

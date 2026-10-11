@@ -1,7 +1,8 @@
 import type { PrismaService } from '../prisma/prisma.service.js';
+import { planPackApply } from './hospital-bag.apply.js';
 import { bagRowInScope } from './hospital-bag.assemble.js';
 import type { HospitalBagDb } from './hospital-bag.db.js';
-import type { BagCategoryRow, BagTemplateRow, BagUserRow } from './hospital-bag.model.js';
+import type { BagCategoryRow, BagGuideRow, BagPackRow, BagTemplateRow, BagUserRow } from './hospital-bag.model.js';
 
 export class PrismaHospitalBagDb implements HospitalBagDb {
   constructor(private readonly prisma: PrismaService) {}
@@ -14,6 +15,38 @@ export class PrismaHospitalBagDb implements HospitalBagDb {
   async templates(): Promise<BagTemplateRow[]> {
     const rows = await this.prisma.hospitalBagItem.findMany({ orderBy: [{ sortOrder: 'asc' }, { code: 'asc' }] });
     return rows.map(stripTemplate);
+  }
+
+  async packs(): Promise<BagPackRow[]> {
+    const rows = await this.prisma.hospitalBagTemplate.findMany({
+      orderBy: [{ sortOrder: 'asc' }, { code: 'asc' }],
+      include: { items: { orderBy: { sortOrder: 'asc' } } },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      code: row.code,
+      titleTr: row.titleTr,
+      titleEn: row.titleEn,
+      descriptionTr: row.descriptionTr,
+      descriptionEn: row.descriptionEn,
+      sortOrder: row.sortOrder,
+      isActive: row.isActive,
+      items: row.items.map((item) => ({ itemId: item.itemId, sortOrder: item.sortOrder })),
+    }));
+  }
+
+  async guides(): Promise<BagGuideRow[]> {
+    const rows = await this.prisma.hospitalBagGuide.findMany({ orderBy: [{ sortOrder: 'asc' }, { code: 'asc' }] });
+    return rows.map((row) => ({
+      id: row.id,
+      code: row.code,
+      titleTr: row.titleTr,
+      titleEn: row.titleEn,
+      bodyTr: row.bodyTr,
+      bodyEn: row.bodyEn,
+      sortOrder: row.sortOrder,
+      isActive: row.isActive,
+    }));
   }
 
   async rows(userId: string): Promise<BagUserRow[]> {
@@ -52,6 +85,22 @@ export class PrismaHospitalBagDb implements HospitalBagDb {
       update: data,
     });
     return stripUser(saved);
+  }
+
+  async commitPack(userId: string, pregnancyId: string | null, selected: BagTemplateRow[], now: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const stored = await tx.userHospitalBagItem.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } });
+      const plan = planPackApply({ userId, pregnancyId, rows: stored.map(stripUser), selected, now });
+      for (const row of plan.saves) {
+        const data = userData(row);
+        await tx.userHospitalBagItem.upsert({
+          where: { id: row.id },
+          create: { id: row.id, ...data },
+          update: data,
+        });
+      }
+      return { added: plan.added, alreadyPresent: plan.alreadyPresent };
+    });
   }
 
   async remove(userId: string, id: string): Promise<boolean> {
@@ -112,6 +161,22 @@ function stripTemplate(row: {
   isActive: boolean;
 }): BagTemplateRow {
   return row;
+}
+
+function userData(row: BagUserRow) {
+  return {
+    userId: row.userId,
+    pregnancyId: row.pregnancyId,
+    templateItemId: row.templateItemId,
+    categoryId: row.categoryId,
+    customName: row.customName,
+    customQuantity: row.customQuantity,
+    status: row.status,
+    note: row.note,
+    removed: row.removed,
+    createdAt: new Date(row.createdAt),
+    updatedAt: new Date(row.updatedAt),
+  };
 }
 
 function stripUser(row: {

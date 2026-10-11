@@ -30,6 +30,14 @@ class MainTabTest {
     }
 
     @Test
+    fun prenatalKeepsTheTabThatOpenedIt() {
+        assertEquals(MainTab.Home, activeTab(Route.Prenatal, prenatalOrigin = Route.Home))
+        assertEquals(MainTab.Pregnancy, activeTab(Route.Prenatal, prenatalOrigin = Route.Week(12)))
+        assertEquals(MainTab.Profile, activeTab(Route.Prenatal, prenatalOrigin = Route.Settings))
+        assertNull(tabRoot(Route.Prenatal, MainTab.Pregnancy, prenatalOrigin = Route.Week(12)))
+    }
+
+    @Test
     fun eachTabOpensItsRoot() {
         assertEquals(Route.Home, tabRoot(Route.Forum, MainTab.Home))
         assertEquals(Route.Pregnancy, tabRoot(Route.Home, MainTab.Pregnancy))

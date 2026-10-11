@@ -1,6 +1,7 @@
 package com.yonababy.app.navigation
 
 import com.yonababy.app.feature.journal.model.JournalEntry
+import com.yonababy.app.feature.profile.state.ProfileCommunityTab
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -16,6 +17,7 @@ object LaunchInbox {
     @Volatile var journalCreate: Boolean = false
     @Volatile var journalEntry: JournalEntry? = null
     @Volatile var journalWeek: Int? = null
+    @Volatile var communityTab: ProfileCommunityTab? = null
 
     fun publish() {
         ticksFlow.value = ticksFlow.value + 1

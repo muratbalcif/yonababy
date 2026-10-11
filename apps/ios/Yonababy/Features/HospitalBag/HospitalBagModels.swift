@@ -45,6 +45,72 @@ struct HospitalBagItem: Decodable, Equatable, Identifiable, Sendable {
     }
 }
 
+struct HospitalBagList: Decodable, Equatable, Identifiable, Sendable {
+    var code: String
+    var titleTr: String
+    var titleEn: String
+    var descriptionTr: String?
+    var descriptionEn: String?
+    var itemCount: Int
+    var id: String { code }
+}
+
+struct HospitalBagListItem: Decodable, Equatable, Identifiable, Sendable {
+    var id: String
+    var nameTr: String
+    var nameEn: String
+    var descriptionTr: String?
+    var descriptionEn: String?
+    var quantity: Int
+    var quantityLabelTr: String
+    var quantityLabelEn: String
+    var priority: String
+}
+
+struct HospitalBagListDetail: Decodable, Equatable, Sendable {
+    var code: String
+    var titleTr: String
+    var titleEn: String
+    var descriptionTr: String?
+    var descriptionEn: String?
+    var itemCount: Int
+    var items: [HospitalBagListItem]
+}
+
+struct HospitalBagListPage: Decodable, Sendable {
+    var items: [HospitalBagList]
+}
+
+struct HospitalBagApply: Decodable, Sendable {
+    var added: Int
+    var alreadyPresent: Int
+    var bag: HospitalBag
+}
+
+struct HospitalBagApplyBody: Encodable, Sendable {
+    var itemIds: [String]?
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(itemIds, forKey: .itemIds)
+    }
+
+    private enum CodingKeys: String, CodingKey { case itemIds }
+}
+
+struct HospitalBagGuide: Decodable, Equatable, Identifiable, Sendable {
+    var code: String
+    var titleTr: String
+    var titleEn: String
+    var bodyTr: String
+    var bodyEn: String
+    var id: String { code }
+}
+
+struct HospitalBagGuidePage: Decodable, Sendable {
+    var items: [HospitalBagGuide]
+}
+
 struct HospitalBagWrite: Encodable, Sendable {
     var templateItemId: String?
     var categoryId: String?

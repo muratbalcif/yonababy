@@ -16,6 +16,7 @@ export function configureApp(
   });
   app.use(requestIdMiddleware);
   app.use('/api/v1/journal', diaryImageParser(8_388_608));
+  app.use('/api/v1/prenatal-tests', prenatalUploadParser(8_388_608));
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -45,6 +46,17 @@ export function configureApp(
     credentials: true,
   });
   app.enableShutdownHooks();
+}
+
+export function prenatalUploadParser(maxBytes: number) {
+  const parser = raw({ type: ['image/jpeg', 'image/png', 'application/pdf'], limit: maxBytes });
+  return (request: Request, response: Response, next: NextFunction) => {
+    if (request.method !== 'POST' || !request.path.endsWith('/attachments')) {
+      next();
+      return;
+    }
+    parser(request, response, next);
+  };
 }
 
 export function diaryImageParser(maxBytes: number) {

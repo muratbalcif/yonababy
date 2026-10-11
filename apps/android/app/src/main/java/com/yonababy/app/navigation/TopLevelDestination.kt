@@ -14,7 +14,7 @@ fun Route.mainTab(): TopLevelDestination? = when (this) {
     Route.Home, Route.Readings, Route.Story -> TopLevelDestination.Home
     Route.Pregnancy, Route.BabyName, is Route.Week -> TopLevelDestination.Pregnancy
     Route.Content, Route.Spirit, Route.Dhikr, Route.Daily, Route.Journal -> TopLevelDestination.Content
-    Route.HospitalBag -> null
+    Route.HospitalBag, Route.Prenatal -> null
     Route.Forum -> TopLevelDestination.Community
     Route.Profile, Route.ProfileEdit, Route.PregnancyDates, Route.Settings, Route.Account,
     Route.Password, Route.PasswordReset, Route.Notifications, Route.Inbox, Route.AppPreferences,
@@ -23,14 +23,15 @@ fun Route.mainTab(): TopLevelDestination? = when (this) {
     else -> null
 }
 
-fun activeTab(route: Route, dailyOrigin: Route? = null, bagOrigin: Route? = null): TopLevelDestination? {
+fun activeTab(route: Route, dailyOrigin: Route? = null, bagOrigin: Route? = null, prenatalOrigin: Route? = null): TopLevelDestination? {
     if (route == Route.Daily) return dailyOrigin?.mainTab() ?: TopLevelDestination.Content
     if (route == Route.HospitalBag) return bagOrigin?.mainTab() ?: TopLevelDestination.Home
+    if (route == Route.Prenatal) return prenatalOrigin?.mainTab() ?: TopLevelDestination.Home
     return route.mainTab()
 }
 
-fun tabRoot(current: Route, tab: TopLevelDestination, dailyOrigin: Route? = null, bagOrigin: Route? = null): Route? {
-    if (activeTab(current, dailyOrigin, bagOrigin) == tab) return null
+fun tabRoot(current: Route, tab: TopLevelDestination, dailyOrigin: Route? = null, bagOrigin: Route? = null, prenatalOrigin: Route? = null): Route? {
+    if (activeTab(current, dailyOrigin, bagOrigin, prenatalOrigin) == tab) return null
     return when (tab) {
         TopLevelDestination.Home -> Route.Home
         TopLevelDestination.Pregnancy -> Route.Pregnancy

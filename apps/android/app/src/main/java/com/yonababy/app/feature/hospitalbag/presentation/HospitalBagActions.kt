@@ -1,6 +1,7 @@
 package com.yonababy.app.feature.hospitalbag.presentation
 
 import com.yonababy.app.feature.hospitalbag.model.HospitalBagItem
+import com.yonababy.app.feature.hospitalbag.state.HospitalBagPage
 
 interface HospitalBagActions {
     fun load()
@@ -11,4 +12,8 @@ interface HospitalBagActions {
     fun remove(item: HospitalBagItem)
     fun askReset(open: Boolean)
     fun reset()
+    fun selectPage(page: HospitalBagPage)
+    fun openList(code: String)
+    fun closeList()
+    fun applyList(code: String, itemIds: List<String>?)
 }

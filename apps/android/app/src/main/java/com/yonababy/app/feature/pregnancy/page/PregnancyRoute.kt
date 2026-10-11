@@ -21,6 +21,7 @@ fun PregnancyRoute(
     onOpenMemory: (JournalEntry) -> Unit,
     onOpenMemories: () -> Unit,
     onRetryMemories: () -> Unit,
+    onPrenatal: () -> Unit = {},
 ) {
     PregnancyScreen(
         state,
@@ -35,5 +36,6 @@ fun PregnancyRoute(
         onOpenMemory,
         onOpenMemories,
         onRetryMemories,
+        onPrenatal,
     )
 }

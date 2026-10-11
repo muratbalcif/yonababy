@@ -7,6 +7,7 @@ import com.yonababy.app.feature.couple.data.api.CoupleApi
 import com.yonababy.app.feature.daily.data.api.DailyApi
 import com.yonababy.app.feature.forum.data.remote.ForumApi
 import com.yonababy.app.feature.hospitalbag.data.api.HospitalBagApi
+import com.yonababy.app.feature.prenatal.data.api.PrenatalApi
 import com.yonababy.app.feature.journal.data.api.JournalApi
 import com.yonababy.app.feature.notification.data.api.NotificationApi
 import com.yonababy.app.feature.pregnancy.data.api.PregnancyApi
@@ -94,6 +95,7 @@ class ApiContractTest {
         SpiritApi::class.java,
         ForumApi::class.java,
         HospitalBagApi::class.java,
+        PrenatalApi::class.java,
         StoryBookApi::class.java,
     )
 }
@@ -204,8 +206,17 @@ private val expected = listOf(
     "GET /api/v1/forum/me",
     "PUT /api/v1/forum/me/profile",
     "GET /api/v1/hospital-bag",
+    "GET /api/v1/hospital-bag/guides",
+    "GET /api/v1/hospital-bag/lists",
+    "GET /api/v1/hospital-bag/lists/{code}",
     "POST /api/v1/hospital-bag/items",
+    "POST /api/v1/hospital-bag/lists/{code}",
     "PATCH /api/v1/hospital-bag/items/{id}",
     "DELETE /api/v1/hospital-bag/items/{id}",
     "POST /api/v1/hospital-bag/reset",
+    "GET /api/v1/prenatal-tests",
+    "POST /api/v1/prenatal-tests/items",
+    "PATCH /api/v1/prenatal-tests/items/{id}",
+    "DELETE /api/v1/prenatal-tests/items/{id}",
+    "POST /api/v1/prenatal-tests/items/{id}/attachments",
 )

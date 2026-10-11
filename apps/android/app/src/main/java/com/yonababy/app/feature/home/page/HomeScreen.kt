@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Create
+import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.automirrored.outlined.List
@@ -106,6 +107,7 @@ fun HomeScreen(
     onOpenReading: (String) -> Unit,
     onBabyDevelop: () -> Unit,
     onHospitalBag: () -> Unit,
+    onPrenatal: () -> Unit,
 ) {
     val spiritOn = state.preferences.spirit
     val pregnancy = state.pregnancy
@@ -129,7 +131,10 @@ fun HomeScreen(
     val namesNote = stringResource(R.string.home_names_note)
     val bagLabel = stringResource(R.string.hospital_bag_title)
     val bagNote = stringResource(R.string.hospital_bag_note_home)
+    val prenatalLabel = stringResource(R.string.prenatal_home)
+    val prenatalNote = stringResource(R.string.prenatal_home_note)
     val actions = buildList {
+        add(TodayAction(prenatalLabel, prenatalNote, Icons.Outlined.DateRange, onPrenatal))
         add(TodayAction(bagLabel, bagNote, Icons.AutoMirrored.Outlined.List, onHospitalBag))
         add(TodayAction(writeTitle, writeNote, Icons.Outlined.Create, onJournal))
         if (spiritOn) add(TodayAction(spiritLabel, spiritNote, Icons.Outlined.FavoriteBorder, onSpirit))

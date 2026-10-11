@@ -39,6 +39,7 @@ data class UiState(
     val dailyFocus: DailyItem? = null,
     val dailyOrigin: Route? = null,
     val bagOrigin: Route? = null,
+    val prenatalOrigin: Route? = null,
     val bagReturn: String? = null,
     val dailyMissing: Boolean = false,
     val dailyDate: String? = null,

@@ -31,7 +31,16 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | PATCH | `/api/v1/hospital-bag/items/{id}` | Sahibin satırında durum, miktar veya not. Başka kullanıcı 404 |
 | DELETE | `/api/v1/hospital-bag/items/{id}` | Özel ürünü siler. Hazır ürünü listeden gizler, şablonu ve önceki durumu silmez |
 | POST | `/api/v1/hospital-bag/reset` | Yalnız bu gebeliğin işaretlerini varsayılana çevirir. Başka gebelik durur. İstemci onay sormadan çağırmaz |
-| GET/POST/PATCH | `/api/v1/admin/hospital-bag` | Katalog. `content.view` okur, `content.edit` kategori ve hazır ürün yazar. Kullanıcı notu yoktur |
+| GET | `/api/v1/hospital-bag/lists` | Aktif hazır listeler. `itemCount` paketteki aktif ürün sayısıdır |
+| GET | `/api/v1/hospital-bag/lists/{code}` | Paket ürünleri. Miktar, öncelik ve açıklama katalogdan gelir |
+| POST | `/api/v1/hospital-bag/lists/{code}` | Seçilen veya bütün ürünleri çantaya ekler. Gövde `itemIds` boşsa paketin tamamı eklenir. `added` ve `alreadyPresent` döner. Mevcut durum ve miktar durur. `PACKED` yeniden `NOT_STARTED` olmaz. İşlem tek transaction’dır |
+| GET | `/api/v1/hospital-bag/guides` | Aktif hazırlık önerileri |
+| GET/POST/PATCH | `/api/v1/admin/hospital-bag` | Katalog. `content.view` okur, `content.edit` kategori, hazır ürün, liste ve öneri yazar. Kullanıcı notu yoktur. Liste üyeleri `PUT /lists/{id}/items` ile sırayla yazılır |
+| GET | `/api/v1/prenatal-tests` | Oturumdaki kullanıcının tahlil ve kontrol planı. Pencere gebelik gününden hesaplanır. Geçmiş pencere eksik tahlil sayılmaz. Başka kullanıcının notu ve dosyası dönmez |
+| POST/PATCH/DELETE | `/api/v1/prenatal-tests/items` | Tanım satırını veya özel kontrolü yazar. Randevu silinince hatırlatma da silinir. Başka kullanıcı 404 |
+| POST | `/api/v1/prenatal-tests/items/{id}/attachments` | PDF, JPEG veya PNG. En fazla 8 MB. Kısa süreli imzalı adres döner. Herkese açık adres üretilmez |
+| GET/DELETE | `/api/v1/prenatal-tests/attachments/{id}` | Sahibin dosyasını özel olarak açar veya siler. Başka kullanıcı 404 |
+| GET/POST/PATCH | `/api/v1/admin/prenatal-tests` | Tanım kataloğu. `content.view` okur, `content.edit` yazar. Kullanıcı notu ve dosyası yoktur |
 | GET | `/api/v1/baby-names/traits` | İsim karakterleri. `key` ve Türkçe `name` |
 | GET | `/api/v1/baby-names` | Yalnız `isActive` isimler. `limit` en fazla 20. `cursor`, `gender`, `traits` (en fazla 3), `search`, `seed`. Cinsiyet gönderilmezse kız, erkek ve unisex birlikte gelir. Sıra eşleşme puanı, sonra oturum tohumudur. Yanıt `items`, `nextCursor`, `hasMore`. Kaydırma imi geçersizse 400 |
 | PUT | `/api/v1/baby-names/{id}/favorite` | `{ favorite: boolean }`. Misafir ve hesap aynı kullanıcı satırına yazar. Yayında olmayan isim 404 |

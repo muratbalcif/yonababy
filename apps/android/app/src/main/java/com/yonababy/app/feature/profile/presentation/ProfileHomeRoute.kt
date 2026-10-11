@@ -30,11 +30,14 @@ fun ProfileHomeRoute(
     onDeletion: () -> Unit,
     onOpenForum: () -> Unit,
     onHospitalBag: () -> Unit,
+    onPrenatal: () -> Unit = {},
 ) {
     val model: ProfileCommunityViewModel = hiltViewModel()
     val community by model.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.role, state.userId) {
-        model.open(state.role == "guest", state.userId)
+        val tab = LaunchInbox.communityTab
+        LaunchInbox.communityTab = null
+        model.open(state.role == "guest", state.userId, tab)
     }
     ProfileHubScreen(
         state = state,

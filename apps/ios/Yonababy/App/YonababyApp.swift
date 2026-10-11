@@ -174,6 +174,9 @@ struct RootView: View {
         .fullScreenCover(isPresented: $model.bagOpen) {
             HospitalBagView(model: model.bagScreen, onClose: { model.bagOpen = false })
         }
+        .fullScreenCover(isPresented: $model.prenatalOpen) {
+            PrenatalView(model: model.prenatalScreen, onClose: { model.prenatalOpen = false })
+        }
         .fullScreenCover(isPresented: $model.journalOpen) {
             JournalFlowView(
                 list: model.journalList,

@@ -17,9 +17,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -136,7 +142,7 @@ fun AppNavHost() {
             onShellVisible = model::syncNoticeAccess,
         ) {
         Surface(modifier = Modifier.fillMaxSize(), color = Cream) {
-            val tab = activeTab(state.route, state.dailyOrigin, state.bagOrigin)
+            val tab = activeTab(state.route, state.dailyOrigin, state.bagOrigin, state.prenatalOrigin)
             if (tab == null) {
                 Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                     Box(Modifier.weight(1f)) {
@@ -158,7 +164,13 @@ fun AppNavHost() {
                             ScreenToolbar(
                                 routeTitle(state.route),
                                 shellBackTarget(state.route)?.let { { model.backWithinShell() } },
-                                actions = {},
+                                actions = {
+                                    if (state.route == Route.Profile) {
+                                        IconButton(onClick = model::openSettings) {
+                                            Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.settings))
+                                        }
+                                    }
+                                },
                             )
                         }
                     },
@@ -309,6 +321,7 @@ private fun ShellRoutes(
             onProfile = model::openProfile,
             onReminders = model::openReminders,
             onHospitalBag = { model.openHospitalBag() },
+            onPrenatal = { model.openPrenatal() },
             onBabyDevelop = { model.openTab(MainTab.Pregnancy) },
         )
         Route.Story -> StoryRoute(state, model::backWithinShell) { entry ->
@@ -340,6 +353,7 @@ private fun ShellRoutes(
         Route.Readings -> ReadingsRoute(state.dailyReadings, state.dailyDate, state.dailyNotice, model::backWithinShell)
         Route.Journal -> JournalRoute(state.userId, state.role == "guest", state.pregnancy?.babyName, model::openContent, playPhoto)
         Route.HospitalBag -> com.yonababy.app.feature.hospitalbag.presentation.HospitalBagRoute(model::backWithinShell)
+        Route.Prenatal -> com.yonababy.app.feature.prenatal.presentation.PrenatalRoute(model::backWithinShell)
         Route.Reminders -> ReminderRoute(
             state.role == "guest",
             state.dailyNotify,
@@ -384,17 +398,37 @@ private fun ShellRoutes(
             onPrivacy = model::openPrivacy,
             onDeletion = model::openDeletion,
             onHospitalBag = { model.openHospitalBag() },
+            onPrenatal = { model.openPrenatal() },
             onOpenForum = model::openForum,
         )
         Route.ProfileEdit -> ProfileEditRoute(state)
         Route.PregnancyDates -> PregnancyDatesRoute(state)
         Route.Settings -> SettingsHomeScreen(
+            state,
             model::openAccount,
             model::openNotifications,
             model::openAppPreferences,
             model::openPrivacy,
             model::openSupport,
             model::openAbout,
+            onCouple = model::openCouple,
+            onPregnancy = model::openPregnancyDates,
+            onStory = model::openStory,
+            onHospitalBag = { model.openHospitalBag() },
+            onPrenatal = { model.openPrenatal() },
+            onBabyName = model::openBabyName,
+            onJournal = model::openJournal,
+            onFavorites = {
+                LaunchInbox.spiritStart = "favorites"
+                LaunchInbox.publish()
+                model.openSpirit()
+            },
+            onEdit = model::openProfileEdit,
+            onDeletion = model::openDeletion,
+            onCommunity = { tab ->
+                LaunchInbox.communityTab = tab
+                model.openProfile()
+            },
         )
         Route.Account -> AccountRoute(
             state,
@@ -431,7 +465,7 @@ private fun ShellRoutes(
         Route.About -> AboutScreen()
         Route.Deletion -> DeletionRoute(state)
         Route.Link -> LinkScreen()
-        is Route.Week -> WeekRoute(state, model::backWithinShell, model::openJournal, model::openBabyName)
+        is Route.Week -> WeekRoute(state, model::backWithinShell, model::openJournal, model::openBabyName, model::openPrenatal)
         else -> Unit
     }
 }

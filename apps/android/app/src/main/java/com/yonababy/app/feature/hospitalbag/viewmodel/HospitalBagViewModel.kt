@@ -8,6 +8,7 @@ import com.yonababy.app.feature.hospitalbag.model.HospitalBagItem
 import com.yonababy.app.feature.hospitalbag.model.HospitalBagWrite
 import com.yonababy.app.feature.hospitalbag.model.key
 import com.yonababy.app.feature.hospitalbag.presentation.HospitalBagActions
+import com.yonababy.app.feature.hospitalbag.state.HospitalBagPage
 import com.yonababy.app.feature.hospitalbag.state.HospitalBagUi
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,10 +27,19 @@ class HospitalBagViewModel @Inject constructor(
     override fun load() {
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = true, error = null) }
-            try {
-                stateFlow.update { it.copy(loading = false, bag = bags.load()) }
-            } catch (error: Exception) {
-                stateFlow.update { it.copy(loading = false, error = message(error)) }
+            val bagResult = runCatching { bags.load() }
+            val listsResult = runCatching { bags.lists() }
+            val guidesResult = runCatching { bags.guides() }
+            stateFlow.update {
+                it.copy(
+                    loading = false,
+                    bag = bagResult.getOrNull() ?: it.bag,
+                    error = bagResult.exceptionOrNull()?.let { error -> message(error as? Exception ?: Exception(error.message)) },
+                    lists = listsResult.getOrDefault(it.lists),
+                    listsError = listsResult.exceptionOrNull()?.let { error -> message(error as? Exception ?: Exception(error.message)) },
+                    guides = guidesResult.getOrDefault(it.guides),
+                    guidesError = guidesResult.exceptionOrNull()?.let { error -> message(error as? Exception ?: Exception(error.message)) },
+                )
             }
         }
     }
@@ -83,6 +93,45 @@ class HospitalBagViewModel @Inject constructor(
 
     override fun askReset(open: Boolean) {
         stateFlow.update { it.copy(confirmReset = open) }
+    }
+
+    override fun selectPage(page: HospitalBagPage) {
+        stateFlow.update { it.copy(page = page, notice = null) }
+    }
+
+    override fun openList(code: String) {
+        viewModelScope.launch {
+            stateFlow.update { it.copy(savingKey = code, listsError = null) }
+            try {
+                stateFlow.update { it.copy(savingKey = null, openList = bags.list(code)) }
+            } catch (error: Exception) {
+                stateFlow.update { it.copy(savingKey = null, listsError = message(error)) }
+            }
+        }
+    }
+
+    override fun closeList() {
+        stateFlow.update { it.copy(openList = null) }
+    }
+
+    override fun applyList(code: String, itemIds: List<String>?) {
+        viewModelScope.launch {
+            val previous = stateFlow.value.bag
+            stateFlow.update { it.copy(savingKey = code, listsError = null, notice = null) }
+            try {
+                val result = bags.applyList(code, itemIds)
+                stateFlow.update {
+                    it.copy(
+                        savingKey = null,
+                        bag = result.bag,
+                        openList = null,
+                        notice = "${result.added} ürün eklendi. ${result.alreadyPresent} ürün zaten çantandaydı.",
+                    )
+                }
+            } catch (error: Exception) {
+                stateFlow.update { it.copy(savingKey = null, bag = previous, listsError = message(error)) }
+            }
+        }
     }
 
     override fun reset() {

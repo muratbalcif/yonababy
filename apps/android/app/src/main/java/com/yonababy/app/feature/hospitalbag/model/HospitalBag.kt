@@ -36,6 +36,53 @@ data class HospitalBagItem(
     val note: String? = null,
 )
 
+data class HospitalBagList(
+    val code: String = "",
+    val titleTr: String = "",
+    val titleEn: String = "",
+    val descriptionTr: String? = null,
+    val descriptionEn: String? = null,
+    val itemCount: Int = 0,
+)
+
+data class HospitalBagListItem(
+    val id: String = "",
+    val nameTr: String = "",
+    val nameEn: String = "",
+    val descriptionTr: String? = null,
+    val descriptionEn: String? = null,
+    val quantity: Int = 0,
+    val quantityLabelTr: String = "",
+    val quantityLabelEn: String = "",
+    val priority: String = "",
+)
+
+data class HospitalBagListDetail(
+    val code: String = "",
+    val titleTr: String = "",
+    val titleEn: String = "",
+    val descriptionTr: String? = null,
+    val descriptionEn: String? = null,
+    val itemCount: Int = 0,
+    val items: List<HospitalBagListItem> = emptyList(),
+)
+
+data class HospitalBagLists(val items: List<HospitalBagList> = emptyList())
+
+data class HospitalBagApply(val added: Int = 0, val alreadyPresent: Int = 0, val bag: HospitalBag = HospitalBag())
+
+data class HospitalBagApplyBody(val itemIds: List<String>? = null)
+
+data class HospitalBagGuide(
+    val code: String = "",
+    val titleTr: String = "",
+    val titleEn: String = "",
+    val bodyTr: String = "",
+    val bodyEn: String = "",
+)
+
+data class HospitalBagGuides(val items: List<HospitalBagGuide> = emptyList())
+
 data class HospitalBagWrite(
     val templateItemId: String? = null,
     val categoryId: String? = null,

@@ -18,6 +18,17 @@ struct HospitalBagView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    Picker("Bölüm", selection: $model.page) {
+                        Text("Çantam").tag("mine")
+                        Text("Hazır Listeler").tag("lists")
+                        Text("Öneriler").tag("guides")
+                    }
+                    .pickerStyle(.segmented)
+                    if model.page == "lists" {
+                        HospitalBagListsSection(model: model, english: english)
+                    } else if model.page == "guides" {
+                        HospitalBagGuidesSection(model: model, english: english)
+                    } else {
                     progress
                     if let error = model.error {
                         Text(error).font(YonababyFont.body).foregroundStyle(YonababyColor.error)
@@ -32,6 +43,7 @@ struct HospitalBagView: View {
                         .font(YonababyFont.button)
                         .foregroundStyle(YonababyColor.muted)
                         .frame(minHeight: 48)
+                    }
                 }
                 .padding(20)
             }
