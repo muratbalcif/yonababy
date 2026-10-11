@@ -54,6 +54,7 @@ final class SessionFlowTests: XCTestCase {
         store.save(StoredTokens(accessToken: "stale", refreshToken: "stale-refresh"))
         let transport = SessionTransport()
         transport.handlers["GET /api/v1/me"] = (Data(#"{"message":"Oturum doğrulanamadı."}"#.utf8), 401)
+        transport.handlers["POST /api/v1/auth/refresh"] = (Data(#"{"message":"Oturum doğrulanamadı."}"#.utf8), 401)
         let model = AppModel(tokens: store, baseURL: APIConfiguration.fallback, transport: transport)
         await model.restoreSession()
         XCTAssertNil(store.read())
@@ -203,3 +204,4 @@ private final class CountingTransport: HTTPTransport, @unchecked Sendable {
 private func authJSON() -> Data {
     Data(#"{"user":{"id":"user-1","displayName":null,"status":"guest"},"tokens":{"accessToken":"access-1","refreshToken":"refresh-1"}}"#.utf8)
 }
+
