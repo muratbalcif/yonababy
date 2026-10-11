@@ -2,6 +2,18 @@ import XCTest
 @testable import Yonababy
 
 final class RefreshConcurrencyTests: XCTestCase {
+    func testRefreshRejectionAfterAccountSwitchIsCancellation() async throws {
+        let tokens = MemoryTokenStore()
+        tokens.save(StoredTokens(accessToken: "account-a", refreshToken: "refresh-a"))
+        let transport = SwitchingTransport(tokens: tokens, clearOnRefresh: true, rejectAfterSwitch: true)
+        let api = DependencyContainer(tokens: tokens, transport: transport).api
+        do {
+            let _: RefreshReply = try await api.get("/api/v1/first")
+            XCTFail("An old refresh failure must not invalidate the new account")
+        } catch is CancellationError {}
+        XCTAssertEqual(tokens.read()?.accessToken, "account-b")
+    }
+
     func testDelayedMutationIsNotRetriedUnderAnotherAccount() async throws {
         let tokens = MemoryTokenStore()
         tokens.save(StoredTokens(accessToken: "account-a", refreshToken: "refresh-a"))
@@ -73,22 +85,25 @@ private struct RefreshReply: Decodable { var ok: Bool }
 private actor SwitchingTransport: HTTPTransport {
     let tokens: MemoryTokenStore
     let clearOnRefresh: Bool
+    let rejectAfterSwitch: Bool
     private(set) var calls: [URLRequest] = []
 
-    init(tokens: MemoryTokenStore, clearOnRefresh: Bool) {
+    init(tokens: MemoryTokenStore, clearOnRefresh: Bool, rejectAfterSwitch: Bool = false) {
         self.tokens = tokens
         self.clearOnRefresh = clearOnRefresh
+        self.rejectAfterSwitch = rejectAfterSwitch
     }
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         calls.append(request)
         let isRefresh = request.url?.path == Endpoint.refresh
-        if isRefresh { tokens.clear() }
+        if isRefresh, rejectAfterSwitch { tokens.save(StoredTokens(accessToken: "account-b", refreshToken: "refresh-b")) }
+        else if isRefresh { tokens.clear() }
         else if !clearOnRefresh { tokens.save(StoredTokens(accessToken: "account-b", refreshToken: "refresh-b")) }
         let body = isRefresh
             ? #"{"user":{"id":"user-a","status":"active"},"tokens":{"accessToken":"a2","refreshToken":"ra2"}}"#
             : #"{"message":"expired"}"#
-        return (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: isRefresh ? 200 : 401, httpVersion: nil, headerFields: nil)!)
+        return (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: isRefresh && !rejectAfterSwitch ? 200 : 401, httpVersion: nil, headerFields: nil)!)
     }
 }
 

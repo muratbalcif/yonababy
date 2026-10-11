@@ -321,6 +321,10 @@ final class AppModel {
         }
         do {
             let id = try await devices.register(installationId: install, token: token)
+            if leaving, session?.userId == userId {
+                notices.saveServerDevice(id: id, token: token, userId: userId)
+                return
+            }
             guard !leaving, session?.userId == userId else {
                 try? await devices.deactivate(id)
                 return

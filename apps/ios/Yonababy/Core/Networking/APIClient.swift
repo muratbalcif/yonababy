@@ -30,13 +30,17 @@ actor RefreshGate {
         guard current?.sessionID == sessionID else { throw CancellationError() }
         if let latest = current?.accessToken, !latest.isEmpty, latest != stale { return latest }
         let key = sessionID ?? "anonymous"
-        if let work = pending[key] { return try await work.value }
+        if let work = pending[key] {
+            let result = await work.result
+            guard currentTokens()?.sessionID == sessionID else { throw CancellationError() }
+            return try result.get()
+        }
         let work = Task { try await renew(sessionID) }
         pending[key] = work
         defer { pending[key] = nil }
-        let token = try await work.value
+        let result = await work.result
         guard currentTokens()?.sessionID == sessionID else { throw CancellationError() }
-        return token
+        return try result.get()
     }
 }
 
@@ -139,7 +143,9 @@ struct APIClient: Sendable {
     private func send(_ original: URLRequest, path: String, sessionID: String?) async throws -> (Data, HTTPURLResponse) {
         var request = original
         let stale = request.value(forHTTPHeaderField: "Authorization").map { String($0.dropFirst(7)) }
-        let first = try await transport.send(request)
+        let first: (Data, HTTPURLResponse)
+        do { first = try await transport.send(request) }
+        catch { try checkSession(sessionID); throw error }
         try checkSession(sessionID)
         guard first.1.statusCode == 401, canRefresh(path) else {
             return first
@@ -150,10 +156,13 @@ struct APIClient: Sendable {
         } catch is CancellationError {
             throw CancellationError()
         } catch let failure as APIFailure where failure.status == 401 || failure.status == 403 {
+            try checkSession(sessionID)
             throw failure
         } catch is URLError {
+            try checkSession(sessionID)
             throw APIFailure(status: nil, message: "Bağlantı kurulamadı. Oturum duruyor.")
         } catch {
+            try checkSession(sessionID)
             throw APIFailure(status: nil, message: "Oturum yenilenemedi. Tekrar deneyebilirsin.")
         }
         guard let renewed, !renewed.isEmpty else {
@@ -161,7 +170,9 @@ struct APIClient: Sendable {
         }
         request.setValue("Bearer \(renewed)", forHTTPHeaderField: "Authorization")
         try checkSession(sessionID)
-        let result = try await transport.send(request)
+        let result: (Data, HTTPURLResponse)
+        do { result = try await transport.send(request) }
+        catch { try checkSession(sessionID); throw error }
         try checkSession(sessionID)
         return result
     }
