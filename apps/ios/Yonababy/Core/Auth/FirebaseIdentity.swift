@@ -25,8 +25,8 @@ struct FirebaseIdentity: IdentityGateway {
                 return .failed("Google kimliği doğrulanamadı.")
             }
             let credential = GoogleAuthProvider.credential(withIDToken: token, accessToken: result.user.accessToken.tokenString)
-            let result = try await Auth.auth().signIn(with: credential)
-            let firebaseToken = try await result.user.getIDToken()
+            let firebaseSession = try await Auth.auth().signIn(with: credential)
+            let firebaseToken = try await firebaseSession.user.getIDToken()
             // Firebase only proves identity; the API owns the application session.
             try? Auth.auth().signOut()
             GIDSignIn.sharedInstance.signOut()
@@ -35,7 +35,7 @@ struct FirebaseIdentity: IdentityGateway {
             if FirebaseApp.app() != nil { try? Auth.auth().signOut() }
             GIDSignIn.sharedInstance.signOut()
             let error = error as NSError
-            if error.domain == kGIDSignInErrorDomain && error.code == GIDSignInErrorCode.canceled.rawValue {
+            if error.domain == kGIDSignInErrorDomain && error.code == GIDSignInError.Code.canceled.rawValue {
                 return .cancelled
             }
             return .failed("Google ile giriş tamamlanamadı. Tekrar deneyebilirsin.")
