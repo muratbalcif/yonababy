@@ -88,7 +88,11 @@ struct ForumTopic: Decodable, Identifiable, Equatable {
         liked: Bool = false,
         pinned: Bool = false,
         resolved: Bool = false,
-        followed: Bool = false
+        followed: Bool = false,
+        status: String = "visible",
+        unread: Bool = false,
+        lastActivityAt: String? = nil,
+        createdAt: String? = nil
     ) {
         self.id = id
         self.title = title
@@ -102,10 +106,19 @@ struct ForumTopic: Decodable, Identifiable, Equatable {
         self.pinned = pinned
         self.resolved = resolved
         self.followed = followed
+        self.status = status
+        self.unread = unread
+        self.lastActivityAt = lastActivityAt
+        self.createdAt = createdAt
     }
 
+    var status: String
+    var unread: Bool
+    var lastActivityAt: String?
+    var createdAt: String?
+
     private enum CodingKeys: String, CodingKey {
-        case id, title, preview, body, category, author, replyCount, likeCount, liked, pinned, resolved, followed
+        case id, title, preview, body, category, author, replyCount, likeCount, liked, pinned, resolved, followed, status, unread, lastActivityAt, createdAt
     }
 
     init(from decoder: Decoder) throws {
@@ -122,6 +135,10 @@ struct ForumTopic: Decodable, Identifiable, Equatable {
         pinned = try box.decodeIfPresent(Bool.self, forKey: .pinned) ?? false
         resolved = try box.decodeIfPresent(Bool.self, forKey: .resolved) ?? false
         followed = try box.decodeIfPresent(Bool.self, forKey: .followed) ?? false
+        status = try box.decodeIfPresent(String.self, forKey: .status) ?? "visible"
+        unread = try box.decodeIfPresent(Bool.self, forKey: .unread) ?? false
+        lastActivityAt = try box.decodeIfPresent(String.self, forKey: .lastActivityAt)
+        createdAt = try box.decodeIfPresent(String.self, forKey: .createdAt)
     }
 }
 
@@ -138,28 +155,69 @@ struct ForumReply: Decodable, Identifiable, Equatable {
     var author: ForumAuthor
     var likeCount: Int
     var liked: Bool
+    var status: String
+    var topicTitle: String?
+    var read: Bool
+    var replyCount: Int
+    var createdAt: String?
 
-    init(id: String, topicId: String? = nil, body: String, author: ForumAuthor = ForumAuthor(nickname: "Üye"), likeCount: Int = 0, liked: Bool = false) {
+    init(
+        id: String,
+        topicId: String? = nil,
+        body: String,
+        author: ForumAuthor = ForumAuthor(nickname: "Üye"),
+        likeCount: Int = 0,
+        liked: Bool = false,
+        status: String = "visible",
+        topicTitle: String? = nil,
+        read: Bool = true,
+        replyCount: Int = 0,
+        createdAt: String? = nil
+    ) {
         self.id = id
         self.topicId = topicId
         self.body = body
         self.author = author
         self.likeCount = likeCount
         self.liked = liked
+        self.status = status
+        self.topicTitle = topicTitle
+        self.read = read
+        self.replyCount = replyCount
+        self.createdAt = createdAt
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, topicId, body, author, likeCount, liked
+        case id, topicId, body, author, likeCount, liked, status, topicTitle, read, replyCount, createdAt
     }
 
     init(from decoder: Decoder) throws {
         let box = try decoder.container(keyedBy: CodingKeys.self)
         id = try box.decode(String.self, forKey: .id)
         topicId = try box.decodeIfPresent(String.self, forKey: .topicId)
-        body = try box.decode(String.self, forKey: .body)
+        body = try box.decodeIfPresent(String.self, forKey: .body) ?? ""
         author = try box.decodeIfPresent(ForumAuthor.self, forKey: .author) ?? ForumAuthor(nickname: "Üye")
         likeCount = try box.decodeIfPresent(Int.self, forKey: .likeCount) ?? 0
         liked = try box.decodeIfPresent(Bool.self, forKey: .liked) ?? false
+        status = try box.decodeIfPresent(String.self, forKey: .status) ?? "visible"
+        topicTitle = try box.decodeIfPresent(String.self, forKey: .topicTitle)
+        read = try box.decodeIfPresent(Bool.self, forKey: .read) ?? true
+        replyCount = try box.decodeIfPresent(Int.self, forKey: .replyCount) ?? 0
+        createdAt = try box.decodeIfPresent(String.self, forKey: .createdAt)
+    }
+}
+
+struct ForumActivitySummary: Decodable, Equatable {
+    var nickname: String?
+    var topicCount: Int
+    var replyCount: Int
+    var unreadReplyCount: Int
+
+    init(nickname: String? = nil, topicCount: Int = 0, replyCount: Int = 0, unreadReplyCount: Int = 0) {
+        self.nickname = nickname
+        self.topicCount = topicCount
+        self.replyCount = replyCount
+        self.unreadReplyCount = unreadReplyCount
     }
 }
 
@@ -169,6 +227,7 @@ struct ForumTopicDetail: Decodable, Equatable {
     var replies: [ForumReply]
     var page: Int
     var hasMore: Bool
+    var focus: ForumReply? = nil
 }
 
 struct ForumReplyPage: Decodable, Equatable {

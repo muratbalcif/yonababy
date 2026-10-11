@@ -95,6 +95,21 @@ interface ForumApi {
         @Query("q") query: String?,
     ): ForumTopicPageWire
 
+    @GET("/api/v1/forum/me/summary")
+    suspend fun activitySummary(): com.yonababy.app.api.ForumActivitySummaryWire
+
+    @GET("/api/v1/forum/me/topics")
+    suspend fun myTopics(@Query("page") page: Int, @Query("limit") limit: Int): ForumTopicPageWire
+
+    @GET("/api/v1/forum/me/comments")
+    suspend fun myComments(@Query("page") page: Int, @Query("limit") limit: Int): ForumReplyPageWire
+
+    @GET("/api/v1/forum/me/replies")
+    suspend fun directReplies(@Query("page") page: Int, @Query("limit") limit: Int): ForumReplyPageWire
+
+    @GET("/api/v1/forum/me/following")
+    suspend fun myFollowing(@Query("page") page: Int, @Query("limit") limit: Int): ForumTopicPageWire
+
     @GET("/api/v1/forum/me")
     suspend fun me(@Query("page") page: Int, @Query("limit") limit: Int): ForumSelfWire
 

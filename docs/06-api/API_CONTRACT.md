@@ -106,6 +106,11 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | GET | `/api/v1/forum/topics/{id}/follow-status` | Çağıranın bu konuyu takip edip etmediği. Hesap gerekir |
 | GET | `/api/v1/forum/following` | Çağıranın takip ettiği görünür konular. `page`, `limit`, isteğe bağlı `q`. Son hareket azalan. Gizli ve silinmiş konular dönmez. Konu silinmez |
 | GET | `/api/v1/forum/me` | Hesabın rumuzu, konuları ve yanıtları. E-posta ve gebelik dönmez |
+| GET | `/api/v1/forum/me/summary` | Çağıranın rumuzu, silinmemiş konu sayısı, silinmemiş yorum sayısı ve okunmamış `FORUM_REPLY` sayısı. Misafir 403. Başka kullanıcının verisi dönmez |
+| GET | `/api/v1/forum/me/topics` | Çağıranın konuları. `page`, `limit`. Silinmiş konu dönmez. Okunmamış konu yorumu `unread` |
+| GET | `/api/v1/forum/me/comments` | Çağıranın yorumları. İlgili konu başlığı `topicTitle`. Silinmiş konu veya yorum dönmez |
+| GET | `/api/v1/forum/me/replies` | Yorumuna doğrudan verilen yanıtlar. `targetUserId` çağıran, yazar kendisi değil. Konudaki her yeni yorum buraya girmez. Gizli yanıtın gövdesi boş, durumu `hidden`. `read` okunmamış `FORUM_REPLY` bildirimine göre |
+| GET | `/api/v1/forum/me/following` | Çağıranın takip ettiği görünür konular. Okunmamış takip bildirimi `unread`. Konu silinmez |
 | PUT | `/api/v1/forum/me/profile` | `{ nickname }`. 3–24 karakter, harf ve rakam |
 | GET | `/api/v1/forum/admin/reports` | Şikâyet kuyruğu. `forum.view`. İçerik yetkisi yetmez |
 | GET | `/api/v1/forum/admin/overview` | Şikâyet, gizli içerik ve kategori sayıları. `forum.view` |

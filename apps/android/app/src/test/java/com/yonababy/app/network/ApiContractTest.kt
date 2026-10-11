@@ -194,6 +194,11 @@ private val expected = listOf(
     "POST /api/v1/forum/topics/{id}/follow",
     "DELETE /api/v1/forum/topics/{id}/follow",
     "GET /api/v1/forum/following",
+    "GET /api/v1/forum/me/summary",
+    "GET /api/v1/forum/me/topics",
+    "GET /api/v1/forum/me/comments",
+    "GET /api/v1/forum/me/replies",
+    "GET /api/v1/forum/me/following",
     "GET /api/v1/forum/me",
     "PUT /api/v1/forum/me/profile",
 )

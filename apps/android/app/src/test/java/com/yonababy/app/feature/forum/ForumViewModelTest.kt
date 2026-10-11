@@ -164,6 +164,11 @@ private class FakeForum(private val repliesGate: CompletableDeferred<ForumReplyP
     override suspend fun follow(id: String) = ok(true)
     override suspend fun unfollow(id: String) = ok(false)
     override suspend fun me() = ok(ForumSelf(selfNickname, emptyList(), emptyList()))
+    override suspend fun activitySummary() = ok(com.yonababy.app.feature.forum.model.ForumActivitySummary(selfNickname, 0, 0, 0))
+    override suspend fun myTopics(page: Int) = ok(ForumTopicPage(emptyList(), page, false))
+    override suspend fun myComments(page: Int) = ok(ForumReplyPage(emptyList(), page, false))
+    override suspend fun directReplies(page: Int) = ok(ForumReplyPage(emptyList(), page, false))
+    override suspend fun myFollowing(page: Int) = ok(ForumTopicPage(emptyList(), page, false))
     override suspend fun saveNickname(nickname: String) = ok(nickname)
 
     private fun <T> ok(value: T): AppResult<T> {

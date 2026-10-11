@@ -20,6 +20,27 @@ protocol CommunityRepositoryProtocol: Sendable {
     func profile() async throws -> ForumSelf
     func ownPosts() async throws -> ForumSelf
     func saveNickname(_ body: ForumNicknameBody) async throws -> ForumSelf
+    func activitySummary() async throws -> ForumActivitySummary
+    func myTopics(page: Int) async throws -> ForumTopicPage
+    func myComments(page: Int) async throws -> ForumReplyPage
+    func directReplies(page: Int) async throws -> ForumReplyPage
+    func myFollowing(page: Int) async throws -> ForumTopicPage
+    func focusedTopic(id: String, page: Int, replyId: String?) async throws -> ForumTopicDetail
+}
+
+extension CommunityRepositoryProtocol {
+    func activitySummary() async throws -> ForumActivitySummary { throw CommunityActivityError.unavailable }
+    func myTopics(page: Int) async throws -> ForumTopicPage { throw CommunityActivityError.unavailable }
+    func myComments(page: Int) async throws -> ForumReplyPage { throw CommunityActivityError.unavailable }
+    func directReplies(page: Int) async throws -> ForumReplyPage { throw CommunityActivityError.unavailable }
+    func myFollowing(page: Int) async throws -> ForumTopicPage { throw CommunityActivityError.unavailable }
+    func focusedTopic(id: String, page: Int, replyId: String?) async throws -> ForumTopicDetail {
+        try await topic(id: id, page: page)
+    }
+}
+
+enum CommunityActivityError: Error {
+    case unavailable
 }
 
 private let forumPageLimit = 20
@@ -40,7 +61,31 @@ struct CommunityRepository: CommunityRepositoryProtocol {
     }
 
     func topic(id: String, page: Int) async throws -> ForumTopicDetail {
-        try await api.get(Endpoint.forumTopic(id, page: page, limit: forumPageLimit))
+        try await focusedTopic(id: id, page: page, replyId: nil)
+    }
+
+    func activitySummary() async throws -> ForumActivitySummary {
+        try await api.get(Endpoint.forumActivitySummary)
+    }
+
+    func myTopics(page: Int) async throws -> ForumTopicPage {
+        try await api.get(Endpoint.forumMine("topics", page: page, limit: forumPageLimit))
+    }
+
+    func myComments(page: Int) async throws -> ForumReplyPage {
+        try await api.get(Endpoint.forumMine("comments", page: page, limit: forumPageLimit))
+    }
+
+    func directReplies(page: Int) async throws -> ForumReplyPage {
+        try await api.get(Endpoint.forumMine("replies", page: page, limit: forumPageLimit))
+    }
+
+    func myFollowing(page: Int) async throws -> ForumTopicPage {
+        try await api.get(Endpoint.forumMine("following", page: page, limit: forumPageLimit))
+    }
+
+    func focusedTopic(id: String, page: Int, replyId: String?) async throws -> ForumTopicDetail {
+        try await api.get(Endpoint.forumTopic(id, page: page, limit: forumPageLimit, replyId: replyId))
     }
 
     func replies(topicId: String, page: Int) async throws -> ForumReplyPage {

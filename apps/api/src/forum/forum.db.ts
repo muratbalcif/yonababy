@@ -205,6 +205,11 @@ export interface ForumDb {
   childCounts(parentIds: string[], viewerId: string): Promise<Map<string, number>>;
   likedIds(userId: string, targetType: string, targetIds: string[]): Promise<Set<string>>;
   listOwnReplies(authorUserId: string, page: number, limit: number): Promise<{ rows: ForumReplyRow[]; hasMore: boolean }>;
+  mineCounts(userId: string): Promise<{ topics: number; replies: number }>;
+  listDirectReplies(userId: string, page: number, limit: number): Promise<{ rows: Array<ForumReplyRow & { topicTitle: string; topicStatus: string }>; hasMore: boolean }>;
+  topicBriefs(ids: string[]): Promise<Map<string, { title: string; status: string }>>;
+  unreadForumNotices(userId: string): Promise<Array<{ type: string; referenceId: string; deepLink: string }>>;
+  markForumTopicRead(userId: string, topicId: string): Promise<void>;
   findReply(id: string): Promise<ForumReplyRow | null>;
   insertReply(row: ForumReplyRow): Promise<ForumReplyRow>;
   saveReply(row: ForumReplyRow): Promise<ForumReplyRow>;

@@ -4,6 +4,7 @@ import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +40,8 @@ import com.yonababy.app.feature.profile.model.emailVerificationLabel
 import com.yonababy.app.feature.profile.model.showsSignOut
 import com.yonababy.app.feature.profile.model.profileMonogram
 import com.yonababy.app.feature.profile.model.splitProfileName
+import com.yonababy.app.feature.profile.state.ProfileCommunityTab
+import com.yonababy.app.feature.profile.state.ProfileCommunityUi
 import com.yonababy.app.state.UiState
 import com.yonababy.app.ui.*
 
@@ -54,6 +57,18 @@ fun ProfileHubScreen(
     onSupport: () -> Unit,
     onSignOut: () -> Unit,
     onStory: () -> Unit = {},
+    community: ProfileCommunityUi = ProfileCommunityUi(),
+    onCommunity: (ProfileCommunityTab) -> Unit = {},
+    onCommunityRetry: () -> Unit = {},
+    onOpenTopic: (String, String?) -> Unit = { _, _ -> },
+    onUnfollow: (String) -> Unit = {},
+    onLoadMore: () -> Unit = {},
+    onJournal: () -> Unit = {},
+    onFavorites: () -> Unit = {},
+    onBabyName: () -> Unit = {},
+    onNotifications: () -> Unit = {},
+    onPrivacy: () -> Unit = {},
+    onDeletion: () -> Unit = {},
 ) {
     val copyEditProfile = stringResource(R.string.edit_profile)
     val copySettings1 = stringResource(R.string.settings)
@@ -73,12 +88,14 @@ fun ProfileHubScreen(
             Text(stringResource(R.string.common_loading_done), color = MutedInk, fontSize = 14.sp)
         }
 
-        ProfileHeader(state)
+        ProfileHeader(state, community.nickname, onEdit)
 
         state.notice?.let { InfoCard(it) }
         state.error?.let { Text(it, color = ErrorRed, fontSize = 14.sp, lineHeight = 20.sp) }
 
-        SectionTitle(stringResource(R.string.my_pregnancy_journey))
+        ProfileCommunitySection(community, onCommunity, onCommunityRetry, onOpenTopic, onUnfollow, onLoadMore)
+
+        SectionTitle(stringResource(R.string.profile_group_journey))
 
         PregnancyCard(
             week = week,
@@ -92,24 +109,35 @@ fun ProfileHubScreen(
             onClick = if (pregnancy?.status == "born") onStory else onPregnancy,
         )
 
-        SectionTitle(stringResource(R.string.my_profile))
-
         SettingsCard {
-            MenuRow(copyEditProfile, enabled = !state.busy, onClick = onEdit)
-            MenuRow(copySettings1, enabled = !state.busy, onClick = onSettings)
+            MenuRow(stringResource(R.string.profile_menu_baby_name), enabled = !state.busy, onClick = onBabyName)
+            MenuRow(stringResource(R.string.profile_menu_journal), enabled = !state.busy, onClick = onJournal)
+            MenuRow(stringResource(R.string.profile_menu_favorites), enabled = !state.busy, onClick = onFavorites)
         }
-
-        SectionTitle("Aile")
 
         CoupleCard(enabled = !state.busy, onClick = onCouple)
 
-        SectionTitle(stringResource(R.string.help))
+        SectionTitle(stringResource(R.string.profile_group_community))
 
         SettingsCard {
-            MenuRow(copyFrequentlyAskedQuestions2, enabled = !state.busy, onClick = onSupport)
+            MenuRow(stringResource(R.string.profile_community_title), enabled = !state.busy) { onCommunity(ProfileCommunityTab.Replies) }
+            MenuRow(stringResource(R.string.profile_stat_topics), enabled = !state.busy) { onCommunity(ProfileCommunityTab.Topics) }
+            MenuRow(stringResource(R.string.profile_stat_comments), enabled = !state.busy) { onCommunity(ProfileCommunityTab.Comments) }
+            MenuRow(stringResource(R.string.profile_tab_following), enabled = !state.busy) { onCommunity(ProfileCommunityTab.Following) }
         }
 
-        SectionTitle("Hesap")
+        SectionTitle(stringResource(R.string.profile_group_account))
+
+        SettingsCard {
+            MenuRow(copyEditProfile, enabled = !state.busy, onClick = onEdit)
+            MenuRow(stringResource(R.string.profile_menu_notifications), enabled = !state.busy, onClick = onNotifications)
+            MenuRow(stringResource(R.string.profile_menu_privacy), enabled = !state.busy, onClick = onPrivacy)
+            MenuRow(copySettings1, enabled = !state.busy, onClick = onSettings)
+            MenuRow(copyFrequentlyAskedQuestions2, enabled = !state.busy, onClick = onSupport)
+            if (state.role != "guest") {
+                MenuRow(stringResource(R.string.profile_menu_delete), enabled = !state.busy, onClick = onDeletion)
+            }
+        }
 
         AccountCard(
             state = state,
@@ -124,7 +152,7 @@ fun ProfileHubScreen(
 }
 
 @Composable
-private fun ProfileHeader(state: UiState) {
+private fun ProfileHeader(state: UiState, forumName: String?, onEdit: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -137,25 +165,24 @@ private fun ProfileHeader(state: UiState) {
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                text = if (state.role == "guest") "Merhaba 🌿" else "Merhaba, ${state.name}",
+                text = if (state.role == "guest") stringResource(R.string.guest_session) else state.name,
                 color = Ink,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
             )
-            Text(
-                text = if (state.role == "guest") {
-                    "Gebelik yolculuğuna birlikte devam edelim."
-                } else {
-                    "Gebelik yolculuğundaki bilgilerini buradan yönetebilirsin."
-                },
-                color = MutedInk,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-            )
-            if (state.role == "guest") {
-                Text(stringResource(R.string.guest_session), color = MutedInk, fontSize = 13.sp)
-            } else {
-                state.email?.let { Text(it, color = MutedInk, fontSize = 13.sp) }
+            if (state.role != "guest" && !forumName.isNullOrBlank()) {
+                Text(stringResource(R.string.profile_forum_name, forumName), color = MutedInk, fontSize = 14.sp, maxLines = 1)
+            }
+            val week = state.pregnancy?.week
+            val trimester = state.pregnancy?.trimester
+            if (state.role != "guest" && week != null) {
+                val weekLine = stringResource(R.string.profile_week_line, week)
+                val trimesterLine = if (trimester != null && trimester in 1..3) stringResource(R.string.trimester_chip, trimester) else null
+                Text(listOfNotNull(weekLine, trimesterLine).joinToString(" · "), color = MutedInk, fontSize = 14.sp, maxLines = 2)
+            }
+            if (state.role != "guest") {
+                Text(stringResource(R.string.edit_profile), color = DeepRose, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { onEdit() })
             }
         }
     }

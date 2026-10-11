@@ -57,11 +57,17 @@ struct RootView: View {
                         composer: model.topicComposer,
                         ads: model.ads,
                         guest: model.session?.status == "guest",
-                        onNotifications: { model.inboxOpen = true }
+                        onNotifications: { model.inboxOpen = true },
+                        forumTopic: model.forumTopic,
+                        forumReply: model.forumReply,
+                        onOpenedForum: {
+                            model.forumTopic = nil
+                            model.forumReply = nil
+                        }
                     )
                         .tabItem { Label("Topluluk", image: "tab_community") }
                         .tag(ShellTab.community)
-                    ProfileView(profile: model.profileScreen, shell: model)
+                    ProfileView(profile: model.profileScreen, activity: model.profileActivity, shell: model)
                         .tabItem { Label("Profil", image: "tab_person") }
                         .tag(ShellTab.profile)
                 }

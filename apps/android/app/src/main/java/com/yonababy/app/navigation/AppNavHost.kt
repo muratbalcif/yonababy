@@ -67,7 +67,7 @@ import com.yonababy.app.feature.pregnancy.presentation.WeekRoute
 import com.yonababy.app.feature.profile.presentation.AccountRoute
 import com.yonababy.app.feature.profile.presentation.DeletionRoute
 import com.yonababy.app.feature.profile.presentation.ProfileEditRoute
-import com.yonababy.app.feature.profile.page.ProfileHubScreen
+import com.yonababy.app.feature.profile.presentation.ProfileHomeRoute
 import com.yonababy.app.feature.reminder.presentation.ReminderRoute
 import com.yonababy.app.feature.settings.page.AboutScreen
 import com.yonababy.app.BuildConfig
@@ -357,7 +357,7 @@ private fun ShellRoutes(
             model::openNotifications,
             playReward,
         )
-        Route.Profile -> ProfileHubScreen(
+        Route.Profile -> ProfileHomeRoute(
             state,
             model::openProfileEdit,
             model::openPregnancyDates,
@@ -368,6 +368,17 @@ private fun ShellRoutes(
             onSupport = { model.openSupport() },
             onSignOut = model::releaseSession,
             onStory = model::openStory,
+            onJournal = model::openJournal,
+            onFavorites = {
+                LaunchInbox.spiritStart = "favorites"
+                LaunchInbox.publish()
+                model.openSpirit()
+            },
+            onBabyName = model::openBabyName,
+            onNotifications = model::openNotifications,
+            onPrivacy = model::openPrivacy,
+            onDeletion = model::openDeletion,
+            onOpenForum = model::openForum,
         )
         Route.ProfileEdit -> ProfileEditRoute(state)
         Route.PregnancyDates -> PregnancyDatesRoute(state)

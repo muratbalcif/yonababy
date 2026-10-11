@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.forum.domain
 
+import com.yonababy.app.feature.forum.model.ForumActivitySummary
 import com.yonababy.app.feature.forum.model.ForumCatalog
 import com.yonababy.app.feature.forum.model.ForumLikeResult
 import com.yonababy.app.feature.forum.model.ForumReply
@@ -27,5 +28,10 @@ interface ForumRepository {
     suspend fun follow(id: String): AppResult<Boolean>
     suspend fun unfollow(id: String): AppResult<Boolean>
     suspend fun me(): AppResult<ForumSelf>
+    suspend fun activitySummary(): AppResult<ForumActivitySummary>
+    suspend fun myTopics(page: Int): AppResult<ForumTopicPage>
+    suspend fun myComments(page: Int): AppResult<ForumReplyPage>
+    suspend fun directReplies(page: Int): AppResult<ForumReplyPage>
+    suspend fun myFollowing(page: Int): AppResult<ForumTopicPage>
     suspend fun saveNickname(nickname: String): AppResult<String>
 }
