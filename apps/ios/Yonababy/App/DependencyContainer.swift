@@ -18,15 +18,17 @@ struct DependencyContainer {
         transport: any HTTPTransport = URLSessionTransport()
     ) {
         self.tokens = tokens
-        let client = APIClient(baseURL: baseURL, transport: transport, accessToken: { tokens.read()?.accessToken })
-        client.refreshGate.renew = {
+        let authClient = APIClient(baseURL: baseURL, transport: transport, accessToken: { tokens.read()?.accessToken })
+        let gate = RefreshGate(currentAccess: { tokens.read()?.accessToken }) {
             guard let refresh = tokens.read()?.refreshToken, !refresh.isEmpty else { return nil }
-            let session = try await AuthRepository(api: client).refresh(refreshToken: refresh)
+            let session = try await AuthRepository(api: authClient).refresh(refreshToken: refresh)
+            guard tokens.read()?.refreshToken == refresh else { return nil }
             guard tokens.save(StoredTokens(accessToken: session.accessToken, refreshToken: session.refreshToken)) == errSecSuccess else {
                 return nil
             }
             return session.accessToken
         }
+        let client = APIClient(baseURL: baseURL, transport: transport, accessToken: { tokens.read()?.accessToken }, refreshGate: gate)
         let cache = JourneyDayCache()
         self.api = client
         self.home = HomeRepository(api: client, journeyCache: cache)
@@ -39,3 +41,4 @@ struct DependencyContainer {
         self.auth = AuthRepository(api: client)
     }
 }
+

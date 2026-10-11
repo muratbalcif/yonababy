@@ -77,6 +77,8 @@ final class AppModel {
     private let push: any PushClient
     private let devices: DeviceRegistrationClient
     private var inbox = LinkInbox()
+    private var syncingPush = false
+    private var enablingNotices = false
 
     var board: HomeBoard? {
         get { homeScreen.board }
@@ -92,7 +94,7 @@ final class AppModel {
         tokens: any TokenStore = KeychainTokenStore(),
         baseURL: URL = APIConfiguration.baseURL(),
         transport: any HTTPTransport = URLSessionTransport(),
-        identity: any IdentityGateway = UnavailableIdentity(clientID: GoogleServiceInfo.clientID(), urlSchemes: GoogleServiceInfo.urlSchemes()),
+        identity: any IdentityGateway = FirebaseIdentity(),
         notices: any NoticePreferences = DefaultsNoticePreferences(),
         push: any PushClient = SystemPushClient(),
         watch: any WatchPublishing = IdleWatch()
@@ -279,6 +281,9 @@ final class AppModel {
     }
 
     func enableNotices() async {
+        guard !enablingNotices else { return }
+        enablingNotices = true
+        defer { enablingNotices = false }
         let current = await push.authorization()
         if current == .denied || (notices.choice() == "asked" && current != .authorized) {
             notices.saveChoice("asked")
@@ -291,6 +296,7 @@ final class AppModel {
             notice = "Bildirim izni verilmedi. Uygulama kullanıma devam eder."
             return
         }
+        notices.saveChoice("asked")
         guard let token = await push.token(), isFcmRegistrationToken(token) else {
             notice = "Bildirim jetonu alınamadı. Kayıt yapılmadı."
             return
@@ -307,6 +313,10 @@ final class AppModel {
         }
         do {
             let id = try await devices.register(installationId: install, token: token)
+            guard session?.userId == userId else {
+                try? await devices.deactivate(id)
+                return
+            }
             notices.saveServerDevice(id: id, token: token, userId: userId)
             notices.saveChoice("allow")
             explainNotices = false
@@ -316,6 +326,15 @@ final class AppModel {
         } catch {
             notice = "Cihaz kaydı yapılamadı."
         }
+    }
+
+    func syncRegisteredPush() async {
+        guard !syncingPush, session != nil,
+              ["allow", "asked"].contains(notices.choice() ?? ""),
+              await push.authorization() == .authorized else { return }
+        syncingPush = true
+        defer { syncingPush = false }
+        await enableNotices()
     }
 
     func saveDate() async {
@@ -475,7 +494,7 @@ final class AppModel {
                 notices.clearServerDevice()
             }
         }
-        guard let refresh = session?.refreshToken, !refresh.isEmpty else {
+        guard let refresh = tokens.read()?.refreshToken, !refresh.isEmpty else {
             signOut()
             return
         }
@@ -506,13 +525,15 @@ final class AppModel {
                 signOut()
                 return
             }
+            let current = tokens.read() ?? stored
             session = Session(
                 userId: id,
                 displayName: me.displayName,
                 status: me.status ?? "",
-                accessToken: stored.accessToken,
-                refreshToken: stored.refreshToken
+                accessToken: current.accessToken,
+                refreshToken: current.refreshToken
             )
+            await syncRegisteredPush()
             flushLinks()
         } catch let failure as APIFailure where failure.status == 401 || failure.status == 403 {
             signOut()
@@ -616,6 +637,7 @@ final class AppModel {
                 return
             }
             session = next
+            await syncRegisteredPush()
             accountAuth = false
             flushLinks()
             do {
@@ -644,3 +666,4 @@ final class AppModel {
         }
     }
 }
+

@@ -1,8 +1,10 @@
 import SwiftUI
 import UIKit
+import GoogleSignIn
 
 @main
 struct YonababyApp: App {
+    @UIApplicationDelegateAdaptor(FirebasePushDelegate.self) private var appDelegate
     @State private var model = AppModel(watch: WatchPhoneRelay())
 
     init() {
@@ -29,7 +31,9 @@ struct YonababyApp: App {
         WindowGroup {
             RootView(model: model)
                 .tint(YonababyColor.accent)
-                .onOpenURL { model.open(url: $0) }
+                .onOpenURL {
+                    if !GIDSignIn.sharedInstance.handle($0) { model.open(url: $0) }
+                }
         }
     }
 }
@@ -94,12 +98,19 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             model.foreground = phase == .active
             model.syncAds(active: phase == .active)
+            if phase == .active { Task { await model.syncRegisteredPush() } }
         }
         .onChange(of: model.entered) { _, _ in
             model.syncAds(active: scenePhase == .active)
         }
         .task {
+            PushEventRelay.shared.bind { [weak model] notice, foreground in
+                model?.deliver(id: notice.id, title: notice.title, body: notice.body, link: notice.link, showBanner: foreground)
+            }
             model.syncAds(active: scenePhase == .active)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .yonababyPushTokenChanged)) { _ in
+            Task { await model.syncRegisteredPush() }
         }
         .sheet(isPresented: $model.editingDate) {
             DateEditSheet(model: model)
@@ -191,3 +202,4 @@ struct NoticePromptView: View {
         .background(YonababyColor.background)
     }
 }
+

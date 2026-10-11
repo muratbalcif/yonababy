@@ -6,7 +6,8 @@ Ayrıntılı ürün ve mimari kararlar `docs/` altındadır. Bu depo bir pnpm wo
 
 ## Teknoloji
 
-- Mobil: React Native, Expo, TypeScript
+- Android: Kotlin, Jetpack Compose, Hilt, Retrofit
+- iOS: Swift, SwiftUI, Firebase Auth/Messaging, Google Sign-In
 - API: NestJS REST, `/api/v1`
 - Veri: PostgreSQL, Prisma
 - Admin: Next.js, TypeScript
@@ -16,7 +17,8 @@ Ayrıntılı ürün ve mimari kararlar `docs/` altındadır. Bu depo bir pnpm wo
 ## Dizin
 
 ```text
-apps/mobile    Expo uygulaması
+apps/android   Native Android ve Wear OS uygulaması
+apps/ios       Native iOS ve watchOS uygulaması
 apps/api       NestJS API
 apps/admin     Next.js yönetim paneli
 apps/web       Herkese açık tanıtım sitesi
@@ -40,12 +42,11 @@ pnpm install
 cp apps/api/.env.example apps/api/.env
 cp apps/admin/.env.example apps/admin/.env.local
 cp apps/web/.env.example apps/web/.env.local
-cp apps/mobile/.env.example apps/mobile/.env
 ```
 
 `.env` dosyaları commit edilmez. Örnek değerler gerçek sır değildir. `AUTH_ACCESS_TOKEN_SECRET` en az 32 karakterdir. Örnekteki `dev-only` değeri üretimde reddedilir. `GOOGLE_CLIENT_IDS` boşsa Google girişi başarılı olmaz.
 
-Mobil Google istemci kimlikleri `apps/mobile/.env.example` içindedir. Kimlik yokken uygulama sahte Google girişi yapmaz. Ayrıntı: `docs/03-architecture/IDENTITY.md`.
+Android yapılandırması `apps/android/gradle.properties` içindedir. iOS, Xcode ile `apps/ios/Yonababy.xcodeproj` üzerinden açılır. iOS Google/Push kurulumu ve cihaz doğrulaması: `apps/ios/INTEGRATION_CHECKS.md`. Kimlik yokken uygulama sahte Google girişi yapmaz.
 
 API, `DATABASE_URL` olmadan açılmaz. Sağlık ucu veritabanına bağlanıp bağlanmadığını söylemez.
 
@@ -55,7 +56,6 @@ API, `DATABASE_URL` olmadan açılmaz. Sağlık ucu veritabanına bağlanıp ba�
 pnpm dev:api
 pnpm dev:admin
 pnpm dev:web
-pnpm dev:mobile
 ```
 
 - API: `http://localhost:3001`
@@ -84,3 +84,4 @@ pnpm build
 pnpm --filter @yonababy/api test
 pnpm --filter @yonababy/api test:e2e
 ```
+

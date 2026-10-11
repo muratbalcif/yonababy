@@ -3,6 +3,37 @@ import XCTest
 
 @MainActor
 final class AuthNoticeTests: XCTestCase {
+    func testTokenSyncDoesNotPromptAfterSkippingNotifications() async {
+        let notices = MemoryNoticePreferences()
+        notices.saveChoice("skip")
+        let push = QuietPush()
+        push.status = .authorized
+        let transport = NoticeTransport()
+        let model = AppModel(tokens: MemoryTokenStore(), transport: transport, notices: notices, push: push)
+        model.session = Session(userId: "user-1", displayName: nil, status: "active", accessToken: "a", refreshToken: "b")
+        await model.syncRegisteredPush()
+        XCTAssertEqual(push.requests, 0)
+        XCTAssertTrue(transport.calls.isEmpty)
+    }
+
+    func testOptedInTokenChangeUpdatesTheExistingDeviceRegistration() async {
+        let notices = MemoryNoticePreferences()
+        notices.saveChoice("allow")
+        notices.saveServerDevice(id: "device-row", token: "ios:" + String(repeating: "a", count: 80), userId: "user-1")
+        let push = QuietPush()
+        push.status = .authorized
+        push.registrationToken = "ios:" + String(repeating: "b", count: 80)
+        let transport = NoticeTransport()
+        transport.script["POST /api/v1/notifications/devices"] = [(Data(#"{"id":"device-row"}"#.utf8), 201)]
+        let model = AppModel(tokens: MemoryTokenStore(), transport: transport, notices: notices, push: push)
+        model.session = Session(userId: "user-1", displayName: nil, status: "active", accessToken: "a", refreshToken: "b")
+        await model.syncRegisteredPush()
+        await model.syncRegisteredPush()
+        XCTAssertEqual(transport.calls.count, 1)
+        XCTAssertEqual(notices.savedToken(), push.registrationToken)
+        XCTAssertEqual(push.requests, 0)
+    }
+
     func testRegisterPostsTheExistingEndpoint() async {
         let transport = NoticeTransport()
         transport.script["POST /api/v1/auth/register"] = [(authBody(), 201)]
@@ -32,6 +63,7 @@ final class AuthNoticeTests: XCTestCase {
         await model.restoreSession()
         XCTAssertEqual(model.session?.userId, "user-1")
         XCTAssertEqual(store.read()?.accessToken, "access-2")
+        XCTAssertEqual(model.session?.refreshToken, "refresh-token-value-2")
         XCTAssertTrue(model.entered)
     }
 
@@ -234,3 +266,4 @@ private final class QuietPush: PushClient, @unchecked Sendable {
 private func authBody() -> Data {
     Data(#"{"user":{"id":"user-1","displayName":"Ada","status":"active"},"tokens":{"accessToken":"access-1","refreshToken":"refresh-1"}}"#.utf8)
 }
+

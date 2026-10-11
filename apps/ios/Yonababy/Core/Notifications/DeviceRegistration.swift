@@ -1,5 +1,7 @@
 import Foundation
 import UserNotifications
+import FirebaseCore
+import FirebaseMessaging
 
 protocol NoticePreferences: Sendable {
     func choice() -> String?
@@ -100,7 +102,12 @@ struct SystemPushClient: PushClient {
         return granted ? .authorized : .denied
     }
 
-    func token() async -> String? { nil }
+    func token() async -> String? {
+        guard await authorization() == .authorized, FirebaseApp.app() != nil else { return nil }
+        guard await PushRegistration.shared.register() else { return nil }
+        Messaging.messaging().isAutoInitEnabled = true
+        return try? await Messaging.messaging().token()
+    }
 
     private func map(_ status: UNAuthorizationStatus) -> PushAuthorization {
         switch status {
@@ -136,3 +143,4 @@ struct DeviceRegistrationClient {
         try await api.delete(Endpoint.device(id))
     }
 }
+

@@ -14,9 +14,25 @@ struct URLSessionTransport: HTTPTransport {
     }
 }
 
-final class RefreshGate: @unchecked Sendable {
-    var refreshing = false
-    var renew: (@Sendable () async throws -> String?)?
+actor RefreshGate {
+    private let currentAccess: @Sendable () -> String?
+    private let renew: @Sendable () async throws -> String?
+    private var pending: Task<String?, Error>?
+
+    init(currentAccess: @escaping @Sendable () -> String? = { nil },
+         renew: @escaping @Sendable () async throws -> String? = { nil }) {
+        self.currentAccess = currentAccess
+        self.renew = renew
+    }
+
+    func token(after stale: String?) async throws -> String? {
+        if let latest = currentAccess(), !latest.isEmpty, latest != stale { return latest }
+        if let pending { return try await pending.value }
+        let work = Task { try await renew() }
+        pending = work
+        defer { pending = nil }
+        return try await work.value
+    }
 }
 
 struct APIClient: Sendable {
@@ -110,21 +126,25 @@ struct APIClient: Sendable {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try JSONEncoder().encode(body)
         }
+        return try await send(request, path: path)
+    }
+
+    private func send(_ original: URLRequest, path: String) async throws -> (Data, HTTPURLResponse) {
+        var request = original
+        let stale = request.value(forHTTPHeaderField: "Authorization").map { String($0.dropFirst(7)) }
         let first = try await transport.send(request)
-        guard first.1.statusCode == 401, !refreshGate.refreshing, canRefresh(path) else {
+        guard first.1.statusCode == 401, canRefresh(path) else {
             return first
         }
-        refreshGate.refreshing = true
-        defer { refreshGate.refreshing = false }
         let renewed: String?
         do {
-            renewed = try await refreshGate.renew?()
+            renewed = try await refreshGate.token(after: stale)
         } catch let failure as APIFailure where failure.status == 401 || failure.status == 403 {
             throw failure
         } catch is URLError {
             throw APIFailure(status: nil, message: "Bağlantı kurulamadı. Oturum duruyor.")
         } catch {
-            return first
+            throw APIFailure(status: nil, message: "Oturum yenilenemedi. Tekrar deneyebilirsin.")
         }
         guard let renewed, !renewed.isEmpty else {
             return first
@@ -145,7 +165,7 @@ struct APIClient: Sendable {
         if let token = accessToken(), !token.isEmpty {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
-        return try await transport.send(request)
+        return try await send(request, path: path)
     }
 
     private func canRefresh(_ path: String) -> Bool {
@@ -181,3 +201,4 @@ enum APIConfiguration {
         return URL(string: root + suffix)
     }
 }
+
