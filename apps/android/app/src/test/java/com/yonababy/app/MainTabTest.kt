@@ -1,6 +1,7 @@
 package com.yonababy.app
 
 import com.yonababy.app.ui.MainTab
+import com.yonababy.app.ui.activeTab
 import com.yonababy.app.ui.Route
 import com.yonababy.app.ui.loadsDailyCatalog
 import com.yonababy.app.ui.mainTab
@@ -43,6 +44,11 @@ class MainTabTest {
         assertEquals(MainTab.Pregnancy, Route.Week(12).mainTab())
         assertEquals(MainTab.Content, Route.Spirit.mainTab())
         assertEquals(MainTab.Content, Route.Daily.mainTab())
+        assertEquals(MainTab.Home, activeTab(Route.Daily, Route.Home))
+        assertEquals(MainTab.Home, activeTab(Route.Daily, Route.Readings))
+        assertEquals(MainTab.Content, activeTab(Route.Daily, Route.Spirit))
+        assertEquals(MainTab.Content, activeTab(Route.Daily, Route.Content))
+        assertEquals(MainTab.Content, activeTab(Route.Daily, null))
         assertEquals(MainTab.Home, Route.Readings.mainTab())
         assertEquals(MainTab.Content, Route.Journal.mainTab())
         assertEquals(MainTab.Community, Route.Forum.mainTab())
@@ -92,6 +98,7 @@ class MainTabTest {
         assertEquals(Route.Home, shellBackTarget(Route.Readings))
         assertEquals("Günün İçerikleri", routeTitle(Route.Readings))
         assertEquals(false, showsShellToolbar(Route.Readings))
+        assertEquals(false, showsShellToolbar(Route.Daily))
         assertEquals(Route.Content, shellBackTarget(Route.Journal))
         assertEquals(Route.Profile, shellBackTarget(Route.Settings))
         assertEquals(Route.Profile, shellBackTarget(Route.ProfileEdit))

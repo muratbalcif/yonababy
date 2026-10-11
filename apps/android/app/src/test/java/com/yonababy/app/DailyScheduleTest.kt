@@ -3,7 +3,12 @@ package com.yonababy.app
 import com.yonababy.app.feature.daily.model.DailySource
 import com.yonababy.app.feature.daily.model.dailyItemOrNull
 import com.yonababy.app.feature.daily.model.dailyNoticeDue
+import com.yonababy.app.feature.daily.model.dailyShareText
+import com.yonababy.app.feature.daily.model.dailySourceHttpUrl
+import com.yonababy.app.feature.daily.model.dailySummaryVisible
+import com.yonababy.app.feature.daily.model.formatDailyPublishedDate
 import com.yonababy.app.feature.daily.model.nextIstanbulDelayMillis
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -46,5 +51,17 @@ class DailyScheduleTest {
         assertTrue(dailyNoticeDue(true, "Başlık", "2026-10-04", "2026-10-03", "2026-10-04"))
         assertTrue(dailyNoticeDue(true, "Başlık", "2026-10-03", "2026-10-03", "2026-10-04"))
         assertFalse(dailyNoticeDue(true, "Başlık", "2026-10-05", "2026-10-03", "2026-10-04"))
+    }
+
+    @Test
+    fun publishedDateKeepsTheRecordedDayAndHidesAnIdenticalSummary() {
+        assertEquals("13 Ekim 2025", formatDailyPublishedDate("2025-10-13", Locale.forLanguageTag("tr")))
+        assertEquals("October 13, 2025", formatDailyPublishedDate("2025-10-13", Locale.US))
+        assertEquals("not-a-date", formatDailyPublishedDate("not-a-date", Locale.forLanguageTag("tr")))
+        assertFalse(dailySummaryVisible("Aynı metin", "Aynı metin"))
+        assertTrue(dailySummaryVisible("Kısa özet", "Kısa özet ve devamı."))
+        assertEquals("Başlık\n\nKısa özet", dailyShareText("Başlık", "Kısa özet", "Uzun gövde"))
+        assertNull(dailySourceHttpUrl("nur://icerik"))
+        assertEquals("https://ornek.org/kaynak", dailySourceHttpUrl(" https://ornek.org/kaynak "))
     }
 }

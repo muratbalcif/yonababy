@@ -88,6 +88,23 @@ describe('notification decisions', () => {
     expect(deferUntilQuietEnd(night, 23 * 60, 8 * 60)?.toISOString()).toBe('2026-10-08T05:00:00.000Z');
   });
 
+  it('applies a stored 04:00–08:00 quiet window and leaves midnight outside it', () => {
+    const start = 4 * 60;
+    const end = 8 * 60;
+    expect(isQuietMinutes(0, start, end)).toBe(false);
+    expect(isQuietMinutes(4 * 60, start, end)).toBe(true);
+    expect(isQuietMinutes(5 * 60 + 30, start, end)).toBe(true);
+    expect(isQuietMinutes(8 * 60, start, end)).toBe(false);
+    const midnight = new Date('2026-10-07T21:00:00.000Z');
+    const quietStart = new Date('2026-10-07T01:00:00.000Z');
+    const inside = new Date('2026-10-07T02:30:00.000Z');
+    const quietEnd = new Date('2026-10-07T05:00:00.000Z');
+    expect(deferUntilQuietEnd(midnight, start, end)).toBeNull();
+    expect(deferUntilQuietEnd(quietStart, start, end)?.toISOString()).toBe('2026-10-07T05:00:00.000Z');
+    expect(deferUntilQuietEnd(inside, start, end)?.toISOString()).toBe('2026-10-07T05:00:00.000Z');
+    expect(deferUntilQuietEnd(quietEnd, start, end)).toBeNull();
+  });
+
   it('lets the admin type switch override a user who wants the notice', () => {
     const bothOn = { pushEnabled: true, typeEnabled: true, quiet: false, systemEnabled: true };
     const adminOff = { ...bothOn, systemEnabled: false };

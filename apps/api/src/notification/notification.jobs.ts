@@ -1,16 +1,12 @@
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
-  careNote,
   formatIsoDate,
   istanbulToday,
-  pregnancyTimeline,
   parseIsoDate,
+  pregnancyTimeline,
   type CalendarDate,
 } from '@yonababy/shared';
-import { ContentService } from '../content/content.service.js';
-import { DailyService } from '../content/daily.service.js';
-import { PregnancyService } from '../pregnancy/pregnancy.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { assertStaffPermission } from '../access/assert-staff.js';
 import { NotificationService, type NoticeDraft } from './notification.service.js';
@@ -26,9 +22,6 @@ export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
     private readonly config: ConfigService,
     private readonly prisma: PrismaService,
     private readonly notices: NotificationService,
-    private readonly daily: DailyService,
-    private readonly content: ContentService,
-    private readonly pregnancy: PregnancyService,
     private readonly schedules: NotificationScheduleRunner,
   ) {}
 
@@ -63,10 +56,6 @@ export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
     const date = formatIsoDate(istanbulToday(now));
     if (this.lastDaily !== date) {
       this.lastDaily = date;
-      await this.dailyContent();
-      await this.weekly();
-      await this.spiritual();
-      await this.care(now);
       await this.subscriptions(now);
       await this.notices.prune(now, Number(this.config.get<string>('NOTIFICATION_RETENTION_DAYS') ?? '90'));
     }
@@ -109,83 +98,6 @@ export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
       });
     }
     return { count };
-  }
-
-  private async dailyContent() {
-    await this.eachEnabled('daily', async (userId) => {
-      const page = await this.daily.notification(userId);
-      const item = page.item;
-      if (!item) {
-        return;
-      }
-      const slot = await this.prisma.dailyContent.findUnique({ where: { id: item.id }, select: { contentId: true } });
-      if (!slot) {
-        return;
-      }
-      const seen = await this.prisma.contentView.findUnique({
-        where: { userId_contentId: { userId, contentId: slot.contentId } },
-      });
-      await this.queue({
-        userId,
-        type: 'DAILY_CONTENT',
-        title: 'Bugün',
-        body: '🌱 Bugün seni ve bebeğini neler bekliyor?',
-        deepLink: `nur://daily-content/${item.id}`,
-        referenceId: `daily:${slot.contentId}`,
-        seen: Boolean(seen),
-      });
-    });
-  }
-
-  private async weekly() {
-    await this.eachEnabled('WEEKLY_PREGNANCY', async (userId) => {
-      const profile = await this.pregnancy.read(userId);
-      const week = profile?.week;
-      if (week == null) {
-        return;
-      }
-      await this.queue({
-        userId,
-        type: 'WEEKLY_PREGNANCY',
-        title: `${week}. hafta`,
-        body: `🤰 ${week}. haftaya hoş geldin. Bebeğinin bu haftaki gelişimini keşfet.`,
-        deepLink: `nur://pregnancy/week/${week}`,
-        referenceId: `week:${week}`,
-      });
-    });
-  }
-
-  private async spiritual() {
-    await this.eachEnabled('SPIRITUAL', async (userId) => {
-      const anchor = await this.content.spiritNotificationAnchor(userId);
-      if (!anchor) {
-        return;
-      }
-      await this.queue({
-        userId,
-        type: 'SPIRITUAL',
-        title: 'Manevi yolculuk',
-        body: '🤍 Bugünün manevi yolculuğunda sana eşlik edecek bir içerik var.',
-        deepLink: `nur://spiritual/${anchor.contentId}`,
-        referenceId: `spirit:${anchor.date}`,
-        data: { contentId: anchor.contentId },
-      });
-    });
-  }
-
-  private async care(now: Date) {
-    const date = formatIsoDate(istanbulToday(now));
-    const note = careNote(date);
-    await this.eachEnabled('CARE', async (userId) => {
-      await this.queue({
-        userId,
-        type: 'CARE',
-        title: note.title,
-        body: note.body,
-        deepLink: `nur://care/${date}`,
-        referenceId: `care:${date}`,
-      });
-    });
   }
 
   private async subscriptions(now: Date) {
@@ -231,29 +143,6 @@ export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
             });
           }
         }
-      }
-      if (rows.length < batchSize) {
-        return;
-      }
-      cursor = rows[rows.length - 1]?.id;
-    }
-  }
-
-  private async eachEnabled(type: string, handle: (userId: string) => Promise<void>) {
-    let cursor: string | undefined;
-    for (;;) {
-      const rows = await this.prisma.user.findMany({
-        where: {
-          status: { not: 'deleted' },
-          notificationPreferences: { none: { type, enabled: false } },
-          ...(cursor ? { id: { gt: cursor } } : {}),
-        },
-        select: { id: true },
-        orderBy: { id: 'asc' },
-        take: batchSize,
-      });
-      for (const row of rows) {
-        await handle(row.id);
       }
       if (rows.length < batchSize) {
         return;

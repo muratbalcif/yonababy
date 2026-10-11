@@ -45,8 +45,17 @@ export function istanbulClock(now: Date): string {
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }
 
-export function scheduleIsDue(time: string, clock: string): boolean {
-  return time <= clock;
+/** A restart may finish a slot this many minutes late. Older slots are not sent in bulk. */
+export const scheduleGraceMinutes = 15;
+
+export function scheduleIsDue(time: string, clock: string, graceMinutes = scheduleGraceMinutes): boolean {
+  const planned = parseClock(time);
+  const current = parseClock(clock);
+  if (planned === null || current === null) {
+    return false;
+  }
+  const late = current - planned;
+  return late >= 0 && late <= graceMinutes;
 }
 
 export function scheduleSlotKey(scheduleId: string, date: string, time: string, manual = false): string {

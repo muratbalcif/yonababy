@@ -1,8 +1,13 @@
 package com.yonababy.app.feature.daily.model
 
+import com.yonababy.app.feature.pregnancy.model.formatIsoDateTr
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 
 data class DailySource(val title: String, val url: String?, val organization: String?)
 
@@ -44,6 +49,29 @@ val dailyUserCategories = listOf(
 )
 
 fun dailyCategoryLabel(category: String): String = labels[category] ?: "Günlük içerik"
+
+fun formatDailyPublishedDate(iso: String, locale: Locale): String {
+    val parsed = runCatching { LocalDate.parse(iso) }.getOrNull() ?: return iso
+    if (locale.language == "tr") return formatIsoDateTr(iso)
+    return DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale).format(parsed)
+}
+
+fun dailySummaryVisible(summary: String, body: String): Boolean {
+    val text = summary.trim()
+    return text.isNotEmpty() && text != body.trim()
+}
+
+fun dailyShareText(title: String, summary: String, body: String): String {
+    val heading = title.trim()
+    val note = summary.trim().ifEmpty { body.trim() }
+    return if (note.isEmpty() || note == heading) heading else "$heading\n\n$note"
+}
+
+fun dailySourceHttpUrl(url: String?): String? {
+    val raw = url?.trim().orEmpty()
+    if (!raw.startsWith("https://") && !raw.startsWith("http://")) return null
+    return raw
+}
 
 enum class DailyCatalog {
     Loading,

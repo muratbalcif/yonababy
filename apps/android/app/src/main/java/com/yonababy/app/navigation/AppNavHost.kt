@@ -93,6 +93,7 @@ import com.yonababy.app.ui.ScreenToolbar
 import com.yonababy.app.state.UiState
 import com.yonababy.app.ui.YonababyTheme
 import com.yonababy.app.ui.MainTab
+import com.yonababy.app.ui.activeTab
 import com.yonababy.app.ui.mainTab
 import com.yonababy.app.ui.routeTitle
 import com.yonababy.app.ui.shellBackTarget
@@ -135,7 +136,7 @@ fun AppNavHost() {
             onShellVisible = model::syncNoticeAccess,
         ) {
         Surface(modifier = Modifier.fillMaxSize(), color = Cream) {
-            val tab = state.route.mainTab()
+            val tab = activeTab(state.route, state.dailyOrigin)
             if (tab == null) {
                 Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                     Box(Modifier.weight(1f)) {
@@ -332,6 +333,7 @@ private fun ShellRoutes(
         Route.Daily -> DailyScreen(
             if (state.dailyMissing) null else state.dailyFocus ?: state.dailyItem,
             if (state.dailyMissing) "Bu içerik artık yayında değil." else state.dailyNotice,
+            model::backWithinShell,
         )
         Route.Readings -> ReadingsRoute(state.dailyReadings, state.dailyDate, state.dailyNotice, model::backWithinShell)
         Route.Journal -> JournalRoute(state.userId, state.role == "guest", state.pregnancy?.babyName, model::openContent, playPhoto)

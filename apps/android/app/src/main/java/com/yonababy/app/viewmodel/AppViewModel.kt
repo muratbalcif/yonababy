@@ -115,8 +115,10 @@ class AppViewModel @Inject constructor(
     fun openContent() = move(Route.Content)
 
     fun openTab(tab: MainTab) {
+        val state = stateFlow.value
+        val next = tabRoot(state.route, tab, state.dailyOrigin) ?: return
         shell.dailyBack = null
-        val next = tabRoot(stateFlow.value.route, tab) ?: return
+        stateFlow.update { it.copy(dailyOrigin = null) }
         when (next) {
             Route.Home -> openHome()
             Route.Pregnancy -> shell.signal(ShellSignal.OpenPregnancy)
@@ -134,10 +136,18 @@ class AppViewModel @Inject constructor(
             if (back == Route.Home) openHome() else move(back)
             return
         }
-        val listed = shell.dailyBack
-        if (stateFlow.value.route == Route.Daily && listed != null) {
+        if (stateFlow.value.route == Route.Daily) {
+            val listed = stateFlow.value.dailyOrigin ?: shell.dailyBack
             shell.dailyBack = null
-            move(listed)
+            stateFlow.update { it.copy(dailyOrigin = null) }
+            val target = listed ?: shellBackTarget(Route.Daily) ?: return
+            when (target) {
+                Route.Home -> openHome()
+                Route.Content -> openContent()
+                Route.Profile -> openProfile()
+                Route.Pregnancy -> openHome()
+                else -> move(target)
+            }
             return
         }
         shell.dailyBack = null

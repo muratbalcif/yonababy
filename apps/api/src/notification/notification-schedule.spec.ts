@@ -21,7 +21,11 @@ describe('notification schedules', () => {
   it('reads 09:00 as Europe/Istanbul when the server clock is UTC', () => {
     expect(istanbulClock(nine)).toBe('09:00');
     expect(scheduleIsDue('09:00', '09:05')).toBe(true);
+    expect(scheduleIsDue('09:00', '09:15')).toBe(true);
+    expect(scheduleIsDue('09:00', '09:16')).toBe(false);
     expect(scheduleIsDue('09:06', '09:05')).toBe(false);
+    expect(scheduleIsDue('09:00', '00:00')).toBe(false);
+    expect(scheduleIsDue('00:00', '00:01')).toBe(true);
     expect(istanbulClock(new Date('2026-10-07T21:00:00.000Z'))).toBe('00:00');
     expect(parseSchedule({ time: '09:00', type: 'DAILY_CONTENT', title: 'Bugün', body: 'Merhaba' }).ok).toBe(true);
     expect(parseSchedule({ time: '9:00', type: 'DAILY_CONTENT', title: 'Bugün', body: 'Merhaba' }).ok).toBe(false);
@@ -52,6 +56,29 @@ describe('notification schedules', () => {
     }), later);
     expect(result.sent).toBe(1);
     expect(result.duplicate).toBe(0);
+  });
+
+  it('does not send a morning plan at midnight or hours after its clock', async () => {
+    const midnight = new Date('2026-10-07T21:00:00.000Z');
+    const noon = new Date('2026-10-07T09:00:00.000Z');
+    expect(istanbulClock(midnight)).toBe('00:00');
+    expect(istanbulClock(noon)).toBe('12:00');
+    let called = 0;
+    const publish = async () => {
+      called += 1;
+      return { outcome: 'created' as const, id: 'notice-1' };
+    };
+    const atMidnight = await runNotificationSchedules(harness({
+      due: async (clock) => (scheduleIsDue(row.time, clock) ? [row] : []),
+      publish,
+    }), midnight);
+    const atNoon = await runNotificationSchedules(harness({
+      due: async (clock) => (scheduleIsDue(row.time, clock) ? [row] : []),
+      publish,
+    }), noon);
+    expect(atMidnight.schedules).toBe(0);
+    expect(atNoon.schedules).toBe(0);
+    expect(called).toBe(0);
   });
 
   it('skips a disabled schedule at 09:00', async () => {
@@ -130,6 +157,23 @@ describe('notification schedules', () => {
       reason: 'OTHER',
       message: 'Sessiz saat; FCM ertelendi',
     }]);
+  });
+
+  it('hands a 05:00 plan to publish during a 04:00–08:00 quiet window', async () => {
+    const inside = new Date('2026-10-07T02:00:00.000Z');
+    expect(istanbulClock(inside)).toBe('05:00');
+    let published = 0;
+    const result = await runNotificationSchedules(harness({
+      due: async (clock) => (scheduleIsDue('05:00', clock) ? [{ ...row, time: '05:00' }] : []),
+      publish: async () => {
+        published += 1;
+        return { outcome: 'created', id: 'notice-quiet-morning' };
+      },
+      status: async () => 'deferred',
+    }), inside);
+    expect(published).toBe(1);
+    expect(result.sent).toBe(0);
+    expect(result.skipped).toBe(1);
   });
 
   it('retries the same day when no daily content was written', async () => {

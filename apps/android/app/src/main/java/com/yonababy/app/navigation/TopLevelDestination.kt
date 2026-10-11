@@ -22,8 +22,13 @@ fun Route.mainTab(): TopLevelDestination? = when (this) {
     else -> null
 }
 
-fun tabRoot(current: Route, tab: TopLevelDestination): Route? {
-    if (current.mainTab() == tab) return null
+fun activeTab(route: Route, dailyOrigin: Route? = null): TopLevelDestination? {
+    if (route != Route.Daily) return route.mainTab()
+    return dailyOrigin?.mainTab() ?: TopLevelDestination.Content
+}
+
+fun tabRoot(current: Route, tab: TopLevelDestination, dailyOrigin: Route? = null): Route? {
+    if (activeTab(current, dailyOrigin) == tab) return null
     return when (tab) {
         TopLevelDestination.Home -> Route.Home
         TopLevelDestination.Pregnancy -> Route.Pregnancy

@@ -45,7 +45,7 @@ class DailyViewModel @Inject constructor(
     fun requestDaily(id: String? = null) {
         val current = shell.flow.value
         if (current.route == Route.Daily && !id.isNullOrBlank() && current.dailyFocus?.id == id) {
-            viewModelScope.launch { openPending(id) }
+            viewModelScope.launch { refreshOpenReading(id) }
             return
         }
         shell.pendingDaily = true
@@ -60,9 +60,13 @@ class DailyViewModel @Inject constructor(
     }
 
     fun openToday() {
-        val item = shell.flow.value.dailyItem ?: return
-        shell.dailyBack = Route.Home
-        shell.flow.update { it.copy(route = Route.Daily, dailyFocus = item, dailyMissing = false, error = null) }
+        val current = shell.flow.value
+        val item = current.dailyItem ?: return
+        val origin = if (current.route == Route.Daily) current.dailyOrigin ?: Route.Home else Route.Home
+        shell.dailyBack = origin
+        shell.flow.update {
+            it.copy(route = Route.Daily, dailyOrigin = origin, dailyFocus = item, dailyMissing = false, error = null)
+        }
     }
 
     fun openReadings() {
@@ -70,10 +74,14 @@ class DailyViewModel @Inject constructor(
     }
 
     fun openListedReading(id: String) {
-        shell.dailyBack = Route.Readings
-        val cached = shell.flow.value.dailyReadings.firstOrNull { it.id == id }
+        val current = shell.flow.value
+        val origin = if (current.route == Route.Daily) current.dailyOrigin ?: Route.Readings else current.route
+        shell.dailyBack = origin
+        val cached = current.dailyReadings.firstOrNull { it.id == id }
         if (cached != null) {
-            shell.flow.update { it.copy(route = Route.Daily, dailyFocus = cached, dailyMissing = false, error = null) }
+            shell.flow.update {
+                it.copy(route = Route.Daily, dailyOrigin = origin, dailyFocus = cached, dailyMissing = false, error = null)
+            }
             return
         }
         viewModelScope.launch {
@@ -82,7 +90,9 @@ class DailyViewModel @Inject constructor(
             } catch (_: ApiException) {
                 null
             }
-            shell.flow.update { it.copy(route = Route.Daily, dailyFocus = focus, dailyMissing = focus == null, error = null) }
+            shell.flow.update {
+                it.copy(route = Route.Daily, dailyOrigin = origin, dailyFocus = focus, dailyMissing = focus == null, error = null)
+            }
         }
     }
 
@@ -98,8 +108,17 @@ class DailyViewModel @Inject constructor(
         shell.flow.update { it.copy(dailyCategories = saved, error = null) }
     }
 
-    private suspend fun openPending(sameId: String? = null) {
-        val id = sameId ?: shell.pendingDailyId
+    private suspend fun refreshOpenReading(id: String) {
+        val focus = try {
+            daily.dailyById(id)
+        } catch (_: ApiException) {
+            null
+        } ?: return
+        shell.flow.update { it.copy(dailyFocus = focus, dailyMissing = false) }
+    }
+
+    private suspend fun openPending() {
+        val id = shell.pendingDailyId
         shell.pendingDaily = false
         shell.pendingDailyId = null
         val focus = if (id.isNullOrBlank()) {
@@ -111,7 +130,8 @@ class DailyViewModel @Inject constructor(
                 null
             }
         }
-        shell.flow.update { it.copy(route = Route.Daily, dailyFocus = focus, dailyMissing = false) }
+        shell.dailyBack = null
+        shell.flow.update { it.copy(route = Route.Daily, dailyOrigin = null, dailyFocus = focus, dailyMissing = false) }
     }
 
     private suspend fun refresh(focusId: String?) {

@@ -195,6 +195,8 @@ class PresentationViewModelTest {
         assertEquals(Route.Daily, shell.state.value.route)
         assertEquals("d1", shell.state.value.dailyFocus?.id)
         assertEquals(Route.Home, shell.dailyBack)
+        assertEquals(Route.Home, shell.state.value.dailyOrigin)
+        assertEquals(com.yonababy.app.ui.MainTab.Home, com.yonababy.app.ui.activeTab(Route.Daily, shell.state.value.dailyOrigin))
         model.openToday()
         shell.flow.update { it.copy(dailyItem = null, route = Route.Home) }
         model.openToday()
@@ -216,6 +218,8 @@ class PresentationViewModelTest {
         assertEquals(Route.Daily, shell.state.value.route)
         assertEquals("Gövde", shell.state.value.dailyFocus?.body)
         assertEquals(Route.Readings, shell.dailyBack)
+        assertEquals(Route.Readings, shell.state.value.dailyOrigin)
+        assertEquals(com.yonababy.app.ui.MainTab.Home, com.yonababy.app.ui.activeTab(Route.Daily, shell.state.value.dailyOrigin))
         assertEquals(0, daily.lookups)
         model.openListedReading("yok")
         assertEquals(1, daily.lookups)
@@ -224,6 +228,10 @@ class PresentationViewModelTest {
         assertEquals(DailyCatalog.Loading, dailyCatalog(null, null, 0))
         assertEquals(DailyCatalog.Failed, dailyCatalog(null, "Bağlantı yok.", 0))
         assertEquals(DailyCatalog.Empty, dailyCatalog("2026-10-09", null, 0))
+        shell.flow.update { it.copy(route = Route.Spirit, dailyReadings = listOf(other), dailyFocus = null) }
+        model.openListedReading("d2")
+        assertEquals(Route.Spirit, shell.state.value.dailyOrigin)
+        assertEquals(com.yonababy.app.ui.MainTab.Content, com.yonababy.app.ui.activeTab(Route.Daily, shell.state.value.dailyOrigin))
     }
 
     @Test
