@@ -38,6 +38,8 @@ data class UiState(
     val dailyReadings: List<DailyItem> = emptyList(),
     val dailyFocus: DailyItem? = null,
     val dailyOrigin: Route? = null,
+    val bagOrigin: Route? = null,
+    val bagReturn: String? = null,
     val dailyMissing: Boolean = false,
     val dailyDate: String? = null,
     val dailyNotice: String? = null,

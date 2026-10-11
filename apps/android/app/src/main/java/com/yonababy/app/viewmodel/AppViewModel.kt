@@ -114,11 +114,17 @@ class AppViewModel @Inject constructor(
 
     fun openContent() = move(Route.Content)
 
+    fun openHospitalBag(spiritReturn: String? = null) {
+        val current = stateFlow.value
+        val origin = if (current.route == Route.HospitalBag) current.bagOrigin ?: Route.Home else current.route
+        stateFlow.update { it.copy(route = Route.HospitalBag, bagOrigin = origin, bagReturn = spiritReturn, error = null) }
+    }
+
     fun openTab(tab: MainTab) {
         val state = stateFlow.value
-        val next = tabRoot(state.route, tab, state.dailyOrigin) ?: return
+        val next = tabRoot(state.route, tab, state.dailyOrigin, state.bagOrigin) ?: return
         shell.dailyBack = null
-        stateFlow.update { it.copy(dailyOrigin = null) }
+        stateFlow.update { it.copy(dailyOrigin = null, bagOrigin = null, bagReturn = null) }
         when (next) {
             Route.Home -> openHome()
             Route.Pregnancy -> shell.signal(ShellSignal.OpenPregnancy)
@@ -130,6 +136,22 @@ class AppViewModel @Inject constructor(
     }
 
     fun backWithinShell() {
+        if (stateFlow.value.route == Route.HospitalBag) {
+            val origin = stateFlow.value.bagOrigin ?: Route.Home
+            val spirit = stateFlow.value.bagReturn
+            stateFlow.update { it.copy(bagOrigin = null, bagReturn = null) }
+            if (!spirit.isNullOrBlank()) {
+                com.yonababy.app.navigation.LaunchInbox.spiritStart = spirit
+                com.yonababy.app.navigation.LaunchInbox.publish()
+            }
+            when (origin) {
+                Route.Home -> openHome()
+                Route.Profile -> openProfile()
+                Route.Spirit, Route.Content -> openSpirit()
+                else -> move(origin)
+            }
+            return
+        }
         if (stateFlow.value.route == Route.Inbox) {
             val back = inboxBack ?: Route.Home
             inboxBack = null

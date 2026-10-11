@@ -29,6 +29,7 @@ fun ProfileHomeRoute(
     onPrivacy: () -> Unit,
     onDeletion: () -> Unit,
     onOpenForum: () -> Unit,
+    onHospitalBag: () -> Unit,
 ) {
     val model: ProfileCommunityViewModel = hiltViewModel()
     val community by model.state.collectAsStateWithLifecycle()
@@ -63,5 +64,6 @@ fun ProfileHomeRoute(
         onNotifications = onNotifications,
         onPrivacy = onPrivacy,
         onDeletion = onDeletion,
+        onHospitalBag = onHospitalBag,
     )
 }

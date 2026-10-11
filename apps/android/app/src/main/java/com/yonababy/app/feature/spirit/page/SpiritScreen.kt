@@ -49,6 +49,7 @@ fun SpiritScreen(
     onBack: () -> Unit,
     onJournal: () -> Unit,
     onCounter: () -> Unit,
+    onHospitalBag: () -> Unit = {},
 ) {
     val library = spiritLibrary(enabled)
     var page by rememberSaveable { mutableStateOf("hub") }
@@ -96,6 +97,7 @@ fun SpiritScreen(
                     onLoad = actions::loadBirth,
                     onOpen = { show(PageTrail(page, behind).open(it)) },
                     onBack = ::stepBack,
+                    onHospitalBag = onHospitalBag,
                 )
             } else SpiritPages(
                 page = page,

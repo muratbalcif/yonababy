@@ -62,6 +62,7 @@ model User {
   journalPhotoDays        JournalPhotoDay[]
   journalPhotoRewards     JournalPhotoReward[]
   storyBookPurchases      StoryBookPurchase[]
+  hospitalBagItems        UserHospitalBagItem[]
 }
 
 model IdentityProviderAccount {
@@ -129,6 +130,7 @@ model Pregnancy {
   user      User           @relation(fields: [userId], references: [id], onDelete: Restrict)
   sharings  CoupleSharing[]
   storyBookPurchases StoryBookPurchase[]
+  hospitalBagItems   UserHospitalBagItem[]
 
   // Tek aktif kayıt PostgreSQL kısmi benzersiz indeksiyle tutulur.
   @@index([userId, status])
@@ -989,4 +991,67 @@ model HadithTranslationJob {
   updatedAt         DateTime  @updatedAt @default(now())
 
   @@index([status, updatedAt])
+}
+
+model HospitalBagCategory {
+  id             String   @id @default(uuid()) @db.Uuid
+  code           String   @unique
+  nameTr         String
+  nameEn         String
+  descriptionTr  String?
+  descriptionEn  String?
+  icon           String?
+  sortOrder      Int
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt @default(now())
+  items          HospitalBagItem[]
+  userItems      UserHospitalBagItem[]
+
+  @@index([isActive, sortOrder])
+}
+
+model HospitalBagItem {
+  id             String   @id @default(uuid()) @db.Uuid
+  categoryId     String   @db.Uuid
+  code           String   @unique
+  nameTr         String
+  nameEn         String
+  descriptionTr  String?
+  descriptionEn  String?
+  quantity       Int
+  unit           String?
+  priority       String
+  sortOrder      Int
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt @default(now())
+  category       HospitalBagCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  userItems      UserHospitalBagItem[]
+
+  @@index([categoryId, sortOrder])
+  @@index([isActive])
+}
+
+model UserHospitalBagItem {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @db.Uuid
+  pregnancyId      String?   @db.Uuid
+  templateItemId   String?   @db.Uuid
+  categoryId       String    @db.Uuid
+  customName       String?
+  customQuantity   Int?
+  status           String
+  note             String?
+  removed          Boolean   @default(false)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt @default(now())
+  user             User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  pregnancy        Pregnancy? @relation(fields: [pregnancyId], references: [id], onDelete: Restrict)
+  template         HospitalBagItem? @relation(fields: [templateItemId], references: [id], onDelete: Restrict)
+  category         HospitalBagCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@index([userId, pregnancyId])
+  @@index([userId, templateItemId])
+  @@index([categoryId])
 }

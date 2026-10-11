@@ -190,6 +190,7 @@ struct ProfileView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Yolculuğum").font(YonababyFont.sectionTitle).foregroundStyle(YonababyColor.ink)
             menuButton("Gebelik bilgilerim") { shell.prepareDateEdit() }
+            menuButton("Doğum Çantam") { shell.openBag() }
             menuButton("Bebeğimin ismi") { shell.namesOpen = true }
             menuButton("Anı defterim") { shell.openJournal() }
             menuButton("Favorilerim") {

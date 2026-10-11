@@ -38,6 +38,7 @@ final class AppModel {
     var session: Session?
     var editingDate = false
     var journalOpen = false
+    var bagOpen = false
     var birthOpen = false
     var storyOpen = false
     var undoBirthConfirm = false
@@ -67,6 +68,7 @@ final class AppModel {
     let dhikrScreen: DhikrViewModel
     let namesScreen: BabyNameListViewModel
     let inboxScreen: InboxViewModel
+    let bagScreen: HospitalBagViewModel
     let ads: AdManager
     let settings: SettingsClient
     let watch: any WatchPublishing
@@ -137,6 +139,7 @@ final class AppModel {
         self.dhikrScreen = DhikrViewModel(store: container.dhikr)
         self.namesScreen = BabyNameListViewModel(names: container.babyNames)
         self.inboxScreen = InboxViewModel(api: container.api)
+        self.bagScreen = HospitalBagViewModel(bags: container.hospitalBag)
         self.watch = watch
         watch.onOpen = { [weak self] url in
             self?.open(url: url)
@@ -479,6 +482,10 @@ final class AppModel {
 
     func openJournal() {
         journalOpen = true
+    }
+
+    func openBag() {
+        bagOpen = true
     }
 
     func closeJournal() {

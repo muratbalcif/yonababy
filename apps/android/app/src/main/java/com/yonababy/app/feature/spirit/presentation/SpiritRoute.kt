@@ -25,6 +25,7 @@ fun SpiritRoute(
     onBack: () -> Unit,
     onJournal: () -> Unit,
     onCounter: () -> Unit,
+    onHospitalBag: () -> Unit = {},
 ) {
     val model: SpiritViewModel = hiltViewModel()
     val catalog by model.state.collectAsStateWithLifecycle()
@@ -61,5 +62,6 @@ fun SpiritRoute(
         onBack = onBack,
         onJournal = onJournal,
         onCounter = onCounter,
+        onHospitalBag = onHospitalBag,
     )
 }

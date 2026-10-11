@@ -37,6 +37,14 @@ struct SpiritualJourneyView: View {
                         .font(YonababyFont.bodySmall)
                         .foregroundStyle(YonababyColor.error)
                 }
+                Text("Doğuma hazırlık")
+                    .font(YonababyFont.cardTitle)
+                    .foregroundStyle(YonababyColor.ink)
+                    .accessibilityAddTraits(.isHeader)
+                Button("Doğum Çantam") { shell.openBag() }
+                    .font(YonababyFont.button)
+                    .frame(minHeight: 48)
+                    .accessibilityLabel("Doğuma hazırlık, Doğum Çantam")
                 Button("Zikirmatik") { shell.dhikrOpen = true }
                     .font(YonababyFont.bodySmall)
                     .frame(minHeight: 44, alignment: .leading)

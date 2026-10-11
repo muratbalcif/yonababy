@@ -66,7 +66,7 @@ fun BabyWorld(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            stringResource(R.string.baby_world_title), style = SectionTitle,
+            stringResource(R.string.baby_world_title), style = ButtonLabel,
             color = WatchInk,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -93,7 +93,7 @@ private fun NameCard(babyName: String?, onChooseName: () -> Unit) {
         Text(title, style = BodySmall, color = WatchMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (name.isEmpty()) {
             Text(
-                stringResource(R.string.baby_name_empty), style = BodyLarge,
+                stringResource(R.string.baby_name_empty), style = ButtonLabel,
                 color = WatchInk,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -112,7 +112,7 @@ private fun NameCard(babyName: String?, onChooseName: () -> Unit) {
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    name, style = ScreenTitle,
+                    name, style = ButtonLabel,
                     color = WatchInk,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -147,7 +147,7 @@ private fun MemoryCard(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(title, style = CardTitle, color = WatchInk, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(title, style = ButtonLabel, color = WatchInk, maxLines = 2, overflow = TextOverflow.Ellipsis)
         when {
             memories.loading && latest == null -> Text(stringResource(R.string.development_note_loading), style = BodySmall, color = WatchMuted)
             memories.failed && latest == null -> {

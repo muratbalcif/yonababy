@@ -25,6 +25,13 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | POST | `/api/v1/account-deletion-requests/me/cancel` | Bekleyen talebi iptal. Audit eylemi `account_deletion_cancelled`. Açık talep varken yeni satır açılmaz |
 | GET/POST | `/api/v1/pregnancy` | Aktif gebelik. Gövde `kind` (`lastPeriod` veya `due`) ve `YYYY-MM-DD` tarih. Yanıt hafta, gün, `totalDays`, `daysRemaining`, `trimester`, `status: active` ve varsa `babyName` içerir. Aktif kayıt yoksa ve doğum tarihi olan kapanış varsa yanıt `status: born`, `birthDate` ve boş hafta alanlarıdır. İkisi de yoksa GET 204 döner. Aktif kayıt varsa tarih aynı satırda güncellenir. Doğum kaydı varken yeni satır 409 döner. Aynı tarihte denetim yazılmaz. Aynı günün günlük ataması bu değişiklikle yenilenmez |
 | PATCH | `/api/v1/pregnancy/baby-name` | Aktif gebeliğe `babyName` yazar. Boş değer ismi siler. 2–40 harf. Katalogda olmayan isim de yazılır. Aktif gebelik yoksa 404 `Aktif gebelik yok.` İsim denetim notuna yazılmaz |
+| GET | `/api/v1/hospital-bag` | Oturumdaki kullanıcının doğum çantası. Aktif gebelik, yoksa son doğum kaydı. Hazır ürünler sanal `NOT_STARTED` satırla birleşir. `packedCount` yalnız `PACKED` ürünlerdir. Başka kullanıcının notu dönmez |
+| GET | `/api/v1/hospital-bag/categories` | Aktif kategoriler |
+| POST | `/api/v1/hospital-bag/items` | `templateItemId` ile hazır ürünü idempotent işaretler veya `categoryId` ve `customName` ile özel ürün ekler. Negatif miktar 400 |
+| PATCH | `/api/v1/hospital-bag/items/{id}` | Sahibin satırında durum, miktar veya not. Başka kullanıcı 404 |
+| DELETE | `/api/v1/hospital-bag/items/{id}` | Özel ürünü siler. Hazır ürünü listeden gizler, şablonu ve önceki durumu silmez |
+| POST | `/api/v1/hospital-bag/reset` | Yalnız bu gebeliğin işaretlerini varsayılana çevirir. Başka gebelik durur. İstemci onay sormadan çağırmaz |
+| GET/POST/PATCH | `/api/v1/admin/hospital-bag` | Katalog. `content.view` okur, `content.edit` kategori ve hazır ürün yazar. Kullanıcı notu yoktur |
 | GET | `/api/v1/baby-names/traits` | İsim karakterleri. `key` ve Türkçe `name` |
 | GET | `/api/v1/baby-names` | Yalnız `isActive` isimler. `limit` en fazla 20. `cursor`, `gender`, `traits` (en fazla 3), `search`, `seed`. Cinsiyet gönderilmezse kız, erkek ve unisex birlikte gelir. Sıra eşleşme puanı, sonra oturum tohumudur. Yanıt `items`, `nextCursor`, `hasMore`. Kaydırma imi geçersizse 400 |
 | PUT | `/api/v1/baby-names/{id}/favorite` | `{ favorite: boolean }`. Misafir ve hesap aynı kullanıcı satırına yazar. Yayında olmayan isim 404 |

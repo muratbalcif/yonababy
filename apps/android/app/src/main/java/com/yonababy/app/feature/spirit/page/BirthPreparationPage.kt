@@ -62,6 +62,7 @@ internal fun BirthPreparationPage(
     onLoad: () -> Unit,
     onOpen: (String) -> Unit,
     onBack: () -> Unit,
+    onHospitalBag: () -> Unit = {},
 ) {
     LaunchedEffect(Unit) { onLoad() }
     val verse = birthVerse(journey)
@@ -73,6 +74,9 @@ internal fun BirthPreparationPage(
             Text(stringResource(R.string.common_back), style = BodyLarge, color = Ink)
         }
         Text(stringResource(R.string.birth_preparation), style = HeroTitle, color = Ink)
+        TextButton(onClick = onHospitalBag, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.hospital_bag_open), style = CardTitle, color = Clay)
+        }
         Text(stringResource(R.string.special_moment_comes_closer_take_quiet), style = BodyLarge, color = Muted)
         Surface(shape = CardShape, color = Wash, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

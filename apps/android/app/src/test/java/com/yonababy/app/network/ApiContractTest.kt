@@ -6,6 +6,7 @@ import com.yonababy.app.feature.babyname.data.api.BabyNameApi
 import com.yonababy.app.feature.couple.data.api.CoupleApi
 import com.yonababy.app.feature.daily.data.api.DailyApi
 import com.yonababy.app.feature.forum.data.remote.ForumApi
+import com.yonababy.app.feature.hospitalbag.data.api.HospitalBagApi
 import com.yonababy.app.feature.journal.data.api.JournalApi
 import com.yonababy.app.feature.notification.data.api.NotificationApi
 import com.yonababy.app.feature.pregnancy.data.api.PregnancyApi
@@ -92,6 +93,7 @@ class ApiContractTest {
         BabyNameApi::class.java,
         SpiritApi::class.java,
         ForumApi::class.java,
+        HospitalBagApi::class.java,
         StoryBookApi::class.java,
     )
 }
@@ -201,4 +203,9 @@ private val expected = listOf(
     "GET /api/v1/forum/me/following",
     "GET /api/v1/forum/me",
     "PUT /api/v1/forum/me/profile",
+    "GET /api/v1/hospital-bag",
+    "POST /api/v1/hospital-bag/items",
+    "PATCH /api/v1/hospital-bag/items/{id}",
+    "DELETE /api/v1/hospital-bag/items/{id}",
+    "POST /api/v1/hospital-bag/reset",
 )

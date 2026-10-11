@@ -171,6 +171,9 @@ struct RootView: View {
                 Task { await model.openInbox(note) }
             }
         }
+        .fullScreenCover(isPresented: $model.bagOpen) {
+            HospitalBagView(model: model.bagScreen, onClose: { model.bagOpen = false })
+        }
         .fullScreenCover(isPresented: $model.journalOpen) {
             JournalFlowView(
                 list: model.journalList,

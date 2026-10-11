@@ -136,7 +136,7 @@ fun AppNavHost() {
             onShellVisible = model::syncNoticeAccess,
         ) {
         Surface(modifier = Modifier.fillMaxSize(), color = Cream) {
-            val tab = activeTab(state.route, state.dailyOrigin)
+            val tab = activeTab(state.route, state.dailyOrigin, state.bagOrigin)
             if (tab == null) {
                 Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                     Box(Modifier.weight(1f)) {
@@ -308,6 +308,7 @@ private fun ShellRoutes(
             onOpenStory = model::openStory,
             onProfile = model::openProfile,
             onReminders = model::openReminders,
+            onHospitalBag = { model.openHospitalBag() },
             onBabyDevelop = { model.openTab(MainTab.Pregnancy) },
         )
         Route.Story -> StoryRoute(state, model::backWithinShell) { entry ->
@@ -328,6 +329,7 @@ private fun ShellRoutes(
             model::openHome,
             model::openJournal,
             model::openDhikr,
+            onHospitalBag = { model.openHospitalBag("birth") },
         )
         Route.Dhikr -> DhikrRoute(state.userId, model::backWithinShell)
         Route.Daily -> DailyScreen(
@@ -337,6 +339,7 @@ private fun ShellRoutes(
         )
         Route.Readings -> ReadingsRoute(state.dailyReadings, state.dailyDate, state.dailyNotice, model::backWithinShell)
         Route.Journal -> JournalRoute(state.userId, state.role == "guest", state.pregnancy?.babyName, model::openContent, playPhoto)
+        Route.HospitalBag -> com.yonababy.app.feature.hospitalbag.presentation.HospitalBagRoute(model::backWithinShell)
         Route.Reminders -> ReminderRoute(
             state.role == "guest",
             state.dailyNotify,
@@ -380,6 +383,7 @@ private fun ShellRoutes(
             onNotifications = model::openNotifications,
             onPrivacy = model::openPrivacy,
             onDeletion = model::openDeletion,
+            onHospitalBag = { model.openHospitalBag() },
             onOpenForum = model::openForum,
         )
         Route.ProfileEdit -> ProfileEditRoute(state)

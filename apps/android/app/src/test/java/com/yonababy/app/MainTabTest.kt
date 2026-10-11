@@ -22,6 +22,14 @@ class MainTabTest {
     }
 
     @Test
+    fun hospitalBagKeepsTheTabThatOpenedIt() {
+        assertEquals(MainTab.Home, activeTab(Route.HospitalBag, bagOrigin = Route.Home))
+        assertEquals(MainTab.Profile, activeTab(Route.HospitalBag, bagOrigin = Route.Profile))
+        assertEquals(MainTab.Content, activeTab(Route.HospitalBag, bagOrigin = Route.Spirit))
+        assertNull(tabRoot(Route.HospitalBag, MainTab.Home, bagOrigin = Route.Home))
+    }
+
+    @Test
     fun eachTabOpensItsRoot() {
         assertEquals(Route.Home, tabRoot(Route.Forum, MainTab.Home))
         assertEquals(Route.Pregnancy, tabRoot(Route.Home, MainTab.Pregnancy))

@@ -52,6 +52,7 @@ fun HomeRoute(
     onProfile: () -> Unit,
     onReminders: () -> Unit,
     onBabyDevelop: () -> Unit,
+    onHospitalBag: () -> Unit,
 ) {
     val home: HomeViewModel = hiltViewModel()
     val pregnancy: PregnancyViewModel = hiltViewModel()
@@ -124,6 +125,7 @@ fun HomeRoute(
         onReminders = onReminders,
         onOpenReading = daily::openListedReading,
         onBabyDevelop = onBabyDevelop,
+        onHospitalBag = onHospitalBag,
     )
     if (birth.open) {
         BirthDialog(

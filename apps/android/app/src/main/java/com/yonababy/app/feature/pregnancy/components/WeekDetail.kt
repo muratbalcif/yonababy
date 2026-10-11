@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.pregnancy.components
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -9,6 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,6 +26,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -49,7 +54,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yonababy.app.R
 import com.yonababy.app.feature.pregnancy.model.sourceLink
 import com.yonababy.app.feature.pregnancy.model.weekParagraphs
@@ -70,6 +74,7 @@ import com.yonababy.app.ui.Ink
 import com.yonababy.app.ui.MutedInk
 import com.yonababy.app.ui.SurfaceWhite
 import com.yonababy.app.ui.TextPrimary
+import com.yonababy.app.ui.TextSecondary
 import com.yonababy.core.designsystem.theme.HeroTitle
 import com.yonababy.core.designsystem.theme.SectionTitle
 import com.yonababy.core.designsystem.theme.CardTitle
@@ -130,22 +135,21 @@ fun WeekDetail(
         }
         state.future?.let { Text(it, style = BodyLarge, color = MutedInk) }
         WeekHeading(state.week, trimester)
-        Illustration(state.week)
+        BabyIllustration(state.week)
         state.size?.let { Measurements(it) }
         var section by remember(state.week) { mutableStateOf("bebek") }
         SectionTabs(section) { section = it }
         val article = state.article
         if (section == "anne") {
-            MotherCard(article?.motherChanges.orEmpty(), article?.notes.orEmpty())
+            MotherCard(article?.motherChanges.orEmpty(), article?.notes.orEmpty(),state.status)
         } else if (article == null) {
             Text(stringResource(R.string.there_no_note_baby_week), style = BodyLarge, color = MutedInk)
         } else {
-            BabyCard(article)
+            BabyCard(article,state.status)
         }
        /* article?.sources?.let { sources ->
             if (sources.isNotEmpty()) Sources(sources) { onEffect(PregnancyUiEffect.OpenSource(it)) }
         }*/
-        state.status?.let { Text(it, style = Body, color = MutedInk) }
        // WeekRuler(state.week)
         BabyWorld(babyName, memories, onChooseName, onAddMemory, onOpenMemory, onOpenMemories, onRetryMemories)
     }
@@ -248,13 +252,53 @@ private fun WeekChips(state: PregnancyUiState, onAction: (PregnancyUiAction) -> 
 }
 
 @Composable
+private fun BabyIllustration(week:Int){
+    val art = weekBabyDrawable(week)
+    Card(
+        modifier = Modifier.fillMaxWidth()
+            .shadow(2.dp, card, ambientColor = Color.Black.copy(alpha = 0.05f), spotColor = Color.Black.copy(alpha = 0.08f))
+            .clip(card)
+            .background(FuchsiaWash),
+        shape = RoundedCornerShape(24.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp)
+        ) {
+            if (art == null) {
+                Text(
+                    stringResource(R.string.there_no_development_illustration_week), style = Body,
+                    color = MutedInk,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(16.dp),
+                )
+            } else {
+                Image(
+                    painter = painterResource(art),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f)
+                        .clip(RoundedCornerShape(16.dp)),
+                    contentScale = ContentScale.Crop
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Text(
+                stringResource(R.string.illustration_development_not_medical_image_measurement), style = Caption,
+                color = MutedInk,
+            )
+        }
+    }
+}
+@Composable
 private fun Illustration(week: Int) {
     val art = weekBabyDrawable(week)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(240.dp)
+                .height(200.dp)
                 .shadow(2.dp, card, ambientColor = Color.Black.copy(alpha = 0.05f), spotColor = Color.Black.copy(alpha = 0.08f))
                 .clip(card)
                 .background(FuchsiaWash),
@@ -272,7 +316,7 @@ private fun Illustration(week: Int) {
                     painterResource(art),
                     contentDescription = stringResource(R.string.week_art, week),
                     modifier = Modifier.fillMaxSize().padding(12.dp),
-                    contentScale = ContentScale.Fit,
+                    contentScale = ContentScale.FillBounds,
                 )
             }
         }
@@ -326,12 +370,12 @@ private fun SectionTabs(selected: String, onSelect: (String) -> Unit) {
         listOf("bebek" to stringResource(R.string.week_tab_baby), "anne" to stringResource(R.string.week_tab_mother)).forEach { (key, label) ->
             val on = key == selected
             Text(
-                label, style = CardTitle,
+                label, style = BodySmall,
                 color = if (on) SurfaceWhite else Ink,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = 40.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(if (on) Fuchsia else Color.Transparent)
                     .clickable { onSelect(key) }
@@ -343,17 +387,21 @@ private fun SectionTabs(selected: String, onSelect: (String) -> Unit) {
 }
 
 @Composable
-private fun BabyCard(article: PregnancyArticleUi) {
-    NoteCard(stringResource(R.string.baby_week), weekParagraphs(article.babyDevelopment), article.notes) {
+private fun BabyCard(article: PregnancyArticleUi, status: String?) {
+    NoteCard(stringResource(R.string.baby_week),
+        weekParagraphs(article.babyDevelopment),
+        article.notes) {
         Text(
             stringResource(R.string.development_differs_person_person_note_not), style = Caption,
             color = MutedInk,
         )
+        status?.let { Text(it, style = BadgeLabel, color = MutedInk) }
+
     }
 }
 
 @Composable
-private fun MotherCard(text: String, notes: String) {
+private fun MotherCard(text: String, notes: String, status: String?) {
     val lines = weekParagraphs(text)
     NoteCard(stringResource(R.string.in_you_this_week), lines, notes) {
         if (lines.isEmpty()) {
@@ -368,17 +416,18 @@ private fun NoteCard(title: String, paragraphs: List<String>, notes: String, ext
         Modifier.fillMaxWidth().clip(card).background(SurfaceWhite).border(1.dp, Border, card).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(title, style = SectionTitle, color = TextPrimary)
+        Text(title, style = ButtonLabel, color = TextPrimary)
         paragraphs.forEach { line ->
-            Text(line, style = BodyLarge, color = Ink)
+            Text(line, style = BodySmall, color = Ink)
         }
+        /*
         if (notes.isNotBlank()) {
             Text(
                 notes, style = BodySmall,
                 color = Ink,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(FuchsiaWash).padding(12.dp),
             )
-        }
+        }*/
         extra()
     }
 }
@@ -410,6 +459,7 @@ private fun Sources(sources: List<PregnancySourceUi>, onOpen: (String) -> Unit) 
     }
 }
 
+@SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
 private fun WeekRuler(week: Int) {
     val mark = week.coerceIn(0, 41)

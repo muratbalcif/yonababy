@@ -481,7 +481,7 @@ fun TodayKindness(text: String, onOpen: () -> Unit) {
             .fillMaxWidth()
             .clip(shape)
             .background(White)
-            .border(0.5.dp,FuchsiaWash)
+            .border(1.dp, Border, tile)
             .clickable(onClick = onOpen)
             .semantics { role = Role.Button; contentDescription = "$title. $text" }
             .padding(16.dp),

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Create
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -104,6 +105,7 @@ fun HomeScreen(
     onReminders: () -> Unit,
     onOpenReading: (String) -> Unit,
     onBabyDevelop: () -> Unit,
+    onHospitalBag: () -> Unit,
 ) {
     val spiritOn = state.preferences.spirit
     val pregnancy = state.pregnancy
@@ -125,7 +127,10 @@ fun HomeScreen(
     val communityNote = stringResource(R.string.home_community_note)
     val namesLabel = stringResource(R.string.home_menu_names)
     val namesNote = stringResource(R.string.home_names_note)
+    val bagLabel = stringResource(R.string.hospital_bag_title)
+    val bagNote = stringResource(R.string.hospital_bag_note_home)
     val actions = buildList {
+        add(TodayAction(bagLabel, bagNote, Icons.AutoMirrored.Outlined.List, onHospitalBag))
         add(TodayAction(writeTitle, writeNote, Icons.Outlined.Create, onJournal))
         if (spiritOn) add(TodayAction(spiritLabel, spiritNote, Icons.Outlined.FavoriteBorder, onSpirit))
         add(TodayAction(communityLabel, communityNote, Icons.Outlined.Person, onForum))

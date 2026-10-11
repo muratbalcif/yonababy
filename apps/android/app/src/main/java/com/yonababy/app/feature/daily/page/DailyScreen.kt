@@ -149,7 +149,7 @@ private fun DailyArticle(item: DailyItem) {
     }
     HorizontalDivider(color = Border, thickness = 1.dp)
     Text(item.body, style = BodyLarge, color = Ink)
-    if (item.sources.isNotEmpty()) {
+    /*if (item.sources.isNotEmpty()) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -180,6 +180,6 @@ private fun DailyArticle(item: DailyItem) {
                 }
             }
         }
-    }
+    }*/
     Text(stringResource(R.string.text_not_diagnosis_treatment_religious_ruling), style = Caption, color = MutedInk)
 }

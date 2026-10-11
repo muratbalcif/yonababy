@@ -44,6 +44,9 @@
 | NotificationSchedule | time, type, title, body, enabled, priority | Gün içi program. Saat `HH:mm` ve `Europe/Istanbul`. Aynı saat ve tür tektir. Kullanıcıya özel saat yoktur |
 | NotificationEvent | notificationId, name | created, sent, failed, opened |
 | Reminder | id, userId, title, description, type, time, recurrenceType, recurrenceDays, onceDate, startDate, endDate, isEnabled, createdAt, updatedAt | Kişisel hatırlatma. Alarm kimliği bu tabloda yoktur |
+| HospitalBagCategory | id, code, nameTr, nameEn, descriptionTr, descriptionEn, icon, sortOrder, isActive | Hazır doğum çantası kategorisi. Kod tektir |
+| HospitalBagItem | id, categoryId, code, nameTr, nameEn, quantity, unit, priority, sortOrder, isActive | Hazır ürün. Miktar öneridir, tıbbi zorunluluk değildir. Kod tektir |
+| UserHospitalBagItem | id, userId, pregnancyId, templateItemId, categoryId, customName, customQuantity, status, note, removed | Kullanıcının hazırlık kaydı. Aynı gebelikte aynı hazır ürün bir kez durur. Özel üründe ad zorunludur. Başka gebeliğin satırı sıfırlanmaz |
 | CoupleSharing | id, ownerUserId, partnerUserId, pregnancyId, status, createdAt, updatedAt, endedAt | Tek açık paylaşım. `pending` veya `active` gebelik başına bir satır |
 | CoupleInvitation | id, sharingId, invitedEmail, tokenHash, message, status, expiresAt, acceptedAt, createdAt, revokedAt | Ham token saklanmaz |
 | CoupleMemory | id, sharingId, createdByUserId, title, body, memoryDate, createdAt, updatedAt | Ortak anı. Sahibin kişisel anısından ayrıdır |

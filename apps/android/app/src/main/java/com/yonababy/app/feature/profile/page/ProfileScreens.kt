@@ -75,6 +75,7 @@ fun ProfileHubScreen(
     onNotifications: () -> Unit = {},
     onPrivacy: () -> Unit = {},
     onDeletion: () -> Unit = {},
+    onHospitalBag: () -> Unit = {},
 ) {
     val copyEditProfile = stringResource(R.string.edit_profile)
     val copySettings1 = stringResource(R.string.settings)
@@ -114,6 +115,9 @@ fun ProfileHubScreen(
             babyName = pregnancy?.babyName,
             onClick = if (pregnancy?.status == "born") onStory else onPregnancy,
         )
+        SettingsCard {
+            MenuRow(stringResource(R.string.hospital_bag_title), enabled = !state.busy, onClick = onHospitalBag)
+        }
 
         SettingsCard {
             MenuRow(stringResource(R.string.profile_menu_baby_name), enabled = !state.busy, onClick = onBabyName)

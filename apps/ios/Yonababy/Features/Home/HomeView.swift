@@ -59,7 +59,7 @@ struct HomeView: View {
     }
 
     private func homeCards(_ board: HomeBoard) -> [AnyView] {
-        var cards: [AnyView] = [AnyView(pregnancyCard(board)), AnyView(pathRow(board))]
+        var cards: [AnyView] = [AnyView(pregnancyCard(board)), AnyView(pathRow(board)), AnyView(bagCard())]
         if board.startDate?.nilIfEmpty != nil || board.week != nil || board.babyName?.nilIfEmpty != nil {
             cards.append(AnyView(nameCard(board)))
         }
@@ -157,6 +157,20 @@ struct HomeView: View {
                 }
             }
         }
+    }
+
+    private func bagCard() -> some View {
+        Button { shell.openBag() } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Doğum Çantam").font(YonababyFont.cardTitle).foregroundStyle(YonababyColor.ink)
+                Text("Anne, bebek, belge ve refakatçi").font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
+            }
+            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+            .padding(16)
+            .background(Color(red: 250 / 255, green: 241 / 255, blue: 246 / 255))
+            .clipShape(RoundedRectangle(cornerRadius: 22))
+        }
+        .accessibilityLabel("Doğum Çantam")
     }
 
     private func pathRow(_ board: HomeBoard) -> some View {
