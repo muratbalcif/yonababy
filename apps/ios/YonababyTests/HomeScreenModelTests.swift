@@ -62,6 +62,7 @@ final class HomeScreenModelTests: XCTestCase {
         store.save(StoredTokens(accessToken: "access-1", refreshToken: "refresh-1"))
         let transport = ScreenTransport()
         transport.handlers["GET /api/v1/pregnancy"] = (Data(#"{"message":"Oturum doğrulanamadı."}"#.utf8), 401)
+        transport.handlers["POST /api/v1/auth/refresh"] = (Data(#"{"message":"Oturum doğrulanamadı."}"#.utf8), 401)
         let model = AppModel(tokens: store, baseURL: APIConfiguration.fallback, transport: transport)
         model.entered = true
         model.session = Session(userId: "user-1", displayName: "Ada", status: "active", accessToken: "access-1", refreshToken: "refresh-1")
@@ -181,3 +182,4 @@ private final class ScreenTransport: HTTPTransport, @unchecked Sendable {
         return (data, response)
     }
 }
+

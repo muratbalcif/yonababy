@@ -7,6 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		FC0000000000000000000001 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = FB0000000000000000000001 /* FirebaseCore */; };
+		FC0000000000000000000002 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = FB0000000000000000000002 /* FirebaseAuth */; };
+		FC0000000000000000000003 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = FB0000000000000000000003 /* FirebaseMessaging */; };
+		FC0000000000000000000004 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = FB0000000000000000000004 /* GoogleSignIn */; };
+
 		AD0000000000000000000005 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = AD0000000000000000000002 /* GoogleMobileAds */; };
 		AD0000000000000000000006 /* GoogleUserMessagingPlatform in Frameworks */ = {isa = PBXBuildFile; productRef = AD0000000000000000000004 /* GoogleUserMessagingPlatform */; };
 		W10000000000000000000018 /* YonababyWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = W10000000000000000000002 /* YonababyWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -62,6 +67,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
+				Yonababy.entitlements,
 			);
 			target = A10000000000000000000001 /* Yonababy */;
 		};
@@ -105,6 +111,11 @@
 			files = (
 				AD0000000000000000000005 /* GoogleMobileAds in Frameworks */,
 				AD0000000000000000000006 /* GoogleUserMessagingPlatform in Frameworks */,
+				FC0000000000000000000001 /* FirebaseCore in Frameworks */,
+				FC0000000000000000000002 /* FirebaseAuth in Frameworks */,
+				FC0000000000000000000003 /* FirebaseMessaging in Frameworks */,
+				FC0000000000000000000004 /* GoogleSignIn in Frameworks */,
+
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -180,6 +191,11 @@
 			packageProductDependencies = (
 				AD0000000000000000000002 /* GoogleMobileAds */,
 				AD0000000000000000000004 /* GoogleUserMessagingPlatform */,
+				FB0000000000000000000001 /* FirebaseCore */,
+				FB0000000000000000000002 /* FirebaseAuth */,
+				FB0000000000000000000003 /* FirebaseMessaging */,
+				FB0000000000000000000004 /* GoogleSignIn */,
+
 			);
 			productName = Yonababy;
 			productReference = A10000000000000000000007 /* Yonababy.app */;
@@ -282,6 +298,8 @@
 			mainGroup = A10000000000000000000006;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				FD0000000000000000000001 /* firebase-ios-sdk */,
+				FD0000000000000000000002 /* GoogleSignIn-iOS */,
 				AD0000000000000000000001 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
 				AD0000000000000000000003 /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */,
 			);
@@ -406,6 +424,8 @@
 				DEVELOPMENT_TEAM = 4GJ9A7QFDT;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Yonababy/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = Yonababy/Yonababy.entitlements;
+				APS_ENVIRONMENT = development;
 				INFOPLIST_KEY_CFBundleDisplayName = yonababy;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -436,6 +456,8 @@
 				DEVELOPMENT_TEAM = 4GJ9A7QFDT;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Yonababy/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = Yonababy/Yonababy.entitlements;
+				APS_ENVIRONMENT = production;
 				INFOPLIST_KEY_CFBundleDisplayName = yonababy;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -643,6 +665,16 @@
 				minimumVersion = 3.0.0;
 			};
 		};
+		FD0000000000000000000001 /* firebase-ios-sdk */ = {
+            isa = XCRemoteSwiftPackageReference;
+            repositoryURL = "https://github.com/firebase/firebase-ios-sdk.git";
+            requirement = {kind = upToNextMajorVersion; minimumVersion = 12.0.0; };
+        };
+        FD0000000000000000000002 /* GoogleSignIn-iOS */ = {
+            isa = XCRemoteSwiftPackageReference;
+            repositoryURL = "https://github.com/google/GoogleSignIn-iOS.git";
+            requirement = {kind = upToNextMajorVersion; minimumVersion = 9.0.0; };
+        };
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -656,7 +688,12 @@
 			package = AD0000000000000000000003 /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */;
 			productName = GoogleUserMessagingPlatform;
 		};
+		FB0000000000000000000001 /* FirebaseCore */ = {isa = XCSwiftPackageProductDependency; package = FD0000000000000000000001; productName = FirebaseCore; };
+		FB0000000000000000000002 /* FirebaseAuth */ = {isa = XCSwiftPackageProductDependency; package = FD0000000000000000000001; productName = FirebaseAuth; };
+		FB0000000000000000000003 /* FirebaseMessaging */ = {isa = XCSwiftPackageProductDependency; package = FD0000000000000000000001; productName = FirebaseMessaging; };
+		FB0000000000000000000004 /* GoogleSignIn */ = {isa = XCSwiftPackageProductDependency; package = FD0000000000000000000002; productName = GoogleSignIn; };
 /* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = A10000000000000000000003 /* Project object */;
 }
+

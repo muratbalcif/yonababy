@@ -77,6 +77,10 @@ final class AppModel {
     private let push: any PushClient
     private let devices: DeviceRegistrationClient
     private var inbox = LinkInbox()
+    private var syncingPush = false
+    private var enablingNotices = false
+    private var leaving = false
+    private var noticeWaiters: [CheckedContinuation<Void, Never>] = []
 
     var board: HomeBoard? {
         get { homeScreen.board }
@@ -92,7 +96,7 @@ final class AppModel {
         tokens: any TokenStore = KeychainTokenStore(),
         baseURL: URL = APIConfiguration.baseURL(),
         transport: any HTTPTransport = URLSessionTransport(),
-        identity: any IdentityGateway = UnavailableIdentity(clientID: GoogleServiceInfo.clientID(), urlSchemes: GoogleServiceInfo.urlSchemes()),
+        identity: any IdentityGateway = FirebaseIdentity(),
         notices: any NoticePreferences = DefaultsNoticePreferences(),
         push: any PushClient = SystemPushClient(),
         watch: any WatchPublishing = IdleWatch()
@@ -279,6 +283,14 @@ final class AppModel {
     }
 
     func enableNotices() async {
+        guard !enablingNotices, !leaving else { return }
+        enablingNotices = true
+        defer {
+            enablingNotices = false
+            let waiting = noticeWaiters
+            noticeWaiters = []
+            waiting.forEach { $0.resume() }
+        }
         let current = await push.authorization()
         if current == .denied || (notices.choice() == "asked" && current != .authorized) {
             notices.saveChoice("asked")
@@ -291,6 +303,7 @@ final class AppModel {
             notice = "Bildirim izni verilmedi. Uygulama kullanıma devam eder."
             return
         }
+        notices.saveChoice("asked")
         guard let token = await push.token(), isFcmRegistrationToken(token) else {
             notice = "Bildirim jetonu alınamadı. Kayıt yapılmadı."
             return
@@ -299,6 +312,7 @@ final class AppModel {
             notice = "Oturum hazır olmadan cihaz kaydı yapılmaz."
             return
         }
+        guard !leaving else { return }
         let install = notices.installationId()
         guard shouldRegisterDevice(savedToken: notices.savedToken(), ownerId: notices.savedOwner(), serverDeviceId: notices.serverDeviceId(), token: token, userId: userId) else {
             notices.saveChoice("allow")
@@ -307,6 +321,14 @@ final class AppModel {
         }
         do {
             let id = try await devices.register(installationId: install, token: token)
+            if leaving, session?.userId == userId {
+                notices.saveServerDevice(id: id, token: token, userId: userId)
+                return
+            }
+            guard !leaving, session?.userId == userId else {
+                try? await devices.deactivate(id)
+                return
+            }
             notices.saveServerDevice(id: id, token: token, userId: userId)
             notices.saveChoice("allow")
             explainNotices = false
@@ -316,6 +338,15 @@ final class AppModel {
         } catch {
             notice = "Cihaz kaydı yapılamadı."
         }
+    }
+
+    func syncRegisteredPush() async {
+        guard !syncingPush, !leaving, session != nil,
+              ["allow", "asked"].contains(notices.choice() ?? ""),
+              await push.authorization() == .authorized else { return }
+        syncingPush = true
+        defer { syncingPush = false }
+        await enableNotices()
     }
 
     func saveDate() async {
@@ -461,6 +492,12 @@ final class AppModel {
     }
 
     func leave() async {
+        guard !leaving else { return }
+        leaving = true
+        defer { leaving = false }
+        if enablingNotices {
+            await withCheckedContinuation { noticeWaiters.append($0) }
+        }
         if let deviceId = notices.serverDeviceId(), !deviceId.isEmpty {
             do {
                 try await devices.deactivate(deviceId)
@@ -475,7 +512,7 @@ final class AppModel {
                 notices.clearServerDevice()
             }
         }
-        guard let refresh = session?.refreshToken, !refresh.isEmpty else {
+        guard let refresh = tokens.read()?.refreshToken, !refresh.isEmpty else {
             signOut()
             return
         }
@@ -506,13 +543,15 @@ final class AppModel {
                 signOut()
                 return
             }
+            let current = tokens.read() ?? stored
             session = Session(
                 userId: id,
                 displayName: me.displayName,
                 status: me.status ?? "",
-                accessToken: stored.accessToken,
-                refreshToken: stored.refreshToken
+                accessToken: current.accessToken,
+                refreshToken: current.refreshToken
             )
+            await syncRegisteredPush()
             flushLinks()
         } catch let failure as APIFailure where failure.status == 401 || failure.status == 403 {
             signOut()
@@ -616,6 +655,7 @@ final class AppModel {
                 return
             }
             session = next
+            await syncRegisteredPush()
             accountAuth = false
             flushLinks()
             do {
@@ -644,3 +684,4 @@ final class AppModel {
         }
     }
 }
+
