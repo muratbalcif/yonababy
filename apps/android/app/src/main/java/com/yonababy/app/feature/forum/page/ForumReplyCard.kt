@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
@@ -55,11 +56,19 @@ internal fun ForumReplyCard(
     state: ForumUi,
     guest: Boolean,
     model: ForumActions,
+    highlighted: Boolean = false,
+    pulseId: String? = null,
 ) {
     val deleted = reply.status == "deleted"
     val mine = ownsForumPost(reply.id, state.ownReplyIds)
     val thread = if (nested) null else state.threads[reply.id]
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (highlighted) FuchsiaWash else androidx.compose.ui.graphics.Color.Transparent)
+            .padding(if (highlighted) 8.dp else 0.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
             ForumAvatar(reply.nickname, if (nested) 28.dp else 40.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -98,7 +107,7 @@ internal fun ForumReplyCard(
                 Box(Modifier.width(2.dp).fillMaxHeight().background(Fuchsia))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     thread.items.forEach { child ->
-                        ForumReplyCard(child, nested = true, state = state, guest = guest, model = model)
+                        ForumReplyCard(child, nested = true, state = state, guest = guest, model = model, highlighted = pulseId == child.id, pulseId = pulseId)
                     }
                     if (thread.hasMore) {
                         SecondaryButton(stringResource(R.string.other_replies), enabled = !thread.loading, onClick = { model.loadMoreThread(reply.id) })
@@ -120,29 +129,42 @@ private fun ReplyActions(reply: ForumReply, mine: Boolean, state: ForumUi, guest
             onClick = { model.toggleLike(guest, "reply", reply.id) },
         )
         QuietLink(stringResource(R.string.forum_reply), onClick = { model.replyTo(reply.id, reply.nickname) })
-        if (mine) {
-            QuietLink(stringResource(R.string.common_edit), onClick = { model.startEditReply(reply.id) })
-            QuietLink(stringResource(R.string.common_delete), onClick = { model.askDeleteReply(reply.id) })
-        }
         Box {
             IconButton(onClick = { menu = true }) {
-                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.report), tint = MutedInk)
+                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.forum_menu), tint = MutedInk)
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.report)) },
-                    onClick = {
-                        menu = false
-                        model.requestReport(guest, "reply", reply.id)
-                    },
-                )
+                if (mine) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.common_edit)) },
+                        onClick = {
+                            menu = false
+                            model.startEditReply(reply.id)
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.common_delete)) },
+                        onClick = {
+                            menu = false
+                            model.askDeleteReply(reply.id)
+                        },
+                    )
+                } else {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.report)) },
+                        onClick = {
+                            menu = false
+                            model.requestReport(guest, "reply", reply.id)
+                        },
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ForumAvatar(nickname: String, size: Dp) {
+internal fun ForumAvatar(nickname: String, size: Dp) {
     Box(Modifier.size(size).clip(CircleShape).background(FuchsiaWash), contentAlignment = Alignment.Center) {
         Text(forumInitial(nickname), color = Fuchsia, fontWeight = FontWeight.SemiBold, fontSize = if (size < 36.dp) 12.sp else 16.sp)
     }

@@ -201,6 +201,7 @@
     <string name="memory_photo">Memory photo</string>
     <string name="open_memory">Open the memory</string>
     <string name="share_save">Share or save</string>
+    <string name="story_download_book">Download the book</string>
     <string name="restore_purchases">Restore purchases</string>
     <string name="purchasing_not_set_up_yet">Purchasing is not set up yet.</string>
     <string name="dhikr_name">Dhikr name</string>
@@ -355,6 +356,12 @@
     <string name="forum_show_replies">Show replies</string>
     <string name="forum_hide_replies">Hide replies</string>
     <string name="forum_replying_to">Reply to %1$s</string>
+    <string name="forum_discussion">Discussion</string>
+    <string name="forum_share">Share</string>
+    <string name="forum_comments_count">Comments (%1$d)</string>
+    <string name="forum_menu">Actions</string>
+    <string name="forum_write_comment">Write a comment...</string>
+    <string name="forum_replying_line">Replying to %1$s</string>
     <string name="forum_mention">\@%1$s</string>
     <string name="forum_comment">Comment</string>
     <string name="forum_like">Like</string>

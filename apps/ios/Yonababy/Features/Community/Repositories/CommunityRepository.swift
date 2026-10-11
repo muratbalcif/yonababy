@@ -6,6 +6,7 @@ protocol CommunityRepositoryProtocol: Sendable {
     func following(page: Int, query: String?) async throws -> ForumTopicPage
     func topic(id: String, page: Int) async throws -> ForumTopicDetail
     func replies(topicId: String, page: Int) async throws -> ForumReplyPage
+    func childReplies(topicId: String, parentReplyId: String, page: Int) async throws -> ForumReplyPage
     func createTopic(_ body: ForumTopicBody) async throws -> ForumTopic
     func updateTopic(id: String, body: ForumTopicPatch) async throws -> ForumTopic
     func deleteTopic(id: String) async throws
@@ -36,6 +37,10 @@ extension CommunityRepositoryProtocol {
     func myFollowing(page: Int) async throws -> ForumTopicPage { throw CommunityActivityError.unavailable }
     func focusedTopic(id: String, page: Int, replyId: String?) async throws -> ForumTopicDetail {
         try await topic(id: id, page: page)
+    }
+
+    func childReplies(topicId: String, parentReplyId: String, page: Int) async throws -> ForumReplyPage {
+        ForumReplyPage(items: [], page: page, hasMore: false)
     }
 }
 
@@ -85,11 +90,15 @@ struct CommunityRepository: CommunityRepositoryProtocol {
     }
 
     func focusedTopic(id: String, page: Int, replyId: String?) async throws -> ForumTopicDetail {
-        try await api.get(Endpoint.forumTopic(id, page: page, limit: forumPageLimit, replyId: replyId))
+        try await api.get(Endpoint.forumTopic(id, page: page, limit: forumPageLimit, replyId: replyId, roots: true))
     }
 
     func replies(topicId: String, page: Int) async throws -> ForumReplyPage {
-        try await api.get(Endpoint.forumReplies(topicId, page: page, limit: forumPageLimit))
+        try await api.get(Endpoint.forumReplies(topicId, page: page, limit: forumPageLimit, roots: true))
+    }
+
+    func childReplies(topicId: String, parentReplyId: String, page: Int) async throws -> ForumReplyPage {
+        try await api.get(Endpoint.forumReplies(topicId, page: page, limit: forumPageLimit, parentReplyId: parentReplyId))
     }
 
     func createTopic(_ body: ForumTopicBody) async throws -> ForumTopic {

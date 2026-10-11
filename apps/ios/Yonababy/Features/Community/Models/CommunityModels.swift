@@ -160,6 +160,8 @@ struct ForumReply: Decodable, Identifiable, Equatable {
     var read: Bool
     var replyCount: Int
     var createdAt: String?
+    var parentReplyId: String?
+    var targetNickname: String?
 
     init(
         id: String,
@@ -172,7 +174,9 @@ struct ForumReply: Decodable, Identifiable, Equatable {
         topicTitle: String? = nil,
         read: Bool = true,
         replyCount: Int = 0,
-        createdAt: String? = nil
+        createdAt: String? = nil,
+        parentReplyId: String? = nil,
+        targetNickname: String? = nil
     ) {
         self.id = id
         self.topicId = topicId
@@ -185,10 +189,12 @@ struct ForumReply: Decodable, Identifiable, Equatable {
         self.read = read
         self.replyCount = replyCount
         self.createdAt = createdAt
+        self.parentReplyId = parentReplyId
+        self.targetNickname = targetNickname
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, topicId, body, author, likeCount, liked, status, topicTitle, read, replyCount, createdAt
+        case id, topicId, body, author, likeCount, liked, status, topicTitle, read, replyCount, createdAt, parentReplyId, targetNickname
     }
 
     init(from decoder: Decoder) throws {
@@ -204,6 +210,8 @@ struct ForumReply: Decodable, Identifiable, Equatable {
         read = try box.decodeIfPresent(Bool.self, forKey: .read) ?? true
         replyCount = try box.decodeIfPresent(Int.self, forKey: .replyCount) ?? 0
         createdAt = try box.decodeIfPresent(String.self, forKey: .createdAt)
+        parentReplyId = try box.decodeIfPresent(String.self, forKey: .parentReplyId)
+        targetNickname = try box.decodeIfPresent(String.self, forKey: .targetNickname)
     }
 }
 
@@ -285,6 +293,17 @@ struct ForumTopicBody: Encodable, Equatable {
 
 struct ForumReplyBody: Encodable, Equatable {
     var body: String
+    var parentReplyId: String? = nil
+
+    private enum CodingKeys: String, CodingKey {
+        case body, parentReplyId
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var box = encoder.container(keyedBy: CodingKeys.self)
+        try box.encode(body, forKey: .body)
+        try box.encodeIfPresent(parentReplyId, forKey: .parentReplyId)
+    }
 }
 
 struct ForumTargetBody: Encodable, Equatable {

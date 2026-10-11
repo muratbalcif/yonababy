@@ -44,6 +44,13 @@ final class TopicDetailViewModel {
     var rewardPrompt = false
     var focusReplyId: String?
     var focusToken = 0
+    var highlightReplyId: String?
+    var replyToId: String?
+    var replyToName: String?
+    var threads: [String: [ForumReply]] = [:]
+    var threadOpen: Set<String> = []
+    var threadMore: [String: Bool] = [:]
+    var threadPage: [String: Int] = [:]
 
     init(community: any CommunityRepositoryProtocol, ads: (any AdServing)? = nil) {
         self.community = community
@@ -64,11 +71,31 @@ final class TopicDetailViewModel {
             let detail = try await community.focusedTopic(id: id, page: 1, replyId: focus)
             topic = detail.topic
             replies = detail.replies
-            if let focused = detail.focus, replies.contains(where: { $0.id == focused.id }) == false {
-                replies.insert(focused, at: 0)
+            threads = [:]
+            threadOpen = []
+            threadMore = [:]
+            threadPage = [:]
+            replyToId = nil
+            replyToName = nil
+            if let focused = detail.focus, let parent = focused.parentReplyId {
+                focusReplyId = focused.id
+                highlightReplyId = focused.id
+                await loadThread(parent, page: 1, ensure: focused)
+            } else {
+                if let focused = detail.focus, replies.contains(where: { $0.id == focused.id }) == false {
+                    replies.insert(focused, at: 0)
+                }
+                focusReplyId = detail.focus?.id ?? focus
+                highlightReplyId = focusReplyId
             }
-            focusReplyId = detail.focus?.id ?? focus
             if focusReplyId != nil { focusToken += 1 }
+            let marked = highlightReplyId
+            if let marked {
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 1_600_000_000)
+                    if highlightReplyId == marked { highlightReplyId = nil }
+                }
+            }
             noticeText = detail.notice
             page = detail.page
             hasMore = detail.hasMore
@@ -160,6 +187,11 @@ final class TopicDetailViewModel {
             if let index = replies.firstIndex(where: { $0.id == id }) {
                 replies[index] = saved
             }
+            for key in threads.keys {
+                if let index = threads[key]?.firstIndex(where: { $0.id == id }) {
+                    threads[key]?[index] = saved
+                }
+            }
             editingReplyId = nil
             editReplyText = ""
         } catch {
@@ -183,6 +215,13 @@ final class TopicDetailViewModel {
             try await community.deleteReply(id: id)
             let removed = replies.contains { $0.id == id }
             replies.removeAll { $0.id == id }
+            for key in threads.keys {
+                let before = threads[key]?.count ?? 0
+                threads[key]?.removeAll { $0.id == id }
+                if (threads[key]?.count ?? 0) < before, let index = replies.firstIndex(where: { $0.id == key }) {
+                    replies[index].replyCount = max(0, replies[index].replyCount - 1)
+                }
+            }
             if removed, let count = topic?.replyCount {
                 topic?.replyCount = max(0, count - 1)
             }
@@ -251,17 +290,34 @@ final class TopicDetailViewModel {
         notice = nil
         defer { replying = false }
         do {
+            let parent = replyToId
             let reply = try await community.createReply(
                 topicId: id,
-                body: ForumReplyBody(body: replyText.trimmingCharacters(in: .whitespacesAndNewlines))
+                body: ForumReplyBody(
+                    body: replyText.trimmingCharacters(in: .whitespacesAndNewlines),
+                    parentReplyId: parent
+                )
             )
-            if !replies.contains(where: { $0.id == reply.id }) {
+            let threadId = reply.parentReplyId ?? parent
+            if let threadId {
+                var items = threads[threadId] ?? []
+                if !items.contains(where: { $0.id == reply.id }) {
+                    items.append(reply)
+                    threads[threadId] = items
+                    threadOpen.insert(threadId)
+                    if let index = replies.firstIndex(where: { $0.id == threadId }) {
+                        replies[index].replyCount += 1
+                    }
+                }
+            } else if !replies.contains(where: { $0.id == reply.id }) {
                 replies.append(reply)
-                topic?.replyCount += 1
-                ownReplyIds.insert(reply.id)
-                if let topic { changedTopic = topic }
             }
+            topic?.replyCount += 1
+            ownReplyIds.insert(reply.id)
+            if let topic { changedTopic = topic }
             replyText = ""
+            replyToId = nil
+            replyToName = nil
         } catch {
             notice = CommunityCopy.message(error)
         }
@@ -371,6 +427,55 @@ final class TopicDetailViewModel {
         changedTopic = nil
         focusReplyId = nil
         focusToken = 0
+        highlightReplyId = nil
+        replyToId = nil
+        replyToName = nil
+        threads = [:]
+        threadOpen = []
+        threadMore = [:]
+        threadPage = [:]
+    }
+
+    func reply(to reply: ForumReply) {
+        replyToId = reply.id
+        replyToName = reply.author.nickname
+    }
+
+    func clearReplyTarget() {
+        replyToId = nil
+        replyToName = nil
+    }
+
+    func toggleThread(_ id: String) async {
+        if threadOpen.contains(id) {
+            threadOpen.remove(id)
+            return
+        }
+        threadOpen.insert(id)
+        if threads[id] == nil { await loadThread(id, page: 1) }
+    }
+
+    func moreThread(_ id: String) async {
+        await loadThread(id, page: (threadPage[id] ?? 1) + 1)
+    }
+
+    private func loadThread(_ id: String, page: Int, ensure: ForumReply? = nil) async {
+        guard let topicId = topic?.id else { return }
+        do {
+            let loaded = try await community.childReplies(topicId: topicId, parentReplyId: id, page: page)
+            var items = page == 1 ? loaded.items : (threads[id] ?? []) + loaded.items.filter { item in
+                threads[id]?.contains(where: { $0.id == item.id }) != true
+            }
+            if let ensure, items.contains(where: { $0.id == ensure.id }) == false {
+                items.append(ensure)
+            }
+            threads[id] = items
+            threadMore[id] = loaded.hasMore
+            threadPage[id] = loaded.page
+            threadOpen.insert(id)
+        } catch {
+            notice = CommunityCopy.message(error)
+        }
     }
 
     private func refreshOwnership(guest: Bool) async {
@@ -391,7 +496,8 @@ final class TopicDetailViewModel {
 
     private func liked(type: String, id: String) -> Bool {
         if type == "topic" { return topic?.id == id && topic?.liked == true }
-        return replies.first { $0.id == id }?.liked == true
+        if replies.contains(where: { $0.id == id }) { return replies.first { $0.id == id }?.liked == true }
+        return threads.values.flatMap { $0 }.first { $0.id == id }?.liked == true
     }
 
     private func apply(_ result: ForumLikeResult, type: String, id: String) {
@@ -400,8 +506,15 @@ final class TopicDetailViewModel {
             topic?.likeCount = result.likeCount
             return
         }
-        guard let index = replies.firstIndex(where: { $0.id == id }) else { return }
-        replies[index].liked = result.liked
-        replies[index].likeCount = result.likeCount
+        if let index = replies.firstIndex(where: { $0.id == id }) {
+            replies[index].liked = result.liked
+            replies[index].likeCount = result.likeCount
+            return
+        }
+        for key in threads.keys {
+            guard let index = threads[key]?.firstIndex(where: { $0.id == id }) else { continue }
+            threads[key]?[index].liked = result.liked
+            threads[key]?[index].likeCount = result.likeCount
+        }
     }
 }

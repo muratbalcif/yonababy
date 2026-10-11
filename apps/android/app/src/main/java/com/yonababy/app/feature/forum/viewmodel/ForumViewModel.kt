@@ -372,6 +372,7 @@ class ForumViewModel @Inject constructor(
                         replyHasMore = detail.hasMore,
                         topicMissing = false,
                         replyMissing = focusId != null && focus == null,
+                        highlightReplyId = focus?.id,
                     )
                 }
                 if (focus?.parentReplyId != null) {

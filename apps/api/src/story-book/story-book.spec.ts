@@ -85,11 +85,30 @@ describe('story book', () => {
 
   it('refuses the full pdf until the store purchase is verified', async () => {
     const books = book();
-    const story = service(books, new FakeVerifier(() => ({ ok: false, reason: 'invalid' })));
+    const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+    const pem = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+    const story = new StoryBookService(books, new FakeVerifier(() => ({ ok: false, reason: 'invalid' })), readStoryBookConfig({
+      STORY_BOOK_IOS_PRODUCT_ID: 'story.book',
+      APPLE_IAP_ISSUER_ID: 'issuer',
+      APPLE_IAP_KEY_ID: 'key',
+      APPLE_IAP_PRIVATE_KEY: pem,
+      APPLE_IAP_BUNDLE_ID: 'com.yonababy.app',
+    }, 'test'));
     await expect(story.pdf('ada', undefined)).rejects.toMatchObject({ status: 403, response: { code: 'story_book_locked' } });
     await expect(story.verify('ada', { store: 'app_store', productId: 'x', transactionId: 'nope', receipt: 'nope' })).rejects.toMatchObject({
       status: 400,
     });
+    expect(books.purchases).toHaveLength(0);
+  });
+
+  it('builds the owner pdf while the store is not configured', async () => {
+    captured.length = 0;
+    const books = book();
+    const story = service(books, new FakeVerifier(() => ({ ok: false, reason: 'not_configured' })));
+    const pdf = await story.pdf('ada', undefined);
+    expect(pdf.toString()).toBe('pdf');
+    expect(captured[0]?.babyName).toBe('Ada');
+    expect(JSON.stringify(captured[0])).not.toContain('Başka annenin cümlesi');
     expect(books.purchases).toHaveLength(0);
   });
 
@@ -206,7 +225,7 @@ describe('story book', () => {
         return png;
       },
     });
-    await expect(story.pdf('ada', undefined)).rejects.toMatchObject({ status: 403, response: { code: 'story_book_locked' } });
+    await story.pdf('ada', undefined);
     expect(seen).toEqual([]);
     expect(books.purchases).toHaveLength(0);
     await story.verify('ada', receipt('tx-ada'));

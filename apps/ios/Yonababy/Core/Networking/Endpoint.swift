@@ -140,16 +140,22 @@ enum Endpoint {
         ].compactMap { $0 })
     }
 
-    static func forumTopic(_ id: String, page: Int, limit: Int, replyId: String? = nil) -> String {
+    static func forumTopic(_ id: String, page: Int, limit: Int, replyId: String? = nil, roots: Bool = false) -> String {
         var items = pageItems(page, limit)
+        if roots { items.append(URLQueryItem(name: "roots", value: "true")) }
         if let replyId, !replyId.isEmpty {
             items.append(URLQueryItem(name: "replyId", value: replyId))
         }
         return queryPath("/api/v1/forum/topics/\(id)", items)
     }
 
-    static func forumReplies(_ id: String, page: Int, limit: Int) -> String {
-        queryPath("/api/v1/forum/topics/\(id)/replies", pageItems(page, limit))
+    static func forumReplies(_ id: String, page: Int, limit: Int, parentReplyId: String? = nil, roots: Bool = false) -> String {
+        var items = pageItems(page, limit)
+        if let parentReplyId, !parentReplyId.isEmpty {
+            items.append(URLQueryItem(name: "parentReplyId", value: parentReplyId))
+        }
+        if roots { items.append(URLQueryItem(name: "roots", value: "true")) }
+        return queryPath("/api/v1/forum/topics/\(id)/replies", items)
     }
 
     static func forumReplyCreate(_ id: String) -> String {

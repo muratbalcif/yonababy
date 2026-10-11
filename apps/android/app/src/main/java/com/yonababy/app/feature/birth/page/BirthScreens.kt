@@ -1,6 +1,7 @@
 package com.yonababy.app.feature.birth.page
 
 import androidx.compose.ui.res.stringResource
+import com.yonababy.app.BuildConfig
 import com.yonababy.app.R
 
 import android.app.Activity
@@ -166,7 +167,7 @@ fun StoryRoute(state: UiState, onBack: () -> Unit, onOpen: (JournalEntry) -> Uni
     LaunchedEffect(ui.items.map { it.id }) {
         purchaseModel.loadPhotos(ui.items.map { it.id })
     }
-    StoryScreen(title, { title = it }, { pregnancy.saveStoryTitle(title) }, state.pregnancy, ui.items, ui.loading, ui.error, purchase, purchaseModel::buy, purchaseModel::restore, { purchaseModel.createPdf(title) }, onBack, onOpen, photos)
+    StoryScreen(title, { title = it }, { pregnancy.saveStoryTitle(title) }, state.pregnancy, ui.items, ui.loading, ui.error, purchase, purchaseModel::buy, purchaseModel::restore, { purchaseModel.createPdf(title, BuildConfig.DEBUG) }, onBack, onOpen, photos)
 }
 
 @Composable
@@ -242,16 +243,30 @@ private fun StoryScreen(
 private fun StoryPurchaseBar(purchase: StoryPurchaseUi, onBuy: () -> Unit, onRestore: () -> Unit, onPdf: () -> Unit) {
     val copyShareSave = stringResource(R.string.share_save)
     val context = LocalContext.current
+    LaunchedEffect(purchase.shareToken) {
+        val file = purchase.pdf
+        if (purchase.shareToken > 0 && file != null) shareStoryPdf(context, file)
+    }
+    val trialDownload = BuildConfig.DEBUG
     purchase.notice?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }
+    if (trialDownload) {
+        PrimaryButton(
+            if (purchase.busy) stringResource(R.string.getting_ready) else stringResource(R.string.story_download_book),
+            enabled = !purchase.busy,
+            onClick = onPdf,
+        )
+    }
     if (purchase.entitled) {
-        PrimaryButton(if (purchase.busy) "Hazırlanıyor" else "PDF oluştur", enabled = !purchase.busy, onClick = onPdf)
+        if (!trialDownload) {
+            PrimaryButton(if (purchase.busy) stringResource(R.string.getting_ready) else "PDF oluştur", enabled = !purchase.busy, onClick = onPdf)
+        }
         purchase.pdf?.let {
             SecondaryButton(copyShareSave, onClick = { shareStoryPdf(context, it) })
         }
     } else if (purchase.configured) {
         PrimaryButton("Kitabı satın al — ${purchase.priceLabel}", enabled = !purchase.busy, onClick = onBuy)
-        SecondaryButton(stringResource(R.string.restore_purchases), enabled = !purchase.busy, onClick = onRestore)
-    } else {
+        SecondaryButton(stringResource(R.string.restore_purchases), enabled = purchase.busy, onClick = onRestore)
+    } else if (!trialDownload) {
         Text(stringResource(R.string.purchasing_not_set_up_yet), color = TextSecondary, fontSize = 14.sp)
     }
 }

@@ -149,6 +149,28 @@ final class CommunityModelTests: XCTestCase {
         XCTAssertEqual(detail.replyText, "")
     }
 
+    func testDirectReplyStaysUnderItsParentAndFocusOpensThatThread() async {
+        let repository = FakeCommunityRepository()
+        var page = sampleDetail()
+        page.replies = [ForumReply(id: "root", body: "soru", author: ForumAuthor(nickname: "Ali"))]
+        page.focus = ForumReply(id: "child", body: "cevap", parentReplyId: "root", targetNickname: "Ali")
+        repository.detail = page
+        let detail = TopicDetailViewModel(community: repository)
+        await detail.load(id: "t1", replyId: "child")
+        XCTAssertEqual(detail.highlightReplyId, "child")
+        XCTAssertEqual(detail.threads["root"]?.map(\.id), ["child"])
+        XCTAssertFalse(detail.replies.contains { $0.id == "child" })
+
+        detail.reply(to: detail.replies[0])
+        detail.replyText = "yeni"
+        repository.createdReply = ForumReply(id: "next", body: "yeni", parentReplyId: "root")
+        await detail.sendReply()
+        XCTAssertEqual(repository.lastReply?.parentReplyId, "root")
+        XCTAssertEqual(detail.threads["root"]?.map(\.id), ["child", "next"])
+        XCTAssertEqual(detail.replies.map(\.id), ["root"])
+        XCTAssertNil(detail.replyToId)
+    }
+
     func testLikeUnlikeAndFailedLikeDoesNotStick() async {
         let repository = FakeCommunityRepository()
         repository.detail = sampleDetail()
@@ -385,7 +407,7 @@ final class CommunityRepositoryTests: XCTestCase {
         transport.handlers["GET /api/v1/forum/categories"] = (Data(#"{"notice":"deneyim","categories":[]}"#.utf8), 200)
         transport.handlers["GET /api/v1/forum/topics?page=1&limit=20&sort=latest"] = (Data(#"{"items":[],"page":1,"limit":20,"hasMore":false}"#.utf8), 200)
         transport.handlers["GET /api/v1/forum/topics?page=1&limit=20&sort=popular&categoryId=c1"] = (Data(topicPageJSON.utf8), 200)
-        transport.handlers["GET /api/v1/forum/topics/t1?page=1&limit=20"] = (Data(detailJSON.utf8), 200)
+        transport.handlers["GET /api/v1/forum/topics/t1?page=1&limit=20&roots=true"] = (Data(detailJSON.utf8), 200)
         transport.handlers["POST /api/v1/forum/topics"] = (Data(topicJSON.utf8), 201)
         transport.handlers["POST /api/v1/forum/topics/t1/replies"] = (Data(#"{"id":"r1","body":"Katılıyorum","author":{"nickname":"Üye"},"likeCount":0,"liked":false}"#.utf8), 201)
         transport.handlers["POST /api/v1/forum/likes"] = (Data(#"{"liked":true,"likeCount":1}"#.utf8), 200)
@@ -448,7 +470,7 @@ final class CommunityRepositoryTests: XCTestCase {
     func testUnauthorizedAndMissingTopicStayErrors() async {
         let transport = CommunityTransport()
         transport.handlers["POST /api/v1/forum/topics"] = (Data(#"{"message":"Yazmak için hesap gerekir. Okuma misafir oturumuyla sürebilir."}"#.utf8), 403)
-        transport.handlers["GET /api/v1/forum/topics/missing?page=1&limit=20"] = (Data(#"{"message":"Konu bulunamadı."}"#.utf8), 404)
+        transport.handlers["GET /api/v1/forum/topics/missing?page=1&limit=20&roots=true"] = (Data(#"{"message":"Konu bulunamadı."}"#.utf8), 404)
         let repository = CommunityRepository(api: APIClient(baseURL: APIConfiguration.fallback, transport: transport, accessToken: { "token" }))
         do {
             _ = try await repository.createTopic(ForumTopicBody(categoryId: "c1", title: "Başlık", body: "Metin"))
@@ -500,6 +522,7 @@ private final class FakeCommunityRepository: CommunityRepositoryProtocol, @unche
     var failure: Error?
     var creates = 0
     var repliesSent = 0
+    var lastReply: ForumReplyBody?
     var unlikeCount = 0
     var likes: [ForumTargetBody] = []
     var reports: [ForumReportBody] = []
@@ -588,6 +611,7 @@ private final class FakeCommunityRepository: CommunityRepositoryProtocol, @unche
 
     func createReply(topicId: String, body: ForumReplyBody) async throws -> ForumReply {
         repliesSent += 1
+        lastReply = body
         onReply?()
         await pause?.wait()
         if let failure { throw failure }

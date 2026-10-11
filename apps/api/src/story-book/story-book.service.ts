@@ -74,7 +74,8 @@ export class StoryBookService {
       throw new ApiError(404, 'not_found', 'Gebelik kaydı yok.');
     }
     const purchase = await this.books.findPurchase(userId, pregnancy.id);
-    if (!purchase) {
+    const billingOn = storeConfigured(this.config, 'app_store') || storeConfigured(this.config, 'play');
+    if (!purchase && billingOn) {
       throw new ApiError(403, 'story_book_locked', 'Kitabın tam PDF’i satın alma doğrulamasından sonra açılır.');
     }
     const memories = await this.books.listMemories(userId);

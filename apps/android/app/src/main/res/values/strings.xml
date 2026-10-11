@@ -201,6 +201,7 @@
     <string name="memory_photo">Anı fotoğrafı</string>
     <string name="open_memory">Anıyı aç</string>
     <string name="share_save">Paylaş veya kaydet</string>
+    <string name="story_download_book">Kitabı indir</string>
     <string name="restore_purchases">Satın almayı geri yükle</string>
     <string name="purchasing_not_set_up_yet">Satın alma henüz yapılandırılmadı.</string>
     <string name="dhikr_name">Zikir adı</string>
@@ -355,6 +356,12 @@
     <string name="forum_show_replies">Yanıtları göster</string>
     <string name="forum_hide_replies">Yanıtları gizle</string>
     <string name="forum_replying_to">%1$s kullanıcısına yanıt</string>
+    <string name="forum_discussion">Tartışma</string>
+    <string name="forum_share">Paylaş</string>
+    <string name="forum_comments_count">Yorumlar (%1$d)</string>
+    <string name="forum_menu">İşlemler</string>
+    <string name="forum_write_comment">Yorumunu yaz...</string>
+    <string name="forum_replying_line">%1$s kişisine yanıt veriyorsun</string>
     <string name="forum_mention">\@%1$s</string>
     <string name="forum_comment">Yorum</string>
     <string name="forum_like">Beğen</string>

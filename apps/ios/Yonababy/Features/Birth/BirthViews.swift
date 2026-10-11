@@ -224,10 +224,17 @@ struct StoryView: View {
                     .font(.system(size: 14))
                     .foregroundStyle(YonababyColor.error)
             }
+            #if DEBUG
+            PrimaryButton(title: story.purchaseBusy ? "Hazırlanıyor" : "Kitabı indir", enabled: !story.purchaseBusy) {
+                Task { await story.createPdf(trial: true) }
+            }
+            #endif
             if story.access.entitled {
+                #if !DEBUG
                 PrimaryButton(title: story.purchaseBusy ? "Hazırlanıyor" : "PDF oluştur", enabled: !story.purchaseBusy) {
                     Task { await story.createPdf() }
                 }
+                #endif
             } else if story.access.configured {
                 PrimaryButton(title: "Kitabı satın al — \(story.access.priceLabel)", enabled: !story.purchaseBusy) {
                     Task { await story.buy() }
@@ -236,9 +243,11 @@ struct StoryView: View {
                     Task { await story.restorePurchases() }
                 }
             } else {
+                #if !DEBUG
                 Text("Satın alma henüz yapılandırılmadı.")
                     .font(.system(size: 14))
                     .foregroundStyle(YonababyColor.muted)
+                #endif
             }
         }
     }

@@ -24,6 +24,7 @@ data class StoryPurchaseUi(
     val busy: Boolean = false,
     val notice: String? = null,
     val pdf: File? = null,
+    val shareToken: Int = 0,
 )
 
 @HiltViewModel
@@ -120,13 +121,13 @@ class StoryPurchaseViewModel @Inject constructor(
         }
     }
 
-    fun createPdf(title: String) {
-        if (!state.value.entitled) return
+    fun createPdf(title: String, trial: Boolean = false) {
+        if (!trial && !state.value.entitled) return
         viewModelScope.launch {
             state.update { it.copy(busy = true, notice = null) }
             try {
                 val file = books.downloadPdf(title)
-                state.update { it.copy(pdf = file) }
+                state.update { it.copy(pdf = file, shareToken = it.shareToken + 1) }
             } catch (error: Exception) {
                 state.update { it.copy(notice = storyFailure(error)) }
             } finally {

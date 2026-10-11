@@ -7,6 +7,13 @@ enum CommunityCopy {
     static let deleteReply = "Silinen yanıt konuda görünmez."
     static let categoryFixed = "Kategori sonradan değişmez."
     static let nickname = "Yazmadan önce bir rumuz belirle."
+    static let discussion = "Tartışma"
+    static let share = "Paylaş"
+    static let writeComment = "Yorumunu yaz..."
+
+    static func comments(_ count: Int) -> String { "Yorumlar (\(count))" }
+    static func replying(to name: String) -> String { "\(name) kişisine yanıt veriyorsun" }
+    static func moreReplies(_ count: Int) -> String { "Diğer yanıtları göster (\(count))" }
     static let reasons = ["spam", "personal", "insult", "health", "other"]
 
     static func reasonLabel(_ code: String) -> String {

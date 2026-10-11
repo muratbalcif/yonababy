@@ -143,8 +143,8 @@ final class StoryViewModel {
         }
     }
 
-    func createPdf() async {
-        guard access.entitled, !purchaseBusy else { return }
+    func createPdf(trial: Bool = false) async {
+        guard (trial || access.entitled), !purchaseBusy else { return }
         purchaseBusy = true
         defer { purchaseBusy = false }
         do {
