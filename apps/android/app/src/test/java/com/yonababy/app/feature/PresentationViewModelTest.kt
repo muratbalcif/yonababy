@@ -87,7 +87,7 @@ class PresentationViewModelTest {
     @Test
     fun homeStartsIdleThenShowsLatestJournalAndSurvivesFailure() {
         val journal = FakeJournal()
-        val model = HomeViewModel(journal, BrokenSpirit())
+        val model = HomeViewModel(journal, BrokenSpirit(), IdleNotices(), FakeReminders())
         assertFalse(model.state.value.journalLoading)
         model.loadJournal()
         assertEquals("n1", model.state.value.latestJournal?.id)

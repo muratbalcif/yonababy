@@ -13,6 +13,7 @@ import com.yonababy.app.feature.home.model.homeSpiritKind
 import com.yonababy.app.feature.home.model.homeSpiritPick
 import com.yonababy.app.feature.home.model.homeSpiritPreview
 import com.yonababy.app.feature.home.model.homeWeekLine
+import com.yonababy.app.feature.home.model.homeWeekSpan
 import com.yonababy.app.feature.home.model.showBirthOnHome
 import com.yonababy.app.feature.journal.model.JournalEntry
 import com.yonababy.app.feature.pregnancy.model.PregnancySnapshot
@@ -90,6 +91,12 @@ class HomeBoardTest {
         assertEquals("12. hafta", homeWeekLine(12, 0))
         assertEquals("2027-05-20", profile.dueDate)
         assertEquals(null, homeWeekLine(null, 3))
+        val early = homeWeekSpan(16)
+        assertEquals(0.4f, early.progress)
+        assertEquals(24, early.left)
+        val late = homeWeekSpan(41)
+        assertEquals(1f, late.progress)
+        assertEquals(0, late.left)
     }
 
     @Test

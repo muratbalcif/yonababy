@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.home.state
 
+import com.yonababy.app.feature.home.model.HomeVisit
 import com.yonababy.app.feature.journal.model.JournalEntry
 import com.yonababy.app.feature.spirit.model.SpiritJourney
 
@@ -20,4 +21,6 @@ data class HomeDash(
     val birth: SpiritJourney? = null,
     val birthLoading: Boolean = false,
     val birthError: Boolean = false,
+    val unread: Int = 0,
+    val visit: HomeVisit? = null,
 )

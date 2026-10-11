@@ -21,13 +21,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -54,77 +53,85 @@ import com.yonababy.app.feature.spirit.model.SpiritItem
 import com.yonababy.app.ui.Border
 import com.yonababy.app.ui.DeepFuchsia
 import com.yonababy.app.ui.Fuchsia
+import com.yonababy.app.ui.FuchsiaWash
 import com.yonababy.app.ui.Lavender
 import com.yonababy.app.ui.Spiritual
 import com.yonababy.app.ui.TextPrimary
 import com.yonababy.app.ui.TextSecondary
 import com.yonababy.app.ui.White
+import com.yonababy.core.designsystem.color.WatchCanvas
 
 private val Ink = TextPrimary
 private val Muted = TextSecondary
 private val Clay = DeepFuchsia
 private val Plum = Spiritual
 private val Card = White
-private val shape = RoundedCornerShape(20.dp)
+private val shape = RoundedCornerShape(24.dp)
 
 @Composable
-fun TodayHero(week: Int, weekLine: String, dueNote: String, onEditDate: () -> Unit) {
+fun TodayHero(week: Int, weekLine: String, dueNote: String, onOpen: () -> Unit, onEditDate: () -> Unit) {
     val copyChangePregnancyDate = stringResource(R.string.change_pregnancy_date)
     val art = weekBabyDrawable(week)
+    val progress = week.coerceIn(0, 40) / 40f
     Column(
         Modifier
             .fillMaxWidth()
-            .shadow(2.dp, shape)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(DeepFuchsia, Fuchsia)))
+            .background(WatchCanvas)
             .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().clickable(onClick = onOpen),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("$week", color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Bold)
-                Text("HAFTA", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                Text(weekLine, color = Color.White, fontSize = 16.sp, lineHeight = 22.sp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Hamilelik", color = Clay, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("$week", color = Ink, fontSize = 56.sp, fontWeight = FontWeight.Bold)
+                    Text("hafta", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 10.dp))
+                }
+                Text(weekLine, color = Muted, fontSize = 15.sp)
             }
-            if (art != null) {
-                Image(
-                    painterResource(art),
-                    contentDescription = "$week. hafta gelişim çizimi",
-                    modifier = Modifier
-                        .size(104.dp)
-                        .border(2.dp, Color.White, CircleShape)
-                        .padding(2.dp)
-                        .clip(CircleShape),
-                    contentScale = ContentScale.Crop,
-                )
+            Box(contentAlignment = Alignment.Center) {
+                Box(Modifier.size(112.dp).clip(CircleShape).background(FuchsiaWash))
+                if (art != null) {
+                    Image(
+                        painterResource(art),
+                        contentDescription = "$week. hafta gelişim çizimi",
+                        modifier = Modifier.size(96.dp).clip(CircleShape),
+                        contentScale = ContentScale.Fit,
+                    )
+                }
             }
         }
-        if (dueNote.isNotBlank()) {
-            Text(dueNote, color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp, lineHeight = 20.sp)
-        }
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(6.dp)),
+            color = Fuchsia,
+            trackColor = White,
+        )
+        Text("$week / 40", color = Muted, fontSize = 12.sp)
+        if (dueNote.isNotBlank()) Text(dueNote, color = Ink, fontSize = 14.sp)
+        Text("Detayları gör", color = Clay, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onOpen))
         Text(
             stringResource(R.string.change_pregnancy_date),
-            color = Color.White,
+            color = Clay,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
-                .heightIn(min = 48.dp)
+                .heightIn(min = 44.dp)
                 .clickable(onClick = onEditDate)
-                .semantics { role = Role.Button; contentDescription = copyChangePregnancyDate }
-                .padding(top = 12.dp),
+                .semantics { role = Role.Button; contentDescription = copyChangePregnancyDate },
         )
     }
 }
-
 @Composable
 fun TodayDatePrompt(message: String, onEditDate: () -> Unit) {
     val copyAddPregnancyDate = stringResource(R.string.add_pregnancy_date)
     Column(
-        Modifier.fillMaxWidth().shadow(1.dp, shape).clip(shape).background(Card).border(1.dp, Border, shape).padding(20.dp),
+        Modifier.fillMaxWidth().clip(shape).background(Card).border(1.dp, Border, shape).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(message, color = Ink, fontSize = 18.sp, lineHeight = 26.sp)
@@ -195,7 +202,7 @@ fun TodayDailyCard(item: DailyItem, onOpenList: () -> Unit, onOpenDetail: () -> 
     val copyRead1 = stringResource(R.string.read)
     val preview = item.summary.ifBlank { item.body }
     Column(
-        Modifier.fillMaxWidth().shadow(1.dp, shape).clip(shape).background(Card).border(1.dp, Border, shape).padding(16.dp),
+        Modifier.fillMaxWidth().clip(shape).background(Card).border(1.dp, Border, shape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Column(
@@ -235,7 +242,7 @@ fun TodayJournalCard(preview: String?, onWrite: () -> Unit, onOpen: (() -> Unit)
     val copyLatestMemory1 = stringResource(R.string.latest_memory)
     val copyWriteAboutDay2 = stringResource(R.string.write_about_day)
     Column(
-        Modifier.fillMaxWidth().shadow(1.dp, shape).clip(shape).background(Card).border(1.dp, Border, shape).padding(16.dp),
+        Modifier.fillMaxWidth().clip(shape).background(Card).border(1.dp, Border, shape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(
@@ -348,7 +355,6 @@ private fun TodayCard(
     Column(
         Modifier
             .fillMaxWidth()
-            .shadow(1.dp, shape)
             .clip(shape)
             .background(color)
             .border(1.dp, Border, shape)

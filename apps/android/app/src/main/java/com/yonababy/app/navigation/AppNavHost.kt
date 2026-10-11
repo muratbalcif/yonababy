@@ -303,6 +303,8 @@ private fun ShellRoutes(
             onNotifications = model::openInbox,
             onBabyName = model::openBabyName,
             onOpenStory = model::openStory,
+            onProfile = model::openProfile,
+            onReminders = model::openReminders,
         )
         Route.Story -> StoryRoute(state, model::backWithinShell) { entry ->
             LaunchInbox.journalEntry = entry

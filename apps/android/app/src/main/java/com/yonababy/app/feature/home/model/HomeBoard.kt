@@ -46,6 +46,14 @@ fun homeHello(greeting: String, name: String?): String {
     return "$greeting, $clean"
 }
 
+data class HomeWeekSpan(val progress: Float, val passed: Int, val left: Int)
+
+fun homeWeekSpan(week: Int): HomeWeekSpan {
+    val passed = week.coerceAtLeast(0).coerceAtMost(40)
+    val left = (40 - week).coerceAtLeast(0)
+    return HomeWeekSpan(passed / 40f, passed, left)
+}
+
 fun homeWeekLine(week: Int?, day: Int?): String? {
     if (week == null || day == null) {
         return null

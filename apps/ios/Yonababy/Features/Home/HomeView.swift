@@ -9,10 +9,9 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .center) {
-                    Text(home.headline(displayName: shell.session?.displayName))
-                        .font(.system(size: 28, weight: .semibold))
-                        .foregroundStyle(YonababyColor.ink)
-                        .accessibilityAddTraits(.isHeader)
+                    Text("yonababy")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(YonababyColor.fuchsia)
                     Spacer()
                     Button { shell.inboxOpen = true } label: {
                         Image(systemName: "bell")
@@ -21,6 +20,15 @@ struct HomeView: View {
                             .frame(width: 44, height: 44)
                     }
                     .accessibilityLabel("Bildirimler")
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(home.headline(displayName: shell.session?.displayName))
+                        .font(.system(size: 30, weight: .semibold))
+                        .foregroundStyle(YonababyColor.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Bugün sana ayrılmış küçük bir yer.")
+                        .font(.system(size: 15))
+                        .foregroundStyle(YonababyColor.muted)
                 }
                 if home.busy && home.board == nil {
                     ProgressView("Yükleniyor")
@@ -51,7 +59,7 @@ struct HomeView: View {
     }
 
     private func homeCards(_ board: HomeBoard) -> [AnyView] {
-        var cards: [AnyView] = [AnyView(pregnancyCard(board))]
+        var cards: [AnyView] = [AnyView(pregnancyCard(board)), AnyView(pathRow(board))]
         if board.startDate?.nilIfEmpty != nil || board.week != nil || board.babyName?.nilIfEmpty != nil {
             cards.append(AnyView(nameCard(board)))
         }
@@ -77,47 +85,65 @@ struct HomeView: View {
                 onUndo: { shell.undoBirthConfirm = true }
             )
         } else if let week = board.week, let line = HomeCopy.weekLine(week: week, day: board.day) {
-            VStack(alignment: .leading, spacing: 4) {
+            let progress = HomeCopy.gestationShare(week: week, day: board.day ?? 0)
+            VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .center, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("\(week)")
-                            .font(.system(size: 48, weight: .bold))
-                        Text("HAFTA")
-                            .font(.system(size: 14, weight: .semibold))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Hamilelik")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(YonababyColor.fuchsia)
+                        HStack(alignment: .lastTextBaseline, spacing: 8) {
+                            Text("\(week)")
+                                .font(.system(size: 56, weight: .bold))
+                            Text("hafta")
+                                .font(.system(size: 18, weight: .medium))
+                        }
+                        .foregroundStyle(YonababyColor.ink)
                         Text(line)
-                            .font(.system(size: 16))
+                            .font(.system(size: 15))
+                            .foregroundStyle(YonababyColor.muted)
                     }
-                    .foregroundStyle(.white)
                     Spacer()
-                    if let art = YonababyArt.image("week_baby_\(week)") {
-                        Image(uiImage: art)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 104, height: 104)
-                            .clipShape(Circle())
-                            .overlay(Circle().stroke(.white, lineWidth: 2))
-                            .accessibilityLabel("\(week). hafta gelişim çizimi")
+                    ZStack {
+                        Circle().fill(YonababyColor.fuchsiaWash).frame(width: 112, height: 112)
+                        if let art = YonababyArt.image("week_baby_\(week)") {
+                            Image(uiImage: art)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 96, height: 96)
+                                .clipShape(Circle())
+                                .accessibilityLabel("\(week). hafta gelişim çizimi")
+                        }
                     }
                 }
+                ProgressView(value: progress)
+                    .tint(YonababyColor.fuchsia)
+                Text("\(week) / 41")
+                    .font(.system(size: 12))
+                    .foregroundStyle(YonababyColor.muted)
                 if let due = HomeCopy.dueLine(board.dueDate) {
-                    Text(due).font(.system(size: 14)).foregroundStyle(.white.opacity(0.9))
+                    Text(due).font(.system(size: 14)).foregroundStyle(YonababyColor.ink)
                 }
+                Button("Detayları gör") {
+                    shell.tab = .baby
+                    Task { await baby.openWeek(week) }
+                }
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(YonababyColor.fuchsia)
                 Button("Gebelik tarihini değiştir") { shell.prepareDateEdit() }
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(minHeight: 48, alignment: .leading)
+                    .foregroundStyle(YonababyColor.fuchsia)
+                    .frame(minHeight: 44, alignment: .leading)
                 Button("Doğum yaptım") { shell.openBirth(correcting: false) }
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(minHeight: 48, alignment: .leading)
+                    .foregroundStyle(YonababyColor.ink)
+                    .frame(minHeight: 44, alignment: .leading)
                     .accessibilityIdentifier("birth.open")
             }
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                LinearGradient(colors: [YonababyColor.deepFuchsia, YonababyColor.fuchsia], startPoint: .top, endPoint: .bottom)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 20))
+            .background(Color(red: 250 / 255, green: 245 / 255, blue: 241 / 255))
+            .clipShape(RoundedRectangle(cornerRadius: 24))
         } else {
             YonababyCard {
                 VStack(alignment: .leading, spacing: 8) {
@@ -131,6 +157,29 @@ struct HomeView: View {
                 }
             }
         }
+    }
+
+    private func pathRow(_ board: HomeBoard) -> some View {
+        HStack(spacing: 8) {
+            pathTile("Bebeğim", YonababyColor.fuchsiaWash) { shell.openNames() }
+            if board.spiritEnabled {
+                pathTile("Manevi", YonababyColor.lavender) { shell.tab = .spirit }
+            }
+            pathTile("Anı", YonababyColor.sageWash) { shell.openJournal() }
+        }
+    }
+
+    private func pathTile(_ title: String, _ wash: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(YonababyColor.ink)
+                .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+                .padding(12)
+                .background(wash)
+                .clipShape(RoundedRectangle(cornerRadius: 20))
+        }
+        .buttonStyle(.plain)
     }
 
     private func nameCard(_ board: HomeBoard) -> some View {

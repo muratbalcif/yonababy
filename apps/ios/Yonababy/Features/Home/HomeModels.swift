@@ -187,6 +187,13 @@ enum HomeCopy {
     static let missingPregnancy = "Hafta, gün ve tahmini doğum tarihi burada görünecek."
     static let sizeDisclaimer = "Değerler ortalama ve temsilidir. Benzetme tıbbi ölçüm veya gelişim değerlendirmesi değildir."
 
+    static func gestationShare(week: Int, day: Int) -> Double {
+        let totalDays = week * 7 + day
+        if totalDays <= 0 { return 0 }
+        if totalDays >= 293 { return 1 }
+        return Double(totalDays) / 293
+    }
+
     static func weekLine(week: Int?, day: Int?) -> String? {
         guard let week, let day else { return nil }
         return "\(week). hafta, \(day). gün"
