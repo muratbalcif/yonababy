@@ -7,13 +7,19 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yonababy.app.feature.pregnancy.model.millisUntilNextIstanbulDay
+import kotlinx.coroutines.delay
 import com.yonababy.app.feature.birth.page.BirthDialog
 import com.yonababy.app.feature.daily.viewmodel.DailyViewModel
 import com.yonababy.app.feature.home.page.HomeScreen
@@ -63,7 +69,25 @@ fun HomeRoute(
         }
         home.loadJournal()
     }
-    LaunchedEffect(state.userId, spiritOn) { home.loadSpirit(spiritOn) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(state.userId, spiritOn) {
+        home.loadSpirit(spiritOn)
+        if (spiritOn) {
+            while (true) {
+                delay(millisUntilNextIstanbulDay())
+                home.loadSpirit(true)
+            }
+        }
+    }
+    DisposableEffect(lifecycleOwner, spiritOn) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                home.loadSpirit(spiritOn)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     LaunchedEffect(state.userId, birthOn) { home.loadBirth(birthOn) }
     HomeScreen(
         state,

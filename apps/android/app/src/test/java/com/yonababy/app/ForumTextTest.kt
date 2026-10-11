@@ -8,6 +8,7 @@ import com.yonababy.app.feature.forum.model.forumNicknameError
 import com.yonababy.app.feature.forum.model.forumNoteError
 import com.yonababy.app.feature.forum.state.ForumTab
 import com.yonababy.app.feature.forum.model.forumAgo
+import com.yonababy.app.feature.forum.model.forumAgoShort
 import com.yonababy.app.feature.forum.model.forumFollowEmpty
 import com.yonababy.app.feature.forum.model.forumFollowHint
 import com.yonababy.app.feature.forum.model.forumFollowLabel
@@ -89,6 +90,8 @@ class ForumTextTest {
         val now = Instant.parse("2026-10-06T12:00:00Z")
         assertEquals("2 saat önce", forumAgo("2026-10-06T10:00:00Z", now))
         assertEquals("Az önce", forumAgo("2026-10-06T11:59:30Z", now))
+        assertEquals("39 dk", forumAgoShort("2026-10-06T11:21:00Z", now))
+        assertEquals("2 sa", forumAgoShort("2026-10-06T10:00:00Z", now))
         assertEquals("İlgini çeken konuları takip ederek son gelişmeleri burada görebilirsin.", forumFollowHint)
         assertFalse(forumShouldLoad(ForumTab.Latest, loadedForQuery = true, guest = false))
         assertTrue(forumShouldLoad(ForumTab.Latest, loadedForQuery = false, guest = false))

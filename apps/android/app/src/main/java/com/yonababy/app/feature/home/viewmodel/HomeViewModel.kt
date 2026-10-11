@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.ZoneId
 import javax.inject.Inject
 
 @HiltViewModel
@@ -44,18 +46,33 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    internal var today: () -> String = { LocalDate.now(ZoneId.of("Europe/Istanbul")).toString() }
+
     fun loadSpirit(enabled: Boolean) {
         if (!enabled) {
             stateFlow.update { it.copy(spirit = null, spiritLoading = false, spiritError = false) }
             return
         }
         viewModelScope.launch {
+            val today = today()
+            val showing = stateFlow.value.spirit
+            if (showing?.date == today && !stateFlow.value.spiritError) {
+                val cached = runCatching { spirit.spiritJourneyCached() }.getOrNull()
+                if (cached != null && cached.date == today && cached != showing) {
+                    stateFlow.update { it.copy(spirit = cached, spiritError = false) }
+                }
+                return@launch
+            }
             stateFlow.update { it.copy(spiritLoading = true, spiritError = false) }
             try {
                 val journey = spirit.spiritJourneyCached()
+                if (journey.date != today) {
+                    stateFlow.update { it.copy(spirit = null, spiritLoading = false, spiritError = true) }
+                    return@launch
+                }
                 stateFlow.update { it.copy(spiritLoading = false, spiritError = false, spirit = journey) }
             } catch (_: ApiException) {
-                stateFlow.update { it.copy(spiritLoading = false, spiritError = true) }
+                stateFlow.update { it.copy(spirit = null, spiritLoading = false, spiritError = true) }
             }
         }
     }

@@ -10,6 +10,29 @@ enum CommunityCopy {
     static let discussion = "Tartışma"
     static let share = "Paylaş"
     static let writeComment = "Yorumunu yaz..."
+    static let homeLine = "Deneyimlerini paylaş, birlikte güçlen."
+    static let askShare = "Topluluğa sorunu paylaş"
+    static let askAction = "Soru sor"
+    static let homeNotice = "Topluluk paylaşımları kişisel deneyimlerdir; tıbbi tavsiye yerine geçmez."
+    static let noticeDetails = "Ayrıntılı bilgi"
+    static let noResults = "Sonuç bulunamadı."
+    static let pinned = "Sabit"
+
+    static func topicMeta(comments: Int, likes: Int) -> String { "\(comments) yorum · \(likes) beğeni" }
+
+    static func ago(_ iso: String?) -> String {
+        guard let iso, !iso.isEmpty else { return "" }
+        let parser = ISO8601DateFormatter()
+        parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let date = parser.date(from: iso) ?? ISO8601DateFormatter().date(from: iso)
+        guard let date else { return String(iso.prefix(10)) }
+        let minutes = Int(Date().timeIntervalSince(date) / 60)
+        if minutes < 1 { return "Az önce" }
+        if minutes < 60 { return "\(minutes) dk" }
+        if minutes < 60 * 24 { return "\(minutes / 60) sa" }
+        if minutes < 60 * 24 * 7 { return "\(minutes / (60 * 24)) g" }
+        return String(iso.prefix(10))
+    }
 
     static func comments(_ count: Int) -> String { "Yorumlar (\(count))" }
     static func replying(to name: String) -> String { "\(name) kişisine yanıt veriyorsun" }

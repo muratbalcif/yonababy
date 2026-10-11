@@ -41,6 +41,7 @@ import com.yonababy.app.feature.pregnancy.model.ContentPreferences
 import com.yonababy.app.feature.pregnancy.model.PregnancySnapshot
 import com.yonababy.app.feature.pregnancy.model.WeekContent
 import com.yonababy.app.feature.pregnancy.model.WeekPayload
+import com.yonababy.app.feature.pregnancy.model.millisUntilNextIstanbulDay
 import com.yonababy.app.feature.pregnancy.viewmodel.PregnancyViewModel
 import com.yonababy.app.feature.profile.domain.repository.UserRepository
 import com.yonababy.app.feature.profile.viewmodel.ProfileViewModel
@@ -241,6 +242,38 @@ class PresentationViewModelTest {
     }
 
     @Test
+    fun spiritReloadsOnlyTheJourneyWhenTheIstanbulDayChanges() {
+        val spirit = CountingSpirit()
+        val model = SpiritViewModel(spirit, FakePregnancy(), FakeJournal())
+        model.today = { "2026-10-11" }
+        spirit.journeyDate = "2026-10-11"
+        model.open(true, "user-1")
+        model.open(true, "user-1")
+        assertEquals(1, spirit.catalogs)
+        assertEquals(1, spirit.journeys)
+        assertEquals("2026-10-11", model.state.value.journey?.date)
+        model.today = { "2026-10-12" }
+        spirit.journeyDate = "2026-10-12"
+        model.open(true, "user-1")
+        assertEquals(1, spirit.catalogs)
+        assertEquals(2, spirit.journeys)
+        assertEquals("2026-10-12", model.state.value.journey?.date)
+        spirit.failJourney = true
+        model.today = { "2026-10-13" }
+        model.open(true, "user-1")
+        assertEquals(1, spirit.catalogs)
+        assertNull(model.state.value.journey)
+        assertTrue(model.state.value.error != null)
+    }
+
+    @Test
+    fun nextIstanbulDayWaitsUntilMidnight() {
+        val zone = java.time.ZoneId.of("Europe/Istanbul")
+        val now = java.time.ZonedDateTime.of(2026, 10, 11, 23, 0, 0, 0, zone)
+        assertEquals(60 * 60 * 1000L, millisUntilNextIstanbulDay(now))
+    }
+
+    @Test
     fun spiritStaysEmptyWhenDisabledAndShowsALoadError() {
         val spirit = FakeSpirit()
         val model = SpiritViewModel(spirit, FakePregnancy(), FakeJournal())
@@ -338,13 +371,21 @@ private class BrokenSpirit : SpiritRepository {
 
 private class CountingSpirit : SpiritRepository by BrokenSpirit() {
     var catalogs = 0
+    var journeys = 0
+    var journeyDate = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Istanbul")).toString()
+    var failJourney = false
     override suspend fun spiritCatalog(): SpiritCatalog {
         catalogs += 1
         return SpiritCatalog(emptyList(), null)
     }
 
-    override suspend fun spiritJourneyCached(): SpiritJourney =
-        journey().copy(date = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Istanbul")).toString())
+    override suspend fun spiritJourneyCached(): SpiritJourney {
+        journeys += 1
+        if (failJourney) {
+            throw ApiException(503, "yok")
+        }
+        return journey().copy(date = journeyDate)
+    }
 }
 
 private class FakeSpirit : SpiritRepository by BrokenSpirit() {

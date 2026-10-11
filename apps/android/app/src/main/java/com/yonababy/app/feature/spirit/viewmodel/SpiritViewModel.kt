@@ -52,6 +52,7 @@ class SpiritViewModel @Inject constructor(
     private var openedId = ""
     private var readyFor = ""
     private val refreshLock = Mutex()
+    internal var today: () -> String = { LocalDate.now(ZoneId.of("Europe/Istanbul")).toString() }
 
     fun openAt(page: String) {
         stateFlow.update { it.copy(start = page) }
@@ -93,8 +94,15 @@ class SpiritViewModel @Inject constructor(
             return
         }
         val current = stateFlow.value
-        val today = LocalDate.now(ZoneId.of("Europe/Istanbul")).toString()
+        val today = today()
         if (userId.isNotBlank() && readyFor == userId && current.journey?.date == today && current.error == null) {
+            return
+        }
+        if (loadJob?.isActive == true) {
+            return
+        }
+        if (current.journey != null && current.journey.date != today) {
+            reloadJourney(userId, today)
             return
         }
         loadJob?.cancel()
@@ -109,6 +117,10 @@ class SpiritViewModel @Inject constructor(
                 val themes = spirit.spiritThemes()
                 val journey = spirit.spiritJourneyCached()
                 val theme = pregnancy.preferences().spiritTheme
+                if (journey.date != today) {
+                    stateFlow.update { it.copy(loading = false, journey = null, error = spiritLoadMessage(409, null)) }
+                    return@launch
+                }
                 val done = spirit.journeyDone(journey.date)
                 stateFlow.update {
                     it.copy(
@@ -127,6 +139,26 @@ class SpiritViewModel @Inject constructor(
                 readyFor = userId
             } catch (error: ApiException) {
                 stateFlow.update { it.copy(loading = false, error = spiritLoadMessage(error.status, error.message)) }
+            }
+        }
+    }
+
+    private fun reloadJourney(userId: String, today: String) {
+        loadJob?.cancel()
+        readyFor = ""
+        stateFlow.update { it.copy(loading = true, error = null) }
+        loadJob = viewModelScope.launch {
+            try {
+                val journey = spirit.spiritJourneyCached()
+                if (journey.date != today) {
+                    stateFlow.update { it.copy(loading = false, journey = null, error = spiritLoadMessage(409, null)) }
+                    return@launch
+                }
+                val done = spirit.journeyDone(journey.date)
+                stateFlow.update { it.copy(journey = journey, done = done, loading = false, error = null) }
+                readyFor = userId
+            } catch (error: ApiException) {
+                stateFlow.update { it.copy(loading = false, journey = null, error = spiritLoadMessage(error.status, error.message)) }
             }
         }
     }

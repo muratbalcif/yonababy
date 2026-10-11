@@ -171,6 +171,7 @@ export class ContentService {
     if (!item) {
       throw new ApiError(404, 'content_not_found', 'Yeni içerik alınamadı.');
     }
+    await this.keepRefreshedRole(userId, date, role, picked);
     return { item };
   }
 
@@ -430,6 +431,21 @@ export class ContentService {
     }
     const locked = await this.prisma.spiritDailyAssignment.findMany({ where: { userId, localDate: day } });
     return rolesFrom(locked);
+  }
+
+  private async keepRefreshedRole(userId: string, date: string, role: string, contentId: string): Promise<void> {
+    const day = utcDate(date);
+    try {
+      await this.prisma.spiritDailyAssignment.upsert({
+        where: { userId_localDate_role: { userId, localDate: day, role } },
+        create: { id: randomUUID(), userId, localDate: day, role, contentId },
+        update: { contentId },
+      });
+    } catch (error) {
+      if (!isUniqueViolation(error)) {
+        throw error;
+      }
+    }
   }
 
   private async remember(userId: string, contentId: string): Promise<void> {

@@ -15,10 +15,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
@@ -31,7 +32,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.yonababy.app.feature.forum.model.ForumTopic
 import com.yonababy.app.feature.forum.model.forumCategoryEmpty
 import com.yonababy.core.designsystem.color.Fuchsia
 import com.yonababy.core.designsystem.color.FuchsiaWash
@@ -42,56 +42,44 @@ fun ForumCategoryPage(state: ForumUi, guest: Boolean, model: ForumActions, onBac
     val copyCommonRetry = stringResource(R.string.common_retry)
     Column(Modifier.fillMaxSize()) {
         ScreenToolbar(state.categoryName.ifBlank { "Kategori" }, onBack, inset = false)
-        Column(
-            Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        LazyColumn(
+            Modifier.weight(1f).padding(horizontal = 20.dp),
+            contentPadding = PaddingValues(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            Notice(state.notice)
+            item { Notice(state.notice) }
             if (state.loading && state.topics.isEmpty()) {
-                CircularProgressIndicator(color = Clay)
+                item { CircularProgressIndicator(color = Clay) }
             }
-            state.error?.let {
-                Text(it, color = ErrorRed, fontSize = 16.sp)
-                SecondaryButton(copyCommonRetry, onClick = { model.loadTopics(reset = true) })
+            state.error?.let { message ->
+                item {
+                    Text(message, color = ErrorRed, fontSize = 16.sp)
+                    SecondaryButton(copyCommonRetry, onClick = { model.loadTopics(reset = true) })
+                }
             }
-            TopicList(
-                state.topics,
-                state.loading,
-                state.topicHasMore,
-                state.error,
-                emptyText = forumCategoryEmpty,
-                onOpen = model::openTopic,
-                onMore = { model.loadTopics(reset = false) },
-            )
-            PrimaryButton(
-                stringResource(R.string.start_topic_category),
-                enabled = !state.busy,
-                onClick = { model.requestCompose(guest) })
+            if (!state.loading && state.error == null && state.topics.isEmpty()) {
+                item { Text(forumCategoryEmpty, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp) }
+            }
+            items(state.topics, key = { it.id }) { topic ->
+                ForumTopicCard(topic, model::openTopic)
+            }
+            if (state.topicHasMore) {
+                item {
+                    SecondaryButton(
+                        stringResource(R.string.see_more),
+                        enabled = !state.loading,
+                        onClick = { model.loadTopics(reset = false) },
+                    )
+                }
+            }
+            item {
+                PrimaryButton(
+                    stringResource(R.string.start_topic_category),
+                    enabled = !state.busy,
+                    onClick = { model.requestCompose(guest) },
+                )
+            }
         }
-    }
-}
-
-@Composable
-private fun TopicList(
-    topics: List<ForumTopic>,
-    loading: Boolean,
-    hasMore: Boolean,
-    error: String?,
-    emptyText: String,
-    onOpen: (String) -> Unit,
-    onMore: () -> Unit,
-) {
-    if (!loading && error == null && topics.isEmpty()) {
-        Text(emptyText, color = MutedInk, fontSize = 16.sp, lineHeight = 24.sp)
-    }
-    topics.forEach { topic ->
-        ForumTopicCard(topic, onOpen)
-    }
-    if (hasMore) {
-        SecondaryButton(stringResource(R.string.see_more), enabled = !loading, onClick = onMore)
     }
 }
 

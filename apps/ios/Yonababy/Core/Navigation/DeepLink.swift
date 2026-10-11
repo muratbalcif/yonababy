@@ -59,6 +59,14 @@ enum IstanbulDay {
         formatter.dateFormat = "yyyy-MM-dd"
         return formatter.string(from: date)
     }
+
+    static func nanosUntilNextDay(from date: Date = Date()) -> UInt64 {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Istanbul") ?? .current
+        let start = calendar.startOfDay(for: date)
+        guard let next = calendar.date(byAdding: .day, value: 1, to: start) else { return 60_000_000_000 }
+        return UInt64(max(next.timeIntervalSince(date), 1) * 1_000_000_000)
+    }
 }
 
 struct DeviceRegistrationDraft: Equatable {

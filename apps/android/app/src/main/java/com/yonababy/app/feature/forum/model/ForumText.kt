@@ -80,6 +80,22 @@ fun forumAgo(iso: String, now: java.time.Instant): String {
     }
 }
 
+fun forumAgoShort(iso: String, now: java.time.Instant): String {
+    if (iso.isBlank()) return ""
+    return try {
+        val minutes = java.time.Duration.between(OffsetDateTime.parse(iso).toInstant(), now).toMinutes()
+        when {
+            minutes < 1 -> "Az önce"
+            minutes < 60 -> "$minutes dk"
+            minutes < 60 * 24 -> "${minutes / 60} sa"
+            minutes < 60 * 24 * 7 -> "${minutes / (60 * 24)} g"
+            else -> forumWhen(iso)
+        }
+    } catch (_: Exception) {
+        ""
+    }
+}
+
 fun forumShouldLoad(tab: ForumTab, loadedForQuery: Boolean, guest: Boolean): Boolean {
     if (tab == ForumTab.Categories) return false
     if (tab == ForumTab.Following && guest) return false

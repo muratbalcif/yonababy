@@ -22,6 +22,15 @@ final class CommunityListViewModel {
 
     private var generation = 0
     private var searchTask: Task<Void, Never>?
+    private var slices: [String: Slice] = [:]
+    private var loadedMark = ""
+
+    private struct Slice {
+        var items: [ForumTopic]
+        var page: Int
+        var hasMore: Bool
+        var notice: String?
+    }
 
     init(community: any CommunityRepositoryProtocol) {
         self.community = community
@@ -32,9 +41,8 @@ final class CommunityListViewModel {
         let ticket = generation
         busy = true
         notice = nil
-        if tab != .categories {
+        if tab == .categories {
             items = []
-            hasMore = false
         }
         defer { if ticket == generation { busy = false } }
         if categories.isEmpty {
@@ -54,10 +62,13 @@ final class CommunityListViewModel {
             items = loaded.items
             page = loaded.page
             hasMore = loaded.hasMore
+            loadedMark = sliceKey
+            remember()
         } catch {
             guard ticket == generation else { return }
-            items = []
-            hasMore = false
+            if items.isEmpty {
+                hasMore = false
+            }
             notice = CommunityCopy.message(error)
         }
     }
@@ -65,9 +76,20 @@ final class CommunityListViewModel {
     func select(_ next: CommunityTab, guest: Bool) async {
         let filtered = categoryId != nil
         guard next != tab || items.isEmpty || filtered else { return }
+        remember()
         tab = next
         categoryId = nil
         categoryName = nil
+        if let saved = slices[sliceKey] {
+            items = saved.items
+            page = saved.page
+            hasMore = saved.hasMore
+            notice = saved.notice
+            loadedMark = sliceKey
+            return
+        }
+        items = []
+        hasMore = false
         await load(guest: guest)
     }
 
@@ -98,6 +120,8 @@ final class CommunityListViewModel {
             items.append(contentsOf: loaded.items.filter { !known.contains($0.id) })
             page = loaded.page
             hasMore = loaded.hasMore
+            loadedMark = sliceKey
+            remember()
         } catch {
             guard ticket == generation else { return }
             notice = CommunityCopy.message(error)
@@ -124,6 +148,8 @@ final class CommunityListViewModel {
         query = ""
         searchNotice = nil
         searchTask?.cancel()
+        slices.removeAll()
+        loadedMark = ""
     }
 
     var isSearching: Bool {
@@ -161,11 +187,13 @@ final class CommunityListViewModel {
         }
         items[index].replyCount = topic.replyCount
         items[index].likeCount = topic.likeCount
+        remember()
     }
 
     func remove(_ id: String) {
         items.removeAll { $0.id == id }
         if opened == id { opened = nil }
+        remember()
     }
 
     private func loadCategories(ticket: Int) async {
@@ -189,6 +217,15 @@ final class CommunityListViewModel {
         }
         let sort = tab == .popular ? "popular" : "latest"
         return try await community.topics(page: number, categoryId: categoryId, sort: sort, query: term)
+    }
+
+    private var sliceKey: String {
+        "\(tab.rawValue)|\(categoryId ?? "")|\(activeQuery ?? "")"
+    }
+
+    private func remember() {
+        guard tab != .categories, loadedMark == sliceKey else { return }
+        slices[sliceKey] = Slice(items: items, page: page, hasMore: hasMore, notice: notice)
     }
 
     private var activeQuery: String? {

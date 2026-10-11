@@ -52,7 +52,7 @@ class SpiritRepositoryImpl @Inject constructor(
             }
             logger.debug(LogTags.SPIRIT, "SpiritJourney API loaded: $date")
         }
-        return journey
+        return if (id.isNotBlank() && journey.date.isBlank()) journey.copy(date = today) else journey
     }
 
     override suspend fun refreshSpiritJourney(role: String, exclude: String): SpiritItem? =

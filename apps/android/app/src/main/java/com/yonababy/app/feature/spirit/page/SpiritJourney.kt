@@ -148,7 +148,7 @@ internal fun BabyNote(prompt: String, saved: String?, saving: Boolean, onSave: (
             text = saved
         }
     }
-    Surface(
+ /*   Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = JourneyCard,
         color = Cream,
@@ -174,7 +174,7 @@ internal fun BabyNote(prompt: String, saved: String?, saving: Boolean, onSave: (
                 Text(stringResource(R.string.completed_todays_spiritual_journey), color = SpiritInk, fontSize = 16.sp, lineHeight = 24.sp)
             }
         }
-    }
+    }*/
 }
 
 private fun readingTitle(item: SpiritItem): String = if (item.type == "ayet") "Bugünün ayeti" else "Bugünün tefekkürü"

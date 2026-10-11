@@ -7,6 +7,7 @@ import com.yonababy.app.feature.forum.state.ForumTarget
 import com.yonababy.app.feature.forum.presentation.ForumActions
 import com.yonababy.app.feature.forum.presentation.ForumEvent
 import com.yonababy.app.feature.forum.domain.ForumRepository
+import com.yonababy.app.feature.notification.domain.repository.NotificationRepository
 import com.yonababy.app.feature.forum.domain.ForumRewardGate
 import com.yonababy.app.feature.forum.state.ForumReward
 import com.yonababy.app.feature.forum.state.ForumThread
@@ -61,6 +62,7 @@ class ForumViewModel @Inject constructor(
     private val forum: ForumRepository,
     private val rewards: ForumRewardGate,
     private val analytics: Analytics = NoOpAnalytics,
+    private val notices: NotificationRepository = SilentForumNotices,
 ) : ViewModel(), ForumActions {
     private val stateFlow = MutableStateFlow(ForumUi())
     val state: StateFlow<ForumUi> = stateFlow
@@ -121,9 +123,11 @@ class ForumViewModel @Inject constructor(
             slices.clear()
             pending = null
             stateFlow.value = ForumUi()
+            refreshUnread()
             if (!openRequestedTopic()) loadHome()
             return
         }
+        refreshUnread()
         if (upgraded) {
             stateFlow.update { it.copy(accountPrompt = false) }
             viewModelScope.launch {
@@ -142,6 +146,13 @@ class ForumViewModel @Inject constructor(
             return
         }
         if (stateFlow.value.place == ForumPlace.Home) loadHome()
+    }
+
+    private fun refreshUnread() {
+        viewModelScope.launch {
+            val count = runCatching { notices.unreadNotificationCount() }.getOrDefault(0)
+            stateFlow.update { it.copy(unreadNotices = count) }
+        }
     }
 
     override fun back(): Boolean {
@@ -942,3 +953,19 @@ class ForumViewModel @Inject constructor(
 }
 
 private class ForumFailure(val error: AppError) : RuntimeException()
+
+private object SilentForumNotices : NotificationRepository {
+    override suspend fun dailyNotification() = com.yonababy.app.feature.daily.model.DailyNotificationPref(false, null)
+    override suspend fun saveDailyNotification(enabled: Boolean, time: String?) = dailyNotification()
+    override suspend fun notificationTypes(): Map<String, Boolean> = emptyMap()
+    override suspend fun saveNotificationTypes(pushEnabled: Boolean?, types: Map<String, Boolean>?) = emptyMap<String, Boolean>()
+    override fun hiddenNoticeIds(): Set<String> = emptySet()
+    override fun hideNotices(ids: Collection<String>) = Unit
+    override suspend fun notifications(unread: Boolean) = emptyList<com.yonababy.app.feature.notification.model.InboxNote>()
+    override suspend fun unreadNotificationCount() = 0
+    override suspend fun readNotification(id: String) = Unit
+    override suspend fun readAllNotifications() = Unit
+    override fun noticeChoice(): String? = null
+    override fun saveNoticeChoice(choice: String) = Unit
+    override suspend fun registerStoredPushToken(fresh: String?) = false
+}

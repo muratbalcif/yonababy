@@ -67,7 +67,8 @@ struct RootView: View {
                         onOpenedForum: {
                             model.forumTopic = nil
                             model.forumReply = nil
-                        }
+                        },
+                        loadUnread: { (try? await model.settings.unreadCount()) ?? 0 }
                     )
                         .tabItem { Label("Topluluk", image: "tab_community") }
                         .tag(ShellTab.community)

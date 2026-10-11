@@ -1,10 +1,17 @@
 package com.yonababy.app.feature.pregnancy.model
 
+import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.format.DateTimeParseException
 
 fun istanbulToday(): LocalDate = LocalDate.now(ZoneId.of("Europe/Istanbul"))
+
+fun millisUntilNextIstanbulDay(now: ZonedDateTime = ZonedDateTime.now(ZoneId.of("Europe/Istanbul"))): Long {
+    val next = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
+    return Duration.between(now, next).toMillis().coerceAtLeast(1_000L)
+}
 
 fun birthDateIssue(birthDate: String, startDate: String?, today: LocalDate = istanbulToday()): String? {
     if (birthDate.isBlank()) {

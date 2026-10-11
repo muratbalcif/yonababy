@@ -57,4 +57,5 @@ data class ForumUi(
     val replyToNickname: String? = null,
     val replyMissing: Boolean = false,
     val highlightReplyId: String? = null,
+    val unreadNotices: Int = 0,
 )

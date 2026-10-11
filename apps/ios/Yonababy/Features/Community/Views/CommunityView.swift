@@ -10,7 +10,11 @@ struct CommunityView: View {
     var forumTopic: String?
     var forumReply: String?
     var onOpenedForum: () -> Void = {}
+    var loadUnread: () async -> Int = { 0 }
     @State private var searchOpen = false
+    @State private var noticeOpen = false
+    @State private var headerOffset: CGFloat = 0
+    @State private var unread = 0
 
     var body: some View {
         NavigationStack {
@@ -18,19 +22,13 @@ struct CommunityView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     header
                     if searchOpen { searchField }
-                    Text("Bu yolculukta yalnız değilsin. Deneyimlerini paylaş, birbirine destek ol.")
-                        .font(.system(size: 15))
-                        .foregroundStyle(YonababyColor.muted)
-                        .padding(.top, 8)
-                        .padding(.bottom, 12)
-                    if let outcome = composer.outcome, !outcome.isEmpty {
-                        Text(outcome).font(.system(size: 13)).foregroundStyle(YonababyColor.ink)
-                    }
-                    if let noticeText = list.noticeText, !noticeText.isEmpty {
-                        Text(noticeText).font(.system(size: 13)).foregroundStyle(YonababyColor.muted)
-                    }
-                    askCard
                     tabPicker
+                    if let outcome = composer.outcome, !outcome.isEmpty {
+                        Text(outcome)
+                            .font(.system(size: 13))
+                            .foregroundStyle(YonababyColor.ink)
+                            .lineLimit(2)
+                    }
                     if let name = list.categoryName {
                         Button("Kategori: \(name). Tümünü göster") {
                             Task { await list.clearCategory(guest: guest) }
@@ -41,11 +39,63 @@ struct CommunityView: View {
                     }
                     content
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 24)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 88)
             }
+            .coordinateSpace(name: "community")
+            .onPreferenceChange(HeaderOffsetKey.self) { headerOffset = $0 }
             .scrollDismissesKeyboard(.interactively)
             .background(YonababyColor.background)
+            .overlay(alignment: .bottomTrailing) {
+                let compact = headerOffset < -8
+                Button {
+                    composer.begin(categories: list.categories, selected: list.categoryId)
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 16, weight: .semibold))
+                        if !compact {
+                            Text(CommunityCopy.askAction)
+                                .font(.system(size: 14, weight: .semibold))
+                        }
+                    }
+                    .foregroundStyle(YonababyColor.white)
+                    .padding(.horizontal, compact ? 14 : 16)
+                    .frame(height: 48)
+                    .background(YonababyColor.fuchsia)
+                    .clipShape(Capsule())
+                }
+                .accessibilityLabel(CommunityCopy.askAction)
+                .padding(.trailing, 16)
+                .padding(.bottom, 16)
+            }
+            .sheet(isPresented: $noticeOpen) {
+                NavigationStack {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text(CommunityCopy.homeNotice)
+                                .font(.system(size: 15))
+                                .foregroundStyle(YonababyColor.ink)
+                            if let noticeText = list.noticeText, !noticeText.isEmpty {
+                                Text(noticeText)
+                                    .font(.system(size: 14))
+                                    .foregroundStyle(YonababyColor.muted)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(20)
+                    }
+                    .background(YonababyColor.background)
+                    .navigationTitle(CommunityCopy.noticeDetails)
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Kapat") { noticeOpen = false }
+                        }
+                    }
+                }
+                .presentationDetents([.medium])
+            }
             .navigationDestination(item: $list.opened) { id in
                 TopicDetailView(detail: detail, topicId: id, guest: guest)
                     .onChange(of: detail.changedTopic) { _, topic in
@@ -59,7 +109,10 @@ struct CommunityView: View {
                 TopicComposerView(composer: composer)
             }
             .refreshable { await list.load(guest: guest) }
-            .task { await list.load(guest: guest) }
+            .task {
+                await list.load(guest: guest)
+                unread = await loadUnread()
+            }
             .onChange(of: forumTopic, initial: true) { _, id in
                 guard let id, !id.isEmpty else { return }
                 detail.focusReplyId = forumReply
@@ -70,11 +123,17 @@ struct CommunityView: View {
     }
 
     private var header: some View {
-        HStack {
+        HStack(spacing: 0) {
             Text("Topluluk")
-                .font(.system(size: 22, weight: .semibold))
+                .font(.system(size: 20, weight: .semibold))
                 .foregroundStyle(YonababyColor.ink)
-            Spacer()
+                .lineLimit(1)
+            Spacer(minLength: 8)
+            Button { noticeOpen = true } label: {
+                Image(systemName: "info.circle")
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel(CommunityCopy.noticeDetails)
             Button { searchOpen.toggle() } label: {
                 Image(systemName: "magnifyingglass")
                     .frame(width: 44, height: 44)
@@ -83,27 +142,26 @@ struct CommunityView: View {
             Button(action: onNotifications) {
                 Image(systemName: "bell")
                     .frame(width: 44, height: 44)
+                    .overlay(alignment: .topTrailing) {
+                        if unread > 0 {
+                            Text(unread > 9 ? "9+" : "\(unread)")
+                                .font(.system(size: 8, weight: .bold))
+                                .foregroundStyle(YonababyColor.white)
+                                .padding(.horizontal, 4)
+                                .padding(.vertical, 1)
+                                .background(YonababyColor.fuchsia)
+                                .clipShape(Capsule())
+                                .offset(x: -4, y: 6)
+                        }
+                    }
             }
-            .accessibilityLabel("Bildirimler")
+            .accessibilityLabel(unread > 0 ? "Bildirimler, \(unread) okunmamış" : "Bildirimler")
         }
+        .frame(height: 56)
         .foregroundStyle(YonababyColor.ink)
-    }
-
-    private var askCard: some View {
-        YonababyCard {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Aklında bir soru mu var?")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(YonababyColor.ink)
-                Text("Diğer anne adaylarına sor, deneyimlerini paylaş.")
-                    .font(.system(size: 14))
-                    .foregroundStyle(YonababyColor.muted)
-                PrimaryButton(title: "Konu oluştur", enabled: !list.busy) {
-                    composer.begin(categories: list.categories, selected: list.categoryId)
-                }
-            }
-        }
-        .padding(.vertical, 12)
+        .background(GeometryReader { proxy in
+            Color.clear.preference(key: HeaderOffsetKey.self, value: proxy.frame(in: .named("community")).minY)
+        })
     }
 
     private var tabPicker: some View {
@@ -113,14 +171,14 @@ struct CommunityView: View {
                 Button(tab.title) { Task { await list.select(tab, guest: guest) } }
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(on ? YonababyColor.deepFuchsia : YonababyColor.muted)
-                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .frame(maxWidth: .infinity, minHeight: 36, maxHeight: 40)
                     .background(on ? YonababyColor.fuchsiaWash : YonababyColor.white)
                     .clipShape(RoundedRectangle(cornerRadius: 18))
                     .overlay(RoundedRectangle(cornerRadius: 18).stroke(on ? YonababyColor.fuchsia : YonababyColor.border, lineWidth: 1))
                     .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .padding(.bottom, 8)
+        .padding(.bottom, 4)
         .accessibilityLabel("Topluluk sekmeleri")
     }
 
@@ -159,10 +217,9 @@ struct CommunityView: View {
             }
             .padding(.top, 8)
         } else if list.busy && list.items.isEmpty && list.tab != .categories {
-            ProgressView("Yükleniyor")
-                .tint(YonababyColor.fuchsia)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 24)
+            VStack(spacing: 0) {
+                ForEach(0..<4, id: \.self) { _ in ForumSkeletonRow() }
+            }
         } else if let notice = list.notice, list.items.isEmpty, list.tab != .categories {
             VStack(alignment: .leading, spacing: 12) {
                 Text(notice).font(.system(size: 16)).foregroundStyle(YonababyColor.error)
@@ -170,47 +227,50 @@ struct CommunityView: View {
             }
         } else if list.tab == .categories {
             if list.busy && list.categories.isEmpty {
-                ProgressView("Yükleniyor")
-                    .tint(YonababyColor.fuchsia)
-                    .frame(maxWidth: .infinity)
+                VStack(spacing: 0) {
+                    ForEach(0..<4, id: \.self) { _ in ForumSkeletonRow() }
+                }
             } else {
                 categoryList
             }
         } else if list.items.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text(listCaption).font(.system(size: 12)).foregroundStyle(YonababyColor.muted)
-                Text(CommunityCopy.emptyTitle(list.tab, filtered: list.categoryId != nil, searching: list.isSearching))
-                    .font(.system(size: 16))
-                    .foregroundStyle(YonababyColor.muted)
-                if list.categoryId == nil, let hint = CommunityCopy.emptyHint(list.tab) {
-                    Text(hint).font(.system(size: 16)).foregroundStyle(YonababyColor.ink)
+                Text(list.isSearching ? CommunityCopy.noResults : CommunityCopy.emptyTitle(list.tab, filtered: list.categoryId != nil, searching: false))
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(YonababyColor.ink)
+                if !list.isSearching, list.categoryId == nil, let hint = CommunityCopy.emptyHint(list.tab) {
+                    Text(hint).font(.system(size: 14)).foregroundStyle(YonababyColor.muted)
+                }
+                if list.tab == .following, !list.isSearching {
+                    Button("Konuları keşfet") { Task { await list.select(.latest, guest: guest) } }
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(YonababyColor.deepFuchsia)
+                        .frame(minHeight: 44, alignment: .leading)
                 }
             }
+            .padding(.top, 8)
         } else {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(listCaption).font(.system(size: 12)).foregroundStyle(YonababyColor.muted)
+            LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(list.items.enumerated()), id: \.element.id) { index, topic in
                     Button { list.open(topic.id) } label: { TopicRow(topic: topic) }
                         .buttonStyle(.plain)
                         .accessibilityHint("Konuyu aç")
+                        .onAppear {
+                            if list.hasMore, index >= list.items.count - 4 {
+                                Task { await list.more(guest: guest) }
+                            }
+                        }
                     if list.tab == .latest, AdsPolicy.forumNativeAfter(index: index) {
                         NativeAdSlot(unitID: ads.nativeUnitID, visible: ads.nativeVisible, placement: "forum-\(index)")
                     }
                 }
-                if list.hasMore {
-                    SecondaryButton(title: list.busy ? "Yükleniyor" : "Daha fazla", enabled: !list.busy) {
+                if let notice = list.notice, !list.items.isEmpty {
+                    Text(notice).font(.system(size: 14)).foregroundStyle(YonababyColor.error)
+                    SecondaryButton(title: "Tekrar dene", enabled: !list.busy) {
                         Task { await list.more(guest: guest) }
                     }
                 }
             }
-        }
-    }
-
-    private var listCaption: String {
-        switch list.tab {
-        case .popular: "Sıra yanıt sayısı, sonra beğeni, sonra son harekettir. Sabitlenen konular üstte."
-        case .following: "Takip edilen konular son harekete göre sıralanır."
-        default: "Son hareket zamanına göre. Sabitlenen konular üstte."
         }
     }
 
@@ -247,41 +307,74 @@ struct CommunityView: View {
     }
 }
 
+private struct HeaderOffsetKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
+private struct ForumSkeletonRow: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            RoundedRectangle(cornerRadius: 4).fill(YonababyColor.border).frame(width: 120, height: 10)
+            RoundedRectangle(cornerRadius: 4).fill(YonababyColor.border).frame(maxWidth: .infinity).frame(height: 14)
+            RoundedRectangle(cornerRadius: 4).fill(YonababyColor.border).frame(width: 160, height: 10)
+        }
+        .padding(.vertical, 12)
+        .accessibilityHidden(true)
+    }
+}
+
 private struct TopicRow: View {
     var topic: ForumTopic
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(topic.author.nickname)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(YonababyColor.spiritual)
-            if let category = topic.category?.name, !category.isEmpty {
-                Text(category).font(.system(size: 13)).foregroundStyle(YonababyColor.muted)
-            }
-            Text(topic.title)
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(YonababyColor.ink)
-                .lineLimit(2)
-            let marks = [topic.pinned ? "Sabit" : nil, topic.resolved ? "Çözüldü" : nil].compactMap { $0 }
-            if !marks.isEmpty {
-                Text(marks.joined(separator: " · "))
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline) {
+                if topic.unread {
+                    Circle().fill(YonababyColor.fuchsia).frame(width: 6, height: 6)
+                }
+                Text(topic.category?.name ?? "")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(YonababyColor.fuchsia)
-            }
-            if let preview = topic.preview, !preview.isEmpty {
-                Text(preview)
-                    .font(.system(size: 15))
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                if topic.pinned {
+                    Text(CommunityCopy.pinned)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(YonababyColor.fuchsia)
+                }
+                Text(CommunityCopy.ago(topic.lastActivityAt ?? topic.createdAt))
+                    .font(.system(size: 12))
                     .foregroundStyle(YonababyColor.muted)
-                    .lineLimit(4)
+                    .lineLimit(1)
             }
-            Text("\(topic.replyCount) cevap    \(topic.likeCount) beğeni")
-                .font(.system(size: 13))
-                .foregroundStyle(YonababyColor.sage)
+            Text(topic.title)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(YonababyColor.ink)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+            if topic.status == "hidden" {
+                Text("Bu konu yayından kaldırıldı.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(YonababyColor.muted)
+                    .lineLimit(1)
+            }
+            HStack(spacing: 8) {
+                Text(topic.author.nickname.hasPrefix("@") ? topic.author.nickname : "@\(topic.author.nickname)")
+                    .font(.system(size: 12))
+                    .foregroundStyle(YonababyColor.muted)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                Text(CommunityCopy.topicMeta(comments: topic.replyCount, likes: topic.likeCount))
+                    .font(.system(size: 12))
+                    .foregroundStyle(YonababyColor.muted)
+                    .lineLimit(1)
+            }
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(YonababyColor.white)
-        .clipShape(RoundedRectangle(cornerRadius: 18))
+        .padding(.top, 8)
+        .padding(.bottom, 8)
+        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+        .overlay(alignment: .bottom) { Rectangle().fill(YonababyColor.border).frame(height: 1) }
         .accessibilityElement(children: .combine)
     }
 }

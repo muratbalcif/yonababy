@@ -3,6 +3,7 @@ import SwiftUI
 struct SpiritualJourneyView: View {
     @Bindable var spirit: SpiritualJourneyViewModel
     @Bindable var shell: AppModel
+    @Environment(\.scenePhase) private var scenePhase
     @State private var keyboard = KeyboardObserver()
 
     var body: some View {
@@ -61,7 +62,19 @@ struct SpiritualJourneyView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(YonababyColor.background)
-        .task { await shell.loadSpirit() }
+        .task {
+            await shell.loadSpirit()
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: IstanbulDay.nanosUntilNextDay())
+                if Task.isCancelled { break }
+                await shell.loadSpirit()
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                Task { await shell.loadSpirit() }
+            }
+        }
         .sheet(isPresented: $spirit.favoritesOpen) {
             SpiritFavoritesSheet(spirit: spirit)
         }
