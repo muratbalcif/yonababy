@@ -1,0 +1,125 @@
+import SwiftUI
+
+struct SettingsNoticeView: View {
+    @Bindable var profile: ProfileViewModel
+    @Bindable var shell: AppModel
+    @State private var preference = NoticePreference()
+    @State private var categories: [String: Bool] = [:]
+    @State private var time = "09:00"
+    @State private var unread = 0
+    @State private var loaded = false
+    @State private var error: String?
+    @State private var keyboard = KeyboardObserver()
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(SettingsCatalog.noticeIntro)
+                    .font(.system(size: 16))
+                    .foregroundStyle(YonababyColor.muted)
+                    .lineSpacing(4)
+                SecondaryButton(title: SettingsCatalog.inboxTitle(unread: unread)) {
+                    shell.inboxOpen = true
+                }
+                SettingsToggle(title: SettingsCatalog.dailyReadings, value: preference.enabled, enabled: loaded && !shell.busy) { checked in
+                    Task { await saveDaily(checked, time) }
+                }
+                TextField("Saat (SS:dd)", text: $time)
+                    .yonababyField()
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                SecondaryButton(title: SettingsCatalog.saveNoticeTime, enabled: loaded && preference.enabled && !shell.busy) {
+                    Task { await saveDaily(true, time) }
+                }
+                ForEach(SettingsCatalog.dailyCategories, id: \.0) { item in
+                    SettingsToggle(title: item.1, value: categories[item.0] != false, enabled: loaded && !shell.busy) { checked in
+                        Task { await saveCategory(item.0, checked) }
+                    }
+                }
+                Text(SettingsCatalog.categoryNote)
+                    .font(.system(size: 14))
+                    .foregroundStyle(YonababyColor.muted)
+                    .lineSpacing(4)
+                Text(SettingsCatalog.noticeSafety)
+                    .font(.system(size: 14))
+                    .foregroundStyle(YonababyColor.muted)
+                    .lineSpacing(4)
+                ForEach(SettingsCatalog.noticeTypes, id: \.0) { item in
+                    SettingsToggle(title: item.1, value: noticeOn(item.0), enabled: loaded && !shell.busy) { checked in
+                        Task { await saveType(item.0, checked) }
+                    }
+                }
+                Button("Sistem bildirim izni") { shell.explainNotices = true }
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(YonababyColor.accent)
+                    .accessibilityHint("Sistem izni bu düğmeden sonra sorulur")
+                if let error {
+                    Text(error).font(.system(size: 16)).foregroundStyle(YonababyColor.error)
+                }
+                if shell.ads.bannerVisible, !keyboard.visible {
+                    BannerAdView(unitID: shell.ads.bannerUnitID)
+                }
+            }
+            .padding(24)
+        }
+        .background(YonababyColor.background)
+        .navigationTitle("Bildirimler")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await reload() }
+    }
+
+    private func noticeOn(_ type: String) -> Bool {
+        if type == "push" { return preference.pushEnabled }
+        return preference.types[type] != false
+    }
+
+    private func reload() async {
+        do {
+            let loadedPreference = try await shell.settings.preferences()
+            let loadedCategories = try await shell.settings.categories()
+            preference = loadedPreference
+            time = loadedPreference.time
+            categories = loadedCategories.categories
+            unread = (try? await shell.settings.unreadCount()) ?? unread
+            loaded = true
+            error = nil
+        } catch {
+            self.error = ProfileCopy.message(error)
+        }
+    }
+
+    private func saveDaily(_ enabled: Bool, _ clock: String) async {
+        do {
+            preference = try await shell.settings.saveDaily(enabled: enabled, time: clock)
+            time = preference.time
+            error = nil
+        } catch {
+            self.error = ProfileCopy.message(error)
+        }
+    }
+
+    private func saveCategory(_ category: String, _ enabled: Bool) async {
+        do {
+            categories = try await shell.settings.saveCategory(category, enabled: enabled).categories
+            error = nil
+        } catch {
+            self.error = ProfileCopy.message(error)
+        }
+    }
+
+    private func saveType(_ type: String, _ enabled: Bool) async {
+        if type == "push", enabled {
+            await shell.enableNotices()
+            if shell.notice != nil {
+                error = shell.notice
+                return
+            }
+        }
+        do {
+            preference = try await shell.settings.saveType(type, enabled: enabled)
+            error = nil
+        } catch {
+            self.error = ProfileCopy.message(error)
+        }
+    }
+}

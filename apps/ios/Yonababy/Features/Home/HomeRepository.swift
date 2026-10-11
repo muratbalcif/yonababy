@@ -188,6 +188,14 @@ struct AuthRepository: Sendable {
         try await api.postEmpty(Endpoint.logout, body: RefreshBody(refreshToken: refreshToken))
     }
 
+    func changePassword(currentPassword: String, password: String) async throws -> Session {
+        try await session(Endpoint.passwordChange, PasswordChangeBody(currentPassword: currentPassword, password: password))
+    }
+
+    func linkFirebase(idToken: String) async throws -> Session {
+        try await session(Endpoint.linkFirebase, FirebaseBody(idToken: idToken, displayName: nil))
+    }
+
     private func session(_ path: String, _ body: some Encodable) async throws -> Session {
         let response: AuthBody = try await api.post(path, body: body)
         guard let session = Session.make(response) else {

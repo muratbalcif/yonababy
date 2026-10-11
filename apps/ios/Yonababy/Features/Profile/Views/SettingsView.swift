@@ -7,57 +7,31 @@ struct SettingsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("İçerik tercihleri")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(YonababyColor.ink)
-                if let preferences = profile.preferences {
-                    toggle("Gelişim", preferences.growth) { next in
-                        var copy = preferences
-                        copy.growth = next
-                        await save(copy)
-                    }
-                    toggle("Manevi içerik", preferences.spirit) { next in
-                        var copy = preferences
-                        copy.spirit = next
-                        await save(copy)
-                    }
-                    toggle("Bakım", preferences.care) { next in
-                        var copy = preferences
-                        copy.care = next
-                        await save(copy)
-                    }
-                    toggle("Anı defteri", preferences.journal) { next in
-                        var copy = preferences
-                        copy.journal = next
-                        await save(copy)
-                    }
-                } else {
-                    Text(profile.notice ?? "Tercihler alınamadı.")
-                        .foregroundStyle(YonababyColor.ink)
-                    Button("Yeniden dene") { Task { _ = await profile.load() } }
-                        .foregroundStyle(YonababyColor.accent)
+            VStack(alignment: .leading, spacing: 8) {
+                SettingsLink("Hesap ve güvenlik") {
+                    SettingsAccountView(profile: profile, shell: shell)
                 }
-                if shell.ads.privacyOptions {
-                    Button("Reklam gizlilik seçenekleri") { Task { await shell.ads.showPrivacyOptions() } }
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(YonababyColor.accent)
+                SettingsLink("Bildirimler") {
+                    SettingsNoticeView(profile: profile, shell: shell)
                 }
-                Button("Bildirimler") { shell.explainNotices = true }
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(YonababyColor.accent)
-                    .accessibilityHint("Sistem izni bu düğmeden sonra sorulur")
-                if profile.isGuest == false {
-                    deletion
+                SettingsLink("Uygulama tercihleri") {
+                    SettingsPreferenceView(profile: profile, shell: shell)
                 }
-                if let notice = profile.notice {
-                    Text(notice).font(.footnote).foregroundStyle(YonababyColor.ink)
+                SettingsLink("Gizlilik") {
+                    SettingsPrivacyView(profile: profile, shell: shell)
+                }
+                SettingsLink("Yardım ve destek") {
+                    SettingsSupportView(shell: shell)
+                }
+                SettingsLink("Hakkında") {
+                    SettingsAboutView()
                 }
                 if shell.ads.bannerVisible, !keyboard.visible {
                     BannerAdView(unitID: shell.ads.bannerUnitID)
                 }
             }
-            .padding(20)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 8)
         }
         .background(YonababyColor.background)
         .navigationTitle("Ayarlar")
@@ -71,42 +45,51 @@ struct SettingsView: View {
             Text(ProfileCopy.deletionNote)
         }
     }
+}
 
-    private func toggle(_ title: String, _ value: Bool, apply: @escaping (Bool) async -> Void) -> some View {
-        Toggle(title, isOn: Binding(
-            get: { value },
-            set: { next in Task { await apply(next) } }
-        ))
-        .disabled(profile.saving)
-        .tint(YonababyColor.accent)
+struct SettingsLink<Destination: View>: View {
+    var title: String
+    @ViewBuilder var destination: () -> Destination
+
+    init(_ title: String, @ViewBuilder destination: @escaping () -> Destination) {
+        self.title = title
+        self.destination = destination
+    }
+
+    var body: some View {
+        NavigationLink {
+            destination()
+        } label: {
+            HStack {
+                Text(title)
+                    .font(.system(size: 14))
+                    .foregroundStyle(YonababyColor.ink)
+                Spacer()
+                Text("›")
+                    .font(.system(size: 18))
+                    .foregroundStyle(YonababyColor.deepFuchsia)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity)
+            .background(YonababyColor.white)
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(YonababyColor.border, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
         .accessibilityLabel(title)
     }
+}
 
-    private var deletion: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(ProfileCopy.deletionNote)
-                .font(.footnote)
-                .foregroundStyle(YonababyColor.muted)
-            if let request = profile.account?.deletionRequest {
-                Text(ProfileCopy.deletionStatus(request.status))
-                    .foregroundStyle(YonababyColor.ink)
-                if request.status == "pending" {
-                    Button("Talebi iptal et") { Task { await profile.cancelDeletion() } }
-                        .disabled(profile.saving)
-                        .foregroundStyle(YonababyColor.accent)
-                }
-            } else {
-                Button("Hesap silme talebi") { profile.confirmDeletion = true }
-                    .disabled(profile.saving)
-                    .foregroundStyle(YonababyColor.accent)
-                    .accessibilityHint("Hesap hemen silinmez")
-            }
-        }
-    }
+struct SettingsToggle: View {
+    var title: String
+    var value: Bool
+    var enabled = true
+    var apply: (Bool) -> Void
 
-    private func save(_ next: ProfilePreferences) async {
-        if await profile.savePreferences(next) {
-            await shell.reloadHome()
-        }
+    var body: some View {
+        Toggle(title, isOn: Binding(get: { value }, set: apply))
+            .disabled(!enabled)
+            .tint(YonababyColor.accent)
+            .accessibilityLabel(title)
     }
 }

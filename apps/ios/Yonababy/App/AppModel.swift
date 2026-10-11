@@ -44,6 +44,7 @@ final class AppModel {
     var dhikrOpen = false
     var namesOpen = false
     var inboxOpen = false
+    var accountAuth = false
     var tab: ShellTab = .home
     var pendingLink: AppLink?
 
@@ -64,6 +65,7 @@ final class AppModel {
     let namesScreen: BabyNameListViewModel
     let inboxScreen: InboxViewModel
     let ads: AdManager
+    let settings: SettingsClient
     let watch: any WatchPublishing
 
     private let tokens: any TokenStore
@@ -107,6 +109,7 @@ final class AppModel {
         self.notices = notices
         self.push = push
         self.devices = DeviceRegistrationClient(api: container.api)
+        self.settings = SettingsClient(api: container.api)
         let screen = HomeViewModel(home: container.home)
         self.homeScreen = screen
         self.babyScreen = BabyViewModel(home: container.home, screen: screen)
@@ -195,6 +198,50 @@ final class AppModel {
             notice = message
         case .token(let idToken):
             await runAuth { try await auth.firebase(idToken: idToken, displayName: displayName.nilIfEmpty) }
+        }
+    }
+
+    func openAccountEntry(_ next: OnboardingStep) {
+        notice = nil
+        step = next
+        accountAuth = true
+    }
+
+    func changePassword(current: String, next: String, again: String) async -> String? {
+        if let error = SettingsCatalog.passwordChangeError(current: current, next: next, again: again) {
+            return error
+        }
+        busy = true
+        notice = nil
+        defer { busy = false }
+        do {
+            let nextSession = try await auth.changePassword(currentPassword: current, password: next)
+            return store(nextSession, notice: SettingsCatalog.passwordUpdated)
+        } catch let failure as APIFailure {
+            return failure.message
+        } catch {
+            return "Bağlantı kurulamadı."
+        }
+    }
+
+    func linkGoogleAccount() async -> String? {
+        switch await identity.google() {
+        case .cancelled:
+            return nil
+        case .failed(let message):
+            return message
+        case .token(let idToken):
+            busy = true
+            notice = nil
+            defer { busy = false }
+            do {
+                let nextSession = try await auth.linkFirebase(idToken: idToken)
+                return store(nextSession, notice: SettingsCatalog.googleLinkedNotice)
+            } catch let failure as APIFailure {
+                return failure.message
+            } catch {
+                return SettingsCatalog.accountsNotMerged
+            }
         }
     }
 
@@ -496,6 +543,7 @@ final class AppModel {
         dhikrOpen = false
         namesOpen = false
         inboxOpen = false
+        accountAuth = false
         editingDate = false
         explainNotices = false
         banner = nil
@@ -548,6 +596,14 @@ final class AppModel {
         }
     }
 
+    private func store(_ next: Session, notice saved: String) -> String? {
+        let stored = tokens.save(StoredTokens(accessToken: next.accessToken, refreshToken: next.refreshToken))
+        guard stored == errSecSuccess else { return "Oturum bu cihazda saklanamadı." }
+        session = next
+        profileScreen.notice = saved
+        return nil
+    }
+
     private func runAuth(_ work: () async throws -> Session) async {
         busy = true
         notice = nil
@@ -560,6 +616,7 @@ final class AppModel {
                 return
             }
             session = next
+            accountAuth = false
             flushLinks()
             do {
                 if try await homeRepository.pregnancy() == nil {

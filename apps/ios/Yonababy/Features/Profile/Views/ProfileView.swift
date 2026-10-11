@@ -38,7 +38,7 @@ struct ProfileView: View {
                             .overlay(RoundedRectangle(cornerRadius: 16).stroke(YonababyColor.border, lineWidth: 1))
                         }
                         .buttonStyle(.plain)
-                        .accessibilityHint("İçerik tercihlerini aç")
+                        .accessibilityHint("Ayarları aç")
                         if let notice = profile.notice {
                             Text(notice).font(.footnote).foregroundStyle(YonababyColor.ink)
                         }
