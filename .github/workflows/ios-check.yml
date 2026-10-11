@@ -5,11 +5,6 @@ on:
     paths:
       - 'apps/ios/**'
       - '.github/workflows/ios-check.yml'
-  push:
-    branches: ['codex/ios-auth-push-refresh']
-    paths:
-      - 'apps/ios/**'
-      - '.github/workflows/ios-check.yml'
 
 permissions:
   contents: read

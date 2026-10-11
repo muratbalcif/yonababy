@@ -15,23 +15,28 @@ struct URLSessionTransport: HTTPTransport {
 }
 
 actor RefreshGate {
-    private let currentAccess: @Sendable () -> String?
-    private let renew: @Sendable () async throws -> String?
-    private var pending: Task<String?, Error>?
+    private let currentTokens: @Sendable () -> StoredTokens?
+    private let renew: @Sendable (String?) async throws -> String?
+    private var pending: [String: Task<String?, Error>] = [:]
 
-    init(currentAccess: @escaping @Sendable () -> String? = { nil },
-         renew: @escaping @Sendable () async throws -> String? = { nil }) {
-        self.currentAccess = currentAccess
+    init(currentTokens: @escaping @Sendable () -> StoredTokens? = { nil },
+         renew: @escaping @Sendable (String?) async throws -> String? = { _ in nil }) {
+        self.currentTokens = currentTokens
         self.renew = renew
     }
 
-    func token(after stale: String?) async throws -> String? {
-        if let latest = currentAccess(), !latest.isEmpty, latest != stale { return latest }
-        if let pending { return try await pending.value }
-        let work = Task { try await renew() }
-        pending = work
-        defer { pending = nil }
-        return try await work.value
+    func token(after stale: String?, sessionID: String?) async throws -> String? {
+        let current = currentTokens()
+        guard current?.sessionID == sessionID else { throw CancellationError() }
+        if let latest = current?.accessToken, !latest.isEmpty, latest != stale { return latest }
+        let key = sessionID ?? "anonymous"
+        if let work = pending[key] { return try await work.value }
+        let work = Task { try await renew(sessionID) }
+        pending[key] = work
+        defer { pending[key] = nil }
+        let token = try await work.value
+        guard currentTokens()?.sessionID == sessionID else { throw CancellationError() }
+        return token
     }
 }
 
@@ -40,6 +45,7 @@ struct APIClient: Sendable {
     var transport: any HTTPTransport
     var accessToken: @Sendable () -> String?
     var refreshGate = RefreshGate()
+    var sessionTokens: (@Sendable () -> StoredTokens?)? = nil
 
     func bytes(_ path: String) async throws -> Data {
         let (data, http) = try await perform(path, method: "GET", body: Optional<String>.none)
@@ -119,26 +125,30 @@ struct APIClient: Sendable {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        if let token = accessToken(), !token.isEmpty {
+        let snapshot = sessionTokens?()
+        if let token = sessionTokens == nil ? accessToken() : snapshot?.accessToken, !token.isEmpty {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try JSONEncoder().encode(body)
         }
-        return try await send(request, path: path)
+        return try await send(request, path: path, sessionID: snapshot?.sessionID)
     }
 
-    private func send(_ original: URLRequest, path: String) async throws -> (Data, HTTPURLResponse) {
+    private func send(_ original: URLRequest, path: String, sessionID: String?) async throws -> (Data, HTTPURLResponse) {
         var request = original
         let stale = request.value(forHTTPHeaderField: "Authorization").map { String($0.dropFirst(7)) }
         let first = try await transport.send(request)
+        try checkSession(sessionID)
         guard first.1.statusCode == 401, canRefresh(path) else {
             return first
         }
         let renewed: String?
         do {
-            renewed = try await refreshGate.token(after: stale)
+            renewed = try await refreshGate.token(after: stale, sessionID: sessionID)
+        } catch is CancellationError {
+            throw CancellationError()
         } catch let failure as APIFailure where failure.status == 401 || failure.status == 403 {
             throw failure
         } catch is URLError {
@@ -150,7 +160,10 @@ struct APIClient: Sendable {
             return first
         }
         request.setValue("Bearer \(renewed)", forHTTPHeaderField: "Authorization")
-        return try await transport.send(request)
+        try checkSession(sessionID)
+        let result = try await transport.send(request)
+        try checkSession(sessionID)
+        return result
     }
 
     private func sendRaw(_ path: String, body: Data, contentType: String) async throws -> (Data, HTTPURLResponse) {
@@ -162,10 +175,15 @@ struct APIClient: Sendable {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(contentType, forHTTPHeaderField: "Content-Type")
         request.httpBody = body
-        if let token = accessToken(), !token.isEmpty {
+        let snapshot = sessionTokens?()
+        if let token = sessionTokens == nil ? accessToken() : snapshot?.accessToken, !token.isEmpty {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
-        return try await send(request, path: path)
+        return try await send(request, path: path, sessionID: snapshot?.sessionID)
+    }
+
+    private func checkSession(_ sessionID: String?) throws {
+        if let sessionTokens, sessionTokens()?.sessionID != sessionID { throw CancellationError() }
     }
 
     private func canRefresh(_ path: String) -> Bool {

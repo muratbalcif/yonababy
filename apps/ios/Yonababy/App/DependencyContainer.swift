@@ -19,16 +19,14 @@ struct DependencyContainer {
     ) {
         self.tokens = tokens
         let authClient = APIClient(baseURL: baseURL, transport: transport, accessToken: { tokens.read()?.accessToken })
-        let gate = RefreshGate(currentAccess: { tokens.read()?.accessToken }) {
-            guard let refresh = tokens.read()?.refreshToken, !refresh.isEmpty else { return nil }
-            let session = try await AuthRepository(api: authClient).refresh(refreshToken: refresh)
-            guard tokens.read()?.refreshToken == refresh else { return nil }
-            guard tokens.save(StoredTokens(accessToken: session.accessToken, refreshToken: session.refreshToken)) == errSecSuccess else {
-                return nil
-            }
+        let gate = RefreshGate(currentTokens: { tokens.read() }) { sessionID in
+            guard let previous = tokens.read(), previous.sessionID == sessionID else { throw CancellationError() }
+            let session = try await AuthRepository(api: authClient).refresh(refreshToken: previous.refreshToken)
+            let rotated = StoredTokens(accessToken: session.accessToken, refreshToken: session.refreshToken, sessionID: previous.sessionID)
+            guard tokens.rotate(rotated, matching: previous) else { throw CancellationError() }
             return session.accessToken
         }
-        let client = APIClient(baseURL: baseURL, transport: transport, accessToken: { tokens.read()?.accessToken }, refreshGate: gate)
+        let client = APIClient(baseURL: baseURL, transport: transport, accessToken: { tokens.read()?.accessToken }, refreshGate: gate, sessionTokens: { tokens.read() })
         let cache = JourneyDayCache()
         self.api = client
         self.home = HomeRepository(api: client, journeyCache: cache)

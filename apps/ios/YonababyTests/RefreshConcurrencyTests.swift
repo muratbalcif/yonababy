@@ -2,6 +2,43 @@ import XCTest
 @testable import Yonababy
 
 final class RefreshConcurrencyTests: XCTestCase {
+    func testDelayedMutationIsNotRetriedUnderAnotherAccount() async throws {
+        let tokens = MemoryTokenStore()
+        tokens.save(StoredTokens(accessToken: "account-a", refreshToken: "refresh-a"))
+        let transport = SwitchingTransport(tokens: tokens, clearOnRefresh: false)
+        let api = DependencyContainer(tokens: tokens, transport: transport).api
+        do {
+            let _: RefreshReply = try await api.post("/api/v1/mutation", body: ["note": "account-a-note"])
+            XCTFail("The previous session request must be cancelled")
+        } catch is CancellationError {}
+        let calls = await transport.calls
+        XCTAssertEqual(calls.count, 1)
+        XCTAssertEqual(calls.first?.value(forHTTPHeaderField: "Authorization"), "Bearer account-a")
+        XCTAssertEqual(tokens.read()?.accessToken, "account-b")
+    }
+
+    func testLateRefreshCannotRestoreClearedCredentials() async throws {
+        let tokens = MemoryTokenStore()
+        tokens.save(StoredTokens(accessToken: "account-a", refreshToken: "refresh-a"))
+        let transport = SwitchingTransport(tokens: tokens, clearOnRefresh: true)
+        let api = DependencyContainer(tokens: tokens, transport: transport).api
+        do {
+            let _: RefreshReply = try await api.get("/api/v1/first")
+            XCTFail("A refresh from a cleared session must be cancelled")
+        } catch is CancellationError {}
+        XCTAssertNil(tokens.read())
+    }
+
+    func testConditionalRotationCannotOverwriteAnotherSession() {
+        let tokens = MemoryTokenStore()
+        let first = StoredTokens(accessToken: "a", refreshToken: "ra")
+        let second = StoredTokens(accessToken: "b", refreshToken: "rb")
+        tokens.save(first)
+        tokens.save(second)
+        XCTAssertFalse(tokens.rotate(StoredTokens(accessToken: "a2", refreshToken: "ra2", sessionID: first.sessionID), matching: first))
+        XCTAssertEqual(tokens.read(), second)
+    }
+
     func testConcurrentExpiredRequestsBothRetryWithOneRefresh() async throws {
         let tokens = MemoryTokenStore()
         tokens.save(StoredTokens(accessToken: "stale", refreshToken: "refresh-1"))
@@ -32,6 +69,28 @@ final class RefreshConcurrencyTests: XCTestCase {
 }
 
 private struct RefreshReply: Decodable { var ok: Bool }
+
+private actor SwitchingTransport: HTTPTransport {
+    let tokens: MemoryTokenStore
+    let clearOnRefresh: Bool
+    private(set) var calls: [URLRequest] = []
+
+    init(tokens: MemoryTokenStore, clearOnRefresh: Bool) {
+        self.tokens = tokens
+        self.clearOnRefresh = clearOnRefresh
+    }
+
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        calls.append(request)
+        let isRefresh = request.url?.path == Endpoint.refresh
+        if isRefresh { tokens.clear() }
+        else if !clearOnRefresh { tokens.save(StoredTokens(accessToken: "account-b", refreshToken: "refresh-b")) }
+        let body = isRefresh
+            ? #"{"user":{"id":"user-a","status":"active"},"tokens":{"accessToken":"a2","refreshToken":"ra2"}}"#
+            : #"{"message":"expired"}"#
+        return (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: isRefresh ? 200 : 401, httpVersion: nil, headerFields: nil)!)
+    }
+}
 
 private actor ExpiringTransport: HTTPTransport {
     private let expected: Int

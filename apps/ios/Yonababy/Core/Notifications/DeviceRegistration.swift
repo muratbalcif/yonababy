@@ -104,7 +104,7 @@ struct SystemPushClient: PushClient {
 
     func token() async -> String? {
         guard await authorization() == .authorized, FirebaseApp.app() != nil else { return nil }
-        guard await PushRegistration.shared.register() else { return nil }
+        guard await APNsRegistrationWaiter.shared.register() else { return nil }
         Messaging.messaging().isAutoInitEnabled = true
         return try? await Messaging.messaging().token()
     }

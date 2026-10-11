@@ -3,6 +3,29 @@ import XCTest
 
 @MainActor
 final class AuthNoticeTests: XCTestCase {
+    func testPushSyncCannotRegisterAgainWhileLogoutIsPending() async {
+        let notices = MemoryNoticePreferences()
+        notices.saveChoice("allow")
+        notices.saveServerDevice(id: "device-row", token: "old-token", userId: "user-1")
+        let tokens = MemoryTokenStore()
+        tokens.save(StoredTokens(accessToken: "access-1", refreshToken: "refresh-1"))
+        let push = QuietPush()
+        push.status = .authorized
+        push.registrationToken = "ios:" + String(repeating: "c", count: 80)
+        let transport = PausedLogoutTransport()
+        let model = AppModel(tokens: tokens, transport: transport, notices: notices, push: push)
+        model.session = Session(userId: "user-1", displayName: nil, status: "active", accessToken: "access-1", refreshToken: "refresh-1")
+        let logout = Task { await model.leave() }
+        await transport.waitForLogout()
+        await model.syncRegisteredPush()
+        let registrations = await transport.registrations
+        XCTAssertEqual(registrations, 0)
+        await transport.finishLogout()
+        await logout.value
+        XCTAssertNil(model.session)
+        XCTAssertNil(notices.serverDeviceId())
+    }
+
     func testTokenSyncDoesNotPromptAfterSkippingNotifications() async {
         let notices = MemoryNoticePreferences()
         notices.saveChoice("skip")
@@ -229,6 +252,34 @@ final class AuthNoticeTests: XCTestCase {
         XCTAssertEqual(model.tab, .profile)
         model.deliver(id: "bad", title: "", body: "", link: "https://example.com", showBanner: false)
         XCTAssertEqual(model.tab, .profile)
+    }
+}
+
+private actor PausedLogoutTransport: HTTPTransport {
+    private var started = false
+    private var waiter: CheckedContinuation<Void, Never>?
+    private var release: CheckedContinuation<Void, Never>?
+    private(set) var registrations = 0
+
+    func waitForLogout() async {
+        if started { return }
+        await withCheckedContinuation { waiter = $0 }
+    }
+
+    func finishLogout() { release?.resume(); release = nil }
+
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        if request.url?.path == Endpoint.logout {
+            started = true
+            waiter?.resume()
+            waiter = nil
+            await withCheckedContinuation { release = $0 }
+        }
+        if request.httpMethod == "POST", request.url?.path == Endpoint.devices {
+            registrations += 1
+            return (Data(#"{"id":"device-row"}"#.utf8), HTTPURLResponse(url: request.url!, statusCode: 201, httpVersion: nil, headerFields: nil)!)
+        }
+        return (Data(), HTTPURLResponse(url: request.url!, statusCode: 204, httpVersion: nil, headerFields: nil)!)
     }
 }
 

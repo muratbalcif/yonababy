@@ -79,6 +79,8 @@ final class AppModel {
     private var inbox = LinkInbox()
     private var syncingPush = false
     private var enablingNotices = false
+    private var leaving = false
+    private var noticeWaiters: [CheckedContinuation<Void, Never>] = []
 
     var board: HomeBoard? {
         get { homeScreen.board }
@@ -281,9 +283,14 @@ final class AppModel {
     }
 
     func enableNotices() async {
-        guard !enablingNotices else { return }
+        guard !enablingNotices, !leaving else { return }
         enablingNotices = true
-        defer { enablingNotices = false }
+        defer {
+            enablingNotices = false
+            let waiting = noticeWaiters
+            noticeWaiters = []
+            waiting.forEach { $0.resume() }
+        }
         let current = await push.authorization()
         if current == .denied || (notices.choice() == "asked" && current != .authorized) {
             notices.saveChoice("asked")
@@ -305,6 +312,7 @@ final class AppModel {
             notice = "Oturum hazır olmadan cihaz kaydı yapılmaz."
             return
         }
+        guard !leaving else { return }
         let install = notices.installationId()
         guard shouldRegisterDevice(savedToken: notices.savedToken(), ownerId: notices.savedOwner(), serverDeviceId: notices.serverDeviceId(), token: token, userId: userId) else {
             notices.saveChoice("allow")
@@ -313,7 +321,7 @@ final class AppModel {
         }
         do {
             let id = try await devices.register(installationId: install, token: token)
-            guard session?.userId == userId else {
+            guard !leaving, session?.userId == userId else {
                 try? await devices.deactivate(id)
                 return
             }
@@ -329,7 +337,7 @@ final class AppModel {
     }
 
     func syncRegisteredPush() async {
-        guard !syncingPush, session != nil,
+        guard !syncingPush, !leaving, session != nil,
               ["allow", "asked"].contains(notices.choice() ?? ""),
               await push.authorization() == .authorized else { return }
         syncingPush = true
@@ -480,6 +488,12 @@ final class AppModel {
     }
 
     func leave() async {
+        guard !leaving else { return }
+        leaving = true
+        defer { leaving = false }
+        if enablingNotices {
+            await withCheckedContinuation { noticeWaiters.append($0) }
+        }
         if let deviceId = notices.serverDeviceId(), !deviceId.isEmpty {
             do {
                 try await devices.deactivate(deviceId)

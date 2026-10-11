@@ -8,8 +8,8 @@ extension Notification.Name {
 }
 
 @MainActor
-final class PushRegistration {
-    static let shared = PushRegistration()
+final class APNsRegistrationWaiter {
+    static let shared = APNsRegistrationWaiter()
     private var waiters: [UUID: CheckedContinuation<Bool, Never>] = [:]
 
     func register() async -> Bool {
@@ -61,11 +61,11 @@ final class FirebasePushDelegate: NSObject, UIApplicationDelegate, UNUserNotific
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         Messaging.messaging().apnsToken = deviceToken
-        Task { @MainActor in PushRegistration.shared.complete(true) }
+        Task { @MainActor in APNsRegistrationWaiter.shared.complete(true) }
     }
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
-        Task { @MainActor in PushRegistration.shared.complete(false) }
+        Task { @MainActor in APNsRegistrationWaiter.shared.complete(false) }
     }
 
     func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
