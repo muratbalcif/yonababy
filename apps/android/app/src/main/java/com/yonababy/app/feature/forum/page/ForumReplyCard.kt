@@ -1,0 +1,149 @@
+package com.yonababy.app.feature.forum.page
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.yonababy.app.R
+import com.yonababy.app.feature.forum.model.ForumReply
+import com.yonababy.app.feature.forum.model.forumInitial
+import com.yonababy.app.feature.forum.model.forumWhen
+import com.yonababy.app.feature.forum.model.ownsForumPost
+import com.yonababy.app.feature.forum.presentation.ForumActions
+import com.yonababy.app.feature.forum.state.ForumThread
+import com.yonababy.app.feature.forum.state.ForumUi
+import com.yonababy.app.ui.Fuchsia
+import com.yonababy.app.ui.FuchsiaWash
+import com.yonababy.app.ui.Ink
+import com.yonababy.app.ui.MutedInk
+import com.yonababy.app.ui.QuietLink
+import com.yonababy.app.ui.SecondaryButton
+
+@Composable
+internal fun ForumReplyCard(
+    reply: ForumReply,
+    nested: Boolean,
+    state: ForumUi,
+    guest: Boolean,
+    model: ForumActions,
+) {
+    val deleted = reply.status == "deleted"
+    val mine = ownsForumPost(reply.id, state.ownReplyIds)
+    val thread = if (nested) null else state.threads[reply.id]
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+            ForumAvatar(reply.nickname, if (nested) 28.dp else 40.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("${reply.nickname} · ${forumWhen(reply.createdAt)}", color = MutedInk, fontSize = if (nested) 12.sp else 13.sp)
+                if (deleted) {
+                    Text(stringResource(R.string.forum_reply_deleted), color = MutedInk, fontSize = 14.sp)
+                } else {
+                    if (reply.status == "hidden") {
+                        Text(stringResource(R.string.reply_was_withdrawn), color = MutedInk, fontSize = 13.sp)
+                    }
+                    reply.targetNickname?.let { name ->
+                        Text(stringResource(R.string.forum_mention, name), color = Fuchsia, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    if (state.editingReplyId == reply.id) {
+                        ReplyEditor(reply.body, state.fields.body, state.busy, onSave = { model.saveReply(reply.id, it) }, onCancel = model::cancelEditReply)
+                    } else {
+                        Text(reply.body, color = Ink, fontSize = if (nested) 14.sp else 15.sp, lineHeight = 22.sp)
+                        ReplyActions(reply, mine, state, guest, model)
+                    }
+                }
+            }
+        }
+        if (!nested && reply.replyCount > 0) {
+            val label = if (thread?.open == true) {
+                stringResource(R.string.forum_hide_replies)
+            } else {
+                "${stringResource(R.string.forum_show_replies)} · ${reply.replyCount}"
+            }
+            QuietLink(label, enabled = thread?.loading != true, onClick = { model.toggleThread(reply.id) })
+        }
+        if (!nested && thread?.open == true) {
+            if (thread.loading && thread.items.isEmpty()) {
+                CircularProgressIndicator(color = Fuchsia, modifier = Modifier.size(22.dp))
+            }
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.width(2.dp).fillMaxHeight().background(Fuchsia))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    thread.items.forEach { child ->
+                        ForumReplyCard(child, nested = true, state = state, guest = guest, model = model)
+                    }
+                    if (thread.hasMore) {
+                        SecondaryButton(stringResource(R.string.other_replies), enabled = !thread.loading, onClick = { model.loadMoreThread(reply.id) })
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReplyActions(reply: ForumReply, mine: Boolean, state: ForumUi, guest: Boolean, model: ForumActions) {
+    var menu by rememberSaveable { mutableStateOf(false) }
+    val likeLabel = if (reply.liked) stringResource(R.string.forum_liked) else stringResource(R.string.forum_like)
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        QuietLink(
+            "$likeLabel ${reply.likeCount}",
+            enabled = !state.liking.contains("reply:${reply.id}"),
+            onClick = { model.toggleLike(guest, "reply", reply.id) },
+        )
+        QuietLink(stringResource(R.string.forum_reply), onClick = { model.replyTo(reply.id, reply.nickname) })
+        if (mine) {
+            QuietLink(stringResource(R.string.common_edit), onClick = { model.startEditReply(reply.id) })
+            QuietLink(stringResource(R.string.common_delete), onClick = { model.askDeleteReply(reply.id) })
+        }
+        Box {
+            IconButton(onClick = { menu = true }) {
+                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.report), tint = MutedInk)
+            }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.report)) },
+                    onClick = {
+                        menu = false
+                        model.requestReport(guest, "reply", reply.id)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ForumAvatar(nickname: String, size: Dp) {
+    Box(Modifier.size(size).clip(CircleShape).background(FuchsiaWash), contentAlignment = Alignment.Center) {
+        Text(forumInitial(nickname), color = Fuchsia, fontWeight = FontWeight.SemiBold, fontSize = if (size < 36.dp) 12.sp else 16.sp)
+    }
+}

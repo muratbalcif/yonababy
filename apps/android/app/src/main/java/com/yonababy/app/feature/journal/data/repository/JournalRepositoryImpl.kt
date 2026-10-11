@@ -14,7 +14,7 @@ class JournalRepositoryImpl @Inject constructor(
     private val api: YonababyApi,
     private val session: SessionManager,
 ) : JournalRepository {
-    override suspend fun journal(page: Int): JournalPage = session.requireSession { api.journal(page) }
+    override suspend fun journal(page: Int, week: Int?): JournalPage = session.requireSession { api.journal(page, week) }
 
     override suspend fun createJournal(body: JournalWrite): JournalEntry = session.requireSession { api.createJournal(body) }
 

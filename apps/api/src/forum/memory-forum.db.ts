@@ -12,6 +12,7 @@ import {
   type ForumFollowRow,
   type ForumProfileRow,
   type ForumReplyRow,
+  type ReplyListScope,
   type ForumReportRow,
   type ForumTopicQuery,
   type ForumTopicRow,
@@ -236,11 +237,30 @@ export class MemoryForumDb implements ForumDb {
     return row;
   }
 
-  async listReplies(topicId: string, pageNo: number, limit: number) {
+  async listReplies(topicId: string, pageNo: number, limit: number, scope?: ReplyListScope) {
     const rows = this.replies
-      .filter((row) => row.topicId === topicId)
+      .filter((row) => row.topicId === topicId && matchesReplyScope(this.replies, row, scope))
       .sort((left, right) => left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id));
     return page(rows, pageNo, limit);
+  }
+
+  async childCounts(parentIds: string[], viewerId: string) {
+    const counts = new Map<string, number>();
+    for (const row of this.replies) {
+      if (!row.parentReplyId || !parentIds.includes(row.parentReplyId)) continue;
+      if (!replyVisibleTo(row, viewerId)) continue;
+      counts.set(row.parentReplyId, (counts.get(row.parentReplyId) ?? 0) + 1);
+    }
+    return counts;
+  }
+
+  async likedIds(userId: string, targetType: string, targetIds: string[]) {
+    const wanted = new Set(targetIds);
+    return new Set(
+      this.likes
+        .filter((row) => row.userId === userId && row.targetType === targetType && wanted.has(row.targetId))
+        .map((row) => row.targetId),
+    );
   }
 
   async listOwnReplies(authorUserId: string, pageNo: number, limit: number) {
@@ -390,4 +410,19 @@ export class MemoryForumDb implements ForumDb {
       updatedAt: row.updatedAt,
     };
   }
+}
+
+function replyVisibleTo(row: ForumReplyRow, viewerId: string) {
+  return row.status === 'visible' || (row.status === 'hidden' && viewerId !== '' && row.authorUserId === viewerId);
+}
+
+function matchesReplyScope(rows: ForumReplyRow[], row: ForumReplyRow, scope?: ReplyListScope) {
+  if (!scope) return true;
+  if (scope.kind === 'children') {
+    return row.parentReplyId === scope.parentReplyId && replyVisibleTo(row, scope.viewerId);
+  }
+  if (row.parentReplyId) return false;
+  if (replyVisibleTo(row, scope.viewerId)) return true;
+  if (row.status !== 'deleted') return false;
+  return rows.some((child) => child.parentReplyId === row.id && child.topicId === row.topicId && replyVisibleTo(child, scope.viewerId));
 }

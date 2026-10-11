@@ -10,12 +10,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -35,15 +38,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,9 +66,10 @@ import com.yonababy.app.ui.TextPrimary
 import com.yonababy.app.ui.TextSecondary
 import com.yonababy.app.ui.White
 import com.yonababy.core.designsystem.color.WatchCanvas
+import java.util.Locale
 
 private val card = RoundedCornerShape(20.dp)
-private val tile = RoundedCornerShape(16.dp)
+private val growthCard = RoundedCornerShape(22.dp)
 private val Peach = Color(0xFFFCFCFC)
 
 @Composable
@@ -73,31 +80,52 @@ fun HomeMast(
     onNotifications: () -> Unit,
     onProfile: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    val unreadLabel = stringResource(R.string.home_unread, unread)
+    Row(Modifier.fillMaxWidth().padding(top = 24.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(hello, color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
-            Text("Bu yolculukta yalnız değilsin.", color = TextSecondary, fontSize = 14.sp)
+            Text(
+                hello.lowercase(Locale.forLanguageTag("tr-TR"))
+                    .split(" ")
+                    .joinToString(" ") { word ->
+                        word.replaceFirstChar {
+                            it.titlecase(Locale.forLanguageTag("tr-TR"))
+                        }
+                    },
+                color = TextPrimary,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                stringResource(R.string.home_together),
+                color = TextSecondary,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         Box {
             IconButton(onClick = onNotifications) {
-                Icon(Icons.Outlined.Notifications, contentDescription = "Bildirimler", tint = TextSecondary)
+                Icon(Icons.Outlined.Notifications, contentDescription = stringResource(R.string.notifications), tint = TextSecondary)
             }
             if (unread > 0) {
                 Text(
                     if (unread > 9) "9+" else "$unread",
                     color = White,
-                    fontSize = 5.sp,
+                    fontSize = 8.sp,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 4.dp, end = 3.dp)
+                        .padding(top = 9.dp, end = 6.dp)
                         .clip(CircleShape)
                         .background(Fuchsia)
                         .padding(horizontal = 5.dp, vertical = 1.dp)
-                        .semantics { contentDescription = "$unread okunmamış bildirim" },
+                        .semantics { contentDescription = unreadLabel },
                 )
             }
         }
-        Box(
+      /*  Box(
             Modifier
                 .size(48.dp)
                 .clip(CircleShape)
@@ -111,7 +139,7 @@ fun HomeMast(
             } else {
                 Text(initial, color = Fuchsia, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             }
-        }
+        }*/
     }
 }
 
@@ -170,6 +198,13 @@ fun HomeHeroCard(
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.heightIn(min = 48.dp).clickable(onClick = onEditDate).semantics { role = Role.Button },
         )
+        Text(
+            "Haftayı Keşfet",
+            color = Fuchsia,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.heightIn(min = 48.dp).clickable(onClick = onEditDate).semantics { role = Role.Button },
+        )
     }
 }
 
@@ -214,51 +249,135 @@ private fun FactCell(icon: ImageVector, value: String, label: String, modifier: 
     }
 }
 
+@SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
 fun HomeGrowthCard(week: Int, article: WeekContent, onOpen: () -> Unit) {
     val art = weekBabyDrawable(week)
-    val preview = article.babyDevelopment.ifBlank { article.summary }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(card)
-            .background(White)
-            .border(1.dp, Border, card)
-            .clickable(onClick = onOpen)
-            .semantics { role = Role.Button; contentDescription = "Bebeğinin gelişimi" }
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text("Bebeğinin Gelişimi", color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-        if (art != null) {
-            Image(
-                painterResource(art),
-                contentDescription = "$week. hafta gelişim çizimi",
-                modifier = Modifier.fillMaxWidth().height(160.dp).clip(tile).background(WatchCanvas),
-                contentScale = ContentScale.Inside,
-            )
+    val preview = article.summary.ifBlank { article.babyDevelopment }
+    val title = stringResource(R.string.home_growth_title)
+    val explore = stringResource(R.string.home_growth_explore)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val artSize = if (maxWidth < 360.dp) 110.dp else 120.dp
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .shadow(2.dp, growthCard, ambientColor = Color.Black.copy(alpha = 0.05f), spotColor = Color.Black.copy(alpha = 0.08f))
+                .clip(growthCard)
+                .background(White)
+                .border(1.dp, Border, growthCard)
+                .clickable(onClick = onOpen)
+                .semantics { role = Role.Button; contentDescription = "$title. $explore" }
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(R.string.week_chip, week),
+                        color = Fuchsia,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(FuchsiaWash)
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                    Text(
+                        title,
+                        color = TextPrimary,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (preview.isNotBlank()) {
+                        Text(
+                            preview,
+                            color = TextSecondary,
+                            fontSize = 14.sp,
+                            lineHeight = 20.sp,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                if (art != null) {
+                    Image(
+                        painterResource(art),
+                        contentDescription = stringResource(R.string.week_art, week),
+                        modifier = Modifier.size(artSize),
+                        contentScale = ContentScale.Fit,
+                    )
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    explore,
+                    color = Fuchsia,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = Fuchsia,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
-        Text(preview, color = TextSecondary, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
-        Text("Detayları gör", color = Fuchsia, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
 @Composable
-fun HomeSectionTitle(title: String, action: String?, onAction: (() -> Unit)?) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+fun HomeSectionTitle(
+    title: String,
+    action: String?,
+    onAction: (() -> Unit)?
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = title,
+            color = TextPrimary,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.Start
+        )
+
         if (action != null && onAction != null) {
             Text(
-                action,
+                text = action,
                 color = Fuchsia,
-                fontSize = 14.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.heightIn(min = 48.dp).clickable(onClick = onAction).semantics { role = Role.Button },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.End,
+                modifier = Modifier
+                    .padding(start = 12.dp)
+                    .heightIn(min = 48.dp)
+                    .wrapContentHeight(Alignment.CenterVertically)
+                    .clickable(onClick = onAction)
+                    .semantics { role = Role.Button }
             )
         }
     }
 }
-
 @Composable
 fun HomeMomentRow(title: String, body: String, wash: Color, onOpen: () -> Unit) {
     Row(
@@ -287,29 +406,57 @@ fun HomeMomentRow(title: String, body: String, wash: Color, onOpen: () -> Unit) 
 
 @Composable
 fun HomeMessageCard(kicker: String, title: String, body: String, onOpen: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Kendine iyi bak, her adım çok kıymetli.", color = TextSecondary, fontSize = 14.sp)
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(card)
-                .background(FuchsiaWash)
-                .border(1.dp, Border, card)
-                .clickable(onClick = onOpen)
-                .semantics { role = Role.Button; contentDescription = title }
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(kicker, color = Fuchsia, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            Text(title, color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (body.isNotBlank()) Text(body, color = TextSecondary, fontSize = 14.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            Text("Detayları gör", color = Fuchsia, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    val more = stringResource(R.string.home_today_read_more)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(card)
+            .background(FuchsiaWash)
+            .clickable(onClick = onOpen)
+            .semantics { role = Role.Button; contentDescription = "$title. $more" }
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            kicker,
+            color = Fuchsia,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            title,
+            color = TextPrimary,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (body.isNotBlank()) {
+            Text(
+                body,
+                color = TextSecondary,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
+        Text(
+            more,
+            color = Fuchsia,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
 data class HomeShortcut(
     val label: String,
+    val note: String,
     val icon: ImageVector,
     val onClick: () -> Unit,
 )
@@ -318,27 +465,54 @@ data class HomeShortcut(
 fun HomeShortcuts(items: List<HomeShortcut>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items.chunked(2).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 row.forEach { item ->
                     Column(
                         Modifier
                             .weight(1f)
-                            .heightIn(min = 88.dp)
-                            .clip(tile)
+                            .fillMaxHeight()
+                            .clip(card)
                             .background(White)
-                            .border(1.dp, Border, tile)
+                            .border(1.dp, Border, card)
                             .clickable(onClick = item.onClick)
-                            .semantics { role = Role.Button; contentDescription = item.label }
+                            .semantics { role = Role.Button; contentDescription = "${item.label}. ${item.note}" }
                             .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Box(
-                            Modifier.size(36.dp).clip(CircleShape).background(FuchsiaWash),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(item.icon, contentDescription = null, tint = Fuchsia, modifier = Modifier.size(20.dp))
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                Modifier.size(32.dp).clip(CircleShape).background(FuchsiaWash),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(item.icon, contentDescription = null, tint = Fuchsia, modifier = Modifier.size(18.dp))
+                            }
+                            Box(Modifier.weight(1f))
+                            Icon(
+                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = TextSecondary,
+                                modifier = Modifier.size(16.dp),
+                            )
                         }
-                        Text(item.label, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            item.label,
+                            color = TextPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            item.note,
+                            color = TextSecondary,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
                 if (row.size == 1) Box(Modifier.weight(1f))

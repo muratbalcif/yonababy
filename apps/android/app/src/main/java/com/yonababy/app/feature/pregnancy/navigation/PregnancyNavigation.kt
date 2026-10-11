@@ -4,6 +4,8 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
 import com.yonababy.app.feature.pregnancy.page.PregnancyRoute
 import com.yonababy.app.feature.pregnancy.model.PregnancyUiAction
 import com.yonababy.app.feature.pregnancy.model.PregnancyUiEffect
@@ -12,16 +14,33 @@ import com.yonababy.app.feature.pregnancy.state.PregnancyUiState
 @Composable
 fun PregnancyDestination(
     state: PregnancyUiState,
+    babyName: String?,
+    trimester: Int?,
+    memories: com.yonababy.app.feature.journal.state.WeekMemoryUi,
     onBack: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onRetry: () -> Unit,
     onOpenCurrent: (Int) -> Unit,
+    onChooseName: () -> Unit,
+    onAddMemory: () -> Unit,
+    onOpenMemory: (com.yonababy.app.feature.journal.model.JournalEntry) -> Unit,
+    onOpenMemories: () -> Unit,
+    onRetryMemories: () -> Unit,
 ) {
     val context = LocalContext.current
+    val shareTitle = stringResource(R.string.week_share_chooser)
     PregnancyRoute(
         state = state,
+        babyName = babyName,
+        trimester = trimester,
+        memories = memories,
         onBack = onBack,
+        onChooseName = onChooseName,
+        onAddMemory = onAddMemory,
+        onOpenMemory = onOpenMemory,
+        onOpenMemories = onOpenMemories,
+        onRetryMemories = onRetryMemories,
         onAction = { action ->
             when (action) {
                 PregnancyUiAction.Previous -> onPrevious()
@@ -40,7 +59,7 @@ fun PregnancyDestination(
                         type = "text/plain"
                         putExtra(Intent.EXTRA_TEXT, effect.text)
                     }
-                    context.startActivity(Intent.createChooser(send, "Haftalık gelişimi paylaş"))
+                    context.startActivity(Intent.createChooser(send, shareTitle))
                 }
             }
         },

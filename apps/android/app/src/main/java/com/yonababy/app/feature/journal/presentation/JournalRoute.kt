@@ -11,6 +11,7 @@ import com.yonababy.app.navigation.LaunchInbox
 
 @Composable
 fun JournalRoute(
+    userId: String,
     guest: Boolean,
     babyName: String?,
     onBack: () -> Unit,
@@ -19,10 +20,13 @@ fun JournalRoute(
     val model: JournalViewModel = hiltViewModel()
     val state by model.state.collectAsStateWithLifecycle()
     val tick by LaunchInbox.ticks.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) {
+    LaunchedEffect(userId) {
+        model.bindOwner(userId)
         val pending = LaunchInbox.journalEntry
         LaunchInbox.journalEntry = null
-        model.load(reset = true, open = pending)
+        val week = LaunchInbox.journalWeek
+        LaunchInbox.journalWeek = null
+        model.load(reset = true, open = pending, week = week)
     }
     LaunchedEffect(tick) {
         if (LaunchInbox.journalCreate) {
@@ -40,5 +44,5 @@ fun JournalRoute(
             model.onEvent(JournalEvent.RewardClosed(earned))
         }
     }
-    JournalScreen(state, guest, babyName, onBack, model::onEvent)
+    JournalScreen(state, guest, babyName, userId, onBack, model::onEvent)
 }

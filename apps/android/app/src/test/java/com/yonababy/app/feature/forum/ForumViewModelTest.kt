@@ -82,6 +82,34 @@ class ForumViewModelTest {
         assertEquals(1, forum.replyCalls)
         repliesGate.complete(ForumReplyPage(emptyList(), 2, false))
     }
+
+    @Test
+    fun guestCannotReplyAndAFailedSendKeepsTheTarget() {
+        model.sync(isGuest = true, accountId = "guest")
+        model.openTopic("topic-1")
+        model.replyTo("root-1", "Ada")
+        model.sendReply(true, "merhaba")
+        assertTrue(model.state.value.accountPrompt)
+        assertEquals(0, forum.createCalls)
+        assertEquals("root-1", model.state.value.replyToId)
+    }
+
+    @Test
+    fun replyToACommentStaysInThatThread() {
+        forum.selfNickname = "Ada"
+        model.sync(isGuest = false, accountId = "user")
+        model.openTopic("topic-1")
+        model.replyTo("root-1", "Ada")
+        model.sendReply(false, "yanıt")
+        assertEquals("root-1", forum.createdParent)
+        assertEquals(1, model.state.value.threads["root-1"]?.items?.size)
+        assertEquals(null, model.state.value.replyToId)
+        forum.failure = AppError(AppErrorType.Network, "Bağlantı yok.", "offline", null)
+        model.replyTo("root-1", "Ada")
+        model.sendReply(false, "yeniden")
+        assertEquals("root-1", model.state.value.replyToId)
+        assertFalse(model.state.value.busy)
+    }
 }
 
 private class NeverReward : ForumRewardGate {
@@ -109,8 +137,11 @@ private class FakeForum(private val repliesGate: CompletableDeferred<ForumReplyP
     }
 
     override suspend fun following(page: Int, query: String) = ok(ForumTopicPage(emptyList(), page, false))
-    override suspend fun topic(id: String): AppResult<ForumTopicDetail> = ok(ForumTopicDetail(null, sampleTopic(), emptyList(), 1, true))
-    override suspend fun replies(topicId: String, page: Int): AppResult<ForumReplyPage> {
+    var createdParent: String? = null
+    var selfNickname: String? = null
+
+    override suspend fun topic(id: String, focusReplyId: String?): AppResult<ForumTopicDetail> = ok(ForumTopicDetail(null, sampleTopic(), emptyList(), 1, true))
+    override suspend fun replies(topicId: String, page: Int, parentReplyId: String?, rootsOnly: Boolean): AppResult<ForumReplyPage> {
         replyCalls += 1
         return ok(repliesGate.await())
     }
@@ -122,14 +153,17 @@ private class FakeForum(private val repliesGate: CompletableDeferred<ForumReplyP
 
     override suspend fun updateTopic(id: String, title: String, body: String) = ok(sampleTopic())
     override suspend fun deleteTopic(id: String) = ok(Unit)
-    override suspend fun createReply(topicId: String, body: String) = ok(sampleReply())
+    override suspend fun createReply(topicId: String, body: String, parentReplyId: String?): AppResult<ForumReply> {
+        createdParent = parentReplyId
+        return ok(sampleReply().copy(parentReplyId = parentReplyId, id = "child-1"))
+    }
     override suspend fun updateReply(id: String, body: String) = ok(sampleReply())
     override suspend fun deleteReply(id: String) = ok(Unit)
     override suspend fun like(targetType: String, targetId: String, liked: Boolean) = ok(ForumLikeResult(true, 1))
     override suspend fun report(targetType: String, targetId: String, reason: String, note: String) = ok(Unit)
     override suspend fun follow(id: String) = ok(true)
     override suspend fun unfollow(id: String) = ok(false)
-    override suspend fun me() = ok(ForumSelf(null, emptyList(), emptyList()))
+    override suspend fun me() = ok(ForumSelf(selfNickname, emptyList(), emptyList()))
     override suspend fun saveNickname(nickname: String) = ok(nickname)
 
     private fun <T> ok(value: T): AppResult<T> {

@@ -5,7 +5,7 @@ import com.yonababy.app.feature.journal.model.JournalPage
 import com.yonababy.app.feature.journal.model.JournalWrite
 
 interface JournalRepository {
-    suspend fun journal(page: Int): JournalPage
+    suspend fun journal(page: Int, week: Int? = null): JournalPage
 
     suspend fun createJournal(body: JournalWrite): JournalEntry
 

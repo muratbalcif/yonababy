@@ -5,8 +5,24 @@ export type ForumReplyNotice = {
   topicId: string;
   authorUserId: string;
   topicAuthorUserId: string;
+  parentAuthorUserId?: string | null;
   body: string;
 };
+
+export function replyNoticeRecipients(event: ForumReplyNotice): string[] {
+  const ids: string[] = [];
+  if (event.topicAuthorUserId !== event.authorUserId) {
+    ids.push(event.topicAuthorUserId);
+  }
+  if (
+    event.parentAuthorUserId
+    && event.parentAuthorUserId !== event.authorUserId
+    && event.parentAuthorUserId !== event.topicAuthorUserId
+  ) {
+    ids.push(event.parentAuthorUserId);
+  }
+  return ids;
+}
 
 export type ForumLikeNotice = {
   actorUserId: string;

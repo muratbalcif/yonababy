@@ -11,6 +11,7 @@ import com.yonababy.app.ui.*
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,15 +20,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -43,6 +48,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.VectorPainter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -62,10 +69,7 @@ import com.yonababy.app.feature.forum.model.ownsForumPost
 fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumActions, onBack: () -> Unit) {
     val copyTopicWasWithdrawn = stringResource(R.string.topic_was_withdrawn)
     val copyReport1 = stringResource(R.string.report)
-    val copyCommonEdit2 = stringResource(R.string.common_edit)
-    val copyCommonDelete3 = stringResource(R.string.common_delete)
     val copyNoRepliesYet4 = stringResource(R.string.no_replies_yet)
-    val copyReplyWasWithdrawn5 = stringResource(R.string.reply_was_withdrawn)
     val copyOtherReplies6 = stringResource(R.string.other_replies)
     val copySendReply7 = stringResource(R.string.send_reply)
     val topic = state.topic
@@ -122,49 +126,52 @@ fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumActions, onBack: 
                     QuietLink(copyReport1, onClick = { model.requestReport(guest, "topic", topic.id) })
                 }
                 if (ownsForumPost(topic.id, state.ownTopicIds)) {
-                    QuietLink(copyCommonEdit2, onClick = { model.startEditTopic(guest) })
-                    QuietLink(copyCommonDelete3, onClick = model::askDeleteTopic)
+                    Icon(Icons.Default.Delete, contentDescription = "Yorumu Sil", modifier = Modifier.clickable{ model.startEditTopic(guest) })
+                    Icon(Icons.Default.Clear, contentDescription = "Konuyu Sil", modifier = Modifier.clickable{
+                        model.askDeleteTopic()
+                    })
                 }
                 CommentTab(topic.replyCount)
                 if (state.replies.isEmpty() && !state.replyHasMore) {
                     Text(copyNoRepliesYet4, color = MutedInk, fontSize = 15.sp, lineHeight = 22.sp)
                 }
                 state.replies.forEach { replyItem ->
-                    val mine = ownsForumPost(replyItem.id, state.ownReplyIds)
                     ForumPostCard {
-                        Text("${replyItem.nickname} · ${forumWhen(replyItem.createdAt)}", color = MutedInk, fontSize = 13.sp)
-                        if (replyItem.status == "hidden") Text(copyReplyWasWithdrawn5, color = MutedInk, fontSize = 13.sp)
-                        if (state.editingReplyId == replyItem.id) {
-                            ReplyEditor(replyItem.body, state.fields.body, state.busy, onSave = { model.saveReply(replyItem.id, it) }, onCancel = model::cancelEditReply)
-                        } else {
-                            Text(replyItem.body, color = Ink, fontSize = 15.sp, lineHeight = 22.sp)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                QuietLink(
-                                    if (replyItem.liked) "Beğenildi ${replyItem.likeCount}" else "Beğen ${replyItem.likeCount}",
-                                    enabled = !state.liking.contains("reply:${replyItem.id}"),
-                                    onClick = { model.toggleLike(guest, "reply", replyItem.id) },
-                                )
-                                QuietLink(copyReport1, onClick = { model.requestReport(guest, "reply", replyItem.id) })
-                                if (mine) {
-                                    QuietLink(copyCommonEdit2, onClick = { model.startEditReply(replyItem.id) })
-                                    QuietLink(copyCommonDelete3, onClick = { model.askDeleteReply(replyItem.id) })
-                                }
-                            }
-                        }
+                        ForumReplyCard(replyItem, nested = false, state = state, guest = guest, model = model)
                     }
                 }
                 if (state.replyHasMore) {
                     SecondaryButton(copyOtherReplies6, enabled = !state.loading, onClick = model::loadMoreReplies)
                 }
+                if (state.replyMissing) {
+                    Text(stringResource(R.string.forum_reply_missing), color = MutedInk, fontSize = 14.sp)
+                }
+                state.replyToNickname?.let { name ->
+                    val target = state.replies.find { it.id == state.replyToId }
+                        ?: state.threads.values.asSequence().flatMap { it.items.asSequence() }.find { it.id == state.replyToId }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.forum_replying_to, name), color = Fuchsia, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        TextButton(onClick = model::clearReplyTo) { Text(stringResource(R.string.common_cancel)) }
+                    }
+                    if (target?.parentReplyId != null) {
+                        Text(stringResource(R.string.forum_mention, name), color = Fuchsia, fontSize = 14.sp)
+                    }
+                }
                 OutlinedTextField(
                     value = reply,
                     onValueChange = { if (it.length <= 4000) reply = it },
                     modifier = Modifier.fillMaxWidth().aboveKeyboard(),
-                    label = { Text("Yorum") },
+                    label = { Text(stringResource(R.string.forum_comment)) },
                     supportingText = { Text("${reply.length}/4000") },
                     minLines = 3,
                 )
                 state.fields.body?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }
+                if (state.busy) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CircularProgressIndicator(color = Fuchsia, modifier = Modifier.size(18.dp))
+                        Text(stringResource(R.string.forum_sending), color = MutedInk, fontSize = 14.sp)
+                    }
+                }
                 PrimaryButton(copySendReply7, enabled = !state.busy, onClick = { model.sendReply(guest, reply) })
             }
         }
@@ -206,7 +213,7 @@ private fun ForumPostCard(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun ReplyEditor(initial: String, error: String?, busy: Boolean, onSave: (String) -> Unit, onCancel: () -> Unit) {
+internal fun ReplyEditor(initial: String, error: String?, busy: Boolean, onSave: (String) -> Unit, onCancel: () -> Unit) {
     var text by rememberSaveable(initial) { mutableStateOf(initial) }
     OutlinedTextField(value = text, onValueChange = { if (it.length <= 4000) text = it }, modifier = Modifier.fillMaxWidth().aboveKeyboard(), minLines = 3)
     error?.let { Text(it, color = ErrorRed, fontSize = 14.sp) }

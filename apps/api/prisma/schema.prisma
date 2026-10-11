@@ -649,19 +649,25 @@ model ForumTopicFollow {
 }
 
 model ForumReply {
-  id           String     @id @default(uuid()) @db.Uuid
-  topicId      String     @db.Uuid
-  authorUserId String     @db.Uuid
-  body         String
-  status       String     @default("visible")
-  likeCount    Int        @default(0)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt @default(now())
-  topic        ForumTopic @relation(fields: [topicId], references: [id], onDelete: Restrict)
-  author       User       @relation("ForumReplyAuthor", fields: [authorUserId], references: [id], onDelete: Restrict)
+  id             String       @id @default(uuid()) @db.Uuid
+  topicId        String       @db.Uuid
+  authorUserId   String       @db.Uuid
+  parentReplyId  String?      @db.Uuid
+  targetUserId   String?      @db.Uuid
+  targetNickname String?
+  body           String
+  status         String       @default("visible")
+  likeCount      Int          @default(0)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt @default(now())
+  topic          ForumTopic   @relation(fields: [topicId], references: [id], onDelete: Restrict)
+  author         User         @relation("ForumReplyAuthor", fields: [authorUserId], references: [id], onDelete: Restrict)
+  parent         ForumReply?  @relation("ForumReplyParent", fields: [parentReplyId], references: [id], onDelete: Restrict)
+  children       ForumReply[] @relation("ForumReplyParent")
 
   @@index([topicId, status, createdAt])
   @@index([authorUserId, createdAt])
+  @@index([parentReplyId, createdAt])
 }
 
 model ForumLike {

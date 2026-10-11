@@ -6,7 +6,9 @@ import com.yonababy.app.feature.home.model.homeDevelopmentFailed
 import com.yonababy.app.feature.home.model.homeGreeting
 import com.yonababy.app.feature.home.model.homeShowsCard
 import com.yonababy.app.feature.home.model.homeHello
+import com.yonababy.app.feature.daily.model.DailyItem
 import com.yonababy.app.feature.home.model.homeJournalLine
+import com.yonababy.app.feature.home.model.homeKindness
 import com.yonababy.app.feature.home.model.homeMonth
 import com.yonababy.app.feature.home.model.homeSpiritArabic
 import com.yonababy.app.feature.home.model.homeSpiritKind
@@ -29,6 +31,16 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 class HomeBoardTest {
+    private fun reading(id: String, title: String, summary: String, body: String) = DailyItem(
+        id,
+        title,
+        summary,
+        body,
+        "care",
+        "2026-10-11",
+        emptyList(),
+    )
+
     private val zone = ZoneId.of("Europe/Istanbul")
     private val now = ZonedDateTime.of(2026, 10, 4, 9, 0, 0, 0, zone)
 
@@ -82,6 +94,16 @@ class HomeBoardTest {
         assertEquals("Günaydın", homeHello("Günaydın", null))
         assertEquals("Günaydın", homeHello("Günaydın", "Misafir"))
         assertEquals("Günaydın", homeHello("Günaydın", "  "))
+    }
+
+    @Test
+    fun kindnessSkipsTheFeaturedReadingAndBlankText() {
+        val featured = reading("today", "Bugün", "Kısa not", "")
+        val other = reading("walk", "Kısa yürüyüş", "", "Yayımlanmış bir mola notu")
+        val blank = reading("empty", "Boş", "", "")
+        assertEquals("walk", homeKindness(listOf(featured, other), "today")?.id)
+        assertNull(homeKindness(listOf(featured, blank), "today"))
+        assertEquals("walk", homeKindness(listOf(other), null)?.id)
     }
 
     @Test

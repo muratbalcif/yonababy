@@ -14,12 +14,12 @@ interface ForumRepository {
     suspend fun categories(): AppResult<ForumCatalog>
     suspend fun topics(categoryId: String?, page: Int, sort: String? = null, query: String? = null): AppResult<ForumTopicPage>
     suspend fun following(page: Int, query: String): AppResult<ForumTopicPage>
-    suspend fun topic(id: String): AppResult<ForumTopicDetail>
-    suspend fun replies(topicId: String, page: Int): AppResult<ForumReplyPage>
+    suspend fun topic(id: String, focusReplyId: String? = null): AppResult<ForumTopicDetail>
+    suspend fun replies(topicId: String, page: Int, parentReplyId: String? = null, rootsOnly: Boolean = false): AppResult<ForumReplyPage>
     suspend fun createTopic(categoryId: String, title: String, body: String): AppResult<ForumTopic>
     suspend fun updateTopic(id: String, title: String, body: String): AppResult<ForumTopic>
     suspend fun deleteTopic(id: String): AppResult<Unit>
-    suspend fun createReply(topicId: String, body: String): AppResult<ForumReply>
+    suspend fun createReply(topicId: String, body: String, parentReplyId: String? = null): AppResult<ForumReply>
     suspend fun updateReply(id: String, body: String): AppResult<ForumReply>
     suspend fun deleteReply(id: String): AppResult<Unit>
     suspend fun like(targetType: String, targetId: String, liked: Boolean): AppResult<ForumLikeResult>

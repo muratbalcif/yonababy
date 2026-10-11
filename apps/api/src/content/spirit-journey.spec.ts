@@ -103,18 +103,18 @@ describe('spirit journey selection', () => {
       recentIds: [],
     });
     expect(themed.prayer).toBe('themed');
-    const ranked = selectSpiritJourney({
+    const ranked = ['2026-10-05', '2026-10-06'].map((day) => selectSpiritJourney({
       items: [
         item({ id: 'low', type: 'zikir', priority: 1 }),
         item({ id: 'high', type: 'zikir', priority: 4 }),
       ],
       userId: user,
-      date,
+      date: day,
       week: 32,
       themeSlug: null,
       recentIds: [],
-    });
-    expect(ranked.dhikr).toBe('high');
+    }).dhikr);
+    expect(new Set(ranked)).toEqual(new Set(['high', 'low']));
   });
 
   it('keeps the same day assignment when the theme changes and opens a new one on the next day', () => {
@@ -319,6 +319,78 @@ describe('spirit journey selection', () => {
       excludeIds: [stored.id],
       reservedIds: [],
     })).toBeNull();
+  });
+
+  it('keeps one day stable and walks the pool on the next days', () => {
+    const prayers = Array.from({ length: 8 }, (_, index) => item({
+      id: `prayer-${index}`,
+      type: 'dua',
+      priority: index === 0 ? 9 : 0,
+      themeSlug: 'sukur',
+    }));
+    const outsider = item({ id: 'other-theme', type: 'dua', themeSlug: 'huzur' });
+    const input = {
+      items: [...prayers, outsider],
+      userId: user,
+      week: 18,
+      themeSlug: 'sukur',
+    };
+    const firstDay = Array.from({ length: 10 }, () => selectSpiritJourney({
+      ...input,
+      date,
+      recentIds: [],
+    }).prayer);
+    expect(new Set(firstDay).size).toBe(1);
+    const seen: string[] = [];
+    for (let day = 1; day <= 7; day += 1) {
+      const picked = selectSpiritJourney({
+        ...input,
+        date: `2026-10-${String(day).padStart(2, '0')}`,
+        recentIds: seen,
+      }).prayer;
+      expect(picked).toBeTruthy();
+      expect(seen).not.toContain(picked);
+      expect(picked).not.toBe(outsider.id);
+      seen.push(picked!);
+    }
+    expect(new Set(seen).size).toBe(7);
+    expect(selectSpiritJourney({
+      ...input,
+      items: [prayers[0]!],
+      date: '2026-10-03',
+      recentIds: [prayers[0]!.id],
+    }).prayer).toBe(prayers[0]!.id);
+  });
+
+  it('keeps a real week band and treats 0-41 as general', () => {
+    const wide = item({ id: 'wide', type: 'dua', weekStart: 0, weekEnd: 41, priority: 9 });
+    const general = item({ id: 'general', type: 'dua' });
+    const week = item({ id: 'week', type: 'dua', weekStart: 18, weekEnd: 20 });
+    const open = ['2026-10-05', '2026-10-06'].map((day) => selectSpiritJourney({
+      items: [wide, general],
+      userId: user,
+      date: day,
+      week: 18,
+      themeSlug: null,
+      recentIds: [],
+    }).prayer);
+    expect(new Set(open)).toEqual(new Set(['wide', 'general']));
+    expect(selectSpiritJourney({
+      items: [wide, general, week],
+      userId: user,
+      date,
+      week: 18,
+      themeSlug: null,
+      recentIds: [],
+    }).prayer).toBe('week');
+    expect(selectSpiritJourney({
+      items: [item({ id: 'featured', type: 'dua', priority: 9 }), item({ id: 'other', type: 'dua' })],
+      userId: user,
+      date,
+      week: 18,
+      themeSlug: null,
+      recentIds: ['featured'],
+    }).prayer).toBe('other');
   });
 
   it('keeps only a short list of content ids to exclude', () => {

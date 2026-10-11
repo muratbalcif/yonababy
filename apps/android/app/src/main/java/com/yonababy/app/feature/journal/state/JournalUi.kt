@@ -2,8 +2,19 @@ package com.yonababy.app.feature.journal.state
 
 import com.yonababy.app.feature.journal.model.JournalEntry
 
+data class WeekMemoryUi(
+    val week: Int? = null,
+    val loading: Boolean = false,
+    val failed: Boolean = false,
+    val ready: Boolean = false,
+    val items: List<JournalEntry> = emptyList(),
+    val hasMore: Boolean = false,
+    val thumb: ByteArray? = null,
+)
+
 data class JournalUi(
     val loading: Boolean = false,
+    val savingPhoto: Boolean = false,
     val error: String? = null,
     val items: List<JournalEntry> = emptyList(),
     val page: Int = 1,
@@ -20,4 +31,5 @@ data class JournalUi(
     val stagedPreviews: List<ByteArray> = emptyList(),
     val photos: List<ByteArray> = emptyList(),
     val thumbs: Map<String, ByteArray> = emptyMap(),
+    val weekMemory: WeekMemoryUi = WeekMemoryUi(),
 )

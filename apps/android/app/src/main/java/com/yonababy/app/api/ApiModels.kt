@@ -335,11 +335,14 @@ data class ForumTopicWire(
 data class ForumReplyWire(
     val id: String? = null,
     val topicId: String? = null,
+    val parentReplyId: String? = null,
+    val targetNickname: String? = null,
     val body: String? = null,
     val status: String? = null,
     val author: ForumRefWire? = null,
     val likeCount: Int? = null,
     val liked: Boolean? = null,
+    val replyCount: Int? = null,
     val createdAt: String? = null,
 )
 
@@ -351,6 +354,7 @@ data class ForumTopicDetailWire(
     val replies: List<ForumReplyWire>? = null,
     val page: Int? = null,
     val hasMore: Boolean? = null,
+    val focus: ForumReplyWire? = null,
 )
 
 data class ForumReplyPageWire(val items: List<ForumReplyWire>? = null, val page: Int? = null, val hasMore: Boolean? = null)
@@ -667,6 +671,7 @@ fun ForumTopicDetailWire.toDetail(): ForumTopicDetail {
         replies = replies.orEmpty().map { it.toReply() },
         page = page ?: 1,
         hasMore = hasMore == true,
+        focus = focus?.toReply(),
     )
 }
 
@@ -700,6 +705,9 @@ fun ForumReplyWire.toReply() = ForumReply(
     likeCount = likeCount ?: 0,
     liked = liked == true,
     createdAt = createdAt.orEmpty(),
+    parentReplyId = parentReplyId.blankToNull(),
+    targetNickname = targetNickname.blankToNull(),
+    replyCount = replyCount ?: 0,
 )
 
 fun ForumLikeWire.toResult() = ForumLikeResult(liked == true, likeCount ?: 0)

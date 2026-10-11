@@ -35,6 +35,9 @@ data class ForumReply(
     val likeCount: Int,
     val liked: Boolean,
     val createdAt: String,
+    val parentReplyId: String? = null,
+    val targetNickname: String? = null,
+    val replyCount: Int = 0,
 )
 
 data class ForumCatalog(
@@ -54,6 +57,7 @@ data class ForumTopicDetail(
     val replies: List<ForumReply>,
     val page: Int,
     val hasMore: Boolean,
+    val focus: ForumReply? = null,
 )
 
 data class ForumReplyPage(

@@ -107,7 +107,7 @@ class PresentationViewModelTest {
         assertTrue(model.state.value.items.isEmpty())
         model.onEvent(JournalEvent.Load(true))
         assertEquals(1, model.state.value.items.size)
-        journal.onRead = { assertTrue(model.state.value.items.isEmpty()) }
+        journal.onRead = { assertEquals(1, model.state.value.items.size) }
         model.onEvent(JournalEvent.Load(true))
         assertEquals(1, model.state.value.items.size)
         assertFalse(model.state.value.loading)
@@ -310,7 +310,7 @@ private fun entry(id: String) = JournalEntry(id, "Not", "Not", "metin", "metin",
 private class FakeJournal : JournalRepository {
     var fail: ApiException? = null
     var onRead: () -> Unit = {}
-    override suspend fun journal(page: Int): JournalPage {
+    override suspend fun journal(page: Int, week: Int?): JournalPage {
         onRead()
         return fail?.let { throw it } ?: JournalPage(listOf(entry("n1")), page, false)
     }

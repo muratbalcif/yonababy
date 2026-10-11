@@ -11,9 +11,11 @@ object LaunchInbox {
     @Volatile var dailyId: String? = null
     @Volatile var reminderId: String? = null
     @Volatile var forumTopicId: String? = null
+    @Volatile var forumReplyId: String? = null
     @Volatile var spiritStart: String? = null
     @Volatile var journalCreate: Boolean = false
     @Volatile var journalEntry: JournalEntry? = null
+    @Volatile var journalWeek: Int? = null
 
     fun publish() {
         ticksFlow.value = ticksFlow.value + 1

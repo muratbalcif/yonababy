@@ -43,6 +43,17 @@ fun photoSummary(allowance: PhotoAllowance?): String {
 
 fun journalMediaReadsStop(status: Int?): Boolean = status == 404
 
+fun journalSampleSize(width: Int, height: Int, maxEdge: Int = 1280): Int {
+    if (width <= 0 || height <= 0 || maxEdge <= 0) {
+        return 1
+    }
+    var sample = 1
+    while (width / (sample * 2) >= maxEdge || height / (sample * 2) >= maxEdge) {
+        sample *= 2
+    }
+    return sample
+}
+
 fun photoFailure(code: String?): String = when (code) {
     "diary_photo_limit" -> JournalPhotoCopy.limit
     "diary_photo_reward_required" -> JournalPhotoCopy.needsAd

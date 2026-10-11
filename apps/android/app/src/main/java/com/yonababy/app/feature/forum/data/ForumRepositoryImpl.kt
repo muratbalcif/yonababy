@@ -43,12 +43,12 @@ class ForumRepositoryImpl @Inject constructor(
         session.requireSession { api.forumFollowing(page, query.takeIf { it.isNotBlank() }) }
     }
 
-    override suspend fun topic(id: String): AppResult<ForumTopicDetail> = call("topic") {
-        session.requireSession { api.forumTopic(id) }
+    override suspend fun topic(id: String, focusReplyId: String?): AppResult<ForumTopicDetail> = call("topic") {
+        session.requireSession { api.forumTopic(id, focusReplyId) }
     }
 
-    override suspend fun replies(topicId: String, page: Int): AppResult<ForumReplyPage> = call("replies") {
-        session.requireSession { api.forumReplies(topicId, page) }
+    override suspend fun replies(topicId: String, page: Int, parentReplyId: String?, rootsOnly: Boolean): AppResult<ForumReplyPage> = call("replies") {
+        session.requireSession { api.forumReplies(topicId, page, parentReplyId, rootsOnly) }
     }
 
     override suspend fun createTopic(categoryId: String, title: String, body: String): AppResult<ForumTopic> = call("create_topic") {
@@ -63,8 +63,8 @@ class ForumRepositoryImpl @Inject constructor(
         session.requireSession { api.deleteForumTopic(id) }
     }
 
-    override suspend fun createReply(topicId: String, body: String): AppResult<ForumReply> = call("create_reply") {
-        session.requireSession { api.createForumReply(topicId, body) }
+    override suspend fun createReply(topicId: String, body: String, parentReplyId: String?): AppResult<ForumReply> = call("create_reply") {
+        session.requireSession { api.createForumReply(topicId, body, parentReplyId) }
     }
 
     override suspend fun updateReply(id: String, body: String): AppResult<ForumReply> = call("update_reply") {

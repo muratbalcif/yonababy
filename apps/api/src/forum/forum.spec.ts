@@ -11,6 +11,7 @@ import { IDENTITY_STORE } from '../identity/identity.store.js';
 import { TokenService } from '../identity/token.service.js';
 import { SaveForumTopicDto } from './dto/forum.dto.js';
 import { FORUM_DB } from './forum.db.js';
+import { replyNoticeRecipients, type ForumReplyNotice } from './forum-notices.js';
 import { ForumWriteLimit } from './forum-write-limit.js';
 import { ForumModerationService } from './forum-moderation.service.js';
 import { ForumController } from './forum.controller.js';
@@ -246,6 +247,75 @@ describe('forum search index migrations', () => {
     expect(sql).toContain('CREATE OR REPLACE FUNCTION forum_search_fold');
     expect(sql).not.toMatch(/DROP INDEX[^;]*ForumTopic_(title|body)_trgm_idx/);
     expect(sql).not.toMatch(/DROP FUNCTION[^;]*forum_search_fold/);
+  });
+});
+
+describe('forum reply threads', () => {
+  it('replies to a comment, flattens the next reply, and keeps children after delete', async () => {
+    const { db } = harness();
+    const notices = {
+      events: [] as ForumReplyNotice[],
+      async onReply(event: ForumReplyNotice) {
+        this.events.push(event);
+      },
+      async onLike() {
+        return undefined;
+      },
+    };
+    const forum = new ForumService(db, new ForumWriteLimit(), notices);
+    await forum.saveNickname('member', 'Defne');
+    await forum.saveNickname('other', 'Ali');
+    await forum.saveNickname('editor', 'Ece');
+    const topic = await forum.createTopic('member', 'cat-open', 'Soru', 'Metin', now);
+    const root = await forum.createReply('other', topic.id, 'Ilk yorum', later);
+    const child = await forum.createReply('editor', topic.id, 'Yoruma yanit', new Date('2026-10-03T13:01:00.000Z'), root.id);
+    const nested = await forum.createReply('member', topic.id, 'Yanita yanit', new Date('2026-10-03T13:02:00.000Z'), child.id);
+    expect(child?.parentReplyId).toBe(root.id);
+    expect(child?.targetNickname).toBe('Ali');
+    expect(nested?.parentReplyId).toBe(root.id);
+    expect(nested?.targetNickname).toBe('Ece');
+    expect(JSON.stringify(nested)).not.toContain('targetUserId');
+    const roots = await forum.replies('guest', topic.id, 1, 20, { roots: true });
+    expect(roots.items.map((item) => item.id)).toEqual([root.id]);
+    expect(roots.items[0]?.replyCount).toBe(2);
+    const thread = await forum.replies('guest', topic.id, 1, 1, { parentReplyId: root.id });
+    expect(thread.items.map((item) => item.id)).toEqual([child.id]);
+    expect(thread.hasMore).toBe(true);
+    const rest = await forum.replies('guest', topic.id, 2, 1, { parentReplyId: root.id });
+    expect(rest.items).toHaveLength(1);
+    expect(rest.hasMore).toBe(false);
+    await forum.like('member', 'reply', child.id);
+    const liked = await forum.topic('member', topic.id);
+    expect(liked.replies.find((item) => item.id === child.id)?.liked).toBe(true);
+    await forum.report('member', 'reply', nested.id, 'spam', undefined);
+    expect((await code(forum.report('member', 'reply', nested.id, 'spam', undefined))).code).toBe('forum_report');
+    const otherTopic = await forum.createTopic('member', 'cat-open', 'Baska', 'Metin', now);
+    expect((await code(forum.createReply('editor', otherTopic.id, 'kacak', later, root.id))).code).toBe('forum_not_found');
+    expect((await code(forum.createReply('guest', topic.id, 'misafir', later, root.id))).code).toBe('forum_account');
+    await forum.deleteReply('other', root.id, later);
+    const after = await forum.replies('guest', topic.id, 1, 20, { roots: true });
+    expect(after.items[0]?.id).toBe(root.id);
+    expect(after.items[0]?.status).toBe('deleted');
+    expect(after.items[0]?.body).toBe('');
+    const still = await forum.replies('guest', topic.id, 1, 20, { parentReplyId: root.id });
+    expect(still.items.map((item) => item.id)).toEqual([child.id, nested.id]);
+    const missing = await forum.topic('guest', topic.id, 1, 20, { roots: true, focusReplyId: root.id });
+    expect(missing.focus).toBeNull();
+    expect(missing.topic?.id).toBe(topic.id);
+    const seen = await forum.topic('guest', topic.id, 1, 20, { roots: true, focusReplyId: child.id });
+    expect(seen.focus?.id).toBe(child.id);
+    expect(seen.focus?.parentReplyId).toBe(root.id);
+    expect(replyNoticeRecipients(notices.events[0]!)).toEqual(['member']);
+    expect(replyNoticeRecipients(notices.events[1]!)).toEqual(['member', 'other']);
+    expect(replyNoticeRecipients(notices.events[2]!)).toEqual(['editor']);
+    expect(replyNoticeRecipients({
+      replyId: '1',
+      topicId: topic.id,
+      authorUserId: 'other',
+      topicAuthorUserId: 'member',
+      parentAuthorUserId: 'other',
+      body: 'kendi',
+    })).toEqual(['member']);
   });
 });
 

@@ -41,9 +41,11 @@ fun HomeRoute(
     onSpiritItem: (String) -> Unit,
     onNotifications: () -> Unit,
     onBabyName: () -> Unit,
+    onForum: () -> Unit,
     onOpenStory: () -> Unit,
     onProfile: () -> Unit,
     onReminders: () -> Unit,
+    onBabyDevelop: () -> Unit,
 ) {
     val home: HomeViewModel = hiltViewModel()
     val pregnancy: PregnancyViewModel = hiltViewModel()
@@ -84,6 +86,7 @@ fun HomeRoute(
         pregnancy::reloadHomeDevelopment,
         onNotifications,
         onBabyName,
+        onForum,
         onDaily = daily::openToday,
         onOpenDailyList = daily::openReadings,
         onRetryDaily = daily::loadForHome,
@@ -97,6 +100,7 @@ fun HomeRoute(
         onProfile = onProfile,
         onReminders = onReminders,
         onOpenReading = daily::openListedReading,
+        onBabyDevelop = onBabyDevelop,
     )
     if (birth.open) {
         BirthDialog(

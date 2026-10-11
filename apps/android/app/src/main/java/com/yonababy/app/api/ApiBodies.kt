@@ -46,7 +46,7 @@ data class ForumTopicBody(val categoryId: String, val title: String, val body: S
 
 data class ForumTopicEditBody(val title: String, val body: String)
 
-data class ForumReplyBody(val body: String)
+data class ForumReplyBody(val body: String, val parentReplyId: String? = null)
 
 data class ForumTargetBody(val targetType: String, val targetId: String)
 
