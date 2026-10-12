@@ -10,6 +10,11 @@ import { HospitalBagAdminService } from './hospital-bag-admin.service.js';
 export class HospitalBagAdminController {
   constructor(private readonly admin: HospitalBagAdminService) {}
 
+  @Post('sync-catalog')
+  syncCatalog(@CurrentAuth() principal: AccessPrincipal) {
+    return this.admin.syncCatalog(principal.userId);
+  }
+
   @Get()
   catalog(@CurrentAuth() principal: AccessPrincipal) {
     return this.admin.catalog(principal.userId);
