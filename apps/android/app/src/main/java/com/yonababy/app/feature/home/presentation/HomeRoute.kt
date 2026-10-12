@@ -83,18 +83,18 @@ fun HomeRoute(
         }
     }
     LaunchedEffect(state.userId, spiritOn) {
-        home.loadSpirit(spiritOn)
+        home.loadSpirit(spiritOn, state.userId)
         if (spiritOn) {
             while (true) {
                 delay(millisUntilNextIstanbulDay())
-                home.loadSpirit(true)
+                home.loadSpirit(true, state.userId)
             }
         }
     }
     DisposableEffect(lifecycleOwner, spiritOn) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                home.loadSpirit(spiritOn)
+                home.loadSpirit(spiritOn, state.userId)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -126,7 +126,7 @@ fun HomeRoute(
         onOpenDailyList = daily::openReadings,
         onRetryDaily = daily::loadForHome,
         onRetryJournal = home::loadJournal,
-        onRetrySpirit = { home.loadSpirit(true) },
+        onRetrySpirit = { home.loadSpirit(true, state.userId) },
         onRetryBirth = { home.loadBirth(true) },
         onCorrectBirth = { pregnancy.openBirth(true) },
         onUndoBirth = { undoAsk = true },

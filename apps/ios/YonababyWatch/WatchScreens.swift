@@ -1,10 +1,19 @@
 import SwiftUI
 
 enum WatchColor {
-    static let canvas = Color(red: 250 / 255, green: 245 / 255, blue: 241 / 255)
-    static let ink = Color(red: 48 / 255, green: 43 / 255, blue: 42 / 255)
+    static let canvas = Color(red: 24 / 255, green: 15 / 255, blue: 27 / 255)
+    static let card = Color(red: 36 / 255, green: 19 / 255, blue: 38 / 255)
     static let fuchsia = Color(red: 140 / 255, green: 48 / 255, blue: 109 / 255)
-    static let muted = Color(red: 113 / 255, green: 99 / 255, blue: 95 / 255)
+    static let ring = Color(red: 225 / 255, green: 133 / 255, blue: 162 / 255)
+    static let ink = Color.white
+    static let muted = Color(red: 230 / 255, green: 206 / 255, blue: 221 / 255)
+}
+
+private extension View {
+    func watchSurface() -> some View {
+        background(WatchColor.canvas.ignoresSafeArea())
+            .preferredColorScheme(.dark)
+    }
 }
 
 struct WatchRoot: View {
@@ -14,10 +23,12 @@ struct WatchRoot: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("yonababy")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(WatchColor.fuchsia)
+                    Text("YonaBaby")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(WatchColor.ink)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity)
                     home
                     NavigationLink("Bugün") {
                         TodayScreen(model: model)
@@ -32,10 +43,10 @@ struct WatchRoot: View {
                     }
                     .buttonStyle(.bordered)
                 }
-                .padding(.horizontal, 4)
+                .padding(.horizontal, 6)
             }
         }
-        .background(WatchColor.canvas)
+        .watchSurface()
     }
 
     @ViewBuilder
@@ -87,43 +98,75 @@ struct WatchRoot: View {
     private func pregnant(_ summary: WatchSummary) -> some View {
         ZStack {
             Circle()
-                .stroke(Color(red: 250 / 255, green: 241 / 255, blue: 246 / 255), lineWidth: 6)
+                .stroke(WatchColor.card, lineWidth: 8)
             Circle()
                 .trim(from: 0, to: summary.progress)
-                .stroke(WatchColor.fuchsia, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                .stroke(WatchColor.ring, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-            Text(summary.weekNumber ?? "")
-                .font(.title2.weight(.semibold))
+            Text(summary.mark ?? "")
+                .font(.system(size: 28, weight: .semibold, design: .rounded))
                 .foregroundStyle(WatchColor.ink)
-                .minimumScaleFactor(0.6)
+                .minimumScaleFactor(0.5)
                 .lineLimit(1)
         }
-        .frame(width: 72, height: 72)
+        .frame(width: 108, height: 108)
         .frame(maxWidth: .infinity)
         .accessibilityLabel(summary.weekTitle ?? "Gebelik haftası")
-        if let title = summary.weekTitle {
-            Text(title)
-                .font(.headline)
-                .foregroundStyle(WatchColor.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-        if let detail = summary.detail {
-            Text(detail)
-                .font(.footnote)
-                .foregroundStyle(WatchColor.muted)
-                .lineLimit(2)
-        }
+        Text("\(summary.progressPercent)%")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(WatchColor.muted)
+            .frame(maxWidth: .infinity)
+            .lineLimit(1)
         if let remaining = summary.remaining {
             Text(remaining)
                 .font(.footnote)
                 .foregroundStyle(WatchColor.ink)
+                .frame(maxWidth: .infinity)
+                .multilineTextAlignment(.center)
                 .lineLimit(2)
+                .minimumScaleFactor(0.7)
         }
+        measures(summary)
         Text(summary.development)
-            .font(.footnote)
+            .font(.caption2)
             .foregroundStyle(WatchColor.muted)
-            .lineLimit(4)
+            .lineLimit(2)
+            .minimumScaleFactor(0.8)
+    }
+
+    @ViewBuilder
+    private func measures(_ summary: WatchSummary) -> some View {
+        if summary.length == nil, summary.weight == nil {
+            Text("Boy ve kilo bu senkronda yok.")
+                .font(.caption2)
+                .foregroundStyle(WatchColor.muted)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+        } else {
+            HStack(spacing: 6) {
+                if let length = summary.length { measureCard("Boy", length) }
+                if let weight = summary.weight { measureCard("Kilo", weight) }
+            }
+        }
+    }
+
+    private func measureCard(_ title: String, _ value: String) -> some View {
+        VStack(spacing: 1) {
+            Text(title)
+                .font(.caption2)
+                .foregroundStyle(WatchColor.muted)
+                .lineLimit(1)
+            Text(value)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(WatchColor.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 6)
+        .padding(.horizontal, 4)
+        .background(WatchColor.card)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -142,7 +185,7 @@ struct WeekScreen: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(WatchColor.canvas)
+        .watchSurface()
         .navigationTitle("Hafta")
     }
 
@@ -186,7 +229,7 @@ struct TodayScreen: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(WatchColor.canvas)
+        .watchSurface()
         .navigationTitle("Bugün")
     }
 }
@@ -246,7 +289,7 @@ struct WatchDhikrScreen: View {
                 }
             }
         }
-        .background(WatchColor.canvas)
+        .watchSurface()
         .navigationTitle("Zikirmatik")
     }
 
@@ -263,22 +306,23 @@ struct WatchSpiritScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                if let face = model.face, !face.spiritDay.isEmpty {
-                    spirit("Günün niyeti", face.intention)
-                    spirit("Günün duası", face.prayer)
-                    spirit("Günün ayeti", face.verse)
-                    spirit("Kısa günlük düşünce", face.thought)
-                } else {
-                    Text("Bugünün içeriği telefon açılınca burada görünür.")
+                let lines = WatchFaceRules.spiritLines(model.face)
+                if lines.isEmpty {
+                    Text("Bugünün içerikleri henüz eşitlenmedi. Telefonunuzdan YonaBaby uygulamasını açın.")
                         .font(.footnote)
                         .foregroundStyle(WatchColor.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                        spirit(line.title, line.body)
+                    }
                 }
                 Button("Telefonda aç") { model.openOnPhone() }
                     .disabled(!model.phoneReachable)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(WatchColor.canvas)
+        .watchSurface()
         .navigationTitle("Manevi Yolculuk")
     }
 
@@ -287,9 +331,10 @@ struct WatchSpiritScreen: View {
             Text(title)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(WatchColor.fuchsia)
-            Text(body.isEmpty ? "—" : body)
+            Text(body)
                 .font(.footnote)
                 .foregroundStyle(WatchColor.ink)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

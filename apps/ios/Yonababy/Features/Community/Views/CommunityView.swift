@@ -260,7 +260,7 @@ struct CommunityView: View {
                                 Task { await list.more(guest: guest) }
                             }
                         }
-                    if list.tab == .latest, ads.bannerVisible, AdsPolicy.forumBannerAfter(index: index) {
+                    if list.tab == .latest, ads.bannerVisible, ads.showsForumBanner(index: index) {
                         BannerAdView(unitID: ads.bannerUnitID)
                     }
                 }

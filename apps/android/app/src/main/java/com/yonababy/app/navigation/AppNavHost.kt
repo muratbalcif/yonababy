@@ -51,6 +51,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import com.yonababy.app.feature.ads.page.BannerAd
 import com.yonababy.app.feature.ads.page.LocalAdsOpen
+import com.yonababy.app.feature.ads.page.LocalAdsSettings
 import com.yonababy.app.feature.auth.page.CredentialsScreen
 import com.yonababy.app.feature.auth.page.ForgotScreen
 import com.yonababy.app.feature.auth.page.GuestScreen
@@ -133,7 +134,7 @@ fun AppNavHost() {
         }
         LaunchedEffect(state.route) { routes.onRoute(state.route) }
         LaunchedEffect(state.role) { analytics.setAccountKind(accountKind(state.role)) }
-        CompositionLocalProvider(LocalAdsOpen provides adsOpen) {
+        CompositionLocalProvider(LocalAdsOpen provides adsOpen, LocalAdsSettings provides gate.settings) {
         NotificationChrome(
             route = state.route,
             adsOpen = adsOpen,
@@ -339,9 +340,7 @@ private fun ShellRoutes(
             state.userId,
             state.pregnancy?.week,
             state.pregnancy?.day,
-            state.preferences.journal,
             model::openHome,
-            model::openJournal,
             model::openDhikr,
             onHospitalBag = { model.openHospitalBag("birth") },
         )
@@ -509,6 +508,7 @@ internal fun openNotice(
         NotificationTarget.Inbox -> model.openInbox()
         NotificationTarget.Subscription, NotificationTarget.Profile -> model.openProfile()
         NotificationTarget.Security -> model.openAccount()
+        NotificationTarget.Couple -> model.openCouple()
     }
     return true
 }

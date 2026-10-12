@@ -14,7 +14,10 @@
     <string name="watch_complication_week">Pregnancy week</string>
     <string name="watch_complication_remaining">Days until birth</string>
     <string name="watch_complication_progress">Pregnancy progress</string>
-    <string name="common_brand">yonababy</string>
+    <string name="common_brand">YonaBaby</string>
+    <string name="watch_length">Length</string>
+    <string name="watch_weight">Weight</string>
+    <string name="watch_size_missing">Length and weight are not in this sync.</string>
     <string name="watch_dhikr">Dhikr</string>
     <string name="watch_spirit">Spiritual journey</string>
     <string name="watch_reset">Reset</string>

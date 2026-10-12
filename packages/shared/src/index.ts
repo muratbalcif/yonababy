@@ -280,9 +280,18 @@ export {
   quietDeliverAt,
   routeForNotice,
   spiritLink,
+  spouseInviteLink,
+  spouseInviteReminderCopy,
   weekLink,
 } from './notification.js';
 export type { NoticeDecision, NoticePolicy, NotificationTarget, NotificationType } from './notification.js';
+
+export {
+  defaultAdsSettings,
+  adsSettingsProblem,
+  sanitizeAdsSettings,
+} from './ads-settings.js';
+export type { AdsSettings } from './ads-settings.js';
 
 export {
   GESTATION_DAYS,

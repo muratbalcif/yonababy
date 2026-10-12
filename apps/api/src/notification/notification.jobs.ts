@@ -11,6 +11,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { assertStaffPermission } from '../access/assert-staff.js';
 import { NotificationService, type NoticeDraft } from './notification.service.js';
 import { NotificationScheduleRunner } from './notification-schedule.runner.js';
+import { SpouseInviteReminderService } from './spouse-invite-reminder.js';
 import { PrenatalReminderService, prenatalReminderCopy } from '../prenatal/prenatal-reminder.js';
 
 @Injectable()
@@ -24,6 +25,7 @@ export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly notices: NotificationService,
     private readonly schedules: NotificationScheduleRunner,
+    @Optional() private readonly spouseReminders: SpouseInviteReminderService | null = null,
     @Optional() private readonly prenatal: PrenatalReminderService | null = null,
   ) {}
 
@@ -54,6 +56,11 @@ export class NotificationJobs implements OnModuleInit, OnModuleDestroy {
       await this.schedules.tick(now);
     } catch (error) {
       this.logger.error(error instanceof Error ? error.message : 'notification_schedule_failed');
+    }
+    try {
+      await this.spouseReminders?.dispatch(now);
+    } catch (error) {
+      this.logger.error(error instanceof Error ? error.message : 'spouse_invite_reminder_failed');
     }
     try {
       await this.prenatal?.dispatch(now, async (input) => {

@@ -55,6 +55,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.yonababy.app.R
+import com.yonababy.app.feature.ads.model.nativeAfterShown
+import com.yonababy.app.feature.ads.page.LocalAdsSettings
 import com.yonababy.app.feature.ads.page.NativeAd
 import com.yonababy.app.feature.pregnancy.model.sourceLink
 import com.yonababy.app.feature.pregnancy.model.weekParagraphs
@@ -151,7 +153,7 @@ fun WeekDetail(
             BabyCard(article, state.status)
             true
         }
-        if (developmentShown) NativeAd("baby")
+        if (developmentShown && nativeAfterShown(2, "baby", LocalAdsSettings.current)) NativeAd("baby")
        /* article?.sources?.let { sources ->
             if (sources.isNotEmpty()) Sources(sources) { onEffect(PregnancyUiEffect.OpenSource(it)) }
         }*/

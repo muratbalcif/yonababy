@@ -9,7 +9,26 @@ final class FoundationTests: XCTestCase {
         XCTAssertEqual(DeepLinkParser.parse("nur://pregnancy/week/12"), .week(12))
         XCTAssertNil(DeepLinkParser.parse("nur://pregnancy/week/42"))
         XCTAssertEqual(DeepLinkParser.parse("nur://forum/topic/abc/reply/def"), .forum(topic: "abc", reply: "def"))
+        XCTAssertEqual(DeepLinkParser.parse("nur://couple"), .couple)
         XCTAssertNil(DeepLinkParser.parse("https://yonababy.com"))
+    }
+
+    func testSpouseIntroIsASlideWithoutAnInviteAction() {
+        XCTAssertEqual(onboardingSlides.map(\.art), [
+            "onboarding_growth",
+            "onboarding_spirit",
+            "onboarding_journal",
+            "onboarding_family",
+        ])
+        let spouse = onboardingSlides[3]
+        XCTAssertEqual(spouse.title, "Bu yolculuk birlikte daha güzel 💕")
+        XCTAssertFalse(spouse.body.contains("Eşimi Davet Et"))
+        XCTAssertTrue(spouse.note.contains("eşinizle paylaşabilirsiniz"))
+        XCTAssertEqual(coupleSurface(accountRequired: true, ownedStatus: nil, joined: false), .account)
+        XCTAssertEqual(coupleSurface(accountRequired: false, ownedStatus: "pending", joined: false), .pending)
+        XCTAssertEqual(coupleSurface(accountRequired: false, ownedStatus: "active", joined: false), .linked)
+        XCTAssertEqual(coupleSurface(accountRequired: false, ownedStatus: nil, joined: true), .linked)
+        XCTAssertEqual(coupleSurface(accountRequired: false, ownedStatus: nil, joined: false), .invite)
     }
 
     func testIstanbulDayCrossesMidnight() {

@@ -16,6 +16,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,6 +50,7 @@ internal data class IntroSlide(
     val title: String,
     val body: String,
     val description: String,
+    val note: String = "",
 )
 
 internal val introSlides = listOf(
@@ -70,58 +72,51 @@ internal val introSlides = listOf(
         "Anı defterinde bu yolculuğun senin için değerli anlarını saklayabilirsin.",
         "Anı defterini gösteren çizim",
     ),
+    IntroSlide(
+        R.drawable.onboarding_family,
+        "Bu yolculuk birlikte daha güzel 💕",
+        "Bebeğinizin gelişimini, özel anlarınızı ve gebelik yolculuğunuzu eşinizle birlikte takip edebilirsiniz.",
+        "Anne ve eşi",
+        "Dilediğiniz zaman Profil > Eşimi Davet Et bölümünden eşinizi davet ederek bu özel yolculuğu birlikte yaşayabilirsiniz.",
+    ),
 )
 
 @Composable
 fun IntroScreen(onGuest: () -> Unit, onRegister: () -> Unit) {
     var index by rememberSaveable { mutableIntStateOf(0) }
     val slide = introSlides[index]
-    Column(
-        Modifier
-            .fillMaxSize()
-
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text(
-            text = "Atla", style = ButtonLabel,
-            color = Fuchsia,
-            modifier = Modifier
-                .padding(top = 8.dp, start = 16.dp, end = 16.dp)
-                .clickable(enabled = true){
-                    onGuest()
-                }
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp)
-                .weight(2f) // Toplam 3 payın 1'ini alır
-        ) {
-
-
-            WelcomeHero(slide, modifier = Modifier.align(Alignment.BottomCenter))
-
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-                .weight(1f) // Toplam 3 payın 1'ini alır
-        ) {
-            Column() {
-                Text(
-                    slide.title, style = SectionTitle,
-                    color = Ink
-                )
-                Spacer(modifier = Modifier.height(8.dp))
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val imageHeight = maxHeight / 2
+        Column(Modifier.fillMaxSize()) {
+            Text(
+                text = "Atla",
+                style = ButtonLabel,
+                color = Fuchsia,
+                modifier = Modifier
+                    .padding(top = 8.dp, start = 16.dp, end = 16.dp)
+                    .clickable { onGuest() },
+            )
+            WelcomeHero(
+                slide,
+                Modifier
+                    .padding(horizontal = 16.dp)
+                    .fillMaxWidth()
+                    .height(imageHeight),
+            )
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(slide.title, style = SectionTitle, color = Ink)
                 Text(slide.body, style = BodySmall, color = MutedInk)
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    "${index + 1} / ${introSlides.size}", style = BodySmall,
-                    color = MutedInk
-                )
-                Spacer(modifier = Modifier.height(8.dp))
+                if (slide.note.isNotEmpty()) {
+                    Text(slide.note, style = BodySmall, color = Ink)
+                }
+                Text("${index + 1} / ${introSlides.size}", style = BodySmall, color = MutedInk)
                 PrimaryButton(if (index == introSlides.lastIndex) "Başla" else "İleri") {
                     if (index == introSlides.lastIndex) onGuest() else index += 1
                 }
@@ -136,14 +131,9 @@ private fun WelcomeHero(slide: IntroSlide, modifier: Modifier) {
         painter = painterResource(slide.art),
         contentDescription = slide.description,
         modifier = modifier
-            .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
-            .border(
-                width = 1.dp,
-                color = FuchsiaWash,
-                shape = RoundedCornerShape(28.dp)
-            ),
-        contentScale = ContentScale.FillWidth
+            .border(1.dp, FuchsiaWash, RoundedCornerShape(28.dp)),
+        contentScale = ContentScale.Crop
     )
 }
 

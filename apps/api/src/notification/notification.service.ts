@@ -34,6 +34,7 @@ const optionalTypes = [
   'FORUM_LIKE',
   'SUBSCRIPTION',
   'SYSTEM',
+  'SPOUSE_INVITE_REMINDER',
 ] as const;
 
 export type NoticeDraft = {

@@ -14,6 +14,7 @@ import { StoryBookModule } from './story-book/story-book.module.js';
 import { PregnancyModule } from './pregnancy/pregnancy.module.js';
 import { CoupleModule } from './couple/couple.module.js';
 import { AccessModule } from './access/access.module.js';
+import { AdsModule } from './ads/ads.module.js';
 import { AnalyticsModule } from './analytics/analytics.module.js';
 import { BabyNameModule } from './baby-name/baby-name.module.js';
 import { ForumModule } from './forum/forum.module.js';
@@ -42,6 +43,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     BabyNameModule,
     AccessModule,
     AnalyticsModule,
+    AdsModule,
     ContentModule,
     NotificationModule,
     QuranModule,

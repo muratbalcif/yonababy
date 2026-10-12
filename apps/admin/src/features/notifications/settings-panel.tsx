@@ -14,6 +14,7 @@ type Runtime = {
   quietHoursEnd: string;
   securityBypassQuietHours: boolean;
   accountBypassQuietHours: boolean;
+  spouseInviteDelayHours: number;
 };
 
 export function SettingsPanel({
@@ -75,6 +76,12 @@ export function SettingsPanel({
         <label className="field">Bitiş <input value={runtime.quietHoursEnd} onChange={(event) => onChange({ ...runtime, quietHoursEnd: event.target.value })} /></label>
         <Switch label="Güvenlik sessiz saati aşar" checked={runtime.securityBypassQuietHours} onChange={(checked) => onChange({ ...runtime, securityBypassQuietHours: checked })} />
         <Switch label="Hesap sessiz saati aşar" checked={runtime.accountBypassQuietHours} onChange={(checked) => onChange({ ...runtime, accountBypassQuietHours: checked })} />
+      </section>
+      <section className="panel">
+        <h2>Eş hatırlatması</h2>
+        <label className="field">İlk kurulumdan sonra
+          <span className="with-suffix"><input type="number" min={1} max={168} value={runtime.spouseInviteDelayHours} onChange={(event) => onChange({ ...runtime, spouseInviteDelayHours: Number(event.target.value) })} /> <span>saat</span></span>
+        </label>
       </section>
       <section className="panel">
         <h2>Türler</h2>

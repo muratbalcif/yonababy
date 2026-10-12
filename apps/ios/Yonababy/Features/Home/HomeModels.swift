@@ -157,24 +157,44 @@ struct DailyPage: Decodable {
     var item: DailyItem?
 }
 
-struct SpiritVerseCard: Decodable, Equatable {
+struct SpiritVerseCard: Codable, Equatable {
     var arabicText: String?
     var translationText: String?
     var chapterName: String?
     var verseNumber: Int?
 }
 
-struct SpiritCard: Decodable, Equatable {
+struct SpiritSource: Codable, Equatable {
+    var title: String?
+    var url: String?
+    var organization: String?
+}
+
+struct SpiritHadithLink: Codable, Equatable {
+    var id: String
+    var title: String
+    var collection: String?
+    var hadithNumber: String?
+}
+
+struct SpiritCard: Codable, Equatable {
     var id: String
     var title: String
     var summary: String? = nil
     var body: String? = nil
     var type: String? = nil
     var arabicText: String? = nil
+    var transliteration: String? = nil
+    var mealSource: String? = nil
+    var surahName: String? = nil
+    var surahNumber: Int? = nil
+    var ayahNumber: Int? = nil
     var quranVerse: SpiritVerseCard? = nil
+    var sources: [SpiritSource]? = nil
+    var relatedHadiths: [SpiritHadithLink]? = nil
 }
 
-struct JourneyPage: Decodable, Equatable {
+struct JourneyPage: Codable, Equatable {
     var date: String
     var week: Int? = nil
     var intention: SpiritCard? = nil
@@ -200,6 +220,7 @@ struct JournalPage: Decodable {
 struct HomeBoard: Equatable {
     var week: Int? = nil
     var day: Int? = nil
+    var trimester: Int? = nil
     var startDate: String? = nil
     var dueDate: String? = nil
     var daysRemaining: Int? = nil
@@ -220,6 +241,7 @@ struct HomeBoard: Equatable {
     var journalPreview: String? = nil
     var journalFailed = false
     var weekPage: WeekPayload? = nil
+    var journey: JourneyPage? = nil
 }
 
 enum HomeCopy {
@@ -272,9 +294,14 @@ struct JourneyCacheKey: Equatable {
 
 final class JourneyDayCache: @unchecked Sendable {
     private let lock = NSLock()
+    private let defaults: UserDefaults?
     private var key: JourneyCacheKey?
     private var page: JourneyPage?
     private var flight: (JourneyCacheKey, UUID, Task<JourneyPage, Error>)?
+
+    init(defaults: UserDefaults? = nil) {
+        self.defaults = defaults
+    }
 
     func read(userId: String, day: String) -> JourneyPage? {
         lock.lock()
@@ -288,6 +315,28 @@ final class JourneyDayCache: @unchecked Sendable {
         defer { lock.unlock() }
         key = JourneyCacheKey(userId: userId, day: day)
         self.page = page
+    }
+
+    func replace(userId: String, day: String, page: JourneyPage) {
+        write(userId: userId, day: day, page: page)
+        storeDisk(userId: userId, day: day, page: page)
+    }
+
+    func clear(userId: String) {
+        lock.lock()
+        if key?.userId == userId {
+            key = nil
+            page = nil
+            flight = nil
+        }
+        let store = defaults
+        lock.unlock()
+        guard let store, !userId.isEmpty else { return }
+        let prefix = "yonababy.journey.\(userId)."
+        for name in store.dictionaryRepresentation().keys where name.hasPrefix(prefix) {
+            store.removeObject(forKey: name)
+        }
+        APITrace.event("journey cache cleared")
     }
 
     func load(userId: String, day: String, fetch: @escaping @Sendable () async throws -> JourneyPage) async throws -> JourneyPage {
@@ -318,20 +367,65 @@ final class JourneyDayCache: @unchecked Sendable {
     private func start(_ wanted: JourneyCacheKey, fetch: @escaping @Sendable () async throws -> JourneyPage) -> Start {
         lock.lock()
         defer { lock.unlock() }
-        if key == wanted, let page {
+        if key == wanted, let page, hasCard(page) {
+            APITrace.event("journey cache hit memory day=\(wanted.day)")
             return .cached(page)
         }
+        if let stored = diskPage(userId: wanted.userId, day: wanted.day), hasCard(stored) {
+            key = wanted
+            page = stored
+            APITrace.event("journey cache hit disk day=\(wanted.day)")
+            return .cached(stored)
+        }
+        APITrace.event("journey cache miss day=\(wanted.day)")
         if let flight, flight.0 == wanted {
             return .joined(flight.2)
         }
         let id = UUID()
         let task = Task {
             let loaded = try await fetch()
+            if self.keepsStored(userId: wanted.userId, day: wanted.day, incoming: loaded),
+               let kept = self.diskPage(userId: wanted.userId, day: wanted.day) {
+                self.write(userId: wanted.userId, day: wanted.day, page: kept)
+                APITrace.event("journey cache kept day=\(wanted.day)")
+                return kept
+            }
+            guard self.hasCard(loaded) else {
+                APITrace.event("journey empty not stored day=\(wanted.day)")
+                return loaded
+            }
             self.write(userId: wanted.userId, day: wanted.day, page: loaded)
+            self.storeDisk(userId: wanted.userId, day: wanted.day, page: loaded)
+            APITrace.event("journey stored day=\(wanted.day)")
             return loaded
         }
         flight = (wanted, id, task)
         return .owner(id, task)
+    }
+
+    private func diskPage(userId: String, day: String) -> JourneyPage? {
+        guard let defaults, !userId.isEmpty, let data = defaults.data(forKey: diskKey(userId, day)) else { return nil }
+        return try? JSONDecoder().decode(StoredJourney.self, from: data).page
+    }
+
+    private func keepsStored(userId: String, day: String, incoming: JourneyPage) -> Bool {
+        guard !hasCard(incoming), let existing = diskPage(userId: userId, day: day) else { return false }
+        return hasCard(existing)
+    }
+
+    private func hasCard(_ page: JourneyPage) -> Bool {
+        page.intention != nil || page.prayer != nil || page.reading != nil
+            || page.reflection != nil || page.dhikr != nil || page.babyPrompt != nil
+            || page.babyNote?.isEmpty == false
+    }
+
+    private func storeDisk(userId: String, day: String, page: JourneyPage) {
+        guard let defaults, !userId.isEmpty, hasCard(page), let data = try? JSONEncoder().encode(StoredJourney(page: page)) else { return }
+        defaults.set(data, forKey: diskKey(userId, day))
+    }
+
+    private func diskKey(_ userId: String, _ day: String) -> String {
+        "yonababy.journey.\(userId).\(day)"
     }
 
     private func finish(_ id: UUID) {
@@ -341,6 +435,10 @@ final class JourneyDayCache: @unchecked Sendable {
             flight = nil
         }
     }
+}
+
+private struct StoredJourney: Codable {
+    var page: JourneyPage
 }
 
 struct EmptyJSON: Encodable {}

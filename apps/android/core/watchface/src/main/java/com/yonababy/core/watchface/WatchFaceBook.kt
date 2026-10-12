@@ -67,6 +67,8 @@ class WatchFaceBook(
         syncedAt: String,
         syncedLabel: String,
         pregnancyStatus: String = "",
+        length: String = "",
+        weight: String = "",
     ) {
         synchronized(lock) {
         if (userId.isBlank()) return
@@ -94,6 +96,8 @@ class WatchFaceBook(
             verse = spirit?.verse ?: previous?.verse.orEmpty(),
             thought = spirit?.thought ?: previous?.thought.orEmpty(),
             spiritDay = spirit?.spiritDay ?: previous?.spiritDay.orEmpty(),
+            length = length.ifBlank { previous?.takeIf { it.week == week && it.day == day }?.length.orEmpty() },
+            weight = weight.ifBlank { previous?.takeIf { it.week == week && it.day == day }?.weight.orEmpty() },
         )
         pendingDaily = null
         pendingSpirit = null

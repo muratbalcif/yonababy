@@ -92,6 +92,7 @@ struct HomeRepository: HomeRepositoryProtocol, Sendable {
         return HomeBoard(
             week: born ? nil : profile?.week,
             day: born ? nil : profile?.day,
+            trimester: born ? nil : profile?.trimester,
             startDate: profile?.startDate,
             dueDate: profile?.dueDate,
             daysRemaining: born ? nil : profile?.daysRemaining,
@@ -111,7 +112,8 @@ struct HomeRepository: HomeRepositoryProtocol, Sendable {
             journalTitle: entry?.displayTitle?.nilIfEmpty ?? entry?.title?.nilIfEmpty,
             journalPreview: entry?.preview?.nilIfEmpty,
             journalFailed: journal.failed,
-            weekPage: weekPage
+            weekPage: weekPage,
+            journey: spirit ? journey.page : nil
         )
     }
 
@@ -137,16 +139,16 @@ struct HomeRepository: HomeRepositoryProtocol, Sendable {
         }
     }
 
-    private func readJourney(userId: String, now: Date) async -> (title: String, failed: Bool) {
+    private func readJourney(userId: String, now: Date) async -> (title: String, failed: Bool, page: JourneyPage?) {
         let day = IstanbulDay.key(for: now)
         let api = self.api
         do {
             let loaded = try await journeyCache.load(userId: userId, day: day) {
                 try await api.get(Endpoint.journey)
             }
-            return (loaded.intention?.title.nilIfEmpty ?? HomeCopy.missingIntention, false)
+            return (loaded.intention?.title.nilIfEmpty ?? HomeCopy.missingIntention, false, loaded)
         } catch {
-            return ("", true)
+            return ("", true, nil)
         }
     }
 }

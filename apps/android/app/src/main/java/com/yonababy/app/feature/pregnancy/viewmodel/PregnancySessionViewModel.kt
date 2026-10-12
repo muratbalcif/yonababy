@@ -359,6 +359,8 @@ class PregnancyViewModel @Inject constructor(
             syncedAt = Instant.now().toString(),
             syncedLabel = watchSyncedLabel(),
             pregnancyStatus = pregnancy?.status.orEmpty(),
+            length = note.lengthAmount.orEmpty(),
+            weight = note.weightAmount.orEmpty(),
         )
     }
 
@@ -466,6 +468,8 @@ class PregnancyViewModel @Inject constructor(
             card?.lengthLine,
             card?.weightLine,
             payload.size?.comparisonName?.takeIf { card != null },
+            card?.lengthAmount,
+            card?.weightAmount,
         )
     }
 }
@@ -491,6 +495,8 @@ private data class HomeNote(
     val lengthLine: String? = null,
     val weightLine: String? = null,
     val comparisonName: String? = null,
+    val lengthAmount: String? = null,
+    val weightAmount: String? = null,
 )
 
 private fun com.yonababy.app.state.UiState.copyNote(note: HomeNote) = copy(

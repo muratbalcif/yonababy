@@ -71,6 +71,7 @@ fun notificationTargetName(target: NotificationTarget?): String = when (target) 
     NotificationTarget.Subscription -> "subscription"
     NotificationTarget.Profile -> "profile"
     NotificationTarget.Security -> "account"
+    NotificationTarget.Couple -> "couple"
 }
 
 private fun visit(name: String, screenClass: String, vararg events: AnalyticsEvent): RouteVisit {

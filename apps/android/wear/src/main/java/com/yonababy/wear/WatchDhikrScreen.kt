@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,14 +30,9 @@ import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.yonababy.core.designsystem.color.Fuchsia
-import com.yonababy.core.designsystem.color.WatchInk
-import com.yonababy.core.designsystem.color.WatchMuted
-import com.yonababy.core.designsystem.color.White
 import com.yonababy.core.watchface.DhikrClock
 import com.yonababy.core.watchface.DhikrClockRules
 import com.yonababy.core.watchface.WatchFace
-
-private val SoftPink = androidx.compose.ui.graphics.Color(0xFFFAF1F6)
 
 @Composable
 fun WatchDhikrScreen(
@@ -51,23 +47,23 @@ fun WatchDhikrScreen(
     var namesOpen by rememberSaveable { mutableStateOf(false) }
     val list = rememberScalingLazyListState()
     ScalingLazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().background(WatchNight),
         state = list,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 28.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         item {
             Text(stringResource(R.string.common_back), color = Fuchsia, fontSize = 12.sp, modifier = Modifier.padding(4.dp))
-            Button(onClick = onBack, modifier = Modifier.fillMaxWidth().height(36.dp), colors = ButtonDefaults.secondaryButtonColors()) {
+            Button(onClick = onBack, modifier = Modifier.fillMaxWidth().height(36.dp), colors = ButtonDefaults.secondaryButtonColors(backgroundColor = WatchCard, contentColor = WatchText)) {
                 Text(stringResource(R.string.common_back), maxLines = 1)
             }
         }
         item {
-            Text(clock.name, color = WatchInk, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(), maxLines = 2)
+            Text(clock.name, color = WatchText, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(), maxLines = 2)
             Button(onClick = onTick, modifier = Modifier.fillMaxWidth().height(72.dp), colors = ButtonDefaults.buttonColors(backgroundColor = Fuchsia)) {
-                Text("${clock.count}", color = White, fontSize = 32.sp, maxLines = 1)
+                Text("${clock.count}", color = WatchText, fontSize = 32.sp, maxLines = 1)
             }
-            Text("${clock.count} / ${clock.target}", color = WatchMuted, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text("${clock.count} / ${clock.target}", color = WatchSub, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
         item {
             Chip(label = { Text("33", maxLines = 1) }, onClick = { onTarget(33) }, colors = chipColors(clock.target == 33))
@@ -91,15 +87,15 @@ fun WatchDhikrScreen(
         }
         item {
             if (confirm) {
-                Text(stringResource(R.string.watch_reset_confirm), color = WatchInk, fontSize = 13.sp, maxLines = 2)
+                Text(stringResource(R.string.watch_reset_confirm), color = WatchText, fontSize = 13.sp, maxLines = 2)
                 Button(onClick = { confirm = false; onReset() }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.watch_yes), maxLines = 1)
                 }
-                Button(onClick = { confirm = false }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.secondaryButtonColors()) {
+                Button(onClick = { confirm = false }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.secondaryButtonColors(backgroundColor = WatchCard, contentColor = WatchText)) {
                     Text(stringResource(R.string.watch_no), maxLines = 1)
                 }
             } else {
-                Button(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.secondaryButtonColors()) {
+                Button(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.secondaryButtonColors(backgroundColor = WatchCard, contentColor = WatchText)) {
                     Text(stringResource(R.string.watch_reset), maxLines = 1)
                 }
             }
@@ -112,17 +108,17 @@ fun WatchSpiritScreen(face: WatchFace?, onOpenPhone: () -> Unit, onBack: () -> U
     val list = rememberScalingLazyListState()
     val empty = face == null || face.spiritDay.isBlank()
     ScalingLazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().background(WatchNight),
         state = list,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 28.dp),
     ) {
         item {
-            Button(onClick = onBack, modifier = Modifier.fillMaxWidth().height(36.dp), colors = ButtonDefaults.secondaryButtonColors()) {
+            Button(onClick = onBack, modifier = Modifier.fillMaxWidth().height(36.dp), colors = ButtonDefaults.secondaryButtonColors(backgroundColor = WatchCard, contentColor = WatchText)) {
                 Text(stringResource(R.string.common_back), maxLines = 1)
             }
         }
         if (empty) {
-            item { Text(stringResource(R.string.watch_spirit_empty), color = WatchInk, fontSize = 14.sp) }
+            item { Text(stringResource(R.string.watch_spirit_empty), color = WatchText, fontSize = 14.sp, maxLines = 3, overflow = TextOverflow.Ellipsis) }
         } else {
             item { SpiritBlock(stringResource(R.string.watch_intention), face.intention) }
             item { SpiritBlock(stringResource(R.string.watch_prayer), face.prayer) }
@@ -140,14 +136,14 @@ fun WatchSpiritScreen(face: WatchFace?, onOpenPhone: () -> Unit, onBack: () -> U
 @Composable
 private fun SpiritBlock(title: String, body: String) {
     Text(title, color = Fuchsia, fontSize = 12.sp, maxLines = 1)
-    Text(body.ifBlank { "—" }, color = WatchInk, fontSize = 14.sp)
+    Text(body.ifBlank { "—" }, color = WatchText, fontSize = 13.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable
 private fun chipColors(selected: Boolean) = if (selected) {
-    androidx.wear.compose.material.ChipDefaults.primaryChipColors(backgroundColor = Fuchsia, contentColor = White)
+    androidx.wear.compose.material.ChipDefaults.primaryChipColors(backgroundColor = Fuchsia, contentColor = WatchText)
 } else {
-    androidx.wear.compose.material.ChipDefaults.secondaryChipColors(backgroundColor = SoftPink, contentColor = WatchInk)
+    androidx.wear.compose.material.ChipDefaults.secondaryChipColors(backgroundColor = WatchCard, contentColor = WatchText)
 }
 
 fun buzz(context: Context, reached: Boolean) {

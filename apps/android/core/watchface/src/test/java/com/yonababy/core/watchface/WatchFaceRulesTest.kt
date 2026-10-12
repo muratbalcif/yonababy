@@ -69,8 +69,24 @@ class WatchFaceRulesTest {
         assertEquals(WatchSummaryKind.Pregnant, summary.kind)
         assertEquals("24. Hafta", summary.weekTitle)
         assertEquals("24 hafta 3 gün", summary.detail)
+        assertEquals("24+3", summary.mark)
         assertEquals("Doğuma 122 gün kaldı", summary.remaining)
         assertEquals(61, summary.progressPercent)
+        assertNull(summary.length)
+        assertNull(summary.weight)
+    }
+
+    @Test
+    fun syncedSizeIsShownAndAMissingSizeStaysBlank() {
+        val measured = watchSummary(sample(userId = "u1").copy(length = "16,5 cm", weight = "300 g"))
+        assertEquals("16,5 cm", measured.length)
+        assertEquals("300 g", measured.weight)
+        val raw = WatchFaceCodec.encode(WatchEnvelope(userId = "u1", face = sample(userId = "u1").copy(length = "6,5 cm")))
+        assertEquals("6,5 cm", WatchFaceCodec.decode(raw)?.face?.length)
+        assertEquals("", WatchFaceCodec.decode(raw)?.face?.weight)
+        val legacy = """{"clear":false,"failed":false,"userId":"u1","face":{"userId":"u1","accountStatus":"registered","week":20,"day":3,"development":"","developmentMissing":true,"dailyTitle":"","dailySummary":"","dailyMissing":true,"syncedAt":"2026-10-10T10:00:00Z","syncedLabel":"Son"}}"""
+        assertEquals("", WatchFaceCodec.decode(legacy)?.face?.length)
+        assertEquals(20, WatchFaceCodec.decode(legacy)?.face?.week)
     }
 
     @Test

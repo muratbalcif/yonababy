@@ -21,17 +21,19 @@ final class BabyViewModel {
 
     func openWeek(_ week: Int) async {
         focusWeek = week
-        if weekNotice == nil, let page = screen.board?.weekPage, page.week == week {
+        let forced = weekNotice != nil
+        if !forced, let page = screen.board?.weekPage, page.week == week {
             browsedWeek = page
             return
         }
-        if weekNotice == nil, browsedWeek?.week == week {
+        if !forced, browsedWeek?.week == week {
             return
         }
-        if weekNotice == nil, let cached = home.cachedWeek(userId: accountId, week: week) {
+        if !forced, let cached = home.cachedWeek(userId: accountId, week: week) {
             browsedWeek = cached
             return
         }
+        browsedWeek = nil
         ticket += 1
         let current = ticket
         weekBusy = true
@@ -57,23 +59,32 @@ final class BabyViewModel {
             return
         } catch let failure as APIFailure {
             guard current == ticket else { return }
-            if let cached = home.cachedWeek(userId: accountId, week: week) {
-                browsedWeek = cached
-                weekNotice = nil
-            } else {
-                if browsedWeek?.week != week { browsedWeek = nil }
-                weekNotice = failure.message
-            }
+            applyFailure(week: week, offline: failure.status == nil)
         } catch {
             guard current == ticket else { return }
-            if let cached = home.cachedWeek(userId: accountId, week: week) {
-                browsedWeek = cached
-                weekNotice = nil
-            } else {
-                if browsedWeek?.week != week { browsedWeek = nil }
-                weekNotice = "Gelişim notu alınamadı."
-            }
+            applyFailure(week: week, offline: false)
         }
+    }
+
+    private func applyFailure(week: Int, offline: Bool) {
+        if let cached = home.cachedWeek(userId: accountId, week: week) {
+            browsedWeek = cached
+            weekNotice = Self.failureNote(offline: offline, cached: true)
+        } else {
+            browsedWeek = nil
+            weekNotice = Self.failureNote(offline: offline, cached: false)
+        }
+    }
+
+    static func failureNote(offline: Bool, cached: Bool) -> String {
+        if offline {
+            return cached
+                ? "Bağlantı yok. Son kaydedilen not gösteriliyor."
+                : "Bağlantı yok. Bu haftanın notu için bağlantı gerekir."
+        }
+        return cached
+            ? "Gelişim notu alınamadı. Son kaydedilen not gösteriliyor."
+            : "Gelişim notu alınamadı."
     }
 
     func reset() {
@@ -96,6 +107,37 @@ final class BabyViewModel {
 
     func amount(_ value: Double, _ unit: String) -> String {
         "\(measure(value)) \(unit)"
+    }
+
+    func lengthAmount(_ length: WeekLength) -> String {
+        "\(plain(length.value)) cm"
+    }
+
+    func weightAmount(_ weight: WeekWeight) -> String? {
+        guard weight.unit == "g", weight.value > 0 else { return nil }
+        return "\(plain(weight.value)) gr"
+    }
+
+    func measurementLine(_ type: String) -> String? {
+        switch type {
+        case "crown_rump":
+            return "Ölçüm türü: baş-popo uzunluğu. Baş-topuk uzunluğu değildir."
+        case "crown_heel":
+            return "Ölçüm türü: baş-topuk uzunluğu. Baş-popo uzunluğu değildir."
+        default:
+            return nil
+        }
+    }
+
+    private func plain(_ value: Double) -> String {
+        let formatter = NumberFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.numberStyle = .decimal
+        formatter.usesGroupingSeparator = false
+        formatter.minimumFractionDigits = 0
+        formatter.maximumFractionDigits = 8
+        let text = formatter.string(from: NSNumber(value: value)) ?? String(value)
+        return text.replacingOccurrences(of: ".", with: ",")
     }
 
     func measurementShort(_ type: String) -> String? {

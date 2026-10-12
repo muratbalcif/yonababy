@@ -1,4 +1,5 @@
 import { notificationTypes, type NotificationType } from '@yonababy/shared';
+import { clampSpouseInviteDelayHours, defaultSpouseInviteDelayHours } from '../pregnancy/spouse-reminder-plan.js';
 import {
   defaultMaxAttempts,
   defaultRetryDelayFirstMinutes,
@@ -21,6 +22,7 @@ export type SystemValues = {
   quietHoursEnd: string;
   securityBypassQuietHours: boolean;
   accountBypassQuietHours: boolean;
+  spouseInviteDelayHours: number;
 };
 
 export const defaultSystemValues: SystemValues = {
@@ -34,6 +36,7 @@ export const defaultSystemValues: SystemValues = {
   quietHoursEnd: '08:00',
   securityBypassQuietHours: true,
   accountBypassQuietHours: true,
+  spouseInviteDelayHours: defaultSpouseInviteDelayHours,
 };
 
 const systemKeys = Object.keys(defaultSystemValues) as (keyof SystemValues)[];
@@ -88,6 +91,9 @@ export function validateSystem(value: SystemValues): string | null {
   }
   if (value.quietHoursStart === value.quietHoursEnd) {
     return 'Sessiz saatin başlangıcı ve bitişi aynı olamaz.';
+  }
+  if (clampSpouseInviteDelayHours(value.spouseInviteDelayHours) !== value.spouseInviteDelayHours) {
+    return 'Eş hatırlatma gecikmesi 1 ile 168 saat arasında olmalıdır.';
   }
   return null;
 }

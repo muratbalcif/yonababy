@@ -72,6 +72,24 @@ final class SpiritualJourneyModelTests: XCTestCase {
         XCTAssertNil(denied.page)
         XCTAssertEqual(denied.notice, "Oturum doğrulanamadı.")
         XCTAssertTrue(denied.stops.isEmpty)
+        XCTAssertEqual(screen.stops.first { $0.id == "baby" }?.heading, SpiritualJourneyCopy.missingStep)
+    }
+
+    func testOfflineAndDecodeStayDistinctFromMissingContent() async {
+        let offline = FakeSpiritRepository()
+        offline.failure = URLError(.notConnectedToInternet)
+        let screen = SpiritualJourneyViewModel(journey: offline)
+        await screen.load(userId: "user", now: istanbul(10))
+        XCTAssertNil(screen.page)
+        XCTAssertEqual(screen.notice, SpiritualJourneyCopy.offline)
+        XCTAssertTrue(screen.stops.isEmpty)
+
+        let broken = FakeSpiritRepository()
+        broken.failure = APIFailure(status: 200, message: SpiritualJourneyCopy.decode)
+        let failed = SpiritualJourneyViewModel(journey: broken)
+        await failed.load(userId: "user", now: istanbul(10))
+        XCTAssertNil(failed.page)
+        XCTAssertEqual(failed.notice, SpiritualJourneyCopy.decode)
     }
 
     func testRefreshReplacesOnlyTheChosenCard() async {
@@ -90,6 +108,16 @@ final class SpiritualJourneyModelTests: XCTestCase {
         XCTAssertEqual(repository.remembered?.prayer?.id, "p2")
     }
 
+    func testOpeningTheScreenDoesNotRefresh() async {
+        let repository = FakeSpiritRepository()
+        repository.pages["user"] = sampleJourney()
+        let screen = SpiritualJourneyViewModel(journey: repository)
+        await screen.load(userId: "user", now: istanbul(10))
+        XCTAssertEqual(repository.calls.map(\.0), ["user"])
+        XCTAssertTrue(repository.refreshCalls.isEmpty)
+        XCTAssertEqual(screen.stops.first { $0.id == "intention" }?.heading, "Niyet")
+    }
+
     func testRefreshFailureKeepsTheCard() async {
         let repository = FakeSpiritRepository()
         repository.pages["user"] = sampleJourney()
@@ -100,6 +128,42 @@ final class SpiritualJourneyModelTests: XCTestCase {
         XCTAssertEqual(screen.stops.first { $0.id == "intention" }?.heading, "Niyet")
         XCTAssertEqual(screen.refreshNotice, "Yeni içerik alınamadı.")
         XCTAssertNil(repository.remembered)
+        XCTAssertEqual(screen.page?.date, dayKey(10))
+    }
+
+    func testClosedSpiritRefreshShowsTheServerMessage() async {
+        let repository = FakeSpiritRepository()
+        repository.pages["user"] = sampleJourney()
+        repository.refreshFailure = APIFailure(status: 404, message: "İçerik yok.", code: "content_not_found")
+        let screen = SpiritualJourneyViewModel(journey: repository)
+        await screen.load(userId: "user", now: istanbul(10))
+        await screen.refresh(role: "prayer", now: istanbul(10))
+        XCTAssertEqual(screen.refreshNotice, "İçerik yok.")
+        XCTAssertEqual(screen.stops.first { $0.id == "prayer" }?.heading, "Dua")
+        XCTAssertNil(repository.remembered)
+    }
+
+    func testEmptyPageIsLoadedAgainTheSameDay() async {
+        let repository = FakeSpiritRepository()
+        let screen = SpiritualJourneyViewModel(journey: repository)
+        await screen.load(userId: "user", now: istanbul(10))
+        XCTAssertEqual(repository.calls.count, 1)
+        XCTAssertTrue(screen.stops.allSatisfy(\.empty))
+        repository.pages["user"] = sampleJourney()
+        await screen.load(userId: "user", now: istanbul(10))
+        XCTAssertEqual(repository.calls.count, 2)
+        XCTAssertEqual(screen.stops.first { $0.id == "intention" }?.heading, "Niyet")
+    }
+
+    func testEmptyCardDoesNotCallRefresh() async {
+        let repository = FakeSpiritRepository()
+        repository.pages["user"] = JourneyPage(date: dayKey(10), intention: SpiritCard(id: "i1", title: "Niyet", summary: nil, body: "Niyet gövdesi", type: nil, arabicText: nil, quranVerse: nil))
+        let screen = SpiritualJourneyViewModel(journey: repository)
+        await screen.load(userId: "user", now: istanbul(10))
+        await screen.refresh(role: "prayer", now: istanbul(10))
+        XCTAssertTrue(repository.refreshCalls.isEmpty)
+        XCTAssertEqual(screen.stops.first { $0.id == "intention" }?.heading, "Niyet")
+        XCTAssertNil(screen.refreshNotice)
     }
 
     func testOpeningFavoritesShowsTheSavedList() async {
@@ -110,6 +174,86 @@ final class SpiritualJourneyModelTests: XCTestCase {
         XCTAssertTrue(screen.favoritesOpen)
         XCTAssertEqual(screen.favorites.map(\.title), ["Sabah duası"])
         XCTAssertNil(screen.favoritesNotice)
+    }
+
+    func testOpeningFavoritesAgainKeepsTheLoadedList() async {
+        let repository = FakeSpiritRepository()
+        repository.saved = [SpiritCard(id: "p1", title: "Sabah duası", summary: "Kısa metin", body: nil, type: "dua", arabicText: nil, quranVerse: nil)]
+        repository.pages["user"] = sampleJourney()
+        let screen = SpiritualJourneyViewModel(journey: repository)
+        await screen.load(userId: "user", now: istanbul(10))
+        let loaded = repository.favoriteListCalls
+        await screen.openFavorites()
+        await screen.openFavorites()
+        XCTAssertEqual(repository.favoriteListCalls, loaded)
+        XCTAssertEqual(screen.favorites.map(\.id), ["p1"])
+    }
+
+    func testRemovingAFavoriteUpdatesTheListAndAFailureRestoresIt() async {
+        let repository = FakeSpiritRepository()
+        repository.saved = [SpiritCard(id: "p1", title: "Sabah duası", summary: "Kısa metin", body: nil, type: "dua", arabicText: nil, quranVerse: nil)]
+        let screen = SpiritualJourneyViewModel(journey: repository)
+        await screen.openFavorites()
+        repository.favoriteFailure = APIFailure(status: 503, message: "Favori kaydedilemedi.")
+        await screen.toggleFavorite("p1")
+        XCTAssertEqual(screen.favorites.map(\.id), ["p1"])
+        XCTAssertTrue(screen.savedIds.contains("p1"))
+        XCTAssertEqual(screen.favoritesNotice, "Favori kaydedilemedi.")
+        repository.favoriteFailure = nil
+        await screen.toggleFavorite("p1")
+        XCTAssertTrue(screen.favorites.isEmpty)
+        XCTAssertFalse(screen.savedIds.contains("p1"))
+        XCTAssertNil(screen.favoritesNotice)
+    }
+
+    func testFavoritesFailureKeepsTheScreenAndDoesNotInventRows() async {
+        let repository = FakeSpiritRepository()
+        repository.favoritesFailure = APIFailure(status: 503, message: "Favoriler alınamadı.")
+        let screen = SpiritualJourneyViewModel(journey: repository)
+        await screen.openFavorites()
+        XCTAssertTrue(screen.favorites.isEmpty)
+        XCTAssertEqual(screen.favoritesNotice, "Favoriler alınamadı.")
+        repository.favoritesFailure = nil
+        repository.saved = [SpiritCard(id: "a1", title: "Ayet", summary: nil, body: "Meal", type: "ayet", arabicText: nil, quranVerse: nil)]
+        await screen.reloadFavorites()
+        XCTAssertEqual(screen.favorites.map(\.title), ["Ayet"])
+        XCTAssertNil(screen.favoritesNotice)
+    }
+
+    func testContentDetailKeepsTheJourneyAndShowsTheServerError() async {
+        let repository = FakeSpiritRepository()
+        repository.pages["user"] = sampleJourney()
+        repository.contentFailure = APIFailure(status: 404, message: "İçerik yok.", code: "content_not_found")
+        let screen = SpiritualJourneyViewModel(journey: repository)
+        await screen.load(userId: "user", now: istanbul(10))
+        await screen.loadContent("p1")
+        XCTAssertEqual(screen.detailNotice, "İçerik yok.")
+        XCTAssertNil(screen.detail)
+        XCTAssertEqual(screen.page?.prayer?.title, "Dua")
+        XCTAssertEqual(repository.calls.count, 1)
+    }
+
+    func testContentDetailLoadsThePublishedItem() async {
+        let repository = FakeSpiritRepository()
+        repository.pages["user"] = sampleJourney()
+        repository.saved = [SpiritCard(id: "r1", title: "Ayet", body: "Gövde", type: "ayet", mealSource: "Diyanet")]
+        let screen = SpiritualJourneyViewModel(journey: repository)
+        await screen.load(userId: "user", now: istanbul(10))
+        await screen.loadContent("r1")
+        XCTAssertEqual(screen.detail?.mealSource, "Diyanet")
+        XCTAssertNil(screen.detailNotice)
+        XCTAssertEqual(screen.page?.intention?.title, "Niyet")
+    }
+
+    func testFavoriteFailureDoesNotKeepAHeartTheServerRejected() async {
+        let repository = FakeSpiritRepository()
+        repository.pages["user"] = sampleJourney()
+        repository.favoriteFailure = APIFailure(status: 503, message: "Favori kaydedilemedi.")
+        let screen = SpiritualJourneyViewModel(journey: repository)
+        await screen.load(userId: "user", now: istanbul(10))
+        await screen.toggleFavorite("p1")
+        XCTAssertFalse(screen.savedIds.contains("p1"))
+        XCTAssertEqual(screen.favoritesNotice, "Favori kaydedilemedi.")
     }
 }
 
@@ -139,6 +283,98 @@ final class SpiritualJourneyRepositoryTests: XCTestCase {
         _ = try await repository.journey(userId: "ada", now: istanbul(11))
         _ = try await repository.journey(userId: "berk", now: istanbul(11))
         XCTAssertEqual(transport.calls.count, 3)
+    }
+
+    func testPublishedShapeDecodesFiveCards() async throws {
+        let transport = SpiritTransport()
+        transport.handlers["GET /api/v1/content/journey"] = (Data(publishedJourneyJSON.utf8), 200)
+        let page = try await makeRepository(transport).journey(userId: "user", now: istanbul(10))
+        let stops = SpiritualJourneyCopy.stops(from: page)
+        XCTAssertEqual(stops.first { $0.id == "intention" }?.detail, "Niyet metni")
+        XCTAssertEqual(stops.first { $0.id == "prayer" }?.detail, "Dua metni")
+        XCTAssertEqual(stops.first { $0.id == "reading" }?.label, "Ayet")
+        XCTAssertEqual(stops.first { $0.id == "reading" }?.detail, "Ayet gövdesi")
+        XCTAssertEqual(stops.first { $0.id == "reflection" }?.detail, "Düşünce metni")
+        XCTAssertEqual(stops.first { $0.id == "baby" }?.detail, "Adım metni")
+        XCTAssertFalse(stops.filter { $0.id != "dhikr" }.contains { $0.empty })
+    }
+
+    func testDecodeFailureIsNotStored() async throws {
+        let transport = SpiritTransport()
+        transport.handlers["GET /api/v1/content/journey"] = (Data("{".utf8), 200)
+        let repository = makeRepository(transport)
+        do {
+            _ = try await repository.journey(userId: "ada", now: istanbul(10))
+            XCTFail("Bozuk yanıt kabul edildi")
+        } catch let failure as APIFailure {
+            XCTAssertEqual(failure.message, SpiritualJourneyCopy.decode)
+        }
+        transport.handlers["GET /api/v1/content/journey"] = (Data(journeyJSON.utf8), 200)
+        let page = try await repository.journey(userId: "ada", now: istanbul(10))
+        XCTAssertEqual(page.intention?.title, "Niyet")
+        XCTAssertEqual(transport.calls.count, 2)
+    }
+
+    func testDiskCacheSurvivesRelaunchAndAFailedResponse() async throws {
+        let suite = "yonababy.journey.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let transport = SpiritTransport()
+        transport.handlers["GET /api/v1/content/journey"] = (Data(journeyJSON.utf8), 200)
+        let first = makeRepository(transport, defaults: defaults)
+        _ = try await first.journey(userId: "ada", now: istanbul(10))
+        XCTAssertEqual(transport.calls.count, 1)
+
+        transport.fault = URLError(.notConnectedToInternet)
+        transport.handlers["GET /api/v1/content/journey"] = (Data(#"{"date":"2026-10-10"}"#.utf8), 200)
+        let second = makeRepository(transport, defaults: defaults)
+        let cached = try await second.journey(userId: "ada", now: istanbul(10))
+        XCTAssertEqual(cached.intention?.title, "Niyet")
+        XCTAssertEqual(transport.calls.count, 1)
+        do {
+            _ = try await second.journey(userId: "berk", now: istanbul(10))
+            XCTFail("Başka kullanıcının önbelleği okundu")
+        } catch {
+            XCTAssertTrue(error is URLError)
+        }
+        let kept = try await second.journey(userId: "ada", now: istanbul(10))
+        XCTAssertEqual(kept.intention?.title, "Niyet")
+
+        second.journeyCache.clear(userId: "ada")
+        transport.fault = nil
+        transport.handlers["GET /api/v1/content/journey"] = (Data(#"{"date":"2026-10-10","intention":{"id":"i9","title":"Yeni niyet","body":"Yeni"}}"#.utf8), 200)
+        let third = makeRepository(transport, defaults: defaults)
+        let replaced = try await third.journey(userId: "ada", now: istanbul(10))
+        XCTAssertEqual(replaced.intention?.title, "Yeni niyet")
+    }
+
+    func testEmptyJourneyIsNotKeptForTheDay() async throws {
+        let transport = SpiritTransport()
+        transport.handlers["GET /api/v1/content/journey"] = (Data(#"{"date":"2026-10-10"}"#.utf8), 200)
+        let repository = makeRepository(transport)
+        let empty = try await repository.journey(userId: "ada", now: istanbul(10))
+        XCTAssertNil(empty.intention)
+        transport.handlers["GET /api/v1/content/journey"] = (Data(journeyJSON.utf8), 200)
+        let page = try await repository.journey(userId: "ada", now: istanbul(10))
+        XCTAssertEqual(page.intention?.title, "Niyet")
+        XCTAssertEqual(transport.calls.count, 2)
+    }
+
+    func testEmptyResponseDoesNotReplaceAStoredDay() async throws {
+        let suite = "yonababy.journey.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let transport = SpiritTransport()
+        transport.handlers["GET /api/v1/content/journey"] = (Data(journeyJSON.utf8), 200)
+        let repository = makeRepository(transport, defaults: defaults)
+        _ = try await repository.journey(userId: "ada", now: istanbul(10))
+        repository.remember(userId: "ada", page: JourneyPage(date: dayKey(10)), now: istanbul(10))
+        let reopened = makeRepository(transport, defaults: defaults)
+        let page = try await reopened.journey(userId: "ada", now: istanbul(10))
+        XCTAssertEqual(page.intention?.title, "Niyet")
+        XCTAssertEqual(transport.calls.count, 1)
     }
 
     func testConcurrentOpensShareOneRequest() async throws {
@@ -200,6 +436,34 @@ final class SpiritualJourneyRepositoryTests: XCTestCase {
         XCTAssertEqual(cached.intention?.title, "Niyet")
         XCTAssertEqual(transport.calls.filter { $0.contains("/api/v1/content/journey") && !$0.contains("refresh") }.count, 0)
     }
+
+    func testFavoriteHistoryAndContentUseTheAndroidPaths() async throws {
+        let transport = SpiritTransport()
+        transport.handlers["POST /api/v1/content/p1/favorite"] = (Data("{}".utf8), 201)
+        transport.handlers["DELETE /api/v1/content/p1/favorite"] = (Data("{}".utf8), 200)
+        transport.handlers["GET /api/v1/content/history"] = (Data(#"{"items":[{"id":"p1","title":"Dua"}]}"#.utf8), 200)
+        transport.handlers["GET /api/v1/content/p1"] = (Data(#"{"id":"p1","title":"Dua","body":"Gövde"}"#.utf8), 200)
+        let repository = makeRepository(transport)
+        try await repository.setFavorite(id: "p1", saved: true)
+        try await repository.setFavorite(id: "p1", saved: false)
+        let history = try await repository.history()
+        let item = try await repository.content(id: "p1")
+        XCTAssertEqual(history.map(\.title), ["Dua"])
+        XCTAssertEqual(item?.body, "Gövde")
+        transport.handlers["GET /api/v1/content/r1"] = (Data(#"{"id":"r1","title":"Ayet","body":"Meal","type":"ayet","mealSource":"Diyanet","surahName":"İnşirah","ayahNumber":5,"sources":[{"title":"Kur'an","organization":"Quran Foundation"}],"relatedHadiths":[{"id":"h1","title":"Hadis","collection":"Buhari","hadithNumber":"1"}],"quranVerse":{"arabicText":"Arapça","translationText":"Meal metni","chapterName":"İnşirah","verseNumber":5}}"#.utf8), 200)
+        let verse = try await repository.content(id: "r1")
+        XCTAssertEqual(verse?.quranVerse?.translationText, "Meal metni")
+        XCTAssertEqual(verse?.sources?.first?.title, "Kur'an")
+        XCTAssertEqual(verse?.relatedHadiths?.first?.id, "h1")
+        XCTAssertEqual(verse?.mealSource, "Diyanet")
+        XCTAssertEqual(transport.calls, [
+            "POST /api/v1/content/p1/favorite",
+            "DELETE /api/v1/content/p1/favorite",
+            "GET /api/v1/content/history",
+            "GET /api/v1/content/p1",
+            "GET /api/v1/content/r1",
+        ])
+    }
 }
 
 private func sampleJourney() -> JourneyPage {
@@ -225,10 +489,14 @@ private let journeyJSON = """
 {"date":"2026-10-10","week":12,"intention":{"id":"i1","title":"Niyet","body":"Niyet gövdesi"},"prayer":{"id":"p1","title":"Dua","body":"Dua gövdesi"},"reading":{"id":"r1","type":"ayet","title":"Ayet","body":"Ayet gövdesi","quranVerse":{"translationText":"Meal metni","arabicText":"Arapça"}},"reflection":{"id":"f1","title":"Tefekkür","summary":"Düşünce"},"dhikr":{"id":"d1","title":"Zikir","body":"Sübhanallah"},"babyNote":"Bebek notu"}
 """
 
-private func makeRepository(_ transport: SpiritTransport) -> SpiritualJourneyRepository {
+private let publishedJourneyJSON = """
+{"date":"2026-10-10","week":24,"intention":{"id":"i","type":"editorial","title":"Niyet","summary":"","body":"Niyet metni","purpose":"intention","sources":[{"title":"Kaynak","url":null}],"quranVerse":null},"prayer":{"id":"p","type":"dua","title":"Dua","summary":"","body":"Dua metni","sources":[],"quranVerse":null},"reading":{"id":"r","type":"ayet","title":"Ayet","summary":"","body":"Ayet gövdesi","arabicText":"Arapça","quranVerse":null,"sources":[]},"reflection":{"id":"f","type":"hadis","title":"Düşün","summary":"","body":"Düşünce metni","sources":[],"quranVerse":null},"dhikr":{"id":"d","title":"Zikir","body":"Sübhanallah"},"babyPrompt":{"id":"b","type":"editorial","title":"Küçük adım","summary":"","body":"Adım metni","purpose":"baby_note_prompt","sources":[],"quranVerse":null},"babyNote":null}
+"""
+
+private func makeRepository(_ transport: SpiritTransport, defaults: UserDefaults? = nil) -> SpiritualJourneyRepository {
     SpiritualJourneyRepository(
         api: APIClient(baseURL: APIConfiguration.fallback, transport: transport, accessToken: { "token" }),
-        journeyCache: JourneyDayCache()
+        journeyCache: JourneyDayCache(defaults: defaults)
     )
 }
 
@@ -269,8 +537,10 @@ private final class FakeSpiritRepository: SpiritualJourneyRepositoryProtocol, @u
 
     var saved: [SpiritCard] = []
     var favoritesFailure: Error?
+    var favoriteListCalls = 0
 
     func favorites() async throws -> [SpiritCard] {
+        favoriteListCalls += 1
         if let favoritesFailure { throw favoritesFailure }
         return saved
     }
@@ -278,6 +548,23 @@ private final class FakeSpiritRepository: SpiritualJourneyRepositoryProtocol, @u
     func remember(userId: String, page: JourneyPage, now: Date) {
         remembered = page
     }
+
+    var favoriteCalls: [(String, Bool)] = []
+    var favoriteFailure: Error?
+    func setFavorite(id: String, saved: Bool) async throws {
+        if let favoriteFailure { throw favoriteFailure }
+        favoriteCalls.append((id, saved))
+    }
+
+    func history() async throws -> [SpiritCard] { saved }
+    func themes() async throws -> [SpiritTheme] { [] }
+    var contentFailure: Error?
+    func content(id: String) async throws -> SpiritCard? {
+        if let contentFailure { throw contentFailure }
+        return saved.first { $0.id == id }
+    }
+    func catalog() async throws -> [SpiritCard] { saved }
+    func birthPreparation() async throws -> JourneyPage { JourneyPage(date: dayKey(10)) }
 }
 
 private final class SpiritPause: @unchecked Sendable {

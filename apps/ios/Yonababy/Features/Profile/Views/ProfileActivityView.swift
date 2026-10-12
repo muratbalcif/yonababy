@@ -132,6 +132,7 @@ struct ProfileActivitySection: View {
             .background(YonababyColor.white)
             .clipShape(RoundedRectangle(cornerRadius: 22))
             .overlay(RoundedRectangle(cornerRadius: 22).stroke(YonababyColor.border, lineWidth: 1))
+            .shadow(color: .black.opacity(0.06), radius: 2, y: 1)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(label), \(activity.ready ? count : 0)")
@@ -147,6 +148,7 @@ struct ProfileActivitySection: View {
             .background(YonababyColor.white)
             .clipShape(RoundedRectangle(cornerRadius: 22))
             .overlay(RoundedRectangle(cornerRadius: 22).stroke(YonababyColor.border, lineWidth: 1))
+            .shadow(color: .black.opacity(0.06), radius: 2, y: 1)
         }
         .buttonStyle(.plain)
     }

@@ -13,8 +13,12 @@ enum Endpoint {
     static let journal = "/api/v1/journal"
     static let journalLatest = "/api/v1/journal?limit=1"
 
-    static func journalList(page: Int, limit: Int) -> String {
-        "/api/v1/journal?page=\(page)&limit=\(limit)"
+    static func journalList(page: Int, limit: Int, week: Int? = nil) -> String {
+        var path = "/api/v1/journal?page=\(page)&limit=\(limit)"
+        if let week {
+            path += "&week=\(week)"
+        }
+        return path
     }
 
     static func journalEntry(_ id: String) -> String {
@@ -35,7 +39,19 @@ enum Endpoint {
         "/api/v1/journal/\(entryId)/media/\(mediaId)/content"
     }
     static let journey = "/api/v1/content/journey"
+    static let contentCatalog = "/api/v1/content"
     static let contentFavorites = "/api/v1/content/favorites"
+    static let contentHistory = "/api/v1/content/history"
+    static let contentThemes = "/api/v1/content/themes"
+    static let birthPreparation = "/api/v1/content/birth-preparation"
+
+    static func contentItem(_ id: String) -> String {
+        "/api/v1/content/\(id)"
+    }
+
+    static func contentFavorite(_ id: String) -> String {
+        "/api/v1/content/\(id)/favorite"
+    }
 
     static func journeyRefresh(role: String, exclude: String) -> String {
         var path = "/api/v1/content/journey/refresh?role=\(query(role))"
@@ -59,6 +75,8 @@ enum Endpoint {
     static let logout = "/api/v1/auth/logout"
     static let passwordResetRequest = "/api/v1/auth/password-reset/request"
     static let passwordResetConfirm = "/api/v1/auth/password-reset/confirm"
+    static let couple = "/api/v1/couple-sharing"
+    static let coupleInvitations = "/api/v1/couple-sharing/invitations"
     static let devices = "/api/v1/notifications/devices"
     static let notificationPreferences = "/api/v1/notifications/preferences"
     static let notificationUnread = "/api/v1/notifications/unread-count"

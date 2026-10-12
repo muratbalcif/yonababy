@@ -87,7 +87,7 @@ export class PregnancyService {
       }
     } else {
       try {
-        await this.store.createActive({ userId, ...dates });
+        await this.store.createActive({ userId, ...dates }, now);
       } catch (error) {
         if (error instanceof ActivePregnancyConflict) {
           throw new ApiError(409, 'conflict', 'Aktif gebelik zaten var.');

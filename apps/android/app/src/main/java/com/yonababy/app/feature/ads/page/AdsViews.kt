@@ -26,6 +26,7 @@ import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdView
 import com.yonababy.app.R
 import com.yonababy.app.feature.ads.model.AdUnits
+import com.yonababy.app.feature.ads.model.AdsSettings
 import com.yonababy.app.feature.ads.model.nativeAfterShown
 
 class CardCounter {
@@ -33,12 +34,14 @@ class CardCounter {
 }
 
 val LocalAdsOpen = compositionLocalOf { false }
+val LocalAdsSettings = compositionLocalOf { AdsSettings() }
 
 @Composable
 fun CountedCard(counter: CardCounter, placement: String, content: @Composable () -> Unit) {
+    val settings = LocalAdsSettings.current
     content()
     counter.shown += 1
-    if (nativeAfterShown(counter.shown, placement)) {
+    if (nativeAfterShown(counter.shown, placement, settings)) {
         NativeAd(placement)
     }
 }

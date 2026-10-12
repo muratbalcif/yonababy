@@ -11,6 +11,7 @@ enum AppLink: Equatable {
     case spirit(String)
     case care(String)
     case forum(topic: String, reply: String?)
+    case couple
 }
 
 enum DeepLinkParser {
@@ -21,6 +22,7 @@ enum DeepLinkParser {
         case "nur://subscription": return .subscription
         case "nur://profile": return .profile
         case "nur://profile/security": return .security
+        case "nur://couple": return .couple
         default: break
         }
         if let id = capture(value, #"^nur://daily-content/([^/]+)$"#) { return .daily(id) }

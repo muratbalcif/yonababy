@@ -84,6 +84,8 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | POST | `/api/v1/notifications/devices` | FCM jetonu. Gövde `deviceId`, `fcmToken`, `platform` (`ANDROID` veya `IOS`). Aynı kurulum ve jeton tek satırda güncellenir. Push verisi `type`, `notificationId`, `title`, `body`, `deepLink`, `referenceId` taşır; gezinme `deepLink` ile yapılır |
 | DELETE | `/api/v1/notifications/devices/{id}` | Cihazı pasifleştirir. Satır silinmez. Başkasının kaydı 404 |
 | POST | `/api/v1/notifications/admin` | `content.publish` ile sistem bildirimi. Gövde `title`, `body`, isteğe bağlı `deepLink`, `userId` veya `week`. Boş metin 400. Yönetim ekranı Bildirimler sayfasındadır |
+| GET | `/api/v1/ads/settings` | Reklam yerleşimi. Oturum gerekmez. Eksik veya sınır dışı alan varsayılanına döner. `0` o sıklığı veya yerel yerleşimi kapatır |
+| GET/PUT | `/api/v1/admin/ads/settings` | Aynı yerleşim. `content.view` veya `content.publish` okur, `content.publish` yazar. Sıklık ve konum 0–30, oturum zaman aşımı 60–3600 saniyedir. Geçersiz gövde 400 döner ve satır değişmez. Değişiklik `ads.settings_updated` denetimine yazılır |
 | GET/PATCH | `/api/v1/admin/notifications/config` | Bildirim sistemi ayarı. `notifications.config.view` okur, `notifications.config.manage` yazar. `maxAttempts` 1–5, gecikmeler 1–1440 dakika. Geçersiz jeton ve Firebase hata sınıfı bu uçtan değişmez. Değişiklik `notification.config_updated` denetimine yazılır |
 | GET | `/api/v1/admin/notifications/types` | Tür anahtarları. Kayıt yoksa tür açıktır |
 | PATCH | `/api/v1/admin/notifications/types/{type}` | `{ enabled }`. Kapalı tür kimseye gitmez. Denetim `notification.type_updated` |
@@ -100,7 +102,7 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | PATCH | `/api/v1/admin/notifications/schedules/{id}/toggle` | Aktif ve pasif arasında değiştirir |
 | DELETE | `/api/v1/admin/notifications/schedules/{id}` | Program satırını siler. Gönderilmiş bildirim durur |
 | POST | `/api/v1/admin/notifications/schedules/{id}/run` | `notifications.send`. Seçilen programı bugün bir kez mevcut bildirim hattından dener |
-| POST | `/api/v1/notifications/jobs/run` | `x-notification-job` sırrı eşleşirse günlük işi çalıştırır |
+| POST | `/api/v1/notifications/jobs/run` | `x-notification-job` sırrı eşleşirse günlük işi çalıştırır. Aynı iş, ilk gebelik kurulumundan `spouseInviteDelayHours` sonra `SPOUSE_INVITE_REMINDER` bildiriminin koşullarını bir kez dener. Bağlantı `nur://couple` dir. Ayrı zamanlayıcı yoktur |
 | GET/POST | `/api/v1/reminders` | Sahibin kişisel hatırlatmaları. En fazla 30. İstemciden gelen kullanıcı kimliği kabul edilmez |
 | GET/PATCH/DELETE | `/api/v1/reminders/{id}` | Ayrıntı, güncelleme ve silme. Başkasının kaydı 404 |
 | GET | `/api/v1/couple-sharing` | Eş paylaşım durumu. Misafirde `accountRequired`. Ham token dönmez |

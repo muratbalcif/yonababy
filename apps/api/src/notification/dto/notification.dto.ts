@@ -57,6 +57,10 @@ export class NotificationPreferencesDto {
 
   @IsOptional()
   @IsBoolean()
+  spouseInviteEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
   securityEnabled?: boolean;
 
   @IsOptional()
@@ -177,6 +181,12 @@ export class PatchNotificationConfigDto {
   @IsOptional()
   @IsBoolean()
   accountBypassQuietHours?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(168)
+  spouseInviteDelayHours?: number;
 }
 
 export class PatchNotificationTypeDto {

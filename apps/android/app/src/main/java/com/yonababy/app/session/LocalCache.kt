@@ -235,6 +235,12 @@ class LocalCache @Inject constructor(@ApplicationContext context: Context) : Ses
         prefs.edit().putLong(sessionBackgroundKey, time).apply()
     }
 
+    fun readAdsSettings(): String? = prefs.getString(adsSettingsKey, null)
+
+    fun writeAdsSettings(raw: String) {
+        prefs.edit().putString(adsSettingsKey, raw).apply()
+    }
+
     fun readDhikr(userId: String): String? {
         if (userId.isBlank()) {
             return null
@@ -255,6 +261,7 @@ class LocalCache @Inject constructor(@ApplicationContext context: Context) : Ses
 
     private companion object {
         const val ENTERED = "app.entered"
+        const val adsSettingsKey = "ads.settings"
     }
 
     private fun weekKey(userId: String, week: Int) = weekCacheKey(userId, week)

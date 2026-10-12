@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { ContentPreferences, StoredWeekSize, WeekDevelopment } from '@yonababy/shared';
 import { publishedContentRow, weekDevelopmentType, weekSizeType } from './published-content.js';
 import { PREGNANCY_STATUS } from './pregnancy-audit.js';
+import { defaultSpouseInviteDelayHours, openingSpouseReminder } from './spouse-reminder-plan.js';
 import {
   ActivePregnancyConflict,
   type PregnancyAuditWrite,
@@ -27,7 +28,12 @@ export class InMemoryPregnancyStore implements PregnancyStore {
   readonly activeThemes = new Set<string>();
   readonly weeks = new Map<number, WeekDevelopment>();
   readonly catalog: CatalogContentRow[] = [];
+  readonly reminders = new Map<string, { setupCompletedAt: string; dueAt: string; status: string }>();
   failNextWrite = false;
+
+  reminder(userId: string) {
+    return this.reminders.get(userId) ?? null;
+  }
 
   constructor(
     private readonly publishedCatalog?: (week: number) => WeekDevelopment | null,
@@ -47,10 +53,19 @@ export class InMemoryPregnancyStore implements PregnancyStore {
 
   async createActive(
     row: Pick<StoredPregnancy, 'userId' | 'startDate' | 'dueDate'>,
+    now?: Date,
   ): Promise<StoredPregnancy> {
     return this.transaction(() => {
       if (this.rows.some((item) => item.userId === row.userId && item.status === PREGNANCY_STATUS.active)) {
         throw new ActivePregnancyConflict();
+      }
+      const plan = openingSpouseReminder(this.reminders.has(row.userId), now ?? null, defaultSpouseInviteDelayHours);
+      if (plan) {
+        this.reminders.set(row.userId, {
+          setupCompletedAt: plan.setupCompletedAt.toISOString(),
+          dueAt: plan.spouseReminderDueAt.toISOString(),
+          status: plan.spouseReminderStatus,
+        });
       }
       const created: StoredPregnancy = {
         id: randomUUID(),

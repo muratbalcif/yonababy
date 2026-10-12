@@ -48,6 +48,8 @@ final class AppModel {
     var dhikrOpen = false
     var namesOpen = false
     var inboxOpen = false
+    var coupleOpen = false
+    var resumeCouple = false
     var forumTopic: String?
     var forumReply: String?
     var accountAuth = false
@@ -71,6 +73,7 @@ final class AppModel {
     let dhikrScreen: DhikrViewModel
     let namesScreen: BabyNameListViewModel
     let inboxScreen: InboxViewModel
+    let coupleScreen: CoupleInviteModel
     let bagScreen: HospitalBagViewModel
     let prenatalScreen: PrenatalViewModel
     let guideScreen: GuideViewModel
@@ -134,6 +137,15 @@ final class AppModel {
         self.birthForm = BirthFormModel(home: container.home)
         self.storyScreen = StoryViewModel(journal: container.journal, purchases: StoryPurchaseClient(api: container.api), checkout: StoreKitStoryCheckout())
         let ads = AdManager.live()
+        let api = container.api
+        ads.attachSettings(
+            read: { UserDefaults.standard.string(forKey: "ads.settings") },
+            write: { UserDefaults.standard.set($0, forKey: "ads.settings") },
+            fetch: {
+                let loaded: AdsSettings? = try? await api.get("/api/v1/ads/settings")
+                return loaded
+            }
+        )
         self.ads = ads
         self.journalPhotos = JournalPhotoModel(journal: container.journal, rewards: PhotoRewardBridge(ads: ads))
         self.communityList = CommunityListViewModel(community: container.community)
@@ -144,6 +156,7 @@ final class AppModel {
         self.dhikrScreen = DhikrViewModel(store: container.dhikr)
         self.namesScreen = BabyNameListViewModel(names: container.babyNames)
         self.inboxScreen = InboxViewModel(api: container.api)
+        self.coupleScreen = CoupleInviteModel(api: container.api)
         self.bagScreen = HospitalBagViewModel(bags: container.hospitalBag)
         self.prenatalScreen = PrenatalViewModel(tests: container.prenatal)
         self.guideScreen = GuideViewModel(guides: container.guide)
@@ -228,6 +241,10 @@ final class AppModel {
     func openAccountEntry(_ next: OnboardingStep) {
         notice = nil
         step = next
+        if coupleOpen {
+            resumeCouple = true
+            coupleOpen = false
+        }
         accountAuth = true
     }
 
@@ -373,8 +390,12 @@ final class AppModel {
         busy = true
         notice = nil
         var saved = false
+        let creating = (try? await homeRepository.pregnancy()) == nil
         do {
             _ = try await homeRepository.savePregnancy(kind: dateKind, date: dateText.trimmingCharacters(in: .whitespaces))
+            if creating {
+                await storeOpeningPreferences()
+            }
             entered = true
             flushLinks()
             homeScreen.reset()
@@ -389,6 +410,30 @@ final class AppModel {
         busy = false
         if saved {
             await loadHome()
+            await loadSpirit()
+        }
+    }
+
+    private func storeOpeningPreferences() async {
+        let current: ProfilePreferences
+        do {
+            current = try await api.get(Endpoint.preferences)
+        } catch {
+            APITrace.event("preferences read failed")
+            return
+        }
+        guard current.spirit else {
+            APITrace.event("preferences kept spirit=false")
+            return
+        }
+        do {
+            let saved: ProfilePreferences = try await api.patch(
+                Endpoint.preferences,
+                body: PreferenceWrite(growth: current.growth, spirit: current.spirit, care: current.care, journal: current.journal)
+            )
+            APITrace.event("preferences stored spirit=\(saved.spirit)")
+        } catch {
+            APITrace.event("preferences store failed")
         }
     }
 
@@ -501,7 +546,8 @@ final class AppModel {
         journalOpen = true
     }
 
-    func openJournal() {
+    func openJournal(week: Int? = nil) {
+        journalList.weekFilter = week
         journalOpen = true
     }
 
@@ -605,6 +651,9 @@ final class AppModel {
     }
 
     func signOut() {
+        if let userId = session?.userId {
+            homeRepository.journeyCache.clear(userId: userId)
+        }
         watch.clear()
         tokens.clear()
         session = nil
@@ -627,6 +676,9 @@ final class AppModel {
         dhikrOpen = false
         namesOpen = false
         inboxOpen = false
+        coupleOpen = false
+        resumeCouple = false
+        coupleScreen.reset()
         accountAuth = false
         editingDate = false
         explainNotices = false
@@ -638,21 +690,26 @@ final class AppModel {
     }
 
     private func spiritGlance(_ card: SpiritCard?) -> String {
-        guard let card else { return "" }
-        let body = (card.summary?.isEmpty == false ? card.summary : card.body) ?? ""
-        let text = card.title.isEmpty ? body : "\(card.title). \(body)"
-        return WatchFaceRules.clip(text, limit: 220)
+        watchSpiritCard(card)
     }
 
     private func publishSpirit(_ session: Session) {
         guard let page = spiritScreen.page, page.date == IstanbulDay.key(for: Date()) else { return }
         watch.publishSpirit(
             userId: session.userId,
-            day: page.date,
-            intention: spiritGlance(page.intention),
-            prayer: spiritGlance(page.prayer),
-            verse: spiritGlance(page.reading),
-            thought: spiritGlance(page.reflection)
+            draft: WatchSpiritDraft(
+                day: page.date,
+                intention: spiritGlance(page.intention),
+                prayer: spiritGlance(page.prayer),
+                verse: spiritGlance(page.reading),
+                thought: spiritGlance(page.reflection),
+                step: spiritGlance(page.babyPrompt),
+                intentionId: page.intention?.id ?? "",
+                prayerId: page.prayer?.id ?? "",
+                verseId: page.reading?.id ?? "",
+                thoughtId: page.reflection?.id ?? "",
+                stepId: page.babyPrompt?.id ?? ""
+            )
         )
     }
 
@@ -688,6 +745,9 @@ final class AppModel {
             tab = .community
         case .profile, .security:
             tab = .profile
+        case .couple:
+            tab = .profile
+            coupleOpen = true
         }
     }
 
@@ -705,6 +765,11 @@ final class AppModel {
         if let previous = session?.userId, !previous.isEmpty, previous != next.userId {
             watch.clear()
             homeScreen.reset()
+            spiritScreen.reset()
+            homeRepository.journeyCache.clear(userId: previous)
+            coupleOpen = false
+            resumeCouple = false
+            coupleScreen.reset()
         }
         session = next
     }

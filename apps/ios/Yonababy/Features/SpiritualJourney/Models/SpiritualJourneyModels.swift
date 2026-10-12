@@ -14,7 +14,10 @@ enum SpiritualJourneyCopy {
     static let missingPrayer = "Bugün için yayımlanmış bir dua yok."
     static let missingReading = "Bugün için yayımlanmış bir ayet yok."
     static let missingReflection = "Bugün için yayımlanmış bir tefekkür yok."
+    static let missingStep = "Bugün için yayımlanmış bir küçük adım yok."
     static let failed = "Manevi yolculuk alınamadı."
+    static let offline = "İnternet bağlantısı yok."
+    static let decode = "Yanıt okunamadı."
 
     static func weekLine(_ week: Int?) -> String? {
         guard let week else { return nil }
@@ -28,11 +31,9 @@ enum SpiritualJourneyCopy {
             stop("reading", readingLabel(page.reading), page.reading, empty: missingReading),
             stop("reflection", "Tefekkür", page.reflection, empty: missingReflection),
         ]
+        //items.append(baby(page))
         if let dhikr = page.dhikr {
             items.append(stop("dhikr", "Zikir", dhikr, empty: ""))
-        }
-        if page.babyPrompt != nil || page.babyNote?.nilIfEmpty != nil {
-            items.append(baby(page))
         }
         return items
     }
@@ -58,21 +59,25 @@ enum SpiritualJourneyCopy {
         )
     }
 
+    
     private static func baby(_ page: JourneyPage) -> SpiritStop {
-        let heading = page.babyPrompt?.title.nilIfEmpty ?? "Bebeğe not"
-        let detail = page.babyNote?.nilIfEmpty ?? page.babyPrompt?.body?.nilIfEmpty ?? page.babyPrompt?.summary?.nilIfEmpty ?? ""
+        let detail = page.babyPrompt?.body?.nilIfEmpty ?? page.babyPrompt?.summary?.nilIfEmpty ?? page.babyNote?.nilIfEmpty ?? ""
+        if page.babyPrompt == nil, detail.isEmpty {
+            return SpiritStop(id: "baby", label: "Bebeğe not", heading: missingStep, detail: "", arabic: nil, empty: true)
+        }
+        let heading = page.babyPrompt?.title.nilIfEmpty ?? "Küçük Adım"
         return SpiritStop(id: "baby", label: "Bebeğe not", heading: heading, detail: detail, arabic: nil, empty: detail.isEmpty)
     }
 
     private static func detail(_ item: SpiritCard) -> String {
-        let verse = item.quranVerse?.translationText?.nilIfEmpty
+        let verse = SpiritReadingText.plain(item.quranVerse?.translationText).nilIfEmpty
         if item.type == "ayet", let verse {
             return verse
         }
-        return item.body?.nilIfEmpty ?? item.summary?.nilIfEmpty ?? ""
+        return SpiritReadingText.plain(item.body).nilIfEmpty ?? SpiritReadingText.plain(item.summary).nilIfEmpty ?? ""
     }
 
     private static func arabic(_ item: SpiritCard) -> String? {
-        item.quranVerse?.arabicText?.nilIfEmpty ?? item.arabicText?.nilIfEmpty
+        SpiritReadingText.plain(item.quranVerse?.arabicText).nilIfEmpty ?? SpiritReadingText.plain(item.arabicText).nilIfEmpty
     }
 }

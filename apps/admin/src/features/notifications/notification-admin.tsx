@@ -25,6 +25,7 @@ type Runtime = {
   quietHoursEnd: string;
   securityBypassQuietHours: boolean;
   accountBypassQuietHours: boolean;
+  spouseInviteDelayHours: number;
 };
 
 type Summary = {

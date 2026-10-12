@@ -24,6 +24,8 @@ data class WatchFace(
     val verse: String = "",
     val thought: String = "",
     val spiritDay: String = "",
+    val length: String = "",
+    val weight: String = "",
 )
 
 data class WatchEnvelope(
@@ -96,6 +98,9 @@ data class WatchSummary(
     val syncedLabel: String,
     val weekNumber: String?,
     val daysRemaining: Int?,
+    val mark: String? = null,
+    val length: String? = null,
+    val weight: String? = null,
 )
 
 fun watchSummary(face: WatchFace?): WatchSummary {
@@ -139,6 +144,9 @@ fun watchSummary(face: WatchFace?): WatchSummary {
         face.syncedLabel,
         week.toString(),
         face.daysRemaining,
+        "$week+$day",
+        face.length.ifBlank { null },
+        face.weight.ifBlank { null },
     )
 }
 

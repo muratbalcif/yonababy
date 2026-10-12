@@ -309,20 +309,22 @@ class SpiritViewModel @Inject constructor(
         if (userId.isBlank() || journey == null || journey.date != today()) return
         watch.publishSpirit(
             userId = userId,
-            intention = glance(journey.intention),
-            prayer = glance(journey.prayer),
-            verse = glance(journey.reading),
-            thought = glance(journey.reflection),
+            intention = watchSpiritGlance(journey.intention),
+            prayer = watchSpiritGlance(journey.prayer),
+            verse = watchSpiritGlance(journey.reading),
+            thought = watchSpiritGlance(journey.reflection),
             spiritDay = journey.date,
             syncedAt = Instant.now().toString(),
             syncedLabel = watchSyncedLabel(),
         )
     }
 
-    private fun glance(item: SpiritItem?): String {
-        if (item == null) return ""
-        val body = item.summary.ifBlank { item.body }
-        val titled = if (item.title.isBlank()) body else "${item.title}. $body"
-        return WatchFaceRules.clip(titled, 220)
-    }
+}
+
+internal fun watchSpiritGlance(item: SpiritItem?): String {
+    if (item == null) return ""
+    val translation = item.quranVerse?.translationText?.trim().orEmpty()
+    val body = if (item.type == "ayet" && translation.isNotEmpty()) translation else item.summary.ifBlank { item.body }
+    val titled = if (item.title.isBlank()) body else "${item.title}. $body"
+    return WatchFaceRules.clip(titled, 220)
 }
