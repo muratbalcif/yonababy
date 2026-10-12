@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { syncHospitalBagCatalog } from './sync-hospital-bag-catalog.js';
 import { Injectable } from '@nestjs/common';
 import { isHospitalBagPriority, isHospitalBagUnit } from '@yonababy/shared';
 import { assertStaffPermission } from '../access/assert-staff.js';
@@ -18,6 +19,11 @@ const itemCodePattern = /^[a-z0-9-]{2,64}$/;
 @Injectable()
 export class HospitalBagAdminService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async syncCatalog(actorId: string) {
+    await assertStaffPermission(this.prisma, actorId, 'content.edit');
+    return syncHospitalBagCatalog(this.prisma);
+  }
 
   async catalog(actorId: string) {
     await assertStaffPermission(this.prisma, actorId, 'content.view');
