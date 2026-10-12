@@ -10,11 +10,6 @@ struct BabyView: View {
         baby.focusWeek ?? baby.browsedWeek?.week ?? home.board?.week
     }
 
-    private func sizeFor(_ week: Int) -> WeekSize? {
-        guard baby.browsedWeek?.week == week else { return nil }
-        return baby.browsedWeek?.size
-    }
-
     private func open(_ week: Int) {
         baby.accountId = shell.session?.userId ?? ""
         Task { await baby.openWeek(week) }
@@ -42,13 +37,18 @@ struct BabyView: View {
                     self.weekBody(week)
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(YonababyColor.background)
+        .background(Color.white.ignoresSafeArea())
+        .yonababyBars()
         .onChange(of: shownWeek) { _, _ in
             section = "bebek"
+        }
+        .task(id: shownWeek) {
+            guard let week = shownWeek, home.board?.status != "born" else { return }
+            await shell.journalList.loadMemory(week: week)
         }
         .task {
             baby.accountId = shell.session?.userId ?? ""
@@ -71,7 +71,7 @@ struct BabyView: View {
                 Image(systemName: "chevron.left")
                     .font(YonababyFont.sectionTitle)
                     .foregroundStyle(YonababyColor.ink)
-                    .frame(width: 44, height: 44)
+                    .frame(width: 48, height: 48)
             }
             .accessibilityLabel("Geri")
             Text("Haftalık gelişim")
@@ -85,30 +85,32 @@ struct BabyView: View {
                 Image(systemName: "square.and.arrow.up")
                     .font(YonababyFont.bodyLarge)
                     .foregroundStyle(YonababyColor.ink)
-                    .frame(width: 44, height: 44)
+                    .frame(width: 48, height: 48)
             }
             .accessibilityLabel("Paylaş")
         }
     }
 
+    private var page: WeekPayload? {
+        guard let week = shownWeek, baby.browsedWeek?.week == week else { return nil }
+        return baby.browsedWeek
+    }
+
     private var shareText: String {
         let week = shownWeek ?? 0
-        var lines = ["\(week). hafta"]
-        if let name = baby.browsedWeek?.size?.comparisonName.nilIfEmpty {
-            lines[0] += " · \(name)"
-        }
-        if let week = shownWeek, let size = sizeFor(week) {
-            var measure = baby.amount(size.length.value, size.length.unit)
-            if let weight = size.weight {
-                measure += ", \(baby.amount(weight.value, weight.unit))"
+        let name = page?.size?.comparisonName.nilIfEmpty
+        var lines = [name == nil ? "\(week). hafta" : "\(week). hafta · \(name ?? "")"]
+        if let size = page?.size, page?.timing != "unknown" {
+            lines.append("Yaklaşık boy: \(baby.lengthAmount(size.length))")
+            if let weight = size.weight, let amount = baby.weightAmount(weight) {
+                lines.append("Yaklaşık ağırlık: \(amount.replacingOccurrences(of: " gr", with: " g"))")
             }
-            lines.append(measure)
-            if let kind = baby.measurementShort(size.length.measurementType) {
-                lines.append("Ölçüm \(kind.lowercased()) bazlı.")
+            if let kind = baby.measurementLine(size.length.measurementType) {
+                lines.append(kind)
             }
             lines.append(HomeCopy.sizeDisclaimer)
         }
-        if let note = baby.browsedWeek?.content?.babyDevelopment?.nilIfEmpty {
+        if let note = page?.content?.babyDevelopment?.nilIfEmpty {
             lines.append("")
             lines.append(note)
         }
@@ -146,41 +148,42 @@ struct BabyView: View {
     }
 
     private func weekChips(_ selected: Int) -> some View {
-        let start = min(max(selected - 2, 0), 35)
-        let end = min(start + 6, 41)
-        let weeks = Array(start...end)
-        return GeometryReader { geo in
-            let spacing: CGFloat = 4
-            let count = CGFloat(weeks.count)
-            let side = min(44, max(32, (geo.size.width - spacing * (count - 1)) / count))
-            HStack(spacing: spacing) {
-                ForEach(weeks, id: \.self) { week in
-                    let on = week == selected
-                    Button("\(week)") { open(week) }
-                        .font(on ? YonababyFont.button : YonababyFont.body)
-                        .frame(width: side, height: side)
-                        .foregroundStyle(on ? YonababyColor.deepFuchsia : YonababyColor.ink)
-                        .background(on ? YonababyColor.fuchsiaWash : YonababyColor.white)
-                        .clipShape(Circle())
-                        .overlay(Circle().stroke(on ? YonababyColor.fuchsia : YonababyColor.border, lineWidth: 1))
-                        .accessibilityLabel("\(week). hafta")
-                        .accessibilityAddTraits(on ? .isSelected : [])
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(0...41, id: \.self) { week in
+                        let on = week == selected
+                        Button("\(week)") { open(week) }
+                            .buttonStyle(.plain)
+                            .font(on ? YonababyFont.button : YonababyFont.bodySmall)
+                            .foregroundStyle(on ? Color.white : YonababyColor.ink)
+                            .frame(width: 48, height: 48)
+                            .background(on ? YonababyColor.fuchsia : YonababyColor.fuchsiaWash)
+                            .clipShape(Circle())
+                            .overlay(Circle().stroke(on ? YonababyColor.fuchsia : YonababyColor.border, lineWidth: 1))
+                            .accessibilityLabel(on ? "\(week). hafta, seçili" : "\(week). hafta")
+                            .accessibilityAddTraits(on ? .isSelected : [])
+                            .id(week)
+                    }
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onAppear { proxy.scrollTo(selected, anchor: .center) }
+            .onChange(of: selected) { _, week in
+                withAnimation { proxy.scrollTo(week, anchor: .center) }
+            }
         }
-        .frame(height: 44)
     }
 
     @ViewBuilder
     private func weekBody(_ week: Int) -> some View {
-        if let current = baby.browsedWeek?.currentWeek, baby.browsedWeek?.week != current {
+        if let current = page?.currentWeek, page?.week != current {
             Button("Güncel haftaya dön") { open(current) }
+                .buttonStyle(.plain)
                 .font(YonababyFont.button)
-                .frame(minHeight: 44, alignment: .leading)
+                .frame(minHeight: 48, alignment: .leading)
                 .foregroundStyle(YonababyColor.fuchsia)
         }
-        if baby.weekBusy && baby.browsedWeek == nil {
+        if baby.weekBusy && page == nil {
             Text("Gelişim notu yükleniyor.")
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
@@ -190,100 +193,115 @@ struct BabyView: View {
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
             Button("Tekrar dene") { open(week) }
+                .buttonStyle(.plain)
                 .font(YonababyFont.button)
-                .frame(minHeight: 44, alignment: .leading)
+                .frame(minHeight: 48, alignment: .leading)
                 .foregroundStyle(YonababyColor.deepFuchsia)
         }
-        if baby.browsedWeek?.timing == "future" {
-            Text("Bu hafta henüz gelmedi. Not, sunucunun yayımladığı metindir.")
+        if baby.weekNotice == nil, page?.timing == "future" {
+            Text("Bu hafta genel bir bilgilendirmedir. Kişisel bir tahmin değildir.")
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
         }
         titleBlock(week)
         illustration(week)
+        if let size = page?.size, page?.timing != "unknown" {
+            measurements(size)
+        }
         sectionTabs
-        let developmentShown = section == "anne" || baby.browsedWeek?.content?.babyDevelopment?.nilIfEmpty != nil
+        let developmentShown = section == "anne" || page?.content != nil
         if section == "anne" {
-            gradientCard(title: "Sende bu hafta", lines: publishedLines(baby.browsedWeek?.content?.motherChanges ?? ""), empty: "Bu hafta için anne notu yok.")
+            noteCard(title: "Sende bu hafta", lines: weekParagraphs(page?.content?.motherChanges ?? ""), empty: "Bu hafta için anne notu yok.")
+        } else if page?.content == nil {
+            Text("Bu hafta için bebek notu yok.")
+                .font(YonababyFont.bodyLarge)
+                .foregroundStyle(YonababyColor.muted)
         } else {
-            if let size = sizeFor(week) {
-                stats(size)
-            }
-            if let note = baby.browsedWeek?.content?.babyDevelopment?.nilIfEmpty {
-                babyCard(note, notes: baby.browsedWeek?.content?.notes)
-            } else if baby.browsedWeek != nil {
-                Text("Bu hafta için bebek notu yok.")
-                    .font(YonababyFont.bodyLarge)
-                    .foregroundStyle(YonababyColor.muted)
-            }
+            noteCard(title: "Bebekte bu hafta", lines: weekParagraphs(page?.content?.babyDevelopment ?? ""), empty: nil, footnote: page?.content?.summary?.nilIfEmpty)
         }
         if developmentShown, shell.ads.showsNative(after: 2, placement: "baby") {
             NativeAdSlot(unitID: shell.ads.nativeUnitID, visible: shell.ads.nativeVisible, placement: "baby")
         }
-        if let summary = baby.browsedWeek?.content?.summary?.nilIfEmpty {
-            Text(summary)
-                .font(YonababyFont.body)
-                .foregroundStyle(YonababyColor.muted)
-                .lineSpacing(4)
-        }
-        weekRuler(week)
-        if sizeFor(week) != nil {
-            Text(HomeCopy.sizeDisclaimer)
-                .font(YonababyFont.bodySmall)
-                .foregroundStyle(YonababyColor.muted)
-                .lineSpacing(4)
+        BabyWorldCard(
+            babyName: home.board?.babyName,
+            memories: shell.journalList,
+            onChooseName: { shell.openNames() },
+            onAddMemory: {
+                shell.journalPhotos.clear()
+                shell.journalDetail.reset()
+                shell.journalEditor.beginCreate()
+                shell.openJournal()
+            },
+            onOpenMemory: { entry in
+                shell.journalEditor.reset()
+                shell.journalDetail.open(entry)
+                shell.openJournal()
+            },
+            onOpenMemories: {
+                shell.journalDetail.reset()
+                shell.journalEditor.reset()
+                shell.openJournal(week: week)
+            },
+            onRetryMemories: { Task { await shell.journalList.loadMemory(week: week) } }
+        )
+        if shell.ads.bannerVisible {
+            BannerAdView(unitID: shell.ads.bannerUnitID)
         }
     }
 
     private func titleBlock(_ week: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            let name = sizeFor(week)?.comparisonName.nilIfEmpty
-            Text(name == nil ? "\(week). hafta" : "\(week). hafta · \(name ?? "")")
+            if let trimester = home.board?.trimester, (1...3).contains(trimester) {
+                Text("\(trimester). trimester")
+                    .font(YonababyFont.badge)
+                    .foregroundStyle(YonababyColor.fuchsia)
+                    .lineLimit(1)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(YonababyColor.fuchsiaWash)
+                    .clipShape(Capsule())
+            }
+            Text("\(week). Hafta")
                 .font(YonababyFont.heroTitle)
                 .foregroundStyle(YonababyColor.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            if let size = sizeFor(week) {
-                let measure = [baby.amount(size.length.value, size.length.unit), size.weight.map { baby.amount($0.value, $0.unit) }]
-                    .compactMap { $0 }
-                    .joined(separator: ", ")
-                Text(measure)
-                    .font(YonababyFont.bodyLarge)
-                    .foregroundStyle(YonababyColor.ink)
-                if let kind = baby.measurementShort(size.length.measurementType) {
-                    Text("Ölçüm \(kind.lowercased()) bazlı.")
-                        .font(YonababyFont.bodySmall)
-                        .foregroundStyle(YonababyColor.muted)
-                }
-            }
+                .lineLimit(1)
+            Text("Birlikte büyümeye devam ediyoruz.")
+                .font(YonababyFont.body)
+                .foregroundStyle(YonababyColor.muted)
+                .lineLimit(2)
         }
     }
 
     private func illustration(_ week: Int) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let art = YonababyArt.image("week_baby_\(week)") {
+        VStack(alignment: .leading, spacing: 12) {
+            if (2...41).contains(week), let art = YonababyArt.image("week_baby_\(week)") {
                 Color.clear
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 240)
+                    .aspectRatio(16 / 9, contentMode: .fit)
                     .overlay {
                         Image(uiImage: art)
                             .resizable()
                             .scaledToFill()
                     }
                     .clipped()
-                    .clipShape(RoundedRectangle(cornerRadius: 28))
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
                     .accessibilityLabel("\(week). hafta gelişim çizimi")
             } else {
                 Text("Bu hafta için gelişim çizimi yok.")
                     .font(YonababyFont.body)
                     .foregroundStyle(YonababyColor.muted)
-                    .frame(maxWidth: .infinity, minHeight: 168)
-                    .background(YonababyColor.fuchsiaWash)
-                    .clipShape(RoundedRectangle(cornerRadius: 28))
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .padding(16)
             }
             Text("Gelişim çizimidir. Tıbbi görüntü veya ölçü değildir.")
                 .font(YonababyFont.caption)
                 .foregroundStyle(YonababyColor.muted)
         }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(YonababyColor.fuchsiaWash)
+        .clipShape(RoundedRectangle(cornerRadius: 24))
+        .shadow(color: Color.black.opacity(0.08), radius: 2, y: 1)
     }
 
     private var sectionTabs: some View {
@@ -291,9 +309,12 @@ struct BabyView: View {
             ForEach([("bebek", "Bebek"), ("anne", "Anne")], id: \.0) { key, label in
                 let on = section == key
                 Button(label) { section = key }
-                    .font(YonababyFont.cardTitle)
+                    .buttonStyle(.plain)
+                    .font(YonababyFont.bodySmall)
                     .foregroundStyle(on ? Color.white : YonababyColor.ink)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .contentShape(Rectangle())
                     .background(on ? YonababyColor.fuchsia : Color.clear)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .accessibilityAddTraits(on ? .isSelected : [])
@@ -305,138 +326,80 @@ struct BabyView: View {
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(YonababyColor.border, lineWidth: 1))
     }
 
-    private func stats(_ size: WeekSize) -> some View {
-        HStack(spacing: 8) {
-            stat(baby.amount(size.length.value, size.length.unit), "Boy", YonababyColor.fuchsiaWash)
-            if let weight = size.weight {
-                stat(baby.amount(weight.value, weight.unit), "Kilo", YonababyColor.sageWash)
+    private func measurements(_ size: WeekSize) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                measureCard("Boy", baby.lengthAmount(size.length))
+                if let weight = size.weight, let amount = baby.weightAmount(weight) {
+                    measureCard("Ağırlık", amount)
+                }
             }
-            if let kind = baby.measurementShort(size.length.measurementType) {
-                stat(kind, "Ölçüm", YonababyColor.border)
+            if let line = baby.measurementLine(size.length.measurementType) {
+                Text(line)
+                    .font(YonababyFont.bodySmall)
+                    .foregroundStyle(YonababyColor.muted)
             }
-        }
-    }
-
-    private func stat(_ value: String, _ label: String, _ wash: Color) -> some View {
-        VStack(spacing: 2) {
-            Text(value)
-                .font(YonababyFont.cardTitle)
-                .foregroundStyle(YonababyColor.ink)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .minimumScaleFactor(0.75)
-            Text(label)
-                .font(YonababyFont.caption)
+            Text(HomeCopy.sizeDisclaimer)
+                .font(YonababyFont.bodySmall)
                 .foregroundStyle(YonababyColor.muted)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 14)
-        .background(YonababyColor.white)
-        .clipShape(RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).stroke(wash, lineWidth: 1))
     }
 
-    private func babyCard(_ body: String, notes: String?) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Bebekte bu hafta")
+    private func measureCard(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label)
+                .font(YonababyFont.bodySmall)
+                .foregroundStyle(YonababyColor.muted)
+            Text(value)
                 .font(YonababyFont.sectionTitle)
-            ForEach(publishedLines(body), id: \.self) { line in
-                Text("• \(line)")
-                    .font(YonababyFont.body)
-                    .lineSpacing(4)
-            }
-            if let notes = notes?.nilIfEmpty {
-                Text(notes)
-                    .font(YonababyFont.bodySmall)
-                    .lineSpacing(4)
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.white.opacity(0.12))
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-            }
-            Text("Gelişim kişiden kişiye değişebilir. Bu not teşhis veya tedavi önerisi değildir.")
-                .font(YonababyFont.caption)
-                .foregroundStyle(Color.white.opacity(0.8))
+                .foregroundStyle(YonababyColor.ink)
         }
-        .foregroundStyle(Color.white)
-        .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LinearGradient(colors: [YonababyColor.deepFuchsia, YonababyColor.fuchsia], startPoint: .top, endPoint: .bottom))
-        .clipShape(RoundedRectangle(cornerRadius: 28))
-        .accessibilityElement(children: .combine)
+        .padding(16)
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(YonababyColor.border, lineWidth: 1))
+        .accessibilityLabel("\(label) \(value)")
     }
 
-    private func gradientCard(title: String, lines: [String], empty: String) -> some View {
+    private func noteCard(title: String, lines: [String], empty: String?, footnote: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(YonababyFont.sectionTitle)
-            if lines.isEmpty {
+            Text(title)
+                .font(YonababyFont.button)
+                .foregroundStyle(YonababyColor.ink)
+            if lines.isEmpty, let empty {
                 Text(empty)
                     .font(YonababyFont.bodyLarge)
-                    .foregroundStyle(Color.white.opacity(0.8))
-            } else {
-                ForEach(lines, id: \.self) { line in
-                    Text("• \(line)")
-                        .font(YonababyFont.body)
-                        .lineSpacing(4)
+                    .foregroundStyle(YonababyColor.muted)
+            }
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                Text(line)
+                    .font(YonababyFont.bodySmall)
+                    .foregroundStyle(YonababyColor.ink)
+            }
+            if empty == nil {
+                Text("Gelişim kişiden kişiye değişebilir. Bu not teşhis veya tedavi önerisi değildir.")
+                    .font(YonababyFont.caption)
+                    .foregroundStyle(YonababyColor.muted)
+                if let footnote {
+                    Text(footnote)
+                        .font(YonababyFont.badge)
+                        .foregroundStyle(YonababyColor.muted)
                 }
             }
         }
-        .foregroundStyle(Color.white)
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LinearGradient(colors: [YonababyColor.deepFuchsia, YonababyColor.fuchsia], startPoint: .top, endPoint: .bottom))
-        .clipShape(RoundedRectangle(cornerRadius: 28))
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: 24))
+        .overlay(RoundedRectangle(cornerRadius: 24).stroke(YonababyColor.border, lineWidth: 1))
         .accessibilityElement(children: .combine)
     }
 
-    private func weekRuler(_ week: Int) -> some View {
-        let start = max(week - 8, 0)
-        let end = min(week + 8, 41)
-        let span = max(end - start, 1)
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Haftanın yeri")
-                    .font(YonababyFont.sectionTitle)
-                    .foregroundStyle(YonababyColor.ink)
-                Spacer()
-                Text("\(week). hf")
-                    .font(YonababyFont.badge)
-                    .foregroundStyle(YonababyColor.deepFuchsia)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(YonababyColor.fuchsiaWash)
-                    .clipShape(Capsule())
-            }
-            Text("Çubuklar haftayı gösterir. Boy ölçüsü veya normal aralık değildir.")
-                .font(YonababyFont.caption)
-                .foregroundStyle(YonababyColor.muted)
-            HStack(alignment: .bottom, spacing: 4) {
-                ForEach(start...end, id: \.self) { mark in
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(mark == week ? YonababyColor.fuchsia : YonababyColor.fuchsiaWash)
-                        .frame(height: CGFloat(18 + ((mark - start) * 36 / span)))
-                        .frame(maxWidth: .infinity)
-                }
-            }
-            .frame(height: 72, alignment: .bottom)
-            HStack {
-                Text("\(start). hf")
-                Spacer()
-                Text("\(end). hf")
-            }
-            .font(YonababyFont.caption)
-            .foregroundStyle(YonababyColor.muted)
-        }
-        .padding(16)
-        .background(YonababyColor.white)
-        .clipShape(RoundedRectangle(cornerRadius: 28))
-        .overlay(RoundedRectangle(cornerRadius: 28).stroke(YonababyColor.fuchsiaWash, lineWidth: 1))
-    }
-
-    private func publishedLines(_ text: String) -> [String] {
+    private func weekParagraphs(_ text: String) -> [String] {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
-        guard let regex = try? NSRegularExpression(pattern: "(?<=[.!?])\\s+|\\n+") else { return [trimmed] }
+        guard let regex = try? NSRegularExpression(pattern: "\\n\\s*\\n") else { return [trimmed] }
         let ns = trimmed as NSString
         var parts: [String] = []
         var cursor = 0

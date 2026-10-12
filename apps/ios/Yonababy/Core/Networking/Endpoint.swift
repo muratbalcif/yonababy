@@ -13,8 +13,12 @@ enum Endpoint {
     static let journal = "/api/v1/journal"
     static let journalLatest = "/api/v1/journal?limit=1"
 
-    static func journalList(page: Int, limit: Int) -> String {
-        "/api/v1/journal?page=\(page)&limit=\(limit)"
+    static func journalList(page: Int, limit: Int, week: Int? = nil) -> String {
+        var path = "/api/v1/journal?page=\(page)&limit=\(limit)"
+        if let week {
+            path += "&week=\(week)"
+        }
+        return path
     }
 
     static func journalEntry(_ id: String) -> String {

@@ -12,6 +12,12 @@ final class JournalListViewModel {
     var page = 1
     var hasMore = false
     var thumbs: [String: Data] = [:]
+    var weekFilter: Int?
+    var memoryWeek: Int?
+    var memoryItems: [JournalEntry] = []
+    var memoryBusy = false
+    var memoryFailed = false
+    var memoryHasMore = false
 
     init(journal: any JournalRepositoryProtocol) {
         self.journal = journal
@@ -23,7 +29,7 @@ final class JournalListViewModel {
         notice = nil
         defer { busy = false }
         do {
-            let result = try await journal.list(page: 1)
+            let result = try await journal.list(page: 1, limit: 20, week: weekFilter)
             items = result.items
             page = result.page
             hasMore = result.hasMore
@@ -43,7 +49,7 @@ final class JournalListViewModel {
         notice = nil
         defer { busy = false }
         do {
-            let result = try await journal.list(page: page + 1)
+            let result = try await journal.list(page: page + 1, limit: 20, week: weekFilter)
             items += result.items
             page = result.page
             hasMore = result.hasMore
@@ -59,6 +65,29 @@ final class JournalListViewModel {
         thumbs[id] = data
     }
 
+    func loadMemory(week: Int) async {
+        guard (0...41).contains(week) else { return }
+        memoryWeek = week
+        memoryItems = []
+        memoryFailed = false
+        memoryHasMore = false
+        memoryBusy = true
+        defer { memoryBusy = false }
+        do {
+            let result = try await journal.list(page: 1, limit: 20, week: week)
+            guard memoryWeek == week else { return }
+            memoryItems = result.items
+            memoryHasMore = result.hasMore
+            if let first = result.items.first {
+                await fillCovers([first])
+            }
+        } catch {
+            guard memoryWeek == week else { return }
+            memoryItems = []
+            memoryFailed = true
+        }
+    }
+
     func reset() {
         items = []
         thumbs = [:]
@@ -66,6 +95,12 @@ final class JournalListViewModel {
         notice = nil
         page = 1
         hasMore = false
+        weekFilter = nil
+        memoryWeek = nil
+        memoryItems = []
+        memoryBusy = false
+        memoryFailed = false
+        memoryHasMore = false
     }
 
     private func fillCovers(_ entries: [JournalEntry]) async {

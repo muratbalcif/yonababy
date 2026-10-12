@@ -2,6 +2,7 @@ import Foundation
 
 protocol JournalRepositoryProtocol: Sendable {
     func list(page: Int, limit: Int) async throws -> JournalListPage
+    func list(page: Int, limit: Int, week: Int?) async throws -> JournalListPage
     func read(id: String) async throws -> JournalEntry
     func create(_ body: JournalWriteBody) async throws -> JournalEntry
     func update(id: String, body: JournalWriteBody) async throws -> JournalEntry
@@ -23,6 +24,10 @@ extension JournalRepositoryProtocol {
         try await list(page: page, limit: 20)
     }
 
+    func list(page: Int, limit: Int, week: Int?) async throws -> JournalListPage {
+        try await list(page: page, limit: limit)
+    }
+
     func mediaList(entryId: String) async throws -> [JournalMediaItem] { [] }
     func mediaContent(entryId: String, mediaId: String) async throws -> Data { Data() }
 
@@ -39,7 +44,11 @@ struct JournalRepository: JournalRepositoryProtocol, Sendable {
     var api: APIClient
 
     func list(page: Int, limit: Int) async throws -> JournalListPage {
-        try await api.get(Endpoint.journalList(page: page, limit: limit))
+        try await list(page: page, limit: limit, week: nil)
+    }
+
+    func list(page: Int, limit: Int, week: Int?) async throws -> JournalListPage {
+        try await api.get(Endpoint.journalList(page: page, limit: limit, week: week))
     }
 
     func read(id: String) async throws -> JournalEntry {

@@ -136,7 +136,7 @@ final class HomeBabyTests: XCTestCase {
         baby.weekNotice = "yeniden"
         await baby.openWeek(8)
         XCTAssertEqual(baby.browsedWeek?.size?.weight?.value, 300)
-        XCTAssertNil(baby.weekNotice)
+        XCTAssertEqual(baby.weekNotice, "Gelişim notu alınamadı. Son kaydedilen not gösteriliyor.")
     }
 
     func testBrokenSizeDoesNotDropTheWeekNote() throws {

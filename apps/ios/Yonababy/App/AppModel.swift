@@ -510,7 +510,8 @@ final class AppModel {
         journalOpen = true
     }
 
-    func openJournal() {
+    func openJournal(week: Int? = nil) {
+        journalList.weekFilter = week
         journalOpen = true
     }
 
