@@ -1,9 +1,9 @@
 /**
- * Published UNSW Embryology teaching reference table (LMP/gestational weeks).
+ * Editorial candidate reference table. Values require clinical/source verification before publishing.
  * 8–19: crown-rump; 20–41: crown-heel. These are educational reference
  * estimates, NOT patient-specific ultrasound results or diagnostic centiles.
  * 0–7 deliberately omitted. Do not extrapolate.
- * Source: https://embryology.med.unsw.edu.au/embryology/index.php?title=Template%3AHuman_fetal_length-weight_table
+ * Reference URL is provided for manual source verification; do not auto-publish these values.
  */
 export const WEEK_SIZE_REFERENCE_URL =
   'https://embryology.med.unsw.edu.au/embryology/index.php?title=Template%3AHuman_fetal_length-weight_table';
