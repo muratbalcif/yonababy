@@ -81,14 +81,23 @@ type IntentionSeedStore = {
   };
 };
 
-export async function seedDailyIntentions(store: IntentionSeedStore): Promise<number> {
-  if (process.env.NODE_ENV === 'production') {
-    return 0;
-  }
+export async function applyDailyIntentionSync(store: IntentionSeedStore): Promise<{ added: number; skipped: number; total: number }> {
   const existing = await store.dailyIntention.findMany({ select: { id: true } });
   const pending = pendingDailyIntentionSeeds(existing.map((row) => row.id));
   for (const row of pending) {
     await store.dailyIntention.create({ data: row });
   }
-  return pending.length;
+  return {
+    added: pending.length,
+    skipped: DAILY_INTENTION_SEEDS.length - pending.length,
+    total: DAILY_INTENTION_SEEDS.length,
+  };
+}
+
+export async function seedDailyIntentions(store: IntentionSeedStore): Promise<number> {
+  if (process.env.NODE_ENV === 'production') {
+    return 0;
+  }
+  const report = await applyDailyIntentionSync(store);
+  return report.added;
 }

@@ -65,6 +65,23 @@ export default function IntentionsPage() {
     setOpen(true);
   }
 
+  async function syncCatalog() {
+    if (!window.confirm('Eksik hazır niyetler yayımlanmış olarak eklenecek. Var olan metinler değişmeyecek.')) {
+      return;
+    }
+    setBusy(true);
+    setMessage('Aktarılıyor…');
+    try {
+      const report = await adminRequest<{ added: number; skipped: number; total: number }>('/admin/content/intentions/sync', { method: 'POST' });
+      const note = `${report.added} niyet eklendi, ${report.skipped} kayıt atlandı.`;
+      await load(setRows, setMessage, setCanEdit, setCanPublish, setCanArchive, status, date, undated, query, note);
+    } catch (caught: unknown) {
+      setMessage(caught instanceof Error ? caught.message : 'Aktarım tamamlanamadı.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function onSave(event: { preventDefault(): void }, publish: boolean) {
     event.preventDefault();
     if (!form.title.trim() || !form.text.trim()) {
@@ -109,7 +126,10 @@ export default function IntentionsPage() {
           <h1>Niyetler</h1>
           <p className="lede">Taslak mobil listede görünmez. Tarihi boş yayımlanmış niyet genel havuza girer. Tarihi dolu niyet yalnız o İstanbul gününde seçilir.</p>
         </div>
-        {canEdit ? <button type="button" className="primary" onClick={beginCreate}>Yeni niyet</button> : null}
+        <div className="toolbar">
+          {canPublish ? <button type="button" disabled={busy} onClick={() => void syncCatalog()}>Hazır niyetleri aktar</button> : null}
+          {canEdit ? <button type="button" className="primary" onClick={beginCreate}>Yeni niyet</button> : null}
+        </div>
       </header>
       <form className="toolbar" onSubmit={(event) => void search(event)}>
         <input aria-label="Ara" placeholder="Başlık veya metin" value={query} onChange={(event) => setQuery(event.target.value)} />

@@ -25,6 +25,12 @@ export class DailyIntentionAdminController {
     return this.intentions.create(principal.userId, dto);
   }
 
+  @Post('sync')
+  @HttpCode(200)
+  sync(@CurrentAuth() principal: AccessPrincipal) {
+    return this.intentions.syncCatalog(principal.userId);
+  }
+
   @Patch(':id')
   update(@CurrentAuth() principal: AccessPrincipal, @Param('id') id: string, @Body() dto: SaveDailyIntentionDto) {
     return this.intentions.update(principal.userId, id, dto);

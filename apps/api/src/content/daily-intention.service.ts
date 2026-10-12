@@ -14,6 +14,7 @@ import {
 import { assertStaffPermission } from '../access/assert-staff.js';
 import { ApiError } from '../common/api-error.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { applyDailyIntentionSync } from './daily-intention-seed.js';
 import type { SaveDailyIntentionDto } from './dto/daily-intention.dto.js';
 import { daysBefore, utcDate } from './daily.service.js';
 
@@ -110,6 +111,20 @@ export class DailyIntentionService {
       orderBy: [{ publishDate: 'desc' }, { priority: 'desc' }, { title: 'asc' }],
     });
     return { items: rows.map(toAdmin) };
+  }
+
+  async syncCatalog(actorId: string) {
+    await assertStaffPermission(this.prisma, actorId, 'content.publish');
+    const report = await applyDailyIntentionSync(this.prisma);
+    await this.prisma.auditLog.create({
+      data: {
+        actorId,
+        action: 'intention.sync',
+        targetType: 'daily_intention',
+        note: `Hazır niyet aktarımı: ${report.added} eklendi, ${report.skipped} atlandı.`,
+      },
+    });
+    return report;
   }
 
   async create(actorId: string, dto: SaveDailyIntentionDto) {

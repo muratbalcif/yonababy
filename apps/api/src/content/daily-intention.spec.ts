@@ -7,7 +7,7 @@ import {
   spiritualNoticeContentId,
   type DailyIntentionCandidate,
 } from '@yonababy/shared';
-import { DAILY_INTENTION_SEEDS, pendingDailyIntentionSeeds, seedDailyIntentions } from './daily-intention-seed.js';
+import { DAILY_INTENTION_SEEDS, applyDailyIntentionSync, pendingDailyIntentionSeeds, seedDailyIntentions } from './daily-intention-seed.js';
 
 const date = '2026-10-10';
 const user = 'user-a';
@@ -127,6 +127,15 @@ describe('daily intention selection', () => {
       process.env.NODE_ENV = previous;
     }
     expect(created).toHaveLength(239);
+    const present = {
+      dailyIntention: {
+        findMany: async () => DAILY_INTENTION_SEEDS.map((row) => ({ id: row.id })),
+        create: async () => {
+          throw new Error('Var olan niyet yeniden yazıldı.');
+        },
+      },
+    };
+    await expect(applyDailyIntentionSync(present)).resolves.toEqual({ added: 0, skipped: 240, total: 240 });
   });
 
   it('does not let a viewer edit intentions', () => {
