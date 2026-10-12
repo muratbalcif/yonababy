@@ -1247,6 +1247,21 @@ model BlogArticleRevision {
   @@unique([articleId, version])
 }
 
+model AdPlacementConfig {
+  id                      String   @id @default("default")
+  enabled                 Boolean  @default(true)
+  interstitialEvery       Int      @default(4)
+  topicRewardedEvery      Int      @default(3)
+  replyRewardedEvery      Int      @default(3)
+  homeNativePosition      Int      @default(2)
+  spiritualNativePosition Int      @default(2)
+  babyNativePosition      Int      @default(2)
+  forumBannerEvery        Int      @default(3)
+  sessionTimeout          Int      @default(300)
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt @default(now())
+}
+
 model BlogBookmark {
   userId    String      @db.Uuid
   articleId String      @db.Uuid

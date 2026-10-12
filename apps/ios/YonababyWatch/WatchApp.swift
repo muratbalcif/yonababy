@@ -7,6 +7,8 @@ struct YonababyWatchApp: App {
     var body: some Scene {
         WindowGroup {
             WatchRoot(model: model)
+                .background(WatchColor.canvas.ignoresSafeArea())
+                .preferredColorScheme(.dark)
                 .task { model.activate() }
         }
     }

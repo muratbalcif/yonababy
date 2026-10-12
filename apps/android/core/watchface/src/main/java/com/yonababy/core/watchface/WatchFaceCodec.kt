@@ -57,6 +57,8 @@ object WatchFaceCodec {
         if (face.verse.isNotBlank()) json.put("verse", face.verse)
         if (face.thought.isNotBlank()) json.put("thought", face.thought)
         if (face.spiritDay.isNotBlank()) json.put("spiritDay", face.spiritDay)
+        if (face.length.isNotBlank()) json.put("length", face.length)
+        if (face.weight.isNotBlank()) json.put("weight", face.weight)
         return json
     }
 
@@ -81,6 +83,8 @@ object WatchFaceCodec {
         verse = json.optString("verse"),
         thought = json.optString("thought"),
         spiritDay = json.optString("spiritDay"),
+        length = json.optString("length"),
+        weight = json.optString("weight"),
     )
 
     private fun JSONObject.optionalInt(key: String): Int? = if (has(key) && !isNull(key)) optInt(key) else null

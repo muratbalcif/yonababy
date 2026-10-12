@@ -92,7 +92,54 @@ final class WatchFaceTests: XCTestCase {
         XCTAssertEqual(summary.weekTitle, "24. Hafta")
         XCTAssertEqual(summary.detail, "24 hafta 3 gün")
         XCTAssertEqual(summary.progressPercent, 61)
+        XCTAssertEqual(summary.mark, "24+3")
         XCTAssertEqual(summary.remaining, "Doğuma 122 gün kaldı")
+        XCTAssertNil(summary.length)
+        XCTAssertNil(summary.weight)
+    }
+
+    func testSyncedSizeIsShownAndAMissingSizeStaysBlank() {
+        var measured = sample(userId: "u1")
+        measured.length = "16,5 cm"
+        measured.weight = "300 g"
+        let summary = watchSummary(measured)
+        XCTAssertEqual(summary.length, "16,5 cm")
+        XCTAssertEqual(summary.weight, "300 g")
+        var raw = measured.plist()
+        raw.removeValue(forKey: "weight")
+        let decoded = WatchFace.parse(raw)
+        XCTAssertEqual(decoded?.length, "16,5 cm")
+        XCTAssertNil(decoded?.weight)
+        let board = HomeBoard(week: 8, day: 2, daysRemaining: 200, development: "Not", dailyTitle: "Bugün", dailySummary: "", intentionTitle: "Niyet", weekPage: WeekPayload(week: 8, currentWeek: 8, timing: "current", content: nil, size: WeekSize(comparisonName: "Limon", length: WeekLength(value: 6.5, unit: "cm", measurementType: "crown_rump"), weight: nil)))
+        let face = WatchSnapshot.make(userId: "u1", status: "registered", board: board)
+        XCTAssertEqual(face.length, "6,5 cm")
+        XCTAssertNil(face.weight)
+        XCTAssertEqual(face.week, 8)
+        XCTAssertEqual(face.daysRemaining, 200)
+        let verse = SpiritCard(id: "v", title: "Ayet", summary: "", body: "", type: "ayet", quranVerse: SpiritVerseCard(translationText: "Meal"))
+        let journey = JourneyPage(date: "2026-10-12", intention: SpiritCard(id: "i", title: "Niyet", summary: "Sabır"), reading: verse)
+        var withSpirit = board
+        withSpirit.journey = journey
+        let synced = WatchSnapshot.make(userId: "u1", status: "registered", board: withSpirit)
+        XCTAssertEqual(synced.spiritDay, "2026-10-12")
+        XCTAssertEqual(synced.intention, "Niyet. Sabır")
+        XCTAssertEqual(synced.verse, "Ayet. Meal")
+        XCTAssertEqual(synced.intentionId, "i")
+        var stepped = withSpirit
+        var page = stepped.journey
+        page?.babyPrompt = SpiritCard(id: "s1", title: "Küçük Adım", summary: nil, body: "Bir cümle", type: nil, arabicText: nil, quranVerse: nil)
+        stepped.journey = page
+        let withStep = WatchSnapshot.make(userId: "u1", status: "registered", board: stepped)
+        XCTAssertEqual(withStep.step, "Küçük Adım. Bir cümle")
+        XCTAssertEqual(withStep.stepId, "s1")
+        var today = withStep
+        today.spiritDay = WatchFaceRules.istanbulDay(now: Date())
+        let lines = WatchFaceRules.spiritLines(today)
+        XCTAssertEqual(lines.map(\.title), ["Niyet", "Ayet", "Küçük Adım"])
+        today.spiritDay = "2000-01-01"
+        XCTAssertTrue(WatchFaceRules.spiritLines(today).isEmpty)
+        withSpirit.spiritEnabled = false
+        XCTAssertEqual(WatchSnapshot.make(userId: "u1", status: "registered", board: withSpirit).spiritDay, "")
     }
 
     func testBornAndMissingDateAreDifferentStates() {

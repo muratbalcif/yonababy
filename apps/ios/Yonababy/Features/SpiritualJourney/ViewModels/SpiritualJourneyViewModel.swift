@@ -18,6 +18,7 @@ final class SpiritualJourneyViewModel {
     var favorites: [SpiritCard] = []
     var favoritesBusy = false
     var favoritesNotice: String?
+    var savedIds: Set<String> = []
     private var shown: [String: [String]] = [:]
 
     init(journey: any SpiritualJourneyRepositoryProtocol) {
@@ -41,6 +42,8 @@ final class SpiritualJourneyViewModel {
             refreshNotice = nil
             refreshing = []
             shown = [:]
+            savedIds = []
+            favorites = []
             self.userId = userId
             self.day = day
         }
@@ -58,6 +61,7 @@ final class SpiritualJourneyViewModel {
             let next = try await journey.journey(userId: userId, now: now)
             guard ticket == generation, self.userId == userId, self.day == day else { return }
             page = next
+            await refreshSaved()
         } catch is CancellationError {
             return
         } catch let failure as APIFailure {
@@ -106,6 +110,33 @@ final class SpiritualJourneyViewModel {
         }
     }
 
+    func toggleFavorite(_ id: String) async {
+        let saved = savedIds.contains(id)
+        savedIds = saved ? savedIds.subtracting([id]) : savedIds.union([id])
+        do {
+            try await journey.setFavorite(id: id, saved: !saved)
+            favoritesNotice = nil
+        } catch is CancellationError {
+            savedIds = saved ? savedIds.union([id]) : savedIds.subtracting([id])
+        } catch let failure as APIFailure {
+            savedIds = saved ? savedIds.union([id]) : savedIds.subtracting([id])
+            favoritesNotice = failure.message
+        } catch {
+            savedIds = saved ? savedIds.union([id]) : savedIds.subtracting([id])
+            favoritesNotice = "Favori kaydedilemedi."
+        }
+    }
+
+    private func refreshSaved() async {
+        do {
+            let items = try await journey.favorites()
+            favorites = items
+            savedIds = Set(items.map(\.id))
+        } catch {
+            return
+        }
+    }
+
     func openFavorites() async {
         favoritesOpen = true
         favoritesBusy = true
@@ -132,6 +163,7 @@ final class SpiritualJourneyViewModel {
         favorites = []
         favoritesBusy = false
         favoritesNotice = nil
+        savedIds = []
         shown = [:]
         busy = false
         userId = nil

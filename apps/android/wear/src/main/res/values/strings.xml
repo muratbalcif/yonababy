@@ -14,7 +14,10 @@
     <string name="watch_complication_week">Gebelik haftası</string>
     <string name="watch_complication_remaining">Doğuma kalan</string>
     <string name="watch_complication_progress">Gebelik ilerlemesi</string>
-    <string name="common_brand">yonababy</string>
+    <string name="common_brand">YonaBaby</string>
+    <string name="watch_length">Boy</string>
+    <string name="watch_weight">Kilo</string>
+    <string name="watch_size_missing">Boy ve kilo bu senkronda yok.</string>
     <string name="watch_dhikr">Zikirmatik</string>
     <string name="watch_spirit">Manevi Yolculuk</string>
     <string name="watch_reset">Sıfırla</string>

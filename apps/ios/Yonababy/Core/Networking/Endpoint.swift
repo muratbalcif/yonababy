@@ -35,7 +35,19 @@ enum Endpoint {
         "/api/v1/journal/\(entryId)/media/\(mediaId)/content"
     }
     static let journey = "/api/v1/content/journey"
+    static let contentCatalog = "/api/v1/content"
     static let contentFavorites = "/api/v1/content/favorites"
+    static let contentHistory = "/api/v1/content/history"
+    static let contentThemes = "/api/v1/content/themes"
+    static let birthPreparation = "/api/v1/content/birth-preparation"
+
+    static func contentItem(_ id: String) -> String {
+        "/api/v1/content/\(id)"
+    }
+
+    static func contentFavorite(_ id: String) -> String {
+        "/api/v1/content/\(id)/favorite"
+    }
 
     static func journeyRefresh(role: String, exclude: String) -> String {
         var path = "/api/v1/content/journey/refresh?role=\(query(role))"

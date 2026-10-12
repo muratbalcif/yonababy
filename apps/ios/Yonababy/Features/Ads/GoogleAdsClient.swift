@@ -8,7 +8,7 @@ import GoogleMobileAds
 @MainActor
 final class GoogleFullScreenClient: NSObject, FullScreenAdClient, FullScreenContentDelegate {
     private var interstitial: InterstitialAd?
-    private var rewarded: RewardedAd?
+    private var rewarded: RewardedInterstitialAd?
     private var interstitialContinuation: CheckedContinuation<Bool, Never>?
     private var rewardContinuation: CheckedContinuation<AdRewardResult, Never>?
     private var earned = false
@@ -29,7 +29,7 @@ final class GoogleFullScreenClient: NSObject, FullScreenAdClient, FullScreenCont
             }
         }
         if rewarded == nil {
-            RewardedAd.load(with: configuration.rewarded, request: Request()) { [weak self] ad, _ in
+            RewardedInterstitialAd.load(with: configuration.rewarded, request: Request()) { [weak self] ad, _ in
                 Task { @MainActor in
                     self?.rewarded = ad
                 }

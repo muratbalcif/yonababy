@@ -506,6 +506,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APS_ENVIRONMENT = development;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Yonababy/Yonababy.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -538,6 +539,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APS_ENVIRONMENT = production;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Yonababy/Yonababy.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -558,11 +560,11 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = 1;
-				YONABABY_ADMOB_APP_ID = "ca-app-pub-3940256099942544~1458002511";
-				YONABABY_ADMOB_BANNER_ID = "";
-				YONABABY_ADMOB_INTERSTITIAL_ID = "";
-				YONABABY_ADMOB_NATIVE_ID = "";
-				YONABABY_ADMOB_REWARDED_ID = "";
+				YONABABY_ADMOB_APP_ID = "ca-app-pub-9057596586284356~6463216939";
+				YONABABY_ADMOB_BANNER_ID = "ca-app-pub-9057596586284356/2089777529";
+				YONABABY_ADMOB_INTERSTITIAL_ID = "ca-app-pub-9057596586284356/3122912737";
+				YONABABY_ADMOB_NATIVE_ID = "ca-app-pub-9057596586284356/3645481905";
+				YONABABY_ADMOB_REWARDED_ID = "ca-app-pub-9057596586284356/1809831060";
 			};
 			name = Release;
 		};
@@ -643,6 +645,7 @@
 		W10000000000000000000015 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = YonababyWatch/YonababyWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -666,6 +669,7 @@
 		W10000000000000000000016 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = YonababyWatch/YonababyWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;

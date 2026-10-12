@@ -2,6 +2,11 @@ package com.yonababy.app
 
 import com.yonababy.app.feature.ads.model.AdGate
 import com.yonababy.app.feature.ads.model.AdsConfig
+import com.yonababy.app.feature.ads.model.AdsSettings
+import com.yonababy.app.feature.ads.model.AdsSettingsBook
+import com.yonababy.app.feature.ads.model.AdsSettingsSync
+import com.yonababy.app.feature.ads.model.encodeAdsSettings
+import com.yonababy.app.feature.ads.model.sanitizeAdsSettings
 import com.yonababy.app.feature.ads.model.AgeStatus
 import com.yonababy.app.feature.ads.model.ConsentStatus
 import com.yonababy.app.feature.ads.model.adHostUsable
@@ -16,12 +21,19 @@ import com.yonababy.app.feature.ads.model.previewAction
 import com.yonababy.app.feature.ads.model.recordAppSession
 import com.yonababy.app.feature.ads.model.shouldShowAds
 import com.yonababy.app.session.userScopedKey
+import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AdsPolicyTest {
+    @After
+    fun resetSettings() {
+        AdsSettingsBook.reset()
+    }
+
     @Test
     fun forumListPlacesABannerAfterEveryThirdTopic() {
         val slots = (0 until 9).filter { forumBannerAfter(it) }
@@ -36,8 +48,58 @@ class AdsPolicyTest {
         assertTrue(nativeAfterShown(2, "baby"))
         assertFalse(nativeAfterShown(1, "spiritual"))
         assertFalse(nativeAfterShown(3, "baby"))
-        assertTrue(nativeAfterShown(3, "home"))
+        assertTrue(nativeAfterShown(2, "home"))
+        assertFalse(nativeAfterShown(1, "home"))
+        assertFalse(nativeAfterShown(3, "home"))
+    }
+
+    @Test
+    fun nativePositionFollowsTheSharedSetting() {
+        for (position in listOf(2, 3, 4)) {
+            AdsSettingsBook.replace(AdsSettings(homeNativePosition = position, spiritualNativePosition = position, babyNativePosition = position))
+            assertTrue(nativeAfterShown(position, "home"))
+            assertFalse(nativeAfterShown(position - 1, "home"))
+            assertTrue(nativeAfterShown(position, "spiritual"))
+            assertTrue(nativeAfterShown(position, "baby"))
+            assertEquals(position == 2, nativeAfterShown(2, "baby"))
+        }
+        AdsSettingsBook.replace(AdsSettings(homeNativePosition = 0, spiritualNativePosition = 0, babyNativePosition = 0, forumBannerEvery = 0, interstitialEvery = 0, topicRewardedEvery = 0))
         assertFalse(nativeAfterShown(2, "home"))
+        assertFalse(nativeAfterShown(2, "spiritual"))
+        assertFalse(nativeAfterShown(2, "baby"))
+        assertFalse(forumBannerAfter(2))
+        val step = recordAppSession(3)
+        assertFalse(step.show)
+        assertFalse(step.counted)
+        assertEquals(3, step.count)
+        assertEquals(AdGate.Allow, previewAction(2, AdsConfig.topicRewardedEvery, adsOn = true))
+        assertEquals(2, advanceAction(2, AdsConfig.topicRewardedEvery, adsOn = true, rewarded = false))
+    }
+
+    @Test
+    fun invalidSettingsFallBackAndAFailedRefreshKeepsTheCache() = runBlocking {
+        val sanitized = sanitizeAdsSettings("""{"enabled":false,"homeNativePosition":80,"forumBannerEvery":0,"sessionTimeout":10}""")
+        assertFalse(sanitized.enabled)
+        assertEquals(2, sanitized.homeNativePosition)
+        assertEquals(0, sanitized.forumBannerEvery)
+        assertEquals(300, sanitized.sessionTimeout)
+        var stored = encodeAdsSettings(AdsSettings(homeNativePosition = 4))
+        var calls = 0
+        val sync = AdsSettingsSync(
+            readCache = { stored },
+            writeCache = { stored = it },
+            fetch = {
+                calls += 1
+                throw IllegalStateException("down")
+            },
+        )
+        sync.restore()
+        assertEquals(4, AdsSettingsBook.current.homeNativePosition)
+        assertFalse(sync.refresh(false))
+        assertFalse(sync.refresh(false))
+        assertEquals(1, calls)
+        assertEquals(4, AdsSettingsBook.current.homeNativePosition)
+        assertFalse(shouldShowAds(premium = true))
     }
 
     @Test

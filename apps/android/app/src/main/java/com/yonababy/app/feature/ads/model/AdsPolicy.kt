@@ -1,15 +1,105 @@
 package com.yonababy.app.feature.ads.model
 
+data class AdsSettings @JvmOverloads constructor(
+    val enabled: Boolean = true,
+    val interstitialEvery: Int = 4,
+    val topicRewardedEvery: Int = 3,
+    val replyRewardedEvery: Int = 3,
+    val homeNativePosition: Int = 2,
+    val spiritualNativePosition: Int = 2,
+    val babyNativePosition: Int = 2,
+    val forumBannerEvery: Int = 3,
+    val sessionTimeout: Int = 300,
+)
+
+object AdsSettingsBook {
+    @Volatile
+    var current: AdsSettings = AdsSettings()
+        private set
+
+    fun replace(next: AdsSettings) {
+        current = next
+    }
+
+    fun reset() {
+        current = AdsSettings()
+    }
+}
+
 object AdsConfig {
-    const val enabled = true
-    const val interstitialEvery = 4
-    const val topicRewardedEvery = 3
-    const val replyRewardedEvery = 3
-    const val homeNativePosition = 2
-    const val spiritualNativePosition = 2
-    const val babyNativePosition = 2
-    const val forumBannerEvery = 3
-    const val sessionTimeoutMs = 5 * 60 * 1000L
+    val enabled: Boolean get() = AdsSettingsBook.current.enabled
+    val interstitialEvery: Int get() = AdsSettingsBook.current.interstitialEvery
+    val topicRewardedEvery: Int get() = AdsSettingsBook.current.topicRewardedEvery
+    val replyRewardedEvery: Int get() = AdsSettingsBook.current.replyRewardedEvery
+    val homeNativePosition: Int get() = AdsSettingsBook.current.homeNativePosition
+    val spiritualNativePosition: Int get() = AdsSettingsBook.current.spiritualNativePosition
+    val babyNativePosition: Int get() = AdsSettingsBook.current.babyNativePosition
+    val forumBannerEvery: Int get() = AdsSettingsBook.current.forumBannerEvery
+    val sessionTimeoutMs: Long get() = AdsSettingsBook.current.sessionTimeout * 1000L
+}
+
+private class AdsSettingsWire {
+    var enabled: Boolean? = null
+    var interstitialEvery: Int? = null
+    var topicRewardedEvery: Int? = null
+    var replyRewardedEvery: Int? = null
+    var homeNativePosition: Int? = null
+    var spiritualNativePosition: Int? = null
+    var babyNativePosition: Int? = null
+    var forumBannerEvery: Int? = null
+    var sessionTimeout: Int? = null
+}
+
+private val adsGson = com.google.gson.Gson()
+
+fun sanitizeAdsSettings(raw: String?): AdsSettings {
+    if (raw.isNullOrBlank()) return AdsSettings()
+    val wire = runCatching { adsGson.fromJson(raw, AdsSettingsWire::class.java) }.getOrNull() ?: return AdsSettings()
+    return AdsSettings(
+        enabled = wire.enabled ?: true,
+        interstitialEvery = bounded(wire.interstitialEvery, 0, 30, 4),
+        topicRewardedEvery = bounded(wire.topicRewardedEvery, 0, 30, 3),
+        replyRewardedEvery = bounded(wire.replyRewardedEvery, 0, 30, 3),
+        homeNativePosition = bounded(wire.homeNativePosition, 0, 30, 2),
+        spiritualNativePosition = bounded(wire.spiritualNativePosition, 0, 30, 2),
+        babyNativePosition = bounded(wire.babyNativePosition, 0, 30, 2),
+        forumBannerEvery = bounded(wire.forumBannerEvery, 0, 30, 3),
+        sessionTimeout = bounded(wire.sessionTimeout, 60, 3600, 300),
+    )
+}
+
+fun encodeAdsSettings(settings: AdsSettings): String = adsGson.toJson(settings)
+
+private fun bounded(value: Int?, min: Int, max: Int, fallback: Int): Int {
+    if (value == null || value < min || value > max) return fallback
+    return value
+}
+
+class AdsSettingsSync(
+    private val readCache: () -> String?,
+    private val writeCache: (String) -> Unit,
+    private val fetch: suspend () -> String?,
+) {
+    private var fetched = false
+
+    fun restore() {
+        AdsSettingsBook.replace(sanitizeAdsSettings(readCache()))
+    }
+
+    suspend fun refresh(force: Boolean): Boolean {
+        if (fetched && !force) return false
+        fetched = true
+        val raw = try {
+            fetch()
+        } catch (_: Exception) {
+            null
+        }
+        if (raw.isNullOrBlank()) return false
+        val next = sanitizeAdsSettings(raw)
+        writeCache(encodeAdsSettings(next))
+        AdsSettingsBook.replace(next)
+        return true
+    }
 }
 
 enum class AdGate {
@@ -79,6 +169,7 @@ data class AdsEligibility(
     val permitted: Boolean = false,
     val privacyOptions: Boolean = false,
     val initialized: Boolean = false,
+    val settings: AdsSettings = AdsSettings(),
 ) {
     fun allows(premium: Boolean): Boolean {
         return initialized && canShowAds(premium, age, consent, permitted)
@@ -90,7 +181,7 @@ fun recordAppSession(
     alreadyRecorded: Boolean = false,
     every: Int = AdsConfig.interstitialEvery,
 ): InterstitialStep {
-    if (alreadyRecorded) {
+    if (alreadyRecorded || every <= 0) {
         return InterstitialStep(count, false, false)
     }
     val next = count + 1
@@ -119,13 +210,13 @@ fun forumBannerAfter(index: Int, every: Int = AdsConfig.forumBannerEvery): Boole
     return every > 0 && index >= 0 && (index + 1) % every == 0
 }
 
-fun nativeAfterShown(shown: Int, placement: String): Boolean {
+fun nativeAfterShown(shown: Int, placement: String, settings: AdsSettings = AdsSettingsBook.current): Boolean {
     val position = when (placement) {
-        "spiritual" -> AdsConfig.spiritualNativePosition
-        "baby" -> AdsConfig.babyNativePosition
-        else -> AdsConfig.homeNativePosition
+        "spiritual" -> settings.spiritualNativePosition
+        "baby" -> settings.babyNativePosition
+        else -> settings.homeNativePosition
     }
-    return shown == position
+    return position > 0 && shown == position
 }
 
 fun guideNativeAfter(index: Int, count: Int, every: Int = 3): Boolean {
@@ -138,14 +229,14 @@ fun interstitialReadyToShow(due: Boolean, adsOn: Boolean, adReady: Boolean): Boo
 }
 
 fun previewAction(count: Int, every: Int, adsOn: Boolean): AdGate {
-    if (!adsOn) {
+    if (!adsOn || every <= 0) {
         return AdGate.Allow
     }
     return if (count + 1 >= every) AdGate.Rewarded else AdGate.Allow
 }
 
 fun advanceAction(count: Int, every: Int, adsOn: Boolean, rewarded: Boolean): Int {
-    if (!adsOn) {
+    if (!adsOn || every <= 0) {
         return count
     }
     return if (rewarded) 0 else count + 1

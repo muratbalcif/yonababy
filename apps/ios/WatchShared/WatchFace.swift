@@ -21,6 +21,14 @@ struct WatchFace: Equatable, Codable {
     var verse: String = ""
     var thought: String = ""
     var spiritDay: String = ""
+    var step: String? = nil
+    var intentionId: String? = nil
+    var prayerId: String? = nil
+    var verseId: String? = nil
+    var thoughtId: String? = nil
+    var stepId: String? = nil
+    var length: String? = nil
+    var weight: String? = nil
 
     func plist() -> [String: Any] {
         var body: [String: Any] = [
@@ -45,6 +53,14 @@ struct WatchFace: Equatable, Codable {
         if !verse.isEmpty { body["verse"] = verse }
         if !thought.isEmpty { body["thought"] = thought }
         if !spiritDay.isEmpty { body["spiritDay"] = spiritDay }
+        if let step, !step.isEmpty { body["step"] = step }
+        if let intentionId, !intentionId.isEmpty { body["intentionId"] = intentionId }
+        if let prayerId, !prayerId.isEmpty { body["prayerId"] = prayerId }
+        if let verseId, !verseId.isEmpty { body["verseId"] = verseId }
+        if let thoughtId, !thoughtId.isEmpty { body["thoughtId"] = thoughtId }
+        if let stepId, !stepId.isEmpty { body["stepId"] = stepId }
+        if let length, !length.isEmpty { body["length"] = length }
+        if let weight, !weight.isEmpty { body["weight"] = weight }
         return body
     }
 
@@ -70,7 +86,15 @@ struct WatchFace: Equatable, Codable {
             prayer: raw["prayer"] as? String ?? "",
             verse: raw["verse"] as? String ?? "",
             thought: raw["thought"] as? String ?? "",
-            spiritDay: raw["spiritDay"] as? String ?? ""
+            spiritDay: raw["spiritDay"] as? String ?? "",
+            step: text(raw["step"]),
+            intentionId: text(raw["intentionId"]),
+            prayerId: text(raw["prayerId"]),
+            verseId: text(raw["verseId"]),
+            thoughtId: text(raw["thoughtId"]),
+            stepId: text(raw["stepId"]),
+            length: text(raw["length"]),
+            weight: text(raw["weight"])
         )
     }
 }
@@ -143,6 +167,27 @@ enum WatchFaceRules {
         return first == second
     }
 
+    static func istanbulDay(now: Date = Date()) -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "Europe/Istanbul")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: now)
+    }
+
+    static func spiritLines(_ face: WatchFace?, now: Date = Date()) -> [(title: String, body: String)] {
+        guard let face, face.spiritDay == istanbulDay(now: now) else { return [] }
+        let rows = [
+            ("Niyet", face.intention),
+            ("Dua", face.prayer),
+            ("Ayet", face.verse),
+            ("Bugün Düşün", face.thought),
+            ("Küçük Adım", face.step ?? ""),
+        ]
+        return rows.filter { !$0.1.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    }
+
     static func progress(week: Int, day: Int) -> Double {
         let total = week * 7 + day
         if total <= 0 { return 0 }
@@ -182,6 +227,9 @@ struct WatchSummary: Equatable {
     var syncedLabel: String
     var weekNumber: String?
     var daysRemaining: Int?
+    var mark: String? = nil
+    var length: String? = nil
+    var weight: String? = nil
 }
 
 func watchSummary(_ face: WatchFace?) -> WatchSummary {
@@ -209,7 +257,10 @@ func watchSummary(_ face: WatchFace?) -> WatchSummary {
         development: development,
         syncedLabel: face.syncedLabel,
         weekNumber: String(week),
-        daysRemaining: face.daysRemaining
+        daysRemaining: face.daysRemaining,
+        mark: "\(week)+\(day)",
+        length: blank(face.length),
+        weight: blank(face.weight)
     )
 }
 
@@ -269,6 +320,18 @@ private func boolean(_ value: Any?) -> Bool {
     if let flag = value as? Bool { return flag }
     if let number = value as? NSNumber { return number.boolValue }
     return false
+}
+
+private func blank(_ value: String?) -> String? {
+    guard let value else { return nil }
+    let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+    return trimmed.isEmpty ? nil : trimmed
+}
+
+private func text(_ value: Any?) -> String? {
+    guard let raw = value as? String else { return nil }
+    let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    return trimmed.isEmpty ? nil : trimmed
 }
 
 private func integer(_ value: Any?) -> Int? {

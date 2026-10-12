@@ -285,6 +285,13 @@ export {
 export type { NoticeDecision, NoticePolicy, NotificationTarget, NotificationType } from './notification.js';
 
 export {
+  defaultAdsSettings,
+  adsSettingsProblem,
+  sanitizeAdsSettings,
+} from './ads-settings.js';
+export type { AdsSettings } from './ads-settings.js';
+
+export {
   GESTATION_DAYS,
   MAX_GESTATIONAL_DAYS,
   addCalendarDays,

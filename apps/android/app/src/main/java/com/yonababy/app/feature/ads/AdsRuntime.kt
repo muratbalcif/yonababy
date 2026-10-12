@@ -26,6 +26,10 @@ import com.yonababy.app.feature.ads.model.isNewAppSession
 import com.yonababy.app.feature.ads.model.interstitialReadyToShow
 import com.yonababy.app.feature.ads.model.adHostUsable
 import com.yonababy.app.feature.ads.model.AdGate
+import com.yonababy.app.feature.ads.data.AdsSettingsApi
+import com.yonababy.app.feature.ads.model.AdsSettingsSync
+import com.yonababy.app.feature.ads.model.encodeAdsSettings
+import com.yonababy.app.feature.ads.model.AdsSettingsBook
 import com.yonababy.app.feature.ads.model.AdsConfig
 import com.yonababy.app.logging.AppLogger
 import com.yonababy.app.logging.LogTags
@@ -34,13 +38,18 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.lang.ref.WeakReference
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 
 @Singleton
 class AdsRuntime @Inject constructor(
     @ApplicationContext private val context: Context,
     private val cache: LocalCache,
     private val logger: AppLogger,
+    private val settingsApi: AdsSettingsApi,
 ) : AdsController {
     private fun log(event: String) = logger.debug(LogTags.ADS, event)
     private val consentGate = ConsentGate(context)
@@ -58,11 +67,21 @@ class AdsRuntime @Inject constructor(
     private var interstitial: InterstitialAd? = null
     private var rewarded: RewardedAd? = null
     override val eligibility = MutableStateFlow(AdsEligibility())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val settingsSync = AdsSettingsSync(
+        readCache = { cache.readAdsSettings() },
+        writeCache = { cache.writeAdsSettings(it) },
+        fetch = { encodeAdsSettings(settingsApi.settings()) },
+    )
 
     fun prepare() {
+        settingsSync.restore()
         age = AgeStatus.Adult
         pendingSession = true
         publish()
+        scope.launch {
+            if (settingsSync.refresh(false)) publish()
+        }
     }
 
     override fun attach(activity: Activity?) {
@@ -91,6 +110,9 @@ class AdsRuntime @Inject constructor(
         val leftAt = cache.readSessionBackgroundAt()
         if (isNewAppSession(coldStart = false, leftAt, System.currentTimeMillis())) {
             pendingSession = true
+            scope.launch {
+                if (settingsSync.refresh(true)) publish()
+            }
         } else {
             log("[SESSION] unchanged")
         }
@@ -347,7 +369,7 @@ class AdsRuntime @Inject constructor(
     }
 
     private fun publish() {
-        eligibility.value = AdsEligibility(age, consent, permitted, privacyOptions, initialized)
+        eligibility.value = AdsEligibility(age, consent, permitted, privacyOptions, initialized, AdsSettingsBook.current)
         val showing = eligibility.value.allows(false)
         log("AGE_STATUS age=${ageStatusLabel(age)}")
         log("CONSENT_STATUS consent=${consentStatusLabel(consent)}")

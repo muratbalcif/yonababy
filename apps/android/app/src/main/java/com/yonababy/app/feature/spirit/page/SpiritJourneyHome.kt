@@ -67,6 +67,7 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.ui.draw.rotate
 import com.yonababy.app.R
 import com.yonababy.app.feature.ads.model.nativeAfterShown
+import com.yonababy.app.feature.ads.page.LocalAdsSettings
 import com.yonababy.app.feature.ads.page.NativeAd
 import com.yonababy.app.feature.spirit.model.SpiritItem
 import com.yonababy.app.feature.spirit.model.SpiritJourney
@@ -173,6 +174,7 @@ internal fun SpiritJourneyHome(
                     add(moments.firstOrNull { it.kind == "intention" })
                     addAll(moments.filter { it.kind != "intention" })
                 }
+                val adsSettings = LocalAdsSettings.current
                 cards.forEachIndexed { index, moment ->
                     if (moment == null) {
                         IntentionEmpty(spiritRefreshBusy(refreshing, "intention")) { onRefresh("intention") }
@@ -196,7 +198,7 @@ internal fun SpiritJourneyHome(
                             }
                         }
                     }
-                    if (nativeAfterShown(index + 1, "spiritual")) {
+                    if (nativeAfterShown(index + 1, "spiritual", adsSettings)) {
                         NativeAd("spiritual")
                     }
                 }

@@ -111,6 +111,17 @@ final class SpiritualJourneyModelTests: XCTestCase {
         XCTAssertEqual(screen.favorites.map(\.title), ["Sabah duası"])
         XCTAssertNil(screen.favoritesNotice)
     }
+
+    func testFavoriteFailureDoesNotKeepAHeartTheServerRejected() async {
+        let repository = FakeSpiritRepository()
+        repository.pages["user"] = sampleJourney()
+        repository.favoriteFailure = APIFailure(status: 503, message: "Favori kaydedilemedi.")
+        let screen = SpiritualJourneyViewModel(journey: repository)
+        await screen.load(userId: "user", now: istanbul(10))
+        await screen.toggleFavorite("p1")
+        XCTAssertFalse(screen.savedIds.contains("p1"))
+        XCTAssertEqual(screen.favoritesNotice, "Favori kaydedilemedi.")
+    }
 }
 
 final class SpiritualJourneyRepositoryTests: XCTestCase {
@@ -200,6 +211,27 @@ final class SpiritualJourneyRepositoryTests: XCTestCase {
         XCTAssertEqual(cached.intention?.title, "Niyet")
         XCTAssertEqual(transport.calls.filter { $0.contains("/api/v1/content/journey") && !$0.contains("refresh") }.count, 0)
     }
+
+    func testFavoriteHistoryAndContentUseTheAndroidPaths() async throws {
+        let transport = SpiritTransport()
+        transport.handlers["POST /api/v1/content/p1/favorite"] = (Data("{}".utf8), 201)
+        transport.handlers["DELETE /api/v1/content/p1/favorite"] = (Data("{}".utf8), 200)
+        transport.handlers["GET /api/v1/content/history"] = (Data(#"{"items":[{"id":"p1","title":"Dua"}]}"#.utf8), 200)
+        transport.handlers["GET /api/v1/content/p1"] = (Data(#"{"id":"p1","title":"Dua","body":"Gövde"}"#.utf8), 200)
+        let repository = makeRepository(transport)
+        try await repository.setFavorite(id: "p1", saved: true)
+        try await repository.setFavorite(id: "p1", saved: false)
+        let history = try await repository.history()
+        let item = try await repository.content(id: "p1")
+        XCTAssertEqual(history.map(\.title), ["Dua"])
+        XCTAssertEqual(item?.body, "Gövde")
+        XCTAssertEqual(transport.calls, [
+            "POST /api/v1/content/p1/favorite",
+            "DELETE /api/v1/content/p1/favorite",
+            "GET /api/v1/content/history",
+            "GET /api/v1/content/p1",
+        ])
+    }
 }
 
 private func sampleJourney() -> JourneyPage {
@@ -278,6 +310,19 @@ private final class FakeSpiritRepository: SpiritualJourneyRepositoryProtocol, @u
     func remember(userId: String, page: JourneyPage, now: Date) {
         remembered = page
     }
+
+    var favoriteCalls: [(String, Bool)] = []
+    var favoriteFailure: Error?
+    func setFavorite(id: String, saved: Bool) async throws {
+        if let favoriteFailure { throw favoriteFailure }
+        favoriteCalls.append((id, saved))
+    }
+
+    func history() async throws -> [SpiritCard] { saved }
+    func themes() async throws -> [SpiritTheme] { [] }
+    func content(id: String) async throws -> SpiritCard? { saved.first { $0.id == id } }
+    func catalog() async throws -> [SpiritCard] { saved }
+    func birthPreparation() async throws -> JourneyPage { JourneyPage(date: dayKey(10)) }
 }
 
 private final class SpiritPause: @unchecked Sendable {

@@ -99,6 +99,7 @@ object AppModule {
     @Provides @Singleton fun hospitalBagApi(retrofit: Retrofit): HospitalBagApi = retrofit.create(HospitalBagApi::class.java)
     @Provides @Singleton fun prenatalApi(retrofit: Retrofit): PrenatalApi = retrofit.create(PrenatalApi::class.java)
     @Provides @Singleton fun guideApi(retrofit: Retrofit): GuideApi = retrofit.create(GuideApi::class.java)
+    @Provides @Singleton fun adsSettingsApi(retrofit: Retrofit): com.yonababy.app.feature.ads.data.AdsSettingsApi = retrofit.create(com.yonababy.app.feature.ads.data.AdsSettingsApi::class.java)
     @Provides @Singleton fun storyBookApi(retrofit: Retrofit): StoryBookApi = retrofit.create(StoryBookApi::class.java)
     @Provides @Singleton fun storyBooks(impl: StoryBookRepositoryImpl): StoryBookRepository = impl
     @Provides @Singleton fun storyCheckout(impl: PlayStoryCheckout): StoryCheckout = impl

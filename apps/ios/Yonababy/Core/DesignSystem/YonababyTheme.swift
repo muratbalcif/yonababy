@@ -2,22 +2,28 @@ import SwiftUI
 import UIKit
 
 enum YonababyFont {
-    static let display = Font.system(.largeTitle, weight: .bold)
-    static let heroTitle = Font.system(.title, weight: .semibold)
-    static let screenTitle = Font.system(.title2, weight: .semibold)
-    static let sectionTitle = Font.system(.title3, weight: .semibold)
-    static let cardTitle = Font.system(.headline, weight: .semibold)
-    static let bodyLarge = Font.system(.body)
-    static let body = Font.system(.subheadline)
-    static let bodySmall = Font.system(.footnote)
-    static let button = Font.system(.subheadline, weight: .semibold)
-    static let caption = Font.system(.caption)
-    static let badge = Font.system(.caption2, weight: .semibold)
-    static let arabic = Font.system(.title2)
-    static let weekNumber = Font.system(.largeTitle, weight: .bold)
-    static let statValue = Font.system(.title2, weight: .semibold)
-    static let dhikrCounter = Font.system(size: 64, weight: .semibold)
-    static let notificationBadge = Font.system(size: 9, weight: .bold)
+    static var display: Font { face(36, .bold, .largeTitle) }
+    static var heroTitle: Font { face(28, .semibold, .title1) }
+    static var screenTitle: Font { face(22, .semibold, .title2) }
+    static var sectionTitle: Font { face(18, .semibold, .title3) }
+    static var cardTitle: Font { face(16, .semibold, .headline) }
+    static var bodyLarge: Font { face(16, .regular, .body) }
+    static var body: Font { face(15, .regular, .subheadline) }
+    static var bodySmall: Font { face(14, .regular, .footnote) }
+    static var button: Font { face(14, .semibold, .subheadline) }
+    static var caption: Font { face(12, .regular, .caption1) }
+    static var badge: Font { face(11, .semibold, .caption2) }
+    static var arabic: Font { face(22, .regular, .title2) }
+    static var weekNumber: Font { display }
+    static var statValue: Font { screenTitle }
+    static var dhikrCounter: Font { face(64, .semibold, .largeTitle) }
+    static var notificationBadge: Font { face(9, .bold, .caption2) }
+    static var rowChevron: Font { face(18, .regular, .body) }
+
+    private static func face(_ size: CGFloat, _ weight: UIFont.Weight, _ style: UIFont.TextStyle) -> Font {
+        let base = UIFont.systemFont(ofSize: size, weight: weight)
+        return Font(UIFontMetrics(forTextStyle: style).scaledFont(for: base))
+    }
 }
 
 enum YonababyColor {
@@ -35,6 +41,10 @@ enum YonababyColor {
     static let spiritual = Color(red: 112 / 255, green: 74 / 255, blue: 107 / 255)
     static let disabled = Color(red: 213 / 255, green: 203 / 255, blue: 209 / 255)
     static let error = Color(red: 185 / 255, green: 87 / 255, blue: 104 / 255)
+    static let discovery = Color(red: 250 / 255, green: 241 / 255, blue: 246 / 255)
+    static let watchInk = Color(red: 48 / 255, green: 43 / 255, blue: 42 / 255)
+    static let watchMuted = Color(red: 113 / 255, green: 99 / 255, blue: 95 / 255)
+    static let divider = Color(red: 222 / 255, green: 222 / 255, blue: 222 / 255)
 
     static let background = white
     static let warmSurface = white
@@ -123,23 +133,31 @@ struct MenuRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack {
-                Text(title)
-                    .font(YonababyFont.cardTitle)
-                    .foregroundStyle(YonababyColor.ink)
-                Spacer()
-                Text("›")
-                    .font(.system(size: 18))
-                    .foregroundStyle(YonababyColor.deepFuchsia)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 16)
-            .frame(maxWidth: .infinity)
-            .background(YonababyColor.white)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
+            menuLabel(title)
         }
         .buttonStyle(.plain)
     }
+}
+
+func menuLabel(_ title: String) -> some View {
+    VStack(spacing: 0) {
+        HStack {
+            Text(title)
+                .font(YonababyFont.body)
+                .foregroundStyle(YonababyColor.ink)
+            Spacer()
+            Text("›")
+                .font(YonababyFont.rowChevron)
+                .foregroundStyle(YonababyColor.deepFuchsia)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 16)
+        Rectangle().fill(YonababyColor.divider).frame(height: 1)
+    }
+    .frame(maxWidth: .infinity)
+    .background(YonababyColor.white)
+    .clipShape(RoundedRectangle(cornerRadius: 16))
+    .accessibilityLabel(title)
 }
 
 struct YonababyField: ViewModifier {
@@ -155,6 +173,65 @@ struct YonababyField: ViewModifier {
 extension View {
     func yonababyField() -> some View {
         modifier(YonababyField())
+    }
+}
+
+enum YonababyChrome {
+    static func install() {
+        let muted = UIColor(red: 116 / 255, green: 106 / 255, blue: 113 / 255, alpha: 1)
+        let selected = UIColor(red: 112 / 255, green: 36 / 255, blue: 87 / 255, alpha: 1)
+        let icon = UIColor(red: 140 / 255, green: 48 / 255, blue: 109 / 255, alpha: 1)
+        let ink = UIColor(red: 48 / 255, green: 38 / 255, blue: 46 / 255, alpha: 1)
+        let border = UIColor(red: 233 / 255, green: 221 / 255, blue: 229 / 255, alpha: 1)
+        let caption = UIFont.systemFont(ofSize: 12)
+        let bar = UITabBarAppearance()
+        bar.configureWithOpaqueBackground()
+        bar.backgroundColor = .white
+        bar.backgroundEffect = nil
+        bar.shadowColor = border
+        let item = UITabBarItemAppearance()
+        item.normal.iconColor = muted
+        item.normal.titleTextAttributes = [.foregroundColor: muted, .font: caption]
+        item.selected.iconColor = icon
+        item.selected.titleTextAttributes = [.foregroundColor: selected, .font: caption]
+        bar.stackedLayoutAppearance = item
+        bar.inlineLayoutAppearance = item
+        bar.compactInlineLayoutAppearance = item
+        let tab = UITabBar.appearance()
+        tab.standardAppearance = bar
+        tab.scrollEdgeAppearance = bar
+        tab.isTranslucent = false
+        tab.barTintColor = .white
+        tab.unselectedItemTintColor = muted
+        tab.tintColor = icon
+        tab.overrideUserInterfaceStyle = .light
+
+        let nav = UINavigationBarAppearance()
+        nav.configureWithOpaqueBackground()
+        nav.backgroundColor = .white
+        nav.backgroundEffect = nil
+        nav.shadowColor = border
+        nav.titleTextAttributes = [.foregroundColor: ink]
+        let navigation = UINavigationBar.appearance()
+        navigation.standardAppearance = nav
+        navigation.scrollEdgeAppearance = nav
+        navigation.compactAppearance = nav
+        navigation.tintColor = muted
+        navigation.isTranslucent = false
+        navigation.overrideUserInterfaceStyle = .light
+
+        UISwitch.appearance().onTintColor = icon
+    }
+}
+
+extension View {
+    func yonababyBars() -> some View {
+        toolbarBackground(YonababyColor.white, for: .tabBar)
+            .toolbarBackground(.visible, for: .tabBar)
+            .toolbarColorScheme(.light, for: .tabBar)
+            .toolbarBackground(YonababyColor.white, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(.light, for: .navigationBar)
     }
 }
 

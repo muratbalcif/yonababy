@@ -24,15 +24,7 @@ struct BabyView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header
-                Button("Tahlil ve Kontrollerim") { shell.openPrenatal() }
-                    .font(YonababyFont.cardTitle)
-                    .foregroundStyle(YonababyColor.fuchsia)
-                    .frame(minHeight: 48, alignment: .leading)
-                Button("Bu haftaya uygun yazılar") { shell.openGuide() }
-                    .font(YonababyFont.cardTitle)
-                    .foregroundStyle(YonababyColor.fuchsia)
-                    .frame(minHeight: 48, alignment: .leading)
-                    .accessibilityLabel("Tahlil ve Kontrollerim")
+        
                 if home.board == nil && home.busy {
                     ProgressView("Yükleniyor")
                 } else if home.board?.status == "born" {
@@ -225,7 +217,7 @@ struct BabyView: View {
                     .foregroundStyle(YonababyColor.muted)
             }
         }
-        if developmentShown, AdsPolicy.nativeAfterCard(shown: 2, placement: "baby") {
+        if developmentShown, shell.ads.showsNative(after: 2, placement: "baby") {
             NativeAdSlot(unitID: shell.ads.nativeUnitID, visible: shell.ads.nativeVisible, placement: "baby")
         }
         if let summary = baby.browsedWeek?.content?.summary?.nilIfEmpty {
@@ -486,6 +478,12 @@ struct DateEditSheet: View {
                 }
                 PrimaryButton(title: "Kaydet", enabled: !model.busy) {
                     Task { await model.saveDate() }
+                }
+                if model.board?.status != "born", model.board?.week != nil || model.board?.startDate?.nilIfEmpty != nil {
+                    SecondaryButton(title: "Doğum yaptım", enabled: !model.busy) {
+                        model.editingDate = false
+                        model.openBirth(correcting: false)
+                    }
                 }
                 Spacer()
             }

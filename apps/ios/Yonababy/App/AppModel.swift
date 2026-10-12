@@ -134,6 +134,15 @@ final class AppModel {
         self.birthForm = BirthFormModel(home: container.home)
         self.storyScreen = StoryViewModel(journal: container.journal, purchases: StoryPurchaseClient(api: container.api), checkout: StoreKitStoryCheckout())
         let ads = AdManager.live()
+        let api = container.api
+        ads.attachSettings(
+            read: { UserDefaults.standard.string(forKey: "ads.settings") },
+            write: { UserDefaults.standard.set($0, forKey: "ads.settings") },
+            fetch: {
+                let loaded: AdsSettings? = try? await api.get("/api/v1/ads/settings")
+                return loaded
+            }
+        )
         self.ads = ads
         self.journalPhotos = JournalPhotoModel(journal: container.journal, rewards: PhotoRewardBridge(ads: ads))
         self.communityList = CommunityListViewModel(community: container.community)
@@ -638,21 +647,26 @@ final class AppModel {
     }
 
     private func spiritGlance(_ card: SpiritCard?) -> String {
-        guard let card else { return "" }
-        let body = (card.summary?.isEmpty == false ? card.summary : card.body) ?? ""
-        let text = card.title.isEmpty ? body : "\(card.title). \(body)"
-        return WatchFaceRules.clip(text, limit: 220)
+        watchSpiritCard(card)
     }
 
     private func publishSpirit(_ session: Session) {
         guard let page = spiritScreen.page, page.date == IstanbulDay.key(for: Date()) else { return }
         watch.publishSpirit(
             userId: session.userId,
-            day: page.date,
-            intention: spiritGlance(page.intention),
-            prayer: spiritGlance(page.prayer),
-            verse: spiritGlance(page.reading),
-            thought: spiritGlance(page.reflection)
+            draft: WatchSpiritDraft(
+                day: page.date,
+                intention: spiritGlance(page.intention),
+                prayer: spiritGlance(page.prayer),
+                verse: spiritGlance(page.reading),
+                thought: spiritGlance(page.reflection),
+                step: spiritGlance(page.babyPrompt),
+                intentionId: page.intention?.id ?? "",
+                prayerId: page.prayer?.id ?? "",
+                verseId: page.reading?.id ?? "",
+                thoughtId: page.reflection?.id ?? "",
+                stepId: page.babyPrompt?.id ?? ""
+            )
         )
     }
 

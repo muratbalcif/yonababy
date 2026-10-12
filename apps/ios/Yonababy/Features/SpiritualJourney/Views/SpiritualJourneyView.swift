@@ -27,7 +27,7 @@ struct SpiritualJourneyView: View {
                 if spirit.page != nil {
                     ForEach(Array(spirit.stops.enumerated()), id: \.element.id) { index, stop in
                         stopCard(stop)
-                        if AdsPolicy.nativeAfterCard(shown: index + 1, placement: "spiritual") {
+                        if shell.ads.showsNative(after: index + 1, placement: "spiritual") {
                             NativeAdSlot(unitID: shell.ads.nativeUnitID, visible: shell.ads.nativeVisible, placement: "spiritual")
                         }
                     }
@@ -180,6 +180,17 @@ struct SpiritualJourneyView: View {
                     .foregroundStyle(YonababyColor.ink)
                     .lineLimit(2)
                     .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                if stop.id == "prayer" || stop.id == "reading", let card = Self.card(spirit.page, stop.id) {
+                    Button {
+                        Task { await spirit.toggleFavorite(card.id) }
+                    } label: {
+                        Image(systemName: spirit.savedIds.contains(card.id) ? "heart.fill" : "heart")
+                            .font(YonababyFont.bodyLarge)
+                            .foregroundStyle(YonababyColor.deepFuchsia)
+                    }
+                    .frame(width: 40, height: 40)
+                    .accessibilityLabel(spirit.savedIds.contains(card.id) ? "Kaydedildi. Kaldırmak için dokun." : "Kaydet")
+                }
                 if Self.canRefresh(stop.id) {
                     Button {
                         Task { await spirit.refresh(role: stop.id) }
@@ -274,7 +285,7 @@ struct SpiritualJourneyView: View {
         case "reading": stop.label == "Ayet" ? "Bugünün ayeti" : "Bugünün okuması"
         case "reflection": "Bugün düşün"
         case "dhikr": "Zikir"
-        case "baby": "Bebeğe not"
+        case "baby": "Küçük Adım"
         default: stop.label
         }
     }
@@ -286,6 +297,14 @@ struct SpiritualJourneyView: View {
         case "reflection", "baby": "ic_heart"
         case "dhikr": "ic_beads"
         default: "ic_filiz"
+        }
+    }
+
+    private static func card(_ page: JourneyPage?, _ id: String) -> SpiritCard? {
+        switch id {
+        case "prayer": page?.prayer
+        case "reading": page?.reading
+        default: nil
         }
     }
 

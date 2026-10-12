@@ -179,6 +179,8 @@ final class AdManager: AdServing {
     var bannerVisible = false
     var nativeVisible = false
     var privacyOptions = false
+    var settings = AdsSettings.standard
+    private var settingsSync: AdsSettingsSync?
 
     var bannerUnitID: String { configuration.banner }
     var nativeUnitID: String { configuration.native }
@@ -243,11 +245,36 @@ final class AdManager: AdServing {
             }
             if AdsPolicy.isNewAppSession(coldStart: false, backgroundAt: store.backgroundAt(), now: now) {
                 pendingSession = true
+                Task { await pullSettings(force: true) }
             }
             consumeSession(now: now)
         } else {
             store.setBackground(now)
         }
+    }
+
+    func attachSettings(read: @escaping () -> String?, write: @escaping (String) -> Void, fetch: @escaping () async -> AdsSettings?) {
+        let sync = AdsSettingsSync(readCache: read, writeCache: write, fetch: fetch)
+        settingsSync = sync
+        sync.restore()
+        settings = AdsSettingsBook.current
+        Task { await pullSettings(force: false) }
+    }
+
+    func showsNative(after shown: Int, placement: String) -> Bool {
+        _ = settings
+        return AdsPolicy.nativeAfterCard(shown: shown, placement: placement)
+    }
+
+    func showsForumBanner(index: Int) -> Bool {
+        _ = settings
+        return AdsPolicy.forumBannerAfter(index: index)
+    }
+
+    private func pullSettings(force: Bool) async {
+        guard let settingsSync, await settingsSync.refresh(force: force) else { return }
+        settings = AdsSettingsBook.current
+        publish()
     }
 
     func topicNeedsAd() -> Bool {

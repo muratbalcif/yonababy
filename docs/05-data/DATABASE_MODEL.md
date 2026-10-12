@@ -39,6 +39,7 @@
 | PushDevice | userId, token, installationId, platform, isActive | FCM cihazı. Jeton tektir. Aynı kurulum tek satırdır. Platform `ANDROID` veya `IOS` |
 | NotificationDelivery | notificationId, deviceId, status, attemptCount, nextRetryAt, provider, providerMessageId, lastErrorCode | Cihaz başına FCM denemesi. `attemptCount` FCM çağrısı başlamadan artar. Varsayılan tavan 3’tür ve yönetimde 1–5 arasında değişir. Tavan dolunca geçici hata da kapanır. On dakikadır `SENDING` kalan kayıt sayacı artmadan `RETRYING` olur. `SENT` ve `FAILED` yeniden açılmaz. Kullanıcı veya yönetici türü kapatırsa yeniden deneme `FAILED` olur; ayrı `CANCELLED` durumu yoktur. Hata kullanıcı yanıtına çıkmaz |
 | NotificationSystemConfig | pushEnabled, retryEnabled, maxAttempts, retry gecikmeleri, sessiz saat | Tek satır. Firebase hata sınıfı burada tutulmaz |
+| AdPlacementConfig | reklam anahtarı, geçiş ve ödüllü sıklık, yerel konum, forum banner, oturum zaman aşımı | Tek `default` satırı. Premium, yaş ve onay burada tutulmaz |
 | AdminNotificationSend | actorId, idempotencyKey, result | Aynı yönetici ve anahtar ikinci bildirimi yazmaz. Jeton tutulmaz |
 | NotificationTypeConfig | type, enabled | Yönetici tür anahtarı. Satır yoksa tür açıktır. Kullanıcı tercihi ayrıdır |
 | NotificationSchedule | time, type, title, body, enabled, priority | Gün içi program. Saat `HH:mm` ve `Europe/Istanbul`. Aynı saat ve tür tektir. Kullanıcıya özel saat yoktur |

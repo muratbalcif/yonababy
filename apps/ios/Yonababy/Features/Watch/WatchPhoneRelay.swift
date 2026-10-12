@@ -5,11 +5,25 @@ protocol WatchPublishing: AnyObject {
     var onOpen: ((URL) -> Void)? { get set }
     func activate()
     func publish(userId: String, status: String, board: HomeBoard)
-    func publishSpirit(userId: String, day: String, intention: String, prayer: String, verse: String, thought: String)
+    func publishSpirit(userId: String, draft: WatchSpiritDraft)
     func sendDhikr(_ clock: DhikrClock)
     var onDhikr: ((DhikrClock) -> Void)? { get set }
     func fail(userId: String)
     func clear()
+}
+
+struct WatchSpiritDraft: Equatable {
+    var day: String
+    var intention = ""
+    var prayer = ""
+    var verse = ""
+    var thought = ""
+    var step = ""
+    var intentionId = ""
+    var prayerId = ""
+    var verseId = ""
+    var thoughtId = ""
+    var stepId = ""
 }
 
 enum WatchSnapshot {
@@ -19,6 +33,7 @@ enum WatchSnapshot {
         let summary = WatchFaceRules.clip(board.dailySummary, limit: WatchFaceRules.dailyLimit)
         let developmentMissing = development.isEmpty || board.developmentFailed
         let dailyMissing = board.dailyFailed || board.dailyTitle.isEmpty || board.dailyTitle == HomeCopy.missingDaily
+        let page = board.spiritEnabled ? board.journey : nil
         return WatchFace(
             userId: userId,
             accountStatus: status,
@@ -34,9 +49,41 @@ enum WatchSnapshot {
             dailyMissing: dailyMissing,
             syncedAt: stamp.iso,
             syncedLabel: stamp.label,
-            pregnancyStatus: board.status
+            pregnancyStatus: board.status,
+            intention: watchSpiritCard(page?.intention),
+            prayer: watchSpiritCard(page?.prayer),
+            verse: watchSpiritCard(page?.reading),
+            thought: watchSpiritCard(page?.reflection),
+            spiritDay: page?.date ?? "",
+            step: watchSpiritCard(page?.babyPrompt).nilIfEmpty,
+            intentionId: page?.intention?.id.nilIfEmpty,
+            prayerId: page?.prayer?.id.nilIfEmpty,
+            verseId: page?.reading?.id.nilIfEmpty,
+            thoughtId: page?.reflection?.id.nilIfEmpty,
+            stepId: page?.babyPrompt?.id.nilIfEmpty,
+            length: board.weekPage?.size.map { watchMeasure($0.length.value, $0.length.unit) },
+            weight: board.weekPage?.size?.weight.map { watchMeasure($0.value, $0.unit) }
         )
     }
+}
+
+func watchSpiritCard(_ card: SpiritCard?) -> String {
+    guard let card else { return "" }
+    let verse = card.quranVerse?.translationText?.nilIfEmpty
+    let body: String
+    if card.type == "ayet", let verse {
+        body = verse
+    } else {
+        body = card.summary?.nilIfEmpty ?? card.body?.nilIfEmpty ?? ""
+    }
+    let text = card.title.isEmpty ? body : "\(card.title). \(body)"
+    return WatchFaceRules.clip(text, limit: 220)
+}
+
+private func watchMeasure(_ value: Double, _ unit: String) -> String {
+    let scaled = Int((value * 10).rounded())
+    let shown = scaled % 10 == 0 ? String(scaled / 10) : "\(scaled / 10),\(abs(scaled % 10))"
+    return "\(shown) \(unit)"
 }
 
 final class IdleWatch: WatchPublishing {
@@ -44,7 +91,7 @@ final class IdleWatch: WatchPublishing {
     var onDhikr: ((DhikrClock) -> Void)?
     func activate() {}
     func publish(userId: String, status: String, board: HomeBoard) {}
-    func publishSpirit(userId: String, day: String, intention: String, prayer: String, verse: String, thought: String) {}
+    func publishSpirit(userId: String, draft: WatchSpiritDraft) {}
     func sendDhikr(_ clock: DhikrClock) {}
     func fail(userId: String) {}
     func clear() {}
@@ -55,7 +102,7 @@ final class WatchPhoneRelay: NSObject, WatchPublishing, WCSessionDelegate {
     var onDhikr: ((DhikrClock) -> Void)?
     private var pending: [String: Any]?
     private var lastFace: WatchFace?
-    private var pendingSpirit: (userId: String, day: String, intention: String, prayer: String, verse: String, thought: String)?
+    private var pendingSpirit: (userId: String, draft: WatchSpiritDraft)?
 
     func activate() {
         guard WCSession.isSupported() else { return }
@@ -66,18 +113,24 @@ final class WatchPhoneRelay: NSObject, WatchPublishing, WCSessionDelegate {
 
     func publish(userId: String, status: String, board: HomeBoard) {
         var face = WatchSnapshot.make(userId: userId, status: status, board: board)
-        if let lastFace, lastFace.userId == userId {
+        if face.length == nil, let lastFace, lastFace.userId == userId, lastFace.week == face.week, lastFace.day == face.day {
+            face.length = lastFace.length
+            face.weight = lastFace.weight
+        }
+        if face.spiritDay.isEmpty, board.spiritEnabled, let lastFace, lastFace.userId == userId {
             face.intention = lastFace.intention
             face.prayer = lastFace.prayer
             face.verse = lastFace.verse
             face.thought = lastFace.thought
             face.spiritDay = lastFace.spiritDay
-        } else if let pendingSpirit, pendingSpirit.userId == userId {
-            face.intention = pendingSpirit.intention
-            face.prayer = pendingSpirit.prayer
-            face.verse = pendingSpirit.verse
-            face.thought = pendingSpirit.thought
-            face.spiritDay = pendingSpirit.day
+            face.step = lastFace.step
+            face.intentionId = lastFace.intentionId
+            face.prayerId = lastFace.prayerId
+            face.verseId = lastFace.verseId
+            face.thoughtId = lastFace.thoughtId
+            face.stepId = lastFace.stepId
+        } else if face.spiritDay.isEmpty, board.spiritEnabled, let pendingSpirit, pendingSpirit.userId == userId {
+            apply(pendingSpirit.draft, to: &face)
             self.pendingSpirit = nil
         }
         if let lastFace, WatchFaceRules.sameStory(lastFace, face) { return }
@@ -85,23 +138,33 @@ final class WatchPhoneRelay: NSObject, WatchPublishing, WCSessionDelegate {
         send(WatchEnvelope(userId: userId, face: face).plist())
     }
 
-    func publishSpirit(userId: String, day: String, intention: String, prayer: String, verse: String, thought: String) {
-        guard !userId.isEmpty, !day.isEmpty else { return }
+    func publishSpirit(userId: String, draft: WatchSpiritDraft) {
+        guard !userId.isEmpty, !draft.day.isEmpty else { return }
         guard var face = lastFace, face.userId == userId else {
-            pendingSpirit = (userId, day, intention, prayer, verse, thought)
+            pendingSpirit = (userId, draft)
             return
         }
-        face.intention = intention
-        face.prayer = prayer
-        face.verse = verse
-        face.thought = thought
-        face.spiritDay = day
+        apply(draft, to: &face)
         let stamp = WatchFaceRules.syncedLabel()
         face.syncedAt = stamp.iso
         face.syncedLabel = stamp.label
         if let lastFace, WatchFaceRules.sameStory(lastFace, face) { return }
         lastFace = face
         send(WatchEnvelope(userId: userId, face: face).plist())
+    }
+
+    private func apply(_ draft: WatchSpiritDraft, to face: inout WatchFace) {
+        face.intention = draft.intention
+        face.prayer = draft.prayer
+        face.verse = draft.verse
+        face.thought = draft.thought
+        face.spiritDay = draft.day
+        face.step = draft.step.nilIfEmpty
+        face.intentionId = draft.intentionId.nilIfEmpty
+        face.prayerId = draft.prayerId.nilIfEmpty
+        face.verseId = draft.verseId.nilIfEmpty
+        face.thoughtId = draft.thoughtId.nilIfEmpty
+        face.stepId = draft.stepId.nilIfEmpty
     }
 
     func sendDhikr(_ clock: DhikrClock) {

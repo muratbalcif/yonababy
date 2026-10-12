@@ -200,6 +200,7 @@ struct JournalPage: Decodable {
 struct HomeBoard: Equatable {
     var week: Int? = nil
     var day: Int? = nil
+    var trimester: Int? = nil
     var startDate: String? = nil
     var dueDate: String? = nil
     var daysRemaining: Int? = nil
@@ -220,6 +221,7 @@ struct HomeBoard: Equatable {
     var journalPreview: String? = nil
     var journalFailed = false
     var weekPage: WeekPayload? = nil
+    var journey: JourneyPage? = nil
 }
 
 enum HomeCopy {

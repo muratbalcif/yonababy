@@ -3,6 +3,11 @@ import XCTest
 
 @MainActor
 final class AdsPolicyTests: XCTestCase {
+    override func tearDown() {
+        AdsSettingsBook.reset()
+        super.tearDown()
+    }
+
     func testInterstitialOpensOnEveryFourthSession() {
         var count = 0
         var shown: [Int] = []
@@ -63,11 +68,69 @@ final class AdsPolicyTests: XCTestCase {
     func testNativeSlotsMatchAndroid() {
         XCTAssertEqual((0..<9).filter { AdsPolicy.forumBannerAfter(index: $0) }, [2, 5, 8])
         XCTAssertFalse(AdsPolicy.forumBannerAfter(index: 1))
-        XCTAssertTrue(AdsPolicy.nativeAfterCard(shown: 3, placement: "home"))
+        XCTAssertTrue(AdsPolicy.nativeAfterCard(shown: 2, placement: "home"))
         XCTAssertTrue(AdsPolicy.nativeAfterCard(shown: 2, placement: "spiritual"))
         XCTAssertTrue(AdsPolicy.nativeAfterCard(shown: 2, placement: "baby"))
-        XCTAssertFalse(AdsPolicy.nativeAfterCard(shown: 2, placement: "home"))
+        XCTAssertFalse(AdsPolicy.nativeAfterCard(shown: 1, placement: "home"))
         XCTAssertFalse(AdsPolicy.nativeAfterCard(shown: 3, placement: "baby"))
+    }
+
+    func testNativePositionFollowsTheSharedSetting() {
+        for position in [2, 3, 4] {
+            AdsSettingsBook.replace(AdsSettings(homeNativePosition: position, spiritualNativePosition: position, babyNativePosition: position))
+            XCTAssertTrue(AdsPolicy.nativeAfterCard(shown: position, placement: "home"))
+            XCTAssertFalse(AdsPolicy.nativeAfterCard(shown: position - 1, placement: "home"))
+            XCTAssertEqual(AdsPolicy.nativeAfterCard(shown: 2, placement: "baby"), position == 2)
+        }
+        AdsSettingsBook.replace(AdsSettings(interstitialEvery: 0, topicRewardedEvery: 0, homeNativePosition: 0, spiritualNativePosition: 0, babyNativePosition: 0, forumBannerEvery: 0))
+        XCTAssertFalse(AdsPolicy.nativeAfterCard(shown: 2, placement: "home"))
+        XCTAssertFalse(AdsPolicy.forumBannerAfter(index: 2))
+        let step = AdsPolicy.recordAppSession(count: 3)
+        XCTAssertFalse(step.show)
+        XCTAssertFalse(step.counted)
+        XCTAssertEqual(AdsPolicy.previewAction(count: 2, every: AdsPolicy.topicRewardedEvery, adsOn: true), .allow)
+        XCTAssertEqual(AdsPolicy.advanceAction(count: 2, every: AdsPolicy.topicRewardedEvery, adsOn: true, rewarded: false), 2)
+        AdsSettingsBook.reset()
+    }
+
+    func testInvalidSettingsFallBackAndAFailedRefreshKeepsTheCache() async {
+        let sanitized = AdsSettings.decode(#"{"enabled":false,"homeNativePosition":80,"forumBannerEvery":0,"sessionTimeout":10,"interstitialEvery":4}"#)
+        XCTAssertFalse(sanitized.enabled)
+        XCTAssertEqual(sanitized.homeNativePosition, 2)
+        XCTAssertEqual(sanitized.forumBannerEvery, 0)
+        XCTAssertEqual(sanitized.sessionTimeout, 300)
+        var cache = AdsSettings(homeNativePosition: 4).encoded()
+        var calls = 0
+        let sync = AdsSettingsSync(readCache: { cache }, writeCache: { cache = $0 }, fetch: {
+            calls += 1
+            return nil
+        })
+        sync.restore()
+        let first = await sync.refresh(force: false)
+        let second = await sync.refresh(force: false)
+        XCTAssertFalse(first)
+        XCTAssertFalse(second)
+        XCTAssertEqual(calls, 1)
+        XCTAssertEqual(AdsSettingsBook.current.homeNativePosition, 4)
+        AdsSettingsBook.replace(AdsSettings(enabled: false))
+        XCTAssertFalse(AdsPolicy.canShow(premium: false, age: .adult, consent: .obtained, permitted: true))
+        XCTAssertFalse(AdsPolicy.canShow(premium: true, age: .adult, consent: .obtained, permitted: true))
+        AdsSettingsBook.reset()
+    }
+
+    func testOpeningTheSameScreenDoesNotRequestSettingsAgain() async {
+        var calls = 0
+        let sync = AdsSettingsSync(readCache: { nil }, writeCache: { _ in }, fetch: {
+            calls += 1
+            return AdsSettings(homeNativePosition: 3)
+        })
+        let changed = await sync.refresh(force: false)
+        let again = await sync.refresh(force: false)
+        XCTAssertTrue(changed)
+        XCTAssertFalse(again)
+        XCTAssertEqual(calls, 1)
+        XCTAssertEqual(AdsSettingsBook.current.homeNativePosition, 3)
+        AdsSettingsBook.reset()
     }
 
     func testLogoutKeepsUserCountersSeparateFromTheSessionClock() {

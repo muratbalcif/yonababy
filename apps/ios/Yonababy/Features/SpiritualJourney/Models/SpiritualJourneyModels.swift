@@ -28,11 +28,11 @@ enum SpiritualJourneyCopy {
             stop("reading", readingLabel(page.reading), page.reading, empty: missingReading),
             stop("reflection", "Tefekkür", page.reflection, empty: missingReflection),
         ]
-        if let dhikr = page.dhikr {
-            items.append(stop("dhikr", "Zikir", dhikr, empty: ""))
-        }
         if page.babyPrompt != nil || page.babyNote?.nilIfEmpty != nil {
             items.append(baby(page))
+        }
+        if let dhikr = page.dhikr {
+            items.append(stop("dhikr", "Zikir", dhikr, empty: ""))
         }
         return items
     }
@@ -59,8 +59,8 @@ enum SpiritualJourneyCopy {
     }
 
     private static func baby(_ page: JourneyPage) -> SpiritStop {
-        let heading = page.babyPrompt?.title.nilIfEmpty ?? "Bebeğe not"
-        let detail = page.babyNote?.nilIfEmpty ?? page.babyPrompt?.body?.nilIfEmpty ?? page.babyPrompt?.summary?.nilIfEmpty ?? ""
+        let heading = page.babyPrompt?.title.nilIfEmpty ?? "Küçük Adım"
+        let detail = page.babyPrompt?.body?.nilIfEmpty ?? page.babyPrompt?.summary?.nilIfEmpty ?? page.babyNote?.nilIfEmpty ?? ""
         return SpiritStop(id: "baby", label: "Bebeğe not", heading: heading, detail: detail, arabic: nil, empty: detail.isEmpty)
     }
 

@@ -8,239 +8,244 @@ struct ProfileView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    if profile.busy && profile.account == nil {
-                        ProgressView("Yükleniyor")
-                            .frame(maxWidth: .infinity)
-                    } else if profile.account == nil {
+                VStack(alignment: .leading, spacing: 20) {
+                    if profile.busy {
+                        Text("Yükleniyor")
+                            .font(YonababyFont.bodySmall)
+                            .foregroundStyle(YonababyColor.muted)
+                    }
+                    if profile.account == nil && profile.busy == false {
                         Text(profile.notice ?? "Profil alınamadı.")
                             .foregroundStyle(YonababyColor.ink)
-                        Button("Yeniden dene") { Task { await open() } }
+                        Button("Yeniden dene") { Task { await reload() } }
                             .foregroundStyle(YonababyColor.accent)
-                    } else {
+                    } else if profile.account != nil {
                         header
+                        if let notice = profile.notice?.nilIfEmpty {
+                            Text(notice)
+                                .font(YonababyFont.bodySmall)
+                                .foregroundStyle(YonababyColor.ink)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(16)
+                                .background(YonababyColor.sageWash)
+                                .clipShape(RoundedRectangle(cornerRadius: 14))
+                        }
                         ProfileActivitySection(activity: activity, userId: profile.account?.id ?? "") { topic, reply in
                             shell.forumReply = reply
                             shell.forumTopic = topic
                             shell.tab = .community
                         }
-                        journey
-                        communityMenu
-                        accountMenu
-                        pregnancyCard
-                        nameCard
-                        NavigationLink {
-                            SettingsView(profile: profile, shell: shell)
-                        } label: {
-                            HStack {
-                                Text("Ayarlar")
-                                    .font(YonababyFont.cardTitle)
-                                    .foregroundStyle(YonababyColor.ink)
-                                Spacer()
-                                Text("›")
-                                    .font(.system(size: 18))
-                                    .foregroundStyle(YonababyColor.deepFuchsia)
-                            }
-                            .padding(16)
-                            .background(YonababyColor.white)
-                            .clipShape(RoundedRectangle(cornerRadius: 16))
-                            .overlay(RoundedRectangle(cornerRadius: 16).stroke(YonababyColor.border, lineWidth: 1))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityHint("Ayarları aç")
-                        if let notice = profile.notice {
-                            Text(notice).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.ink)
-                        }
+                        accountCard
                         if profile.showsSignOut {
-                            Button("Hesap silme talebi") { profile.confirmDeletion = true }
-                                .font(YonababyFont.cardTitle)
-                                .frame(maxWidth: .infinity, minHeight: 48)
-                                .foregroundStyle(YonababyColor.accent)
-                            Button("Çıkış Yap") { Task { await shell.leave() } }
-                                .font(YonababyFont.cardTitle)
-                                .frame(maxWidth: .infinity, minHeight: 48)
-                                .foregroundStyle(YonababyColor.accent)
-                                .accessibilityLabel("Çıkış Yap")
+                            SecondaryButton(title: "Çıkış Yap", enabled: !shell.busy && !profile.saving) {
+                                Task { await shell.leave() }
+                            }
+                            .accessibilityLabel("Çıkış Yap")
                         }
                     }
                 }
-                .padding(20)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
             }
             .background(YonababyColor.background)
             .navigationTitle("Profil")
-            .alert("Silme talebi", isPresented: $profile.confirmDeletion) {
-                Button("Vazgeç", role: .cancel) {}
-                Button("Talep oluştur", role: .destructive) { Task { await profile.requestDeletion() } }
-            } message: {
-                Text(ProfileCopy.deletionNote)
+            .navigationBarTitleDisplayMode(.inline)
+            .yonababyBars()
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        SettingsView(profile: profile, activity: activity, shell: shell)
+                    } label: {
+                        Image(systemName: "gearshape")
+                            .foregroundStyle(YonababyColor.muted)
+                    }
+                    .accessibilityLabel("Ayarlar")
+                }
+            }
+            .sheet(isPresented: $shell.accountAuth) {
+                OnboardingView(model: shell)
+            }
+            .onChange(of: shell.accountAuth) { _, open in
+                if !open { Task { await reload() } }
             }
             .task {
-                await open()
+                await reload()
                 await activity.open(guest: profile.isGuest, userId: profile.account?.id ?? "")
             }
             .refreshable {
-                await open()
+                await reload()
                 await activity.refresh(guest: profile.isGuest, userId: profile.account?.id ?? "")
             }
         }
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(profile.isGuest ? "Misafir oturumu" : (profile.account?.displayName?.nilIfEmpty ?? "Hesap"))
-                .font(YonababyFont.sectionTitle)
-                .foregroundStyle(YonababyColor.ink)
-            if profile.isGuest == false, let forumName = activity.nickname?.nilIfEmpty {
-                Text("Forum adı: \(forumName)")
-                    .font(YonababyFont.body)
-                    .foregroundStyle(YonababyColor.muted)
+        HStack(alignment: .center, spacing: 16) {
+            Text(monogram(profile.account?.displayName ?? ""))
+                .font(YonababyFont.heroTitle)
+                .foregroundStyle(YonababyColor.deepFuchsia)
+                .frame(width: 72, height: 72)
+                .background(YonababyColor.fuchsiaWash)
+                .clipShape(Circle())
+            VStack(alignment: .leading, spacing: 4) {
+                Text(profile.isGuest ? "Misafir oturumu" : (profile.account?.displayName ?? ""))
+                    .font(YonababyFont.sectionTitle)
+                    .foregroundStyle(YonababyColor.ink)
+                    .lineLimit(2)
+                if profile.isGuest == false, let forumName = activity.nickname?.nilIfEmpty {
+                    Text("Forum adı: \(forumName)")
+                        .font(YonababyFont.bodySmall)
+                        .foregroundStyle(YonababyColor.muted)
+                        .lineLimit(1)
+                }
+                if profile.isGuest == false, let week = profile.pregnancy?.week {
+                    Text(weekLine(week, profile.pregnancy?.trimester))
+                        .font(YonababyFont.bodySmall)
+                        .foregroundStyle(YonababyColor.muted)
+                        .lineLimit(2)
+                }
+                if profile.isGuest == false {
+                    NavigationLink {
+                        ProfileNameEdit(profile: profile, shell: shell)
+                    } label: {
+                        Text("Profili düzenle")
+                            .font(YonababyFont.button)
+                            .foregroundStyle(YonababyColor.deepFuchsia)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
-            if profile.isGuest == false, let week = profile.pregnancy?.week {
-                let trimester = profile.pregnancy?.trimester
-                Text(trimester.map { $0 >= 1 && $0 <= 3 ? "\(week). hafta · \($0). trimester" : "\(week). hafta" } ?? "\(week). hafta")
-                    .font(YonababyFont.body)
-                    .foregroundStyle(YonababyColor.muted)
-            }
-            Text(profile.isGuest ? ProfileCopy.guest : ProfileCopy.registered)
-                .font(YonababyFont.bodyLarge)
-                .foregroundStyle(YonababyColor.muted)
-            if profile.isGuest == false, let email = profile.account?.email?.nilIfEmpty {
-                Text(email).font(YonababyFont.body).foregroundStyle(YonababyColor.muted)
-            }
-            if let line = ProfileCopy.verification(profile.account?.emailVerified) {
-                Text(line).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
-            }
-            if profile.account?.hasPassword == true {
-                Text("Parola ile giriş bu hesapta kayıtlı.").font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
-            }
-            if profile.account?.hasGoogle == true {
-                Text("Google ile giriş bu hesapta kayıtlı.").font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
-            }
+            Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
     }
 
-    private var pregnancyCard: some View {
-        YonababyCard {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Gebelik")
-                    .font(YonababyFont.cardTitle)
-                    .foregroundStyle(YonababyColor.ink)
-                if let pregnancy = profile.pregnancy, pregnancy.isBorn {
-                    Text("Doğum kaydı")
-                        .foregroundStyle(YonababyColor.ink)
-                    if let birth = pregnancy.birthDate?.nilIfEmpty {
-                        Text("Doğum tarihi \(birth)")
-                            .font(YonababyFont.body)
-                            .foregroundStyle(YonababyColor.muted)
-                    }
-                    if let baby = pregnancy.babyName?.nilIfEmpty {
-                        Text(baby).font(YonababyFont.body).foregroundStyle(YonababyColor.muted)
-                    }
-                    Button(BirthRules.defaultTitle) { shell.openStory() }
-                        .font(YonababyFont.cardTitle)
-                        .foregroundStyle(YonababyColor.accent)
-                } else if let pregnancy = profile.pregnancy, let week = pregnancy.week, let day = pregnancy.day {
-                    Text("\(week). hafta, \(day). gün")
-                        .foregroundStyle(YonababyColor.ink)
-                    if let due = pregnancy.dueDate?.nilIfEmpty {
-                        Text("Tahmini doğum \(due)")
-                            .font(YonababyFont.body)
-                            .foregroundStyle(YonababyColor.muted)
-                    }
-                    if let baby = pregnancy.babyName?.nilIfEmpty {
-                        Text(baby).font(YonababyFont.body).foregroundStyle(YonababyColor.muted)
-                    }
-                } else if profile.pregnancyMissing {
-                    Text(ProfileCopy.missingPregnancy).foregroundStyle(YonababyColor.muted)
+    private var accountCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if profile.isGuest {
+                Button {
+                    shell.openAccountEntry(.register)
+                } label: {
+                    menuLabel("Hesap oluştur")
                 }
-                if profile.pregnancy?.isBorn != true {
-                    Button("Gebelik tarihi") { shell.prepareDateEdit() }
-                        .font(YonababyFont.cardTitle)
-                        .foregroundStyle(YonababyColor.accent)
-                        .accessibilityLabel("Gebelik tarihini düzenle")
+                .buttonStyle(.plain)
+                QuietLink(title: "Zaten hesabım var — Giriş yap", enabled: !shell.busy) {
+                    shell.openAccountEntry(.login)
                 }
+            } else {
+                Text(profile.account?.hasGoogle == true ? "Google hesabı bağlı" : "Hesabın aktif")
+                    .font(YonababyFont.bodySmall)
+                    .foregroundStyle(YonababyColor.muted)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 14)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 4)
+        .padding(.vertical, 4)
+        .background(YonababyColor.white)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
-    private var nameCard: some View {
-        YonababyCard {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Görünen ad")
-                    .font(YonababyFont.cardTitle)
-                    .foregroundStyle(YonababyColor.ink)
-                TextField("Görünen ad", text: $profile.name)
-                    .textFieldStyle(.roundedBorder)
-                    .accessibilityLabel("Görünen ad")
-                Button(profile.saving ? "Kaydediliyor" : "Adı kaydet") {
-                    Task {
-                        if await profile.saveName() {
-                            shell.rememberName(profile.account?.displayName)
-                        }
-                    }
-                }
-                .disabled(profile.saving)
-                .foregroundStyle(YonababyColor.accent)
-            }
-        }
-    }
-
-    private var journey: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Yolculuğum").font(YonababyFont.sectionTitle).foregroundStyle(YonababyColor.ink)
-            menuButton("Gebelik bilgilerim") { shell.prepareDateEdit() }
-            menuButton("Doğum Çantam") { shell.openBag() }
-            menuButton("Sağlık Takvimim") { shell.openPrenatal() }
-            menuButton("Bebeğimin ismi") { shell.namesOpen = true }
-            menuButton("Anı defterim") { shell.openJournal() }
-            menuButton("Favorilerim") {
-                shell.tab = .spirit
-                Task { await shell.spiritScreen.openFavorites() }
-            }
-        }
-    }
-
-    private var communityMenu: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Topluluğum").font(YonababyFont.sectionTitle).foregroundStyle(YonababyColor.ink)
-            menuButton("Topluluk hareketlerim") { Task { await activity.select(.replies) } }
-            menuButton("Konularım") { Task { await activity.select(.topics) } }
-            menuButton("Yorumlarım") { Task { await activity.select(.comments) } }
-            menuButton("Takip ettiklerim") { Task { await activity.select(.following) } }
-        }
-    }
-
-    private var accountMenu: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Hesap ve ayarlar").font(YonababyFont.sectionTitle).foregroundStyle(YonababyColor.ink)
-            SettingsLink("Profil düzenle") { SettingsAccountView(profile: profile, shell: shell) }
-            SettingsLink("Bildirim tercihleri") { SettingsNoticeView(profile: profile, shell: shell) }
-            SettingsLink("Gizlilik ve güvenlik") { SettingsPrivacyView(profile: profile, shell: shell) }
-            SettingsLink("Yardım ve destek") { SettingsSupportView(shell: shell) }
-        }
-    }
-
-    private func menuButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack {
-                Text(title).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.ink)
-                Spacer()
-                Text("›").font(.system(size: 18)).foregroundStyle(YonababyColor.deepFuchsia)
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(YonababyColor.white)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(YonababyColor.border, lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
-    }
-
-    private func open() async {
+    private func reload() async {
         if await profile.load() == .unauthorized {
             shell.signOut()
         }
     }
+}
+
+struct ProfileNameEdit: View {
+    @Bindable var profile: ProfileViewModel
+    @Bindable var shell: AppModel
+    @State private var given = ""
+    @State private var family = ""
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                if profile.saving {
+                    Text("Kaydediliyor.")
+                        .font(YonababyFont.bodyLarge)
+                        .foregroundStyle(YonababyColor.muted)
+                }
+                Text("Profil")
+                    .font(YonababyFont.screenTitle)
+                    .foregroundStyle(YonababyColor.ink)
+                Text("Seni ve gebelik yolculuğunu doğru şekilde karşılamak için bilgilerini güncel tutabilirsin.")
+                    .font(YonababyFont.bodySmall)
+                    .foregroundStyle(YonababyColor.muted)
+                TextField("Ad", text: $given)
+                    .yonababyField()
+                    .textInputAutocapitalization(.words)
+                TextField("Soyad", text: $family)
+                    .yonababyField()
+                    .textInputAutocapitalization(.words)
+                if profile.isGuest == false {
+                    Text(profile.account?.email?.nilIfEmpty ?? "E-posta kayıtlı değil")
+                        .font(YonababyFont.bodyLarge)
+                        .foregroundStyle(YonababyColor.ink)
+                    if let line = ProfileCopy.verification(profile.account?.emailVerified) {
+                        Text(line)
+                            .font(YonababyFont.bodySmall)
+                            .foregroundStyle(YonababyColor.muted)
+                    }
+                }
+                Text("Profil görseli yüklenmez. Varsayılan görsel kullanılır.")
+                    .font(YonababyFont.bodySmall)
+                    .foregroundStyle(YonababyColor.muted)
+                if let notice = profile.notice?.nilIfEmpty {
+                    Text(notice)
+                        .font(YonababyFont.bodySmall)
+                        .foregroundStyle(YonababyColor.error)
+                }
+                PrimaryButton(title: "Kaydet", enabled: !profile.saving) {
+                    Task { await save() }
+                }
+            }
+            .padding(24)
+        }
+        .background(YonababyColor.background)
+        .navigationTitle("Profili düzenle")
+        .navigationBarTitleDisplayMode(.inline)
+        .yonababyBars()
+        .onAppear(perform: split)
+    }
+
+    private func split() {
+        let name = profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let space = name.lastIndex(of: " "), space > name.startIndex else {
+            given = name
+            family = ""
+            return
+        }
+        given = String(name[..<space])
+        family = String(name[name.index(after: space)...])
+    }
+
+    private func save() async {
+        if given.unicodeScalars.contains(where: { $0.value < 32 }) || family.unicodeScalars.contains(where: { $0.value < 32 }) {
+            profile.notice = "Ad geçersiz karakter içeriyor."
+            return
+        }
+        profile.name = [given, family]
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { $0.isEmpty == false }
+            .joined(separator: " ")
+        if await profile.saveName() {
+            shell.rememberName(profile.account?.displayName)
+        }
+    }
+}
+
+private func monogram(_ name: String) -> String {
+    let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let letter = trimmed.first(where: { $0.isLetter }) else { return "•" }
+    return String(letter).uppercased(with: Locale(identifier: "tr"))
+}
+
+private func weekLine(_ week: Int, _ trimester: Int?) -> String {
+    if let trimester, (1...3).contains(trimester) {
+        return "\(week). hafta · \(trimester). trimester"
+    }
+    return "\(week). hafta"
 }

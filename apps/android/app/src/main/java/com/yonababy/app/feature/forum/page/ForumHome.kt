@@ -71,6 +71,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.ads.model.forumBannerAfter
+import com.yonababy.app.feature.ads.page.LocalAdsSettings
 import com.yonababy.app.feature.ads.page.BannerAd
 import com.yonababy.app.feature.forum.model.ForumCategory
 import com.yonababy.app.feature.forum.model.matchingForumCategories
@@ -115,6 +116,7 @@ fun ForumHomePage(
     onLogin: () -> Unit,
     onRegister: () -> Unit,
 ) {
+    val adsSettings = LocalAdsSettings.current
     val copyCommonRetry = stringResource(R.string.common_retry)
     val exploreTopics = stringResource(R.string.explore_topics)
     var searchOpen by rememberSaveable { mutableStateOf(false) }
@@ -223,6 +225,7 @@ fun ForumHomePage(
                 error = state.error,
                 searching = searching,
                 withAds = true,
+                bannerEvery = adsSettings.forumBannerEvery,
                 empty = forumLatestEmpty,
                 hint = forumLatestHint,
                 onOpen = model::openTopic,
@@ -347,6 +350,7 @@ private fun LazyListScope.forumTopics(
     error: String?,
     searching: Boolean,
     withAds: Boolean,
+    bannerEvery: Int = com.yonababy.app.feature.ads.model.AdsConfig.forumBannerEvery,
     empty: String,
     hint: String?,
     onOpen: (String) -> Unit,
@@ -375,7 +379,7 @@ private fun LazyListScope.forumTopics(
     }
     itemsIndexed(topics, key = { _, topic -> topic.id }) { index, topic ->
         ForumTopicCard(topic, onOpen)
-        if (withAds && forumBannerAfter(index)) BannerAd()
+        if (withAds && forumBannerAfter(index, bannerEvery)) BannerAd()
     }
     if (error != null && topics.isNotEmpty()) {
         item(key = "page-error") {

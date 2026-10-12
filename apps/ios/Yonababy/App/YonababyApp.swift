@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 import GoogleSignIn
 
 @main
@@ -8,23 +7,7 @@ struct YonababyApp: App {
     @State private var model = AppModel(watch: WatchPhoneRelay())
 
     init() {
-        let bar = UITabBarAppearance()
-        bar.configureWithOpaqueBackground()
-        bar.backgroundColor = .white
-        bar.shadowColor = UIColor(red: 233 / 255, green: 221 / 255, blue: 229 / 255, alpha: 1)
-        let item = UITabBarItemAppearance()
-        let muted = UIColor(red: 116 / 255, green: 106 / 255, blue: 113 / 255, alpha: 1)
-        let selected = UIColor(red: 112 / 255, green: 36 / 255, blue: 87 / 255, alpha: 1)
-        let icon = UIColor(red: 140 / 255, green: 48 / 255, blue: 109 / 255, alpha: 1)
-        item.normal.iconColor = muted
-        item.normal.titleTextAttributes = [.foregroundColor: muted, .font: UIFont.systemFont(ofSize: 11)]
-        item.selected.iconColor = icon
-        item.selected.titleTextAttributes = [.foregroundColor: selected, .font: UIFont.systemFont(ofSize: 11, weight: .medium)]
-        bar.stackedLayoutAppearance = item
-        bar.inlineLayoutAppearance = item
-        bar.compactInlineLayoutAppearance = item
-        UITabBar.appearance().standardAppearance = bar
-        UITabBar.appearance().scrollEdgeAppearance = bar
+        YonababyChrome.install()
     }
 
     var body: some Scene {
@@ -41,6 +24,7 @@ struct YonababyApp: App {
 struct RootView: View {
     @Bindable var model: AppModel
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Group {
@@ -76,10 +60,14 @@ struct RootView: View {
                         .tabItem { Label("Profil", image: "tab_person") }
                         .tag(ShellTab.profile)
                 }
+                .yonababyBars()
             } else {
                 OnboardingView(model: model)
             }
         }
+        .preferredColorScheme(.light)
+        .background(YonababyColor.background.ignoresSafeArea())
+        .id(typeSize)
         .overlay(alignment: .top) {
             if let banner = model.banner, model.foreground {
                 Button {
