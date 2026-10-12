@@ -148,8 +148,8 @@ export function HospitalBagLibraryPanel({ mode = 'lists' }: { mode?: 'lists' | '
           </select>
         </label>
         <button type="submit">Listeyi kaydet</button>
-      </form>
-      <ul>
+      </form>}
+      {mode === "lists" && <ul>
         {lists.map((row) => (
           <li key={row.id}>
             <button type="button" onClick={() => setList({
@@ -166,7 +166,7 @@ export function HospitalBagLibraryPanel({ mode = 'lists' }: { mode?: 'lists' | '
             {' '}{row.itemIds.length} ürün · {row.isActive ? 'aktif' : 'pasif'}
           </li>
         ))}
-      </ul>
+      </ul>}
 
       {mode === "guides" && <form className="stack" onSubmit={(event) => void saveGuide(event)}>
         <label>Kod <input value={guide.code} onChange={(event) => setGuide({ ...guide, code: event.target.value })} /></label>
@@ -177,8 +177,8 @@ export function HospitalBagLibraryPanel({ mode = 'lists' }: { mode?: 'lists' | '
         <label>Sıra <input type="number" value={guide.sortOrder} onChange={(event) => setGuide({ ...guide, sortOrder: Number(event.target.value) })} /></label>
         <label><input type="checkbox" checked={guide.isActive} onChange={(event) => setGuide({ ...guide, isActive: event.target.checked })} /> Aktif</label>
         <button type="submit">Öneriyi kaydet</button>
-      </form>
-      <ul>
+      </form>}
+      {mode === "guides" && <ul>
         {guides.map((row) => (
           <li key={row.id}>
             <button type="button" onClick={() => setGuide({
@@ -194,7 +194,7 @@ export function HospitalBagLibraryPanel({ mode = 'lists' }: { mode?: 'lists' | '
             {' '}{row.isActive ? 'aktif' : 'pasif'}
           </li>
         ))}
-      </ul>
+      </ul>}
     </section>
   );
 }
