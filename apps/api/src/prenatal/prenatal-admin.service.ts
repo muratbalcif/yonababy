@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { PRENATAL_CATALOG } from './prenatal.catalog.js';
 import { isPrenatalKind, isPrenatalRecommendation } from '@yonababy/shared';
 import { assertStaffPermission } from '../access/assert-staff.js';
 import { ApiError } from '../common/api-error.js';
@@ -8,6 +9,20 @@ import type { SavePrenatalDefinitionDto } from './dto/prenatal.dto.js';
 @Injectable()
 export class PrenatalAdminService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async syncCatalog(actorId: string) {
+    await assertStaffPermission(this.prisma, actorId, 'content.edit');
+    return this.prisma.$transaction(async (tx) => {
+      let added = 0;
+      for (const item of PRENATAL_CATALOG) {
+        const existing = await tx.prenatalTestDefinition.findUnique({ where: { code: item.code }, select: { id: true } });
+        if (existing) continue;
+        await tx.prenatalTestDefinition.create({ data: item });
+        added++;
+      }
+      return { added, existing: PRENATAL_CATALOG.length - added, total: await tx.prenatalTestDefinition.count() };
+    });
+  }
 
   async catalog(actorId: string) {
     await assertStaffPermission(this.prisma, actorId, 'content.view');

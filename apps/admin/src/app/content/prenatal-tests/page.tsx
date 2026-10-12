@@ -47,6 +47,8 @@ export default function PrenatalAdminPage() {
   const [items, setItems] = useState<Definition[]>([]);
   const [draft, setDraft] = useState(empty);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [syncing, setSyncing] = useState(false);
 
   async function load() {
     const result = await adminRequest<{ items: Definition[] }>('/admin/prenatal-tests');
@@ -56,6 +58,17 @@ export default function PrenatalAdminPage() {
   useEffect(() => {
     load().catch((caught: unknown) => setError(describeAdminError(caught)));
   }, []);
+
+  async function syncCatalog() {
+    if (syncing || !window.confirm('Hazır gebelik testlerini eklemek istiyor musunuz? Mevcut kayıtlar değişmeyecek.')) return;
+    setSyncing(true); setError(''); setNotice('');
+    try {
+      const result = await adminRequest<{ added: number; existing: number; total: number }>('/admin/prenatal-tests/sync-catalog', { method: 'POST' });
+      await load();
+      setNotice(`${result.added} test eklendi, ${result.existing} hazır test zaten kayıtlı. Toplam ${result.total} tanım var.`);
+    } catch (caught) { setError(describeAdminError(caught)); }
+    finally { setSyncing(false); }
+  }
 
   function edit(item: Definition) {
     setDraft({
@@ -116,7 +129,13 @@ export default function PrenatalAdminPage() {
     <main className="stack">
       <h1>Tahlil tanımları</h1>
       <p>Yalnız katalog. Kullanıcı notu, randevusu ve sonuç dosyası bu sayfada yoktur.</p>
-      {error ? <p>{error}</p> : null}
+      {error ? <p role="alert">{error}</p> : null}
+      {notice ? <p role="status">{notice}</p> : null}
+      <section className="stack">
+        <h2>Hazır gebelik kontrolleri</h2>
+        <p>İkili, üçlü, dörtlü tarama, NIPT ve diğer hazır testleri yalnızca eksikse ekler. Mevcut düzenlemeler ve kullanıcı kayıtları korunur.</p>
+        <button type="button" disabled={syncing} onClick={() => void syncCatalog()}>{syncing ? 'Yükleniyor…' : 'Hazır testleri yükle'}</button>
+      </section>
       <form className="stack" onSubmit={(event) => void save(event)}>
         <label>Kod <input value={draft.code} onChange={(event) => setDraft({ ...draft, code: event.target.value })} /></label>
         <label>Türkçe ad <input value={draft.titleTr} onChange={(event) => setDraft({ ...draft, titleTr: event.target.value })} /></label>
