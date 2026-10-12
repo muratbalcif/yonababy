@@ -1,7 +1,6 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
 import './pregnancy-guide.css';
 import { adminRequest, describeAdminError } from '@/features/content/content-api';
 
@@ -72,6 +71,7 @@ export default function PregnancyGuidePage() {
   const [status, setStatus] = useState('');
   const [query, setQuery] = useState('');
   const [draft, setDraft] = useState<Article | null>(null);
+  const [viewArticle, setViewArticle] = useState<Article | null>(null);
   const [preview, setPreview] = useState(false);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -81,7 +81,6 @@ export default function PregnancyGuidePage() {
   const [importPreview, setImportPreview] = useState<{total:number;newArticles:number;existingArticles:number;newCategories:number}|null>(null);
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState('');
-  const [mounted, setMounted] = useState(false);
 
   async function load() {
     const params = new URLSearchParams();
@@ -94,7 +93,6 @@ export default function PregnancyGuidePage() {
   }
 
   useEffect(() => {
-    setMounted(true);
     load().catch((reason: unknown) => setError(describeAdminError(reason)));
   }, []);
 
@@ -238,13 +236,13 @@ export default function PregnancyGuidePage() {
             <tbody>
               {filteredArticles.map((article) => {
                 const next = nextAction[article.status];
-                return <tr key={article.id} className="pg-row" onClick={() => { setPreview(false); setDraft(article); }}>
-                  <td className="pg-article-cell"><button type="button" className="pg-title-button" onClick={() => { setPreview(false); setDraft(article); }}>{article.titleTr}</button><small>{article.slug}</small></td>
+                return <tr key={article.id}>
+                  <td className="pg-article-cell"><button type="button" className="pg-title-button" onClick={() => { setViewArticle(article); }}>{article.titleTr}</button><small>{article.slug}</small></td>
                   <td>{categories.find((category) => category.id === article.categoryId)?.titleTr || '—'}</td>
                   <td><span className={`pg-status pg-status-${article.status}`}>{statusLabels[article.status] || article.status}</span></td>
                   <td>{article.sources.length} kaynak</td>
-                  <td onClick={(event) => event.stopPropagation()}><div className="pg-actions">
-                    <button type="button" className="pg-outline" onClick={() => { setPreview(false); setDraft(article); }}>Görüntüle</button>
+                  <td><div className="pg-actions">
+                    <button type="button" className="pg-outline" onClick={() => { setViewArticle(article); }}>Görüntüle</button>
                     {next ? <button type="button" className={next.action === 'publish' ? 'pg-primary' : 'pg-outline'} disabled={busyId !== null} title={next.description} onClick={() => void transition(article, next.action)}>{busyId === article.id ? 'İşleniyor…' : next.label}</button> : null}
                     {article.status === 'in_review' ? <button type="button" className="pg-outline" disabled={busyId !== null} onClick={() => void transition(article, 'revise')}>Düzeltme iste</button> : null}
                     {article.status !== 'archived' && article.status !== 'published' ? <button type="button" className="pg-quiet" disabled={busyId !== null} onClick={() => void transition(article, 'archive')}>Arşivle</button> : null}
@@ -266,21 +264,39 @@ export default function PregnancyGuidePage() {
         {importMessage && <p role="status">{importMessage}</p>}
       </details>
       <details className="pg-panel pg-details"><summary>Yeni kategori oluştur</summary><CategoryForm onSaved={load} onError={setError} /></details>
-      {draft && mounted ? createPortal(
-        <div className="pg-dialog-root">
-        <button type="button" className="pg-dialog-scrim" aria-label="Kapat" onClick={() => { setDraft(null); setPreview(false); }} />
-        <div className="pg-panel pg-dialog" role="dialog" aria-modal="true" aria-labelledby="pg-article-title">
-          <div className="pg-panel-head"><div><h2 id="pg-article-title">{draft.titleTr || 'Yeni makale'}</h2><p>{draft.id ? `${categories.find((category) => category.id === draft.categoryId)?.titleTr || 'Kategori yok'} · ${statusLabels[draft.status] || draft.status}` : 'Taslak olarak kaydedilir'}</p></div><button type="button" className="pg-outline" onClick={() => { setDraft(null); setPreview(false); }}>Kapat</button></div>
-          {draft.id ? (
-            <article className="pg-read">
-              {draft.summaryTr.trim() ? <p>{draft.summaryTr}</p> : null}
-              <div className="pg-body">{draft.bodyTr.trim() || 'Bu kayıtta metin yok.'}</div>
-              {draft.sources.length > 0 ? <ul>{draft.sources.map((source, index) => <li key={index}>{source.citation || source.sourceTitle}</li>)}</ul> : null}
-            </article>
-          ) : null}
-          <details className="pg-edit" open={!draft.id}>
-          <summary>{draft.id ? 'Düzenle' : 'Makale alanları'}</summary>
-        <form className="pg-editor" onSubmit={save}>
+      {viewArticle ? (
+        <div className="pg-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setViewArticle(null); }}>
+          <article className="pg-modal pg-view" role="dialog" aria-modal="true" aria-labelledby="pg-view-title">
+            <div className="pg-panel-head">
+              <div><p className="pg-eyebrow">Gebelik Rehberi / Makale</p><h2 id="pg-view-title">{viewArticle.titleTr}</h2></div>
+              <button type="button" className="pg-outline" onClick={() => setViewArticle(null)}>Kapat ✕</button>
+            </div>
+            <div className="pg-view-meta">
+              <span className={`pg-status pg-status-${viewArticle.status}`}>{statusLabels[viewArticle.status] || viewArticle.status}</span>
+              <span>{categories.find((category) => category.id === viewArticle.categoryId)?.titleTr || 'Kategori belirtilmedi'}</span>
+              <span>{viewArticle.sources.length} kaynak</span>
+            </div>
+            <section className="pg-view-section"><h3>Özet</h3><p>{viewArticle.summaryTr || 'Özet bulunmuyor.'}</p></section>
+            <section className="pg-view-section"><h3>Makale metni</h3><div className="pg-article-body">{viewArticle.bodyTr || 'Makale metni bulunmuyor.'}</div></section>
+            <section className="pg-view-section"><h3>Kaynaklar</h3>
+              {viewArticle.sources.length ? <ol>{viewArticle.sources.map((source, index) =>
+                <li key={index}><strong>{source.sourceTitle}</strong> — {source.publisher}
+                  {source.sourceUrl ? <span> · <a href={source.sourceUrl} target="_blank" rel="noopener noreferrer">Kaynağı aç ↗</a></span> : null}
+                </li>
+              )}</ol> : <p>Kaynak belirtilmemiş.</p>}
+            </section>
+            <div className="pg-view-footer">
+              {['draft', 'revision_requested'].includes(viewArticle.status) ?
+                <button type="button" className="pg-primary" onClick={() => { setDraft(viewArticle); setViewArticle(null); setPreview(false); }}>Düzenle</button> : null}
+              <button type="button" className="pg-outline" onClick={() => setViewArticle(null)}>Kapat</button>
+            </div>
+          </article>
+        </div>
+      ) : null}
+      {draft ? (
+        <div className="pg-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) { setDraft(null); setPreview(false); } }}>
+        <form className="pg-modal pg-editor" role="dialog" aria-modal="true" aria-label={draft.id ? "Makale düzenle" : "Yeni makale"} onSubmit={save}>
+          <div className="pg-panel-head"><div><h2>{draft.id ? "Makale detayları" : "Yeni makale"}</h2><p>{draft.id ? statusLabels[draft.status] || draft.status : "Taslak olarak kaydedilir"}</p></div><button type="button" className="pg-outline" onClick={() => { setDraft(null); setPreview(false); }}>Kapat</button></div>
           <label>
             Kategori
             <select value={draft.categoryId} onChange={(event) => setDraft({ ...draft, categoryId: event.target.value })}>
@@ -313,10 +329,7 @@ export default function PregnancyGuidePage() {
           {preview ? <pre>{draft.bodyTr}</pre> : null}
           <button type="submit" className="pg-primary">Kaydet</button>
         </form>
-          </details>
         </div>
-        </div>,
-        document.body,
       ) : null}
     </section>
   );

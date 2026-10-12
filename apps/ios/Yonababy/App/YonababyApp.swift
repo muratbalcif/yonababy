@@ -110,6 +110,9 @@ struct RootView: View {
         .onChange(of: model.entered) { _, _ in
             model.syncAds(active: scenePhase == .active)
         }
+        .task(id: model.session?.userId) {
+            if model.entered { await model.loadSpirit() }
+        }
         .task {
             PushEventRelay.shared.bind { [weak model] notice, foreground in
                 model?.deliver(id: notice.id, title: notice.title, body: notice.body, link: notice.link, showBanner: foreground)

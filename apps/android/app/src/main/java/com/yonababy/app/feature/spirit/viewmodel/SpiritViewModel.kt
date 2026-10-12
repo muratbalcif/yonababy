@@ -27,6 +27,8 @@ import com.yonababy.app.feature.spirit.model.spiritRefreshRole
 import com.yonababy.app.feature.spirit.model.spiritShown
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -52,6 +54,7 @@ class SpiritViewModel @Inject constructor(
     private var openedId = ""
     private var readyFor = ""
     private val refreshLock = Mutex()
+    private data class LoadedSpirit(val catalog: com.yonababy.app.feature.spirit.model.SpiritCatalog, val favorites: List<SpiritItem>, val history: List<SpiritItem>, val themes: List<com.yonababy.app.feature.spirit.model.SpiritTheme>, val theme: String?)
     internal var today: () -> String = { LocalDate.now(ZoneId.of("Europe/Istanbul")).toString() }
 
     fun openAt(page: String) {
@@ -108,15 +111,22 @@ class SpiritViewModel @Inject constructor(
         loadJob?.cancel()
         readyFor = ""
         val start = current.start
-        stateFlow.value = SpiritUi(loading = true, start = start)
+        stateFlow.update { it.copy(loading = it.journey == null, start = start, error = null) }
         loadJob = viewModelScope.launch {
             try {
-                val catalog = spirit.spiritCatalog()
-                val favorites = spirit.spiritFavorites()
-                val history = spirit.spiritHistory()
-                val themes = spirit.spiritThemes()
                 val journey = spirit.spiritJourneyCached()
-                val theme = pregnancy.preferences().spiritTheme
+                if (journey.date == today) {
+                    val done = spirit.journeyDone(journey.date)
+                    stateFlow.update { it.copy(journey = journey, done = done, loading = false, error = null) }
+                }
+                val (catalog, favorites, history, themes, theme) = coroutineScope {
+                    val catalog = async { spirit.spiritCatalog() }
+                    val favorites = async { spirit.spiritFavorites() }
+                    val history = async { spirit.spiritHistory() }
+                    val themes = async { spirit.spiritThemes() }
+                    val theme = async { pregnancy.preferences().spiritTheme }
+                    LoadedSpirit(catalog.await(), favorites.await(), history.await(), themes.await(), theme.await())
+                }
                 if (journey.date != today) {
                     stateFlow.update { it.copy(loading = false, journey = null, error = spiritLoadMessage(409, null)) }
                     return@launch
