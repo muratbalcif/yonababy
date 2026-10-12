@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
+import './pregnancy-guide.css';
 import { adminRequest, describeAdminError } from '@/features/content/content-api';
 
 type Source = {
@@ -40,6 +41,18 @@ type Article = {
   sources: Source[];
 };
 
+const statusLabels: Record<string, string> = {
+  draft: 'Taslak', review_requested: 'İnceleme istendi', in_review: 'İncelemede',
+  revision_requested: 'Düzeltme istendi', approved: 'Onaylandı',
+  published: 'Yayında', archived: 'Arşiv',
+};
+const nextAction: Record<string, { action: string; label: string; description: string }> = {
+  draft: { action: 'submit', label: 'İncelemeye gönder', description: 'İçerik editör incelemesine gönderilecek.' },
+  revision_requested: { action: 'submit', label: 'Yeniden incelemeye gönder', description: 'Düzenlenen içerik yeniden incelemeye gönderilecek.' },
+  review_requested: { action: 'review', label: 'İncelemeyi başlat', description: 'İçerik inceleme aşamasına geçecek.' },
+  in_review: { action: 'approve', label: 'Onayla', description: 'Kaynakları doğrulanan içerik onaylanacak.' },
+  approved: { action: 'publish', label: 'Yayınla', description: 'Onaylı içerik mobil uygulamada yayımlanacak.' },
+};
 const emptySource = (): Source => ({
   sourceTitle: '',
   publisher: '',
@@ -60,6 +73,9 @@ export default function PregnancyGuidePage() {
   const [draft, setDraft] = useState<Article | null>(null);
   const [preview, setPreview] = useState(false);
   const [error, setError] = useState('');
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [notice, setNotice] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
   const [importContent, setImportContent] = useState('');
   const [importPreview, setImportPreview] = useState<{total:number;newArticles:number;existingArticles:number;newCategories:number}|null>(null);
   const [importing, setImporting] = useState(false);
@@ -130,92 +146,114 @@ export default function PregnancyGuidePage() {
     }
   }
 
-  async function transition(id: string, action: string) {
+  async function transition(article: Article, action: string) {
+    if (busyId) return;
+    const label = action === 'archive' ? 'Yayından kaldır' : nextAction[article.status]?.label || 'İşlem';
+    if (!window.confirm(`“${article.titleTr}” için “${label}” işlemini gerçekleştirmek istiyor musunuz?`)) return;
+    setBusyId(article.id);
     setError('');
+    setNotice('');
     try {
-      await adminRequest(`/admin/pregnancy-guide/articles/${id}/transition`, { method: 'POST', body: JSON.stringify({ action }) });
+      await adminRequest(`/admin/pregnancy-guide/articles/${article.id}/transition`, {
+        method: 'POST', body: JSON.stringify({ action }),
+      });
       await load();
+      setNotice(`“${article.titleTr}” için ${label.toLocaleLowerCase('tr')} işlemi tamamlandı.`);
     } catch (reason) {
-      setError(describeAdminError(reason));
+      const message = describeAdminError(reason);
+      setError(`“${article.titleTr}” için işlem tamamlanamadı: ${message}. Durum ve yetkileri kontrol edin.`);
+    } finally {
+      setBusyId(null);
     }
   }
 
+  const filteredArticles = articles.filter((article) => !categoryFilter || article.categoryId === categoryFilter);
+  const counts = {
+    total: articles.length,
+    published: articles.filter((article) => article.status === 'published').length,
+    waiting: articles.filter((article) => ['review_requested', 'in_review'].includes(article.status)).length,
+    draft: articles.filter((article) => article.status === 'draft').length,
+  };
   return (
-    <section className="stack">
-      <h1>Gebelik Rehberi</h1>
-      {error ? <p role="alert">{error}</p> : null}
-      <section className="stack" style={{ padding: 20, border: '1px solid #eadfe6', borderRadius: 18, background: '#fff' }}>
-        <h2>JSON Taslak Makaleleri İçe Aktar</h2>
-        <p>2026 gebelik rehberi JSON dosyasını seçin. Önizlemeden sonra yalnızca eksik makaleler taslak olarak eklenir; mevcut içerikler korunur.</p>
-        <label>JSON dosyası <input type="file" accept=".json,application/json" onChange={(event) => void previewImport(event.target.files?.[0])} /></label>
-        {importPreview && <div role="status"><p>Toplam: {importPreview.total} · Yeni: {importPreview.newArticles} · Mevcut: {importPreview.existingArticles} · Yeni kategori: {importPreview.newCategories}</p><button type="button" disabled={importing || importPreview.newArticles === 0} onClick={() => void confirmImport()}>{importing ? 'Aktarılıyor…' : 'Taslakları İçe Aktar'}</button></div>}
-        {importMessage && <p role="status">{importMessage}</p>}
-      </section>
-      <CategoryForm
-        onSaved={load}
-        onError={setError}
-      />
-      <form
-        className="filter-bar"
-        onSubmit={(event) => {
+    <section className="pg-page">
+      <header className="pg-header">
+        <div>
+          <p className="pg-eyebrow">İçerik yönetimi / Gebelik Rehberi</p>
+          <h1>Gebelik Rehberi</h1>
+          <p>Bilimsel kaynaklı makaleleri düzenleyin, inceleyin ve yayın akışını yönetin.</p>
+        </div>
+        <button type="button" className="pg-primary" onClick={() => {
+          setPreview(false);
+          setDraft({
+            id: '', slug: '', categoryId: categories[0]?.id ?? '',
+            titleTr: '', summaryTr: '', bodyTr: '', coverImageKey: '',
+            minPregnancyDay: null, maxPregnancyDay: null, status: 'draft',
+            sortOrder: articles.length + 1, sources: [emptySource()],
+          });
+        }}>+ Yeni makale</button>
+      </header>
+      {error ? <div role="alert" className="pg-alert pg-alert-error">{error}<button type="button" onClick={() => setError('')}>Kapat</button></div> : null}
+      {notice ? <div role="status" className="pg-alert pg-alert-success">{notice}<button type="button" onClick={() => setNotice('')}>Kapat</button></div> : null}
+      <div className="pg-stats">
+        <div><span>Toplam makale</span><strong>{counts.total}</strong></div>
+        <div><span>Yayında</span><strong>{counts.published}</strong></div>
+        <div><span>İnceleme sürecinde</span><strong>{counts.waiting}</strong></div>
+        <div><span>Taslak</span><strong>{counts.draft}</strong></div>
+      </div>
+      <section className="pg-panel">
+        <div className="pg-panel-head"><div><h2>Makaleler</h2><p>Duruma ve kategoriye göre arayın, uygun yayın adımını uygulayın.</p></div></div>
+        <form className="pg-filters" onSubmit={(event) => {
           event.preventDefault();
           load().catch((reason: unknown) => setError(describeAdminError(reason)));
-        }}
-      >
-        <label>
-          Durum
-          <select value={status} onChange={(event) => setStatus(event.target.value)}>
-            <option value="">Tümü</option>
-            <option value="draft">Taslak</option>
-            <option value="review_requested">İnceleme istendi</option>
-            <option value="in_review">İncelemede</option>
-            <option value="approved">Onaylandı</option>
-            <option value="published">Yayında</option>
-            <option value="archived">Arşiv</option>
-          </select>
-        </label>
-        <label>
-          Ara
-          <input value={query} onChange={(event) => setQuery(event.target.value)} />
-        </label>
-        <button type="submit">Listele</button>
-        <button
-          type="button"
-          onClick={() =>
-            setDraft({
-              id: '',
-              slug: '',
-              categoryId: categories[0]?.id ?? '',
-              titleTr: '',
-              summaryTr: '',
-              bodyTr: '',
-              coverImageKey: '',
-              minPregnancyDay: null,
-              maxPregnancyDay: null,
-              status: 'draft',
-              sortOrder: articles.length + 1,
-              sources: [emptySource()],
-            })
-          }
-        >
-          Yeni makale
-        </button>
-      </form>
-      <ul>
-        {articles.map((article) => (
-          <li key={article.id}>
-            <button type="button" onClick={() => setDraft(article)}>
-              {article.titleTr}
-            </button>
-            <span> {article.status}</span>
-            <button type="button" onClick={() => transition(article.id, 'submit')}>İncelemeye gönder</button>
-            <button type="button" onClick={() => transition(article.id, 'publish')}>Yayınla</button>
-            <button type="button" onClick={() => transition(article.id, 'archive')}>Yayından kaldır</button>
-          </li>
-        ))}
-      </ul>
+        }}>
+          <label>Makale ara<input placeholder="Başlık veya kısa ad..." value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+          <label>Durum<select value={status} onChange={(event) => setStatus(event.target.value)}>
+            <option value="">Tüm durumlar</option>
+            {Object.entries(statusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select></label>
+          <label>Kategori<select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
+            <option value="">Tüm kategoriler</option>
+            {categories.map((category) => <option key={category.id} value={category.id}>{category.titleTr}</option>)}
+          </select></label>
+          <button type="submit" className="pg-primary">Listele</button>
+        </form>
+        <div className="pg-table-scroll">
+          <table className="pg-table">
+            <thead><tr><th>Makale</th><th>Kategori</th><th>Durum</th><th>Kaynak</th><th>İşlemler</th></tr></thead>
+            <tbody>
+              {filteredArticles.map((article) => {
+                const next = nextAction[article.status];
+                return <tr key={article.id}>
+                  <td className="pg-article-cell"><button type="button" className="pg-title-button" onClick={() => { setPreview(false); setDraft(article); }}>{article.titleTr}</button><small>{article.slug}</small></td>
+                  <td>{categories.find((category) => category.id === article.categoryId)?.titleTr || '—'}</td>
+                  <td><span className={`pg-status pg-status-${article.status}`}>{statusLabels[article.status] || article.status}</span></td>
+                  <td>{article.sources.length} kaynak</td>
+                  <td><div className="pg-actions">
+                    <button type="button" className="pg-outline" onClick={() => { setPreview(false); setDraft(article); }}>Görüntüle</button>
+                    {next ? <button type="button" className={next.action === 'publish' ? 'pg-primary' : 'pg-outline'} disabled={busyId !== null} title={next.description} onClick={() => void transition(article, next.action)}>{busyId === article.id ? 'İşleniyor…' : next.label}</button> : null}
+                    {article.status === 'in_review' ? <button type="button" className="pg-outline" disabled={busyId !== null} onClick={() => void transition(article, 'revise')}>Düzeltme iste</button> : null}
+                    {article.status !== 'archived' && article.status !== 'published' ? <button type="button" className="pg-quiet" disabled={busyId !== null} onClick={() => void transition(article, 'archive')}>Arşivle</button> : null}
+                    {article.status === 'published' ? <button type="button" className="pg-quiet" disabled={busyId !== null} onClick={() => void transition(article, 'archive')}>Yayından kaldır</button> : null}
+                  </div></td>
+                </tr>;
+              })}
+              {filteredArticles.length === 0 ? <tr><td colSpan={5} className="pg-empty">Bu filtrelerle eşleşen makale bulunamadı.</td></tr> : null}
+            </tbody>
+          </table>
+        </div>
+        <p className="pg-footnote">Yayınlama yalnızca onaylanmış makalelerde mümkündür. Yetki ve farklı kişi onayı kontrolleri korunur.</p>
+      </section>
+      <details className="pg-panel pg-details">
+        <summary>JSON taslak makaleleri içe aktar</summary>
+        <p>JSON dosyasını doğrulayın. Mevcut makaleler korunur, yalnızca eksik taslaklar eklenir.</p>
+        <label>JSON dosyası <input type="file" accept=".json,application/json" onChange={(event) => void previewImport(event.target.files?.[0])} /></label>
+        {importPreview && <div role="status"><p>Toplam: {importPreview.total} · Yeni: {importPreview.newArticles} · Mevcut: {importPreview.existingArticles} · Yeni kategori: {importPreview.newCategories}</p><button type="button" className="pg-primary" disabled={importing || importPreview.newArticles === 0} onClick={() => void confirmImport()}>{importing ? 'Aktarılıyor…' : 'Taslakları içe aktar'}</button></div>}
+        {importMessage && <p role="status">{importMessage}</p>}
+      </details>
+      <details className="pg-panel pg-details"><summary>Yeni kategori oluştur</summary><CategoryForm onSaved={load} onError={setError} /></details>
       {draft ? (
-        <form className="stack" onSubmit={save}>
+        <form className="pg-panel pg-editor" onSubmit={save}>
+          <div className="pg-panel-head"><div><h2>{draft.id ? "Makale detayları" : "Yeni makale"}</h2><p>{draft.id ? statusLabels[draft.status] || draft.status : "Taslak olarak kaydedilir"}</p></div><button type="button" className="pg-outline" onClick={() => { setDraft(null); setPreview(false); }}>Kapat</button></div>
           <label>
             Kategori
             <select value={draft.categoryId} onChange={(event) => setDraft({ ...draft, categoryId: event.target.value })}>
@@ -246,7 +284,7 @@ export default function PregnancyGuidePage() {
           ))}
           <button type="button" onClick={() => setPreview((value) => !value)}>{preview ? 'Düzenlemeye dön' : 'Önizleme'}</button>
           {preview ? <pre>{draft.bodyTr}</pre> : null}
-          <button type="submit">Kaydet</button>
+          <button type="submit" className="pg-primary">Kaydet</button>
         </form>
       ) : null}
     </section>
