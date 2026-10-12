@@ -23,6 +23,14 @@ struct WatchRoot: View {
                         TodayScreen(model: model)
                     }
                     .buttonStyle(.bordered)
+                    NavigationLink("Zikirmatik") {
+                        WatchDhikrScreen(model: model)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    NavigationLink("Manevi Yolculuk") {
+                        WatchSpiritScreen(model: model)
+                    }
+                    .buttonStyle(.bordered)
                 }
                 .padding(.horizontal, 4)
             }
@@ -180,5 +188,108 @@ struct TodayScreen: View {
         }
         .background(WatchColor.canvas)
         .navigationTitle("Bugün")
+    }
+}
+
+struct WatchDhikrScreen: View {
+    @Bindable var model: WatchModel
+    @State private var confirm = false
+    @State private var namesOpen = false
+
+    private var clock: DhikrClock {
+        model.clock ?? DhikrClockRules.fresh(userId: model.face?.userId ?? "", now: 0)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 8) {
+                Text(clock.name)
+                    .font(.footnote)
+                    .foregroundStyle(WatchColor.ink)
+                    .lineLimit(2)
+                Button(action: model.tick) {
+                    Text("\(clock.count)")
+                        .font(.system(size: 36, weight: .bold))
+                        .frame(maxWidth: .infinity, minHeight: 64)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(WatchColor.fuchsia)
+                Text("\(clock.count) / \(clock.target)")
+                    .font(.caption)
+                    .foregroundStyle(WatchColor.muted)
+                HStack {
+                    targetButton(33)
+                    targetButton(99)
+                    Button("Özel") { model.retarget(clock.target == 100 ? 1000 : 100) }
+                        .buttonStyle(.bordered)
+                        .tint(clock.target == 100 || clock.target == 1000 ? WatchColor.fuchsia : WatchColor.muted)
+                }
+                Button(clock.name) { namesOpen.toggle() }
+                    .buttonStyle(.bordered)
+                if namesOpen {
+                    ForEach(DhikrClockRules.names, id: \.self) { name in
+                        Button(name) { model.choose(name) }
+                            .buttonStyle(.bordered)
+                    }
+                }
+                if confirm {
+                    Text("Sayaç sıfırlansın mı?")
+                        .font(.footnote)
+                    Button("Evet") {
+                        confirm = false
+                        model.reset()
+                    }
+                    Button("Vazgeç") { confirm = false }
+                } else {
+                    Button("Sıfırla") { confirm = true }
+                        .buttonStyle(.bordered)
+                }
+            }
+        }
+        .background(WatchColor.canvas)
+        .navigationTitle("Zikirmatik")
+    }
+
+    private func targetButton(_ value: Int) -> some View {
+        Button("\(value)") { model.retarget(value) }
+            .buttonStyle(.bordered)
+            .tint(clock.target == value ? WatchColor.fuchsia : WatchColor.muted)
+    }
+}
+
+struct WatchSpiritScreen: View {
+    @Bindable var model: WatchModel
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                if let face = model.face, !face.spiritDay.isEmpty {
+                    spirit("Günün niyeti", face.intention)
+                    spirit("Günün duası", face.prayer)
+                    spirit("Günün ayeti", face.verse)
+                    spirit("Kısa günlük düşünce", face.thought)
+                } else {
+                    Text("Bugünün içeriği telefon açılınca burada görünür.")
+                        .font(.footnote)
+                        .foregroundStyle(WatchColor.ink)
+                }
+                Button("Telefonda aç") { model.openOnPhone() }
+                    .disabled(!model.phoneReachable)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background(WatchColor.canvas)
+        .navigationTitle("Manevi Yolculuk")
+    }
+
+    private func spirit(_ title: String, _ body: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(WatchColor.fuchsia)
+            Text(body.isEmpty ? "—" : body)
+                .font(.footnote)
+                .foregroundStyle(WatchColor.ink)
+        }
     }
 }

@@ -4,7 +4,11 @@ import com.yonababy.app.feature.dhikr.model.DHIKR_NAME_DUPLICATE
 import com.yonababy.app.feature.dhikr.model.DHIKR_NAME_EMPTY
 import com.yonababy.app.feature.dhikr.model.DHIKR_NAME_LONG
 import com.yonababy.app.feature.dhikr.model.DHIKR_NAME_SHORT
+import com.yonababy.app.feature.dhikr.model.absorbWatchDhikr
 import com.yonababy.app.feature.dhikr.model.againDhikr
+import com.yonababy.app.feature.dhikr.model.exportDhikrClock
+import com.yonababy.core.watchface.DhikrClock
+import com.yonababy.core.watchface.DhikrClockRules
 import com.yonababy.app.feature.dhikr.model.chooseDhikr
 import com.yonababy.app.feature.dhikr.model.createCustomDhikr
 import com.yonababy.app.feature.dhikr.model.decodeDhikr
@@ -194,5 +198,31 @@ class DhikrPolicyTest {
         assertEquals("id-1", loaded.customs.first().id)
         assertEquals("Şükür", loaded.customs.first().name)
         assertEquals(100, loaded.customs.first().defaultTarget)
+    }
+
+    @Test
+    fun watchReplayDoesNotDoubleCount() {
+        var saved = freshDhikr(1)
+        repeat(2) { saved = tickDhikr(saved, day, 2) }
+        val remote = DhikrClock("u", saved.session.startedAt.toString(), saved.session.name, 33, true, mapOf(DhikrClockRules.WATCH to 3), 9)
+        val once = absorbWatchDhikr(saved, remote, day, 10)
+        val twice = absorbWatchDhikr(once, remote, day, 11)
+        assertEquals(5, once.session.count)
+        assertEquals(2, once.phoneSlot)
+        assertEquals(3, once.watchSlot)
+        assertEquals(5, twice.session.count)
+        assertEquals(5, todayTotal(twice, day))
+        val exported = exportDhikrClock("u", twice, 12)
+        assertEquals(2, exported.slots[DhikrClockRules.PHONE])
+        assertEquals(3, exported.slots[DhikrClockRules.WATCH])
+    }
+
+    @Test
+    fun staleWatchSlotDoesNotReplaceANewerReset() {
+        val saved = resetDhikr(tickDhikr(freshDhikr(1), day, 2), 50)
+        val remote = DhikrClock("u", "1", "Subhanallah", 33, true, mapOf(DhikrClockRules.WATCH to 4), 10)
+        val next = absorbWatchDhikr(saved, remote, day, 60)
+        assertEquals(0, next.session.count)
+        assertEquals(50, next.session.startedAt)
     }
 }

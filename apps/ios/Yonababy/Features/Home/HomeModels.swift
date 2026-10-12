@@ -232,8 +232,8 @@ enum HomeCopy {
     static func gestationShare(week: Int, day: Int) -> Double {
         let totalDays = week * 7 + day
         if totalDays <= 0 { return 0 }
-        if totalDays >= 293 { return 1 }
-        return Double(totalDays) / 293
+        if totalDays >= 280 { return 1 }
+        return Double(totalDays) / 280
     }
 
     static func weekLine(week: Int?, day: Int?) -> String? {

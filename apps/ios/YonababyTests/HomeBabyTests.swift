@@ -166,9 +166,9 @@ final class HomeBabyTests: XCTestCase {
         XCTAssertEqual(baby.browsedWeek?.content?.babyDevelopment, "Yeni")
     }
 
-    func testGestationShareUsesThe293DayScale() {
+    func testGestationShareUsesThe280DayScale() {
         XCTAssertEqual(HomeCopy.gestationShare(week: 0, day: 0), 0)
-        XCTAssertEqual(HomeCopy.gestationShare(week: 15, day: 4), Double(15 * 7 + 4) / 293, accuracy: 0.0001)
+        XCTAssertEqual(HomeCopy.gestationShare(week: 15, day: 4), Double(15 * 7 + 4) / 280, accuracy: 0.0001)
         XCTAssertEqual(HomeCopy.gestationShare(week: 41, day: 6), 1)
     }
 }

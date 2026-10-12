@@ -52,6 +52,11 @@ object WatchFaceCodec {
         json.put("syncedAt", face.syncedAt)
         json.put("syncedLabel", face.syncedLabel)
         if (face.pregnancyStatus.isNotBlank()) json.put("pregnancyStatus", face.pregnancyStatus)
+        if (face.intention.isNotBlank()) json.put("intention", face.intention)
+        if (face.prayer.isNotBlank()) json.put("prayer", face.prayer)
+        if (face.verse.isNotBlank()) json.put("verse", face.verse)
+        if (face.thought.isNotBlank()) json.put("thought", face.thought)
+        if (face.spiritDay.isNotBlank()) json.put("spiritDay", face.spiritDay)
         return json
     }
 
@@ -71,6 +76,11 @@ object WatchFaceCodec {
         syncedAt = json.optString("syncedAt"),
         syncedLabel = json.optString("syncedLabel"),
         pregnancyStatus = json.optString("pregnancyStatus"),
+        intention = json.optString("intention"),
+        prayer = json.optString("prayer"),
+        verse = json.optString("verse"),
+        thought = json.optString("thought"),
+        spiritDay = json.optString("spiritDay"),
     )
 
     private fun JSONObject.optionalInt(key: String): Int? = if (has(key) && !isNull(key)) optInt(key) else null

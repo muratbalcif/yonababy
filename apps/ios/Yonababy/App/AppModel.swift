@@ -151,6 +151,12 @@ final class AppModel {
         watch.onOpen = { [weak self] url in
             self?.open(url: url)
         }
+        watch.onDhikr = { [weak self] clock in
+            self?.dhikrScreen.absorb(clock)
+        }
+        dhikrScreen.onClock = { [weak self] clock in
+            self?.watch.sendDhikr(clock)
+        }
         watch.activate()
         if tokens.read() != nil {
             entered = true
@@ -403,6 +409,7 @@ final class AppModel {
         }
         guard let session else { return }
         await spiritScreen.load(userId: session.userId)
+        publishSpirit(session)
     }
 
     func refreshHomeForWatch() async {
@@ -628,6 +635,25 @@ final class AppModel {
         entered = false
         step = .welcome
         notice = nil
+    }
+
+    private func spiritGlance(_ card: SpiritCard?) -> String {
+        guard let card else { return "" }
+        let body = (card.summary?.isEmpty == false ? card.summary : card.body) ?? ""
+        let text = card.title.isEmpty ? body : "\(card.title). \(body)"
+        return WatchFaceRules.clip(text, limit: 220)
+    }
+
+    private func publishSpirit(_ session: Session) {
+        guard let page = spiritScreen.page, page.date == IstanbulDay.key(for: Date()) else { return }
+        watch.publishSpirit(
+            userId: session.userId,
+            day: page.date,
+            intention: spiritGlance(page.intention),
+            prayer: spiritGlance(page.prayer),
+            verse: spiritGlance(page.reading),
+            thought: spiritGlance(page.reflection)
+        )
     }
 
     private func publishWatch(_ session: Session) {

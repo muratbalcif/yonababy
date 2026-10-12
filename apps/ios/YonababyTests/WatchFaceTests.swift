@@ -129,6 +129,17 @@ final class WatchFaceTests: XCTestCase {
         XCTAssertEqual(decoded?.week, 20)
     }
 
+    func testDhikrReplayDoesNotDoubleCount() {
+        let phone = DhikrClock(userId: "u", sessionId: "1", name: "Subhanallah", target: 33, haptic: true, slots: ["phone": 2], updatedAt: 10)
+        let watch = DhikrClock(userId: "u", sessionId: "1", name: "Subhanallah", target: 33, haptic: true, slots: ["watch": 3], updatedAt: 12)
+        let once = DhikrClockRules.accept(local: phone, remote: watch)
+        let twice = DhikrClockRules.accept(local: once, remote: watch)
+        XCTAssertEqual(once?.count, 5)
+        XCTAssertEqual(twice?.count, 5)
+        XCTAssertEqual(once?.slots["phone"], 2)
+        XCTAssertEqual(once?.slots["watch"], 3)
+    }
+
     private func sample(
         userId: String,
         status: String = "registered",

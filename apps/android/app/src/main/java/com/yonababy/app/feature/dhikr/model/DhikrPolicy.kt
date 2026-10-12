@@ -1,6 +1,8 @@
 package com.yonababy.app.feature.dhikr.model
 
 import com.google.gson.Gson
+import com.yonababy.core.watchface.DhikrClock
+import com.yonababy.core.watchface.DhikrClockRules
 import java.time.DayOfWeek
 import java.time.LocalDate
 
@@ -41,6 +43,8 @@ data class DhikrSaved(
     val days: Map<String, Int>,
     val history: List<DhikrRecord>,
     val customs: List<CustomDhikr> = emptyList(),
+    val phoneSlot: Int = -1,
+    val watchSlot: Int = 0,
 )
 
 data class DhikrBar(val label: String, val total: Int)
@@ -49,18 +53,24 @@ fun freshDhikr(now: Long): DhikrSaved {
     return DhikrSaved(blankSession(now), emptyMap(), emptyList())
 }
 
+fun phoneTaps(saved: DhikrSaved): Int {
+    if (saved.phoneSlot >= 0) return saved.phoneSlot
+    return (saved.session.count - saved.watchSlot).coerceAtLeast(0)
+}
+
 fun tickDhikr(saved: DhikrSaved, day: String, now: Long): DhikrSaved {
     val session = saved.session
     if (session.completed || session.count >= session.target) {
         return saved
     }
-    val count = session.count + 1
+    val phone = phoneTaps(saved) + 1
+    val count = (phone + saved.watchSlot).coerceAtMost(session.target)
     val done = count >= session.target
     val next = session.copy(count = count, completed = done)
     val days = saved.days.toMutableMap()
     days[day] = (days[day] ?: 0) + 1
     val history = if (done) archive(saved.history, next, true, now) else saved.history
-    return saved.copy(session = next, days = days, history = history)
+    return saved.copy(session = next, days = days, history = history, phoneSlot = phone)
 }
 
 fun resetDhikr(saved: DhikrSaved, now: Long): DhikrSaved {
@@ -70,7 +80,12 @@ fun resetDhikr(saved: DhikrSaved, now: Long): DhikrSaved {
     } else {
         saved.history
     }
-    return saved.copy(session = session.copy(count = 0, completed = false, startedAt = now), history = history)
+    return saved.copy(
+        session = session.copy(count = 0, completed = false, startedAt = now),
+        history = history,
+        phoneSlot = 0,
+        watchSlot = 0,
+    )
 }
 
 fun chooseDhikr(
@@ -101,6 +116,8 @@ fun chooseDhikr(
             dhikrId = dhikrId,
         ),
         history = history,
+        phoneSlot = 0,
+        watchSlot = 0,
     )
 }
 
@@ -117,7 +134,11 @@ fun againDhikr(saved: DhikrSaved, now: Long): DhikrSaved {
     val custom = saved.customs.firstOrNull { it.id == session.dhikrId }
     val target = custom?.defaultTarget?.takeIf { it in dhikrTargets } ?: session.target
     val name = custom?.name ?: session.name
-    return saved.copy(session = session.copy(count = 0, completed = false, startedAt = now, target = target, name = name))
+    return saved.copy(
+        session = session.copy(count = 0, completed = false, startedAt = now, target = target, name = name),
+        phoneSlot = 0,
+        watchSlot = 0,
+    )
 }
 
 fun hapticDhikr(saved: DhikrSaved, enabled: Boolean): DhikrSaved {
@@ -125,6 +146,66 @@ fun hapticDhikr(saved: DhikrSaved, enabled: Boolean): DhikrSaved {
 }
 
 fun todayTotal(saved: DhikrSaved, day: String): Int = saved.days[day] ?: 0
+
+fun exportDhikrClock(userId: String, saved: DhikrSaved, now: Long): DhikrClock {
+    val slots = buildMap {
+        val phone = phoneTaps(saved)
+        if (phone > 0) put(DhikrClockRules.PHONE, phone)
+        if (saved.watchSlot > 0) put(DhikrClockRules.WATCH, saved.watchSlot)
+    }
+    return DhikrClock(
+        userId = userId,
+        sessionId = saved.session.startedAt.toString(),
+        name = saved.session.name,
+        target = saved.session.target,
+        haptic = saved.session.hapticEnabled,
+        slots = slots,
+        updatedAt = maxOf(now, saved.session.startedAt),
+    )
+}
+
+fun absorbWatchDhikr(saved: DhikrSaved, remote: DhikrClock, day: String, now: Long): DhikrSaved {
+    if (remote.userId.isBlank()) return saved
+    val localId = saved.session.startedAt.toString()
+    if (remote.sessionId != localId) {
+        if (remote.updatedAt <= saved.session.startedAt) return saved
+        val phone = remote.slots[DhikrClockRules.PHONE] ?: 0
+        val watch = remote.slots[DhikrClockRules.WATCH] ?: 0
+        val target = if (remote.target in dhikrTargets) remote.target else saved.session.target
+        val count = (phone + watch).coerceAtMost(target)
+        val history = if (saved.session.count > 0 && !saved.session.completed) {
+            archive(saved.history, saved.session, false, now)
+        } else {
+            saved.history
+        }
+        return saved.copy(
+            session = saved.session.copy(
+                name = acceptedName(remote.name) ?: saved.session.name,
+                count = count,
+                target = target,
+                hapticEnabled = remote.haptic,
+                completed = count >= target,
+                startedAt = remote.updatedAt,
+            ),
+            history = history,
+            phoneSlot = phone,
+            watchSlot = watch,
+        )
+    }
+    val phone = maxOf(phoneTaps(saved), remote.slots[DhikrClockRules.PHONE] ?: 0)
+    val watch = maxOf(saved.watchSlot, remote.slots[DhikrClockRules.WATCH] ?: 0)
+    val added = (phone - phoneTaps(saved)) + (watch - saved.watchSlot)
+    val count = (phone + watch).coerceAtMost(saved.session.target)
+    val days = saved.days.toMutableMap()
+    if (added > 0) days[day] = (days[day] ?: 0) + added
+    val next = saved.session.copy(count = count, completed = count >= saved.session.target)
+    val history = if (!saved.session.completed && next.completed) {
+        archive(saved.history, next, true, now)
+    } else {
+        saved.history
+    }
+    return saved.copy(session = next, days = days, history = history, phoneSlot = phone, watchSlot = watch)
+}
 
 fun weekBars(days: Map<String, Int>, today: LocalDate): List<DhikrBar> {
     return (6 downTo 0).map { offset ->
@@ -147,6 +228,8 @@ fun encodeDhikr(saved: DhikrSaved): String {
             "customs" to saved.customs,
             "days" to saved.days,
             "history" to saved.history,
+            "phoneSlot" to saved.phoneSlot,
+            "watchSlot" to saved.watchSlot,
         ),
     )
 }
@@ -226,6 +309,8 @@ private fun normalize(saved: DhikrWire, now: Long): DhikrSaved {
         days = days,
         history = history,
         customs = customs,
+        phoneSlot = saved.phoneSlot,
+        watchSlot = saved.watchSlot.coerceAtLeast(0),
     )
 }
 
@@ -241,6 +326,8 @@ private class DhikrWire {
     var completed: Boolean = false
     var days: Map<String, Int>? = null
     var history: List<RecordWire>? = null
+    var phoneSlot: Int = -1
+    var watchSlot: Int = 0
 }
 
 private class RecordWire {

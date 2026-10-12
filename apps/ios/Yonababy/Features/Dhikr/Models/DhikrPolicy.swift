@@ -10,7 +10,8 @@ enum DhikrPolicy {
     static func tick(_ saved: DhikrSaved, day: String, now: Int64) -> DhikrSaved {
         let session = saved.session
         if session.completed || session.count >= session.target { return saved }
-        let count = session.count + 1
+        let phone = phoneTaps(saved) + 1
+        let count = min(phone + saved.watchSlot, session.target)
         let done = count >= session.target
         var next = session
         next.count = count
@@ -18,7 +19,7 @@ enum DhikrPolicy {
         var days = saved.days
         days[day] = (days[day] ?? 0) + 1
         let history = done ? archive(saved.history, next, true, now) : saved.history
-        return DhikrSaved(session: next, days: days, history: history, customs: saved.customs)
+        return DhikrSaved(session: next, days: days, history: history, customs: saved.customs, phoneSlot: phone, watchSlot: saved.watchSlot)
     }
 
     static func reset(_ saved: DhikrSaved, now: Int64) -> DhikrSaved {
@@ -28,7 +29,7 @@ enum DhikrPolicy {
         next.count = 0
         next.completed = false
         next.startedAt = now
-        return DhikrSaved(session: next, days: saved.days, history: history, customs: saved.customs)
+        return DhikrSaved(session: next, days: saved.days, history: history, customs: saved.customs, phoneSlot: 0, watchSlot: 0)
     }
 
     static func choose(_ saved: DhikrSaved, name: String, now: Int64, target: Int? = nil, dhikrId: String? = nil) -> DhikrSaved {
@@ -41,7 +42,7 @@ enum DhikrPolicy {
             name: clean, count: 0, target: nextTarget, hapticEnabled: session.hapticEnabled,
             startedAt: now, completed: false, dhikrId: dhikrId
         )
-        return DhikrSaved(session: next, days: saved.days, history: history, customs: saved.customs)
+        return DhikrSaved(session: next, days: saved.days, history: history, customs: saved.customs, phoneSlot: 0, watchSlot: 0)
     }
 
     static func retarget(_ saved: DhikrSaved, target: Int) -> DhikrSaved {
@@ -49,7 +50,7 @@ enum DhikrPolicy {
         var session = saved.session
         session.target = target
         session.completed = session.count >= target
-        return DhikrSaved(session: session, days: saved.days, history: saved.history, customs: saved.customs)
+        return DhikrSaved(session: session, days: saved.days, history: saved.history, customs: saved.customs, phoneSlot: saved.phoneSlot, watchSlot: saved.watchSlot)
     }
 
     static func again(_ saved: DhikrSaved, now: Int64) -> DhikrSaved {
@@ -61,16 +62,71 @@ enum DhikrPolicy {
         session.count = 0
         session.completed = false
         session.startedAt = now
-        return DhikrSaved(session: session, days: saved.days, history: saved.history, customs: saved.customs)
+        return DhikrSaved(session: session, days: saved.days, history: saved.history, customs: saved.customs, phoneSlot: 0, watchSlot: 0)
     }
 
     static func haptic(_ saved: DhikrSaved, enabled: Bool) -> DhikrSaved {
         var session = saved.session
         session.hapticEnabled = enabled
-        return DhikrSaved(session: session, days: saved.days, history: saved.history, customs: saved.customs)
+        return DhikrSaved(session: session, days: saved.days, history: saved.history, customs: saved.customs, phoneSlot: saved.phoneSlot, watchSlot: saved.watchSlot)
     }
 
     static func today(_ saved: DhikrSaved, day: String) -> Int { saved.days[day] ?? 0 }
+
+    static func phoneTaps(_ saved: DhikrSaved) -> Int {
+        if saved.phoneSlot >= 0 { return saved.phoneSlot }
+        return max(saved.session.count - saved.watchSlot, 0)
+    }
+
+    static func export(_ userId: String, _ saved: DhikrSaved, now: Int64) -> DhikrClock {
+        var slots: [String: Int] = [:]
+        let phone = phoneTaps(saved)
+        if phone > 0 { slots[DhikrClockRules.phone] = phone }
+        if saved.watchSlot > 0 { slots[DhikrClockRules.watch] = saved.watchSlot }
+        return DhikrClock(
+            userId: userId,
+            sessionId: String(saved.session.startedAt),
+            name: saved.session.name,
+            target: saved.session.target,
+            haptic: saved.session.hapticEnabled,
+            slots: slots,
+            updatedAt: max(now, saved.session.startedAt)
+        )
+    }
+
+    static func absorb(_ saved: DhikrSaved, remote: DhikrClock, day: String, now: Int64) -> DhikrSaved {
+        if remote.userId.isEmpty { return saved }
+        let localId = String(saved.session.startedAt)
+        if remote.sessionId != localId {
+            if remote.updatedAt <= saved.session.startedAt { return saved }
+            let phone = remote.slots[DhikrClockRules.phone] ?? 0
+            let watch = remote.slots[DhikrClockRules.watch] ?? 0
+            let target = DhikrCatalog.targets.contains(remote.target) ? remote.target : saved.session.target
+            let count = min(phone + watch, target)
+            let history = saved.session.count > 0 && !saved.session.completed
+                ? archive(saved.history, saved.session, false, now) : saved.history
+            var session = saved.session
+            session.name = DhikrCatalog.accepted(remote.name) ?? saved.session.name
+            session.count = count
+            session.target = target
+            session.hapticEnabled = remote.haptic
+            session.completed = count >= target
+            session.startedAt = remote.updatedAt
+            return DhikrSaved(session: session, days: saved.days, history: history, customs: saved.customs, phoneSlot: phone, watchSlot: watch)
+        }
+        let phone = max(phoneTaps(saved), remote.slots[DhikrClockRules.phone] ?? 0)
+        let watch = max(saved.watchSlot, remote.slots[DhikrClockRules.watch] ?? 0)
+        let added = (phone - phoneTaps(saved)) + (watch - saved.watchSlot)
+        let count = min(phone + watch, saved.session.target)
+        var days = saved.days
+        if added > 0 { days[day] = (days[day] ?? 0) + added }
+        var session = saved.session
+        let wasDone = session.completed
+        session.count = count
+        session.completed = count >= session.target
+        let history = !wasDone && session.completed ? archive(saved.history, session, true, now) : saved.history
+        return DhikrSaved(session: session, days: days, history: history, customs: saved.customs, phoneSlot: phone, watchSlot: watch)
+    }
 
     static func weekBars(_ days: [String: Int], today: Date) -> [DhikrBar] {
         var calendar = Calendar(identifier: .gregorian)
@@ -94,6 +150,8 @@ enum DhikrPolicy {
             "customs": saved.customs.map { customJSON($0) },
             "days": saved.days,
             "history": saved.history.map { recordJSON($0) },
+            "phoneSlot": saved.phoneSlot,
+            "watchSlot": saved.watchSlot,
         ]
         if let dhikrId = session.dhikrId { payload["dhikrId"] = dhikrId }
         guard let data = try? JSONSerialization.data(withJSONObject: payload), let text = String(data: data, encoding: .utf8) else {
@@ -146,7 +204,10 @@ enum DhikrPolicy {
             result[item.key] = total
         }
         let history = ((json["history"] as? [[String: Any]]) ?? []).compactMap(record).suffix(40)
-        return DhikrSaved(session: session, days: days, history: Array(history), customs: customs(json))
+        return DhikrSaved(
+            session: session, days: days, history: Array(history), customs: customs(json),
+            phoneSlot: int(json["phoneSlot"]) ?? -1, watchSlot: max(int(json["watchSlot"]) ?? 0, 0)
+        )
     }
 
     private static func customs(_ json: [String: Any]) -> [CustomDhikr] {

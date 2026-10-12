@@ -8,6 +8,7 @@ import com.yonababy.app.feature.dhikr.model.createCustomDhikr
 import com.yonababy.app.feature.dhikr.model.decodeDhikr
 import com.yonababy.app.feature.dhikr.model.deleteCustomDhikr
 import com.yonababy.app.feature.dhikr.model.encodeDhikr
+import com.yonababy.app.feature.dhikr.model.exportDhikrClock
 import com.yonababy.app.feature.dhikr.model.freshDhikr
 import com.yonababy.app.feature.dhikr.model.hapticDhikr
 import com.yonababy.app.feature.dhikr.model.resetDhikr
@@ -15,6 +16,10 @@ import com.yonababy.app.feature.dhikr.model.retargetDhikr
 import com.yonababy.app.feature.dhikr.model.tickDhikr
 import com.yonababy.app.feature.dhikr.model.updateCustomDhikr
 import com.yonababy.app.feature.dhikr.model.useCustomDhikr
+import com.yonababy.app.feature.watch.DhikrInbox
+import com.yonababy.app.feature.watch.DhikrSync
+import com.yonababy.app.feature.watch.NoDhikrSync
+import com.yonababy.core.watchface.DhikrClockCodec
 import java.util.UUID
 import com.yonababy.app.analytics.Analytics
 import com.yonababy.app.analytics.AnalyticsEvent
@@ -24,17 +29,30 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
 @HiltViewModel
 class DhikrViewModel @Inject constructor(
     private val store: DhikrRepository,
     private val analytics: Analytics = NoOpAnalytics,
+    private val sync: DhikrSync = NoDhikrSync,
 ) : ViewModel() {
     private val stateFlow = MutableStateFlow(freshDhikr(System.currentTimeMillis()))
     val state: StateFlow<DhikrSaved> = stateFlow
     private var userId = ""
+
+    init {
+        viewModelScope.launch {
+            DhikrInbox.updates.collect { (id, raw) ->
+                if (id != userId || id.isBlank()) return@collect
+                val next = decodeDhikr(raw, System.currentTimeMillis())
+                if (next != stateFlow.value) stateFlow.value = next
+            }
+        }
+    }
 
     fun bind(userId: String) {
         if (userId.isBlank() || userId == this.userId) {
@@ -85,20 +103,19 @@ class DhikrViewModel @Inject constructor(
     fun haptic(enabled: Boolean) = update { hapticDhikr(it, enabled) }
 
     private fun update(change: (DhikrSaved) -> DhikrSaved) {
-        val next = change(stateFlow.value)
-        if (next == stateFlow.value) {
+        val base = if (userId.isBlank()) stateFlow.value else decodeDhikr(store.read(userId), System.currentTimeMillis())
+        val next = change(base)
+        if (next == stateFlow.value && next == base) {
             return
         }
         persist(next)
     }
 
     private fun persist(next: DhikrSaved) {
-        if (next == stateFlow.value) {
-            return
-        }
         stateFlow.value = next
         if (userId.isNotBlank()) {
             store.write(userId, encodeDhikr(next))
+            sync.publish(DhikrClockCodec.encode(exportDhikrClock(userId, next, System.currentTimeMillis())))
         }
     }
 }

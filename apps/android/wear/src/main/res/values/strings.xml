@@ -15,4 +15,16 @@
     <string name="watch_complication_remaining">Doğuma kalan</string>
     <string name="watch_complication_progress">Gebelik ilerlemesi</string>
     <string name="common_brand">yonababy</string>
+    <string name="watch_dhikr">Zikirmatik</string>
+    <string name="watch_spirit">Manevi Yolculuk</string>
+    <string name="watch_reset">Sıfırla</string>
+    <string name="watch_reset_confirm">Sayaç sıfırlansın mı?</string>
+    <string name="watch_yes">Evet</string>
+    <string name="watch_no">Vazgeç</string>
+    <string name="watch_special">Özel</string>
+    <string name="watch_spirit_empty">Bugünün içeriği telefon açılınca burada görünür.</string>
+    <string name="watch_intention">Günün niyeti</string>
+    <string name="watch_prayer">Günün duası</string>
+    <string name="watch_verse">Günün ayeti</string>
+    <string name="watch_thought">Kısa günlük düşünce</string>
 </resources>

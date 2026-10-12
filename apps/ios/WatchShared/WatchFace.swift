@@ -16,6 +16,11 @@ struct WatchFace: Equatable, Codable {
     var syncedAt: String
     var syncedLabel: String
     var pregnancyStatus: String? = nil
+    var intention: String = ""
+    var prayer: String = ""
+    var verse: String = ""
+    var thought: String = ""
+    var spiritDay: String = ""
 
     func plist() -> [String: Any] {
         var body: [String: Any] = [
@@ -35,6 +40,11 @@ struct WatchFace: Equatable, Codable {
         if let dueLine { body["dueLine"] = dueLine }
         if let daysRemaining { body["daysRemaining"] = daysRemaining }
         if let pregnancyStatus, !pregnancyStatus.isEmpty { body["pregnancyStatus"] = pregnancyStatus }
+        if !intention.isEmpty { body["intention"] = intention }
+        if !prayer.isEmpty { body["prayer"] = prayer }
+        if !verse.isEmpty { body["verse"] = verse }
+        if !thought.isEmpty { body["thought"] = thought }
+        if !spiritDay.isEmpty { body["spiritDay"] = spiritDay }
         return body
     }
 
@@ -55,7 +65,12 @@ struct WatchFace: Equatable, Codable {
             dailyMissing: boolean(raw["dailyMissing"]),
             syncedAt: raw["syncedAt"] as? String ?? "",
             syncedLabel: raw["syncedLabel"] as? String ?? "",
-            pregnancyStatus: raw["pregnancyStatus"] as? String
+            pregnancyStatus: raw["pregnancyStatus"] as? String,
+            intention: raw["intention"] as? String ?? "",
+            prayer: raw["prayer"] as? String ?? "",
+            verse: raw["verse"] as? String ?? "",
+            thought: raw["thought"] as? String ?? "",
+            spiritDay: raw["spiritDay"] as? String ?? ""
         )
     }
 }
@@ -202,6 +217,7 @@ enum WatchCache {
     static let suite = "group.com.yonababy.app"
     static let key = "yonababy.watch.face"
     static let failedKey = "yonababy.watch.failed"
+    static let dhikrKey = "yonababy.watch.dhikr"
 
     static func read() -> WatchFace? {
         for store in stores {
@@ -214,6 +230,23 @@ enum WatchCache {
 
     static func readFailed() -> Bool {
         stores.contains { $0.bool(forKey: failedKey) }
+    }
+
+    static func readDhikr() -> DhikrClock? {
+        for store in stores {
+            if let raw = store.dictionary(forKey: dhikrKey), let clock = DhikrClock.parse(raw) { return clock }
+        }
+        return nil
+    }
+
+    static func writeDhikr(_ clock: DhikrClock?) {
+        for store in stores {
+            if let clock {
+                store.set(clock.plist(), forKey: dhikrKey)
+            } else {
+                store.removeObject(forKey: dhikrKey)
+            }
+        }
     }
 
     static func write(_ face: WatchFace?, failed: Bool) {

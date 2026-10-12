@@ -8,6 +8,7 @@ final class DhikrViewModel {
 
     var saved: DhikrSaved
     var notice: String?
+    var onClock: ((DhikrClock) -> Void)?
     private var userId = ""
 
     init(store: any DhikrRepositoryProtocol, now: Date = Date()) {
@@ -72,6 +73,13 @@ final class DhikrViewModel {
         update { DhikrPolicy.haptic($0, enabled: enabled) }
     }
 
+    func absorb(_ clock: DhikrClock, now: Date = Date()) {
+        guard !userId.isEmpty, clock.userId == userId else { return }
+        let next = DhikrPolicy.absorb(saved, remote: clock, day: IstanbulDay.key(for: now), now: DhikrPolicy.millis(now))
+        guard next != saved else { return }
+        _ = persist(next)
+    }
+
     func close() {
         userId = ""
         saved = DhikrPolicy.fresh(DhikrPolicy.millis(Date()))
@@ -79,7 +87,11 @@ final class DhikrViewModel {
     }
 
     private func update(_ change: (DhikrSaved) -> DhikrSaved) {
-        let next = change(saved)
+        var base = saved
+        if !userId.isEmpty, let raw = try? store.read(userId: userId) {
+            base = DhikrPolicy.decode(raw, now: DhikrPolicy.millis(Date()))
+        }
+        let next = change(base)
         guard next != saved else { return }
         _ = persist(next)
     }
@@ -91,6 +103,9 @@ final class DhikrViewModel {
             }
             saved = next
             notice = nil
+            if !userId.isEmpty {
+                onClock?(DhikrPolicy.export(userId, next, now: DhikrPolicy.millis(Date())))
+            }
             return true
         } catch {
             notice = DhikrCatalog.storeFailed

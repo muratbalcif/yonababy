@@ -39,7 +39,13 @@ import com.yonababy.core.watchface.watchSummary
 private val SoftPink = androidx.compose.ui.graphics.Color(0xFFFAF1F6)
 
 @Composable
-fun WatchApp(disk: WatchDisk, connected: Boolean, onOpenPhone: () -> Unit) {
+fun WatchApp(
+    disk: WatchDisk,
+    connected: Boolean,
+    onOpenPhone: () -> Unit,
+    onOpenDhikr: () -> Unit,
+    onOpenSpirit: () -> Unit,
+) {
     val list = rememberScalingLazyListState()
     val summary = watchSummary(disk.face)
     MaterialTheme(
@@ -95,6 +101,16 @@ fun WatchApp(disk: WatchDisk, connected: Boolean, onOpenPhone: () -> Unit) {
                         if (summary.syncedLabel.isNotBlank()) {
                             Text(summary.syncedLabel, color = WatchMuted, fontSize = 11.sp, maxLines = 2)
                         }
+                    }
+                }
+                item {
+                    Button(onClick = onOpenDhikr, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                        Text(stringResource(R.string.watch_dhikr), maxLines = 1)
+                    }
+                }
+                item {
+                    Button(onClick = onOpenSpirit, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                        Text(stringResource(R.string.watch_spirit), maxLines = 1)
                     }
                 }
                 item {

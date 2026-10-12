@@ -25,7 +25,13 @@ import com.yonababy.app.feature.spirit.model.spiritMomentItem
 import com.yonababy.app.feature.spirit.model.spiritRefreshExclude
 import com.yonababy.app.feature.spirit.model.spiritRefreshRole
 import com.yonababy.app.feature.spirit.model.spiritShown
+import com.yonababy.app.feature.spirit.model.SpiritJourney
+import com.yonababy.core.watchface.NoOpWatchFaceRelay
+import com.yonababy.core.watchface.WatchFaceBook
+import com.yonababy.core.watchface.WatchFaceRules
+import com.yonababy.core.watchface.watchSyncedLabel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -47,6 +53,7 @@ class SpiritViewModel @Inject constructor(
     private val pregnancy: PregnancyRepository,
     private val journal: JournalRepository,
     private val analytics: Analytics = NoOpAnalytics,
+    private val watch: WatchFaceBook = WatchFaceBook(NoOpWatchFaceRelay()),
 ) : ViewModel(), com.yonababy.app.feature.spirit.presentation.SpiritActions {
     private val stateFlow = MutableStateFlow(SpiritUi())
     val state: StateFlow<SpiritUi> = stateFlow
@@ -99,6 +106,7 @@ class SpiritViewModel @Inject constructor(
         val current = stateFlow.value
         val today = today()
         if (userId.isNotBlank() && readyFor == userId && current.journey?.date == today && current.error == null) {
+            publishJourney(userId, current.journey)
             return
         }
         if (loadJob?.isActive == true) {
@@ -118,6 +126,7 @@ class SpiritViewModel @Inject constructor(
                 if (journey.date == today) {
                     val done = spirit.journeyDone(journey.date)
                     stateFlow.update { it.copy(journey = journey, done = done, loading = false, error = null) }
+                    publishJourney(userId, journey)
                 }
                 val (catalog, favorites, history, themes, theme) = coroutineScope {
                     val catalog = async { spirit.spiritCatalog() }
@@ -147,6 +156,7 @@ class SpiritViewModel @Inject constructor(
                     )
                 }
                 readyFor = userId
+                publishJourney(userId, journey)
             } catch (error: ApiException) {
                 stateFlow.update { it.copy(loading = false, error = spiritLoadMessage(error.status, error.message)) }
             }
@@ -167,6 +177,7 @@ class SpiritViewModel @Inject constructor(
                 val done = spirit.journeyDone(journey.date)
                 stateFlow.update { it.copy(journey = journey, done = done, loading = false, error = null) }
                 readyFor = userId
+                publishJourney(userId, journey)
             } catch (error: ApiException) {
                 stateFlow.update { it.copy(loading = false, journey = null, error = spiritLoadMessage(error.status, error.message)) }
             }
@@ -292,5 +303,26 @@ class SpiritViewModel @Inject constructor(
                 stateFlow.update { it.copy(error = spiritFavoriteMessage(error.status, error.message)) }
             }
         }
+    }
+
+    private fun publishJourney(userId: String, journey: SpiritJourney?) {
+        if (userId.isBlank() || journey == null || journey.date != today()) return
+        watch.publishSpirit(
+            userId = userId,
+            intention = glance(journey.intention),
+            prayer = glance(journey.prayer),
+            verse = glance(journey.reading),
+            thought = glance(journey.reflection),
+            spiritDay = journey.date,
+            syncedAt = Instant.now().toString(),
+            syncedLabel = watchSyncedLabel(),
+        )
+    }
+
+    private fun glance(item: SpiritItem?): String {
+        if (item == null) return ""
+        val body = item.summary.ifBlank { item.body }
+        val titled = if (item.title.isBlank()) body else "${item.title}. $body"
+        return WatchFaceRules.clip(titled, 220)
     }
 }

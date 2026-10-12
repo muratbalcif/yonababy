@@ -19,6 +19,11 @@ data class WatchFace(
     val syncedAt: String,
     val syncedLabel: String,
     val pregnancyStatus: String = "",
+    val intention: String = "",
+    val prayer: String = "",
+    val verse: String = "",
+    val thought: String = "",
+    val spiritDay: String = "",
 )
 
 data class WatchEnvelope(

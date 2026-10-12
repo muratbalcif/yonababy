@@ -15,4 +15,16 @@
     <string name="watch_complication_remaining">Days until birth</string>
     <string name="watch_complication_progress">Pregnancy progress</string>
     <string name="common_brand">yonababy</string>
+    <string name="watch_dhikr">Dhikr</string>
+    <string name="watch_spirit">Spiritual journey</string>
+    <string name="watch_reset">Reset</string>
+    <string name="watch_reset_confirm">Reset the counter?</string>
+    <string name="watch_yes">Yes</string>
+    <string name="watch_no">Cancel</string>
+    <string name="watch_special">Custom</string>
+    <string name="watch_spirit_empty">Today’s reading appears here after the phone opens it.</string>
+    <string name="watch_intention">Today’s intention</string>
+    <string name="watch_prayer">Today’s prayer</string>
+    <string name="watch_verse">Today’s verse</string>
+    <string name="watch_thought">A short daily thought</string>
 </resources>
