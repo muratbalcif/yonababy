@@ -613,4 +613,13 @@
     <string name="baby_week_memory_note">Bu hafta yaşadığın güzel bir anı bebeğine bırakmak ister misin?</string>
     <string name="baby_memory_add">Anı ekle</string>
     <string name="baby_memories_all">Tüm anıları gör</string>
+    <string name="hospital_bag_subtitle">Çantanı hazırlamaya devam et</string>
+    <string name="hospital_bag_search_hint">Ürün ara…</string>
+    <string name="hospital_bag_add_short">+ Ekle</string>
+    <string name="hospital_bag_filter_all">Tümü</string>
+    <string name="hospital_bag_filter_missing">Eksikler</string>
+    <string name="hospital_bag_filter_packed">Çantada</string>
+    <string name="hospital_bag_no_matches">Aramana uygun ürün bulunamadı.</string>
+    <string name="hospital_bag_empty">Çantan henüz boş. Bir ürün ekleyerek başlayabilirsin.</string>
+    <string name="hospital_bag_status">Ürün durumu</string>
 </resources>
