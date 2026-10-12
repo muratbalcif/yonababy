@@ -216,7 +216,7 @@ export default function HospitalBagAdminPage() {
           )}
         </section>
       )}
-      {(tab === 'lists' || tab === 'guides') && <HospitalBagLibraryPanel />}
+      {(tab === 'lists' || tab === 'guides') && <HospitalBagLibraryPanel mode={tab} />}
 
       {editor && <div className="hb-drawer-root">
         <button type="button" className="hb-scrim" onClick={() => { if (!saving) setEditor(null); }} aria-label="Düzenleme panelini kapat" />
