@@ -4,11 +4,19 @@ import { CurrentAuth } from '../identity/current-auth.decorator.js';
 import type { AccessPrincipal } from '../identity/token.service.js';
 import { NoteDto, SaveWeekDraftDto } from './dto/editorial.dto.js';
 import { EditorialService } from './editorial.service.js';
+import { WeekSizeAdminService } from '../pregnancy/week-size-admin.service.js';
 
 @Controller('admin/content')
 @UseGuards(AccessTokenGuard)
 export class EditorialController {
-  constructor(private readonly editorial: EditorialService) {}
+  constructor(private readonly editorial: EditorialService, private readonly weekSizes: WeekSizeAdminService) {}
+
+  @Get('week-sizes/preview')
+  weekSizePreview(@CurrentAuth() principal: AccessPrincipal) { return this.weekSizes.preview(principal.userId); }
+
+  @Post('week-sizes/sync-drafts')
+  @HttpCode(200)
+  weekSizeSync(@CurrentAuth() principal: AccessPrincipal) { return this.weekSizes.syncDrafts(principal.userId); }
 
   @Get('access')
   access(@CurrentAuth() principal: AccessPrincipal) {
