@@ -131,6 +131,12 @@ model Pregnancy {
   closedAt  DateTime?
   birthDate DateTime? @db.Date
   babyName  String?
+  setupCompletedAt          DateTime?
+  spouseReminderDueAt       DateTime?
+  spouseReminderStatus      String?
+  spouseReminderSentAt      DateTime?
+  spouseReminderSkipReason  String?
+  spouseReminderClaimedAt   DateTime?
   user      User           @relation(fields: [userId], references: [id], onDelete: Restrict)
   sharings  CoupleSharing[]
   storyBookPurchases StoryBookPurchase[]
@@ -139,6 +145,7 @@ model Pregnancy {
 
   // Tek aktif kayıt PostgreSQL kısmi benzersiz indeksiyle tutulur.
   @@index([userId, status])
+  @@index([spouseReminderStatus, spouseReminderDueAt])
 }
 
 model UserPreference {
@@ -924,6 +931,7 @@ model NotificationSystemConfig {
   quietHoursEnd              String   @default("08:00")
   securityBypassQuietHours   Boolean  @default(true)
   accountBypassQuietHours    Boolean  @default(true)
+  spouseInviteDelayHours     Int      @default(24)
   createdAt                  DateTime @default(now())
   updatedAt                  DateTime @updatedAt @default(now())
 }

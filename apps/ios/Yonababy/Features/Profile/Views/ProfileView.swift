@@ -65,8 +65,19 @@ struct ProfileView: View {
             .sheet(isPresented: $shell.accountAuth) {
                 OnboardingView(model: shell)
             }
+            .sheet(isPresented: $shell.coupleOpen) {
+                CoupleInviteView(model: shell.coupleScreen, userId: shell.session?.userId ?? "") {
+                    shell.openAccountEntry(.register)
+                }
+            }
             .onChange(of: shell.accountAuth) { _, open in
-                if !open { Task { await reload() } }
+                if !open {
+                    Task { await reload() }
+                    if shell.resumeCouple {
+                        shell.resumeCouple = false
+                        shell.coupleOpen = true
+                    }
+                }
             }
             .task {
                 await reload()
@@ -104,6 +115,15 @@ struct ProfileView: View {
                         .foregroundStyle(YonababyColor.muted)
                         .lineLimit(2)
                 }
+                Button {
+                    shell.coupleOpen = true
+                } label: {
+                    Text("Eşini davet et")
+                        .font(YonababyFont.button)
+                        .foregroundStyle(YonababyColor.deepFuchsia)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("profile.couple")
                 if profile.isGuest == false {
                     NavigationLink {
                         ProfileNameEdit(profile: profile, shell: shell)

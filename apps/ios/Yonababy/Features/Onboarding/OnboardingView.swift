@@ -4,11 +4,7 @@ struct OnboardingView: View {
     @Bindable var model: AppModel
     @State private var slide = 0
 
-    private let slides: [(name: String, title: String, body: String)] = [
-        ("onboarding_growth", "Hafta hafta bebeğinin gelişimini takip et", "Bebeğinin büyüme sürecini anlaşılır ve güvenilir bilgilerle keşfet."),
-        ("onboarding_spirit", "Manevi yolculuğuna eşlik eden içerikler", "İsteğe bağlı manevi içerik, bu yolculukta yanında durabilir."),
-        ("onboarding_journal", "Güzel anlarını biriktir", "Anı defterinde bu yolculuğun senin için değerli anlarını saklayabilirsin."),
-    ]
+    private let slides = onboardingSlides
 
     var body: some View {
         Group {
@@ -82,39 +78,51 @@ struct OnboardingView: View {
 
     private var intro: some View {
         let item = slides[min(slide, slides.count - 1)]
-        return VStack(alignment: .leading, spacing: 12) {
-            QuietLink(title: "Atla", enabled: !model.busy) {
-                Task { await model.continueAsGuest() }
-            }
-            if let art = YonababyArt.image(item.name) {
-                Image(uiImage: art)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .clipShape(RoundedRectangle(cornerRadius: 28))
-                    .overlay(RoundedRectangle(cornerRadius: 28).stroke(YonababyColor.fuchsiaWash, lineWidth: 1))
-                    .accessibilityLabel(item.title)
-            }
-            Text(item.title)
-                .font(YonababyFont.sectionTitle)
-                .foregroundStyle(YonababyColor.ink)
-            Text(item.body)
-                .font(YonababyFont.bodySmall)
-                .lineSpacing(6)
-                .foregroundStyle(YonababyColor.muted)
-            Text("\(slide + 1) / \(slides.count)")
-                .font(YonababyFont.bodySmall)
-                .foregroundStyle(YonababyColor.muted)
-            PrimaryButton(title: slide == slides.count - 1 ? "Başla" : "İleri", enabled: !model.busy) {
-                if slide == slides.count - 1 {
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                QuietLink(title: "Atla", enabled: !model.busy) {
                     Task { await model.continueAsGuest() }
-                } else {
-                    slide += 1
+                }
+                if item.art == "onboarding_couple" {
+                    CoupleIntroArt()
+                } else if let art = YonababyArt.image(item.art) {
+                    Image(uiImage: art)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: .infinity)
+                        .clipShape(RoundedRectangle(cornerRadius: 28))
+                        .overlay(RoundedRectangle(cornerRadius: 28).stroke(YonababyColor.fuchsiaWash, lineWidth: 1))
+                        .accessibilityLabel(item.title)
+                }
+                Text(item.title)
+                    .font(YonababyFont.sectionTitle)
+                    .foregroundStyle(YonababyColor.ink)
+                    .accessibilityIdentifier(item.art == "onboarding_couple" ? "onboarding.spouse" : "onboarding.slide")
+                Text(item.body)
+                    .font(YonababyFont.bodySmall)
+                    .lineSpacing(6)
+                    .foregroundStyle(YonababyColor.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !item.note.isEmpty {
+                    Text(item.note)
+                        .font(YonababyFont.bodySmall)
+                        .foregroundStyle(YonababyColor.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text("\(slide + 1) / \(slides.count)")
+                    .font(YonababyFont.bodySmall)
+                    .foregroundStyle(YonababyColor.muted)
+                PrimaryButton(title: slide == slides.count - 1 ? "Başla" : "İleri", enabled: !model.busy) {
+                    if slide == slides.count - 1 {
+                        Task { await model.continueAsGuest() }
+                    } else {
+                        slide += 1
+                    }
                 }
             }
+            .padding(16)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     private var login: some View {

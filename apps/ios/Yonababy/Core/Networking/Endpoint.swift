@@ -75,6 +75,8 @@ enum Endpoint {
     static let logout = "/api/v1/auth/logout"
     static let passwordResetRequest = "/api/v1/auth/password-reset/request"
     static let passwordResetConfirm = "/api/v1/auth/password-reset/confirm"
+    static let couple = "/api/v1/couple-sharing"
+    static let coupleInvitations = "/api/v1/couple-sharing/invitations"
     static let devices = "/api/v1/notifications/devices"
     static let notificationPreferences = "/api/v1/notifications/preferences"
     static let notificationUnread = "/api/v1/notifications/unread-count"

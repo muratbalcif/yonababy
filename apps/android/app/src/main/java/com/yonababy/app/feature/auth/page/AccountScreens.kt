@@ -49,6 +49,7 @@ internal data class IntroSlide(
     val title: String,
     val body: String,
     val description: String,
+    val note: String = "",
 )
 
 internal val introSlides = listOf(
@@ -69,6 +70,13 @@ internal val introSlides = listOf(
         "Güzel anlarını biriktir",
         "Anı defterinde bu yolculuğun senin için değerli anlarını saklayabilirsin.",
         "Anı defterini gösteren çizim",
+    ),
+    IntroSlide(
+        R.drawable.onboarding_couple,
+        "Bu yolculuk birlikte daha güzel 💕",
+        "Bebeğinizin gelişimini, özel anlarınızı ve gebelik yolculuğunuzu eşinizle birlikte takip edebilirsiniz.",
+        "Anne ve eşi",
+        "Yonababy ile bu güzel yolculuğu eşinizle paylaşabilirsiniz.",
     ),
 )
 
@@ -116,6 +124,10 @@ fun IntroScreen(onGuest: () -> Unit, onRegister: () -> Unit) {
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(slide.body, style = BodySmall, color = MutedInk)
+                if (slide.note.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(slide.note, style = BodySmall, color = Ink)
+                }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     "${index + 1} / ${introSlides.size}", style = BodySmall,

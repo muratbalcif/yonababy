@@ -27,6 +27,9 @@ describe('notification admin config', () => {
     expect(validateSystem({ ...defaultSystemValues, retryDelayFirstMinutes: 0 })).toBeTruthy();
     expect(validateSystem({ ...defaultSystemValues, retryDelaySecondMinutes: 1441 })).toBeTruthy();
     expect(validateSystem({ ...defaultSystemValues, quietHoursStart: '08:00', quietHoursEnd: '08:00' })).toBeTruthy();
+    expect(validateSystem({ ...defaultSystemValues, spouseInviteDelayHours: 0 })).toBeTruthy();
+    expect(validateSystem({ ...defaultSystemValues, spouseInviteDelayHours: 169 })).toBeTruthy();
+    expect(validateSystem({ ...defaultSystemValues, spouseInviteDelayHours: 24 })).toBeNull();
     expect(validateSystem({ ...defaultSystemValues, maxAttempts: 4, retryDelayFirstMinutes: 8 })).toBeNull();
   });
 

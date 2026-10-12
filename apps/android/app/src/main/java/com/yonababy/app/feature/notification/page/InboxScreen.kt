@@ -43,6 +43,7 @@ private val switches = listOf(
     "FORUM_LIKE" to "Beğeniler",
     "SUBSCRIPTION" to "Abonelik",
     "SYSTEM" to "Sistem",
+    "SPOUSE_INVITE_REMINDER" to "Eş hatırlatması",
 )
 
 @Composable

@@ -66,7 +66,6 @@ internal fun SpiritPages(
     themes: List<SpiritTheme> = emptyList(),
     week: Int?,
     day: Int?,
-    journalOpen: Boolean,
     reading: SpiritReading,
     palette: SpiritPalette,
     dhikrCount: Int,
@@ -80,7 +79,6 @@ internal fun SpiritPages(
     onArabic: (Boolean) -> Unit,
     onAwake: (Boolean) -> Unit,
     onSaveNote: (String) -> Unit,
-    onJournal: () -> Unit,
     onCounter: () -> Unit = {},
     refreshing: Set<String> = emptySet(),
     refreshNotice: String? = null,
@@ -102,9 +100,19 @@ internal fun SpiritPages(
         }
         page == "daily" -> SpiritDaily(daily, palette, scale, onBack, onPage)
         page.startsWith("theme:") -> SpiritThemeItems(themes, items, page.removePrefix("theme:"), palette, scale, onBack, onPage)
-        page == "favorites" -> SpiritTabShell("favorites", scale, onBack, onPage) {
-            SpiritFavorites(favorites, palette, scale, favoriteFilter, onFilter, onPage, onFavorite)
-        }
+        page == "favorites" -> SpiritFavorites(
+            favorites,
+            scale,
+            favoriteFilter,
+            loading,
+            error,
+            onFilter,
+            onOpen = { onPage("item:$it") },
+            onRemove = onFavorite,
+            onBack = onBack,
+            onExplore = onBack,
+            onRetry = onRetry,
+        )
         page == "history" -> SpiritHistory(history, palette, scale, onPage, onBack)
         page == "reading" -> SpiritReadingPage(reading, palette, onScale, onTheme, onArabic, onAwake, onBack)
         page == "themes" -> SpiritColumn(palette) {
@@ -138,12 +146,10 @@ internal fun SpiritPages(
             day,
             loading,
             error,
-            journalOpen,
             noteSaving,
             onBack,
             onFavorites = { onPage("favorites") },
             onOpen = onPage,
-            onJournal = onJournal,
             onThemes = { onPage("themes") },
             onHistory = { onPage("history") },
             onReading = { onPage("reading") },

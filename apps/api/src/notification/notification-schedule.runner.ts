@@ -290,6 +290,9 @@ export class NotificationScheduleRunner {
     if (row.type === 'CARE') {
       return { draft: { ...draft, deepLink: `nur://care/${date}` } };
     }
+    if (row.type === 'SPOUSE_INVITE_REMINDER') {
+      return { draft: null, reason: 'NO_TARGET_USER', message: 'Eş hatırlatması günlük programa yazılmaz' };
+    }
     return { draft };
   }
 

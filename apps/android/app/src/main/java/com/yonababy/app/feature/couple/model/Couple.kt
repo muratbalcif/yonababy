@@ -1,5 +1,12 @@
 package com.yonababy.app.feature.couple.model
 
+fun coupleSurface(accountRequired: Boolean, ownedStatus: String?, joined: Boolean): String = when {
+    accountRequired -> "account"
+    ownedStatus == "pending" -> "pending"
+    ownedStatus == "active" || joined -> "linked"
+    else -> "invite"
+}
+
 data class CoupleStatus(
     val accountRequired: Boolean,
     val ownedStatus: String?,

@@ -10,6 +10,7 @@ export const preferenceFields = {
   forumLikeEnabled: 'FORUM_LIKE',
   subscriptionEnabled: 'SUBSCRIPTION',
   systemEnabled: 'SYSTEM',
+  spouseInviteEnabled: 'SPOUSE_INVITE_REMINDER',
 } as const;
 
 const storedTypes = new Set<string>(['push', 'daily', ...Object.values(preferenceFields)]);
@@ -67,6 +68,7 @@ export function preferencePatch(input: {
   forumLikeEnabled?: boolean;
   subscriptionEnabled?: boolean;
   systemEnabled?: boolean;
+  spouseInviteEnabled?: boolean;
   types?: Record<string, boolean>;
 }): { type: string; enabled: boolean }[] | null {
   const updates: { type: string; enabled: boolean }[] = [];
@@ -104,6 +106,7 @@ export function preferenceResponse(rows: { type: string; enabled: boolean; time:
     FORUM_LIKE: enabled('FORUM_LIKE'),
     SUBSCRIPTION: enabled('SUBSCRIPTION'),
     SYSTEM: enabled('SYSTEM'),
+    SPOUSE_INVITE_REMINDER: enabled('SPOUSE_INVITE_REMINDER'),
   };
   return {
     pushEnabled: enabled('push'),

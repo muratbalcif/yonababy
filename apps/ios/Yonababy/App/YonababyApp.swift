@@ -98,7 +98,7 @@ struct RootView: View {
         .onChange(of: model.entered) { _, _ in
             model.syncAds(active: scenePhase == .active)
         }
-        .task(id: model.session?.userId) {
+        .task(id: model.entered ? model.session?.userId : nil) {
             if model.entered { await model.loadSpirit() }
         }
         .task {

@@ -30,7 +30,7 @@ export interface PregnancyStore {
   findActive(userId: string): Promise<StoredPregnancy | null>;
   findLatestBorn(userId: string): Promise<StoredPregnancy | null>;
   findLatestClosed(userId: string): Promise<StoredPregnancy | null>;
-  createActive(row: Pick<StoredPregnancy, 'userId' | 'startDate' | 'dueDate'>): Promise<StoredPregnancy>;
+  createActive(row: Pick<StoredPregnancy, 'userId' | 'startDate' | 'dueDate'>, now?: Date): Promise<StoredPregnancy>;
   updateActiveDates(
     id: string,
     userId: string,

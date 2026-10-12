@@ -5,8 +5,20 @@ struct SpiritualJourneyView: View {
     @Bindable var shell: AppModel
     @Environment(\.scenePhase) private var scenePhase
     @State private var keyboard = KeyboardObserver()
+    @State private var path: [String] = []
 
     var body: some View {
+        NavigationStack(path: $path) {
+            journey
+                .navigationDestination(for: String.self) { id in
+                    SpiritDetailView(contentId: id, spirit: spirit) { next in
+                        openDetail(next)
+                    }
+                }
+        }
+    }
+
+    private var journey: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 bar
@@ -53,12 +65,9 @@ struct SpiritualJourneyView: View {
                     BannerAdView(unitID: shell.ads.bannerUnitID)
                 }
                 if spirit.page == nil, let notice = spirit.notice {
-                    Text("Bugün için sana ayrılmış bir manevi içerik bulunmuyor.")
+                    Text(notice)
                         .font(YonababyFont.bodyLarge)
                         .foregroundStyle(YonababyColor.ink)
-                    Text(notice)
-                        .font(YonababyFont.bodySmall)
-                        .foregroundStyle(YonababyColor.muted)
                     QuietLink(title: "Tekrar dene") {
                         guard let userId = shell.session?.userId else { return }
                         Task { await spirit.retry(userId: userId) }
@@ -68,8 +77,10 @@ struct SpiritualJourneyView: View {
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .containerRelativeFrame(.horizontal, alignment: .leading)
         }
         .background(YonababyColor.background)
+        .toolbar(.hidden, for: .navigationBar)
         .task {
             await shell.loadSpirit()
             while !Task.isCancelled {
@@ -148,20 +159,19 @@ struct SpiritualJourneyView: View {
     }
 
     private var heroArt: some View {
-        Color.clear
-            .frame(width: 108, height: 108)
-            .overlay {
-                if let image = YonababyArt.image("manevi_yolculuk") {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                } else {
-                    YonababyColor.lavender
-                }
+        Group {
+            if let image = YonababyArt.image("manevi_yolculuk") {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                YonababyColor.lavender
             }
-            .clipped()
-            .clipShape(RoundedRectangle(cornerRadius: 24))
-            .accessibilityLabel("Sakin bir anne çizimi")
+        }
+        .frame(width: 108, height: 108)
+        .clipped()
+        .clipShape(RoundedRectangle(cornerRadius: 24))
+        .accessibilityLabel("Sakin bir anne çizimi")
     }
 
     private func stopCard(_ stop: SpiritStop) -> some View {
@@ -191,7 +201,7 @@ struct SpiritualJourneyView: View {
                     .frame(width: 40, height: 40)
                     .accessibilityLabel(spirit.savedIds.contains(card.id) ? "Kaydedildi. Kaldırmak için dokun." : "Kaydet")
                 }
-                if Self.canRefresh(stop.id) {
+                if Self.canRefresh(stop.id), !stop.empty {
                     Button {
                         Task { await spirit.refresh(role: stop.id) }
                     } label: {
@@ -243,7 +253,11 @@ struct SpiritualJourneyView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(YonababyColor.white)
         .clipShape(RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).stroke(wash, lineWidth: 1))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20)
+                .stroke(wash, lineWidth: 1)
+                .allowsHitTesting(false)
+        }
         .accessibilityElement(children: .contain)
     }
 
@@ -267,14 +281,38 @@ struct SpiritualJourneyView: View {
             Button("Zikirmatiği aç →") { shell.dhikrOpen = true }
                 .font(YonababyFont.cardTitle)
                 .foregroundStyle(YonababyColor.deepFuchsia)
-        } else if stop.id == "reflection" {
+                .accessibilityIdentifier("spirit.open.dhikr")
+        } else if stop.id == "reflection", shell.profileScreen.preferences?.journal == true {
             Button("Anı defterine yaz →") { shell.journalOpen = true }
                 .font(YonababyFont.cardTitle)
                 .foregroundStyle(YonababyColor.deepFuchsia)
-        } else {
-            Text("Devamını oku →")
-                .font(YonababyFont.cardTitle)
-                .foregroundStyle(YonababyColor.deepFuchsia)
+                .accessibilityIdentifier("spirit.open.reflection.journal")
+        } else if let id = Self.contentId(spirit.page, stop), stop.empty == false {
+            Button {
+                openDetail(id)
+            } label: {
+                Text("Devamını oku →")
+                    .font(YonababyFont.button)
+                    .foregroundStyle(YonababyColor.fuchsia)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Devamını oku")
+            .accessibilityIdentifier("spirit.open.\(stop.id).\(id)")
+        }
+    }
+
+    private func openDetail(_ id: String) {
+        guard path.last != id else { return }
+        path.append(id)
+    }
+
+    private static func contentId(_ page: JourneyPage?, _ stop: SpiritStop) -> String? {
+        switch stop.id {
+        case "intention": page?.intention?.id
+        case "prayer": page?.prayer?.id
+        case "reading": page?.reading?.id
+        case "reflection": page?.reflection?.id
+        default: nil
         }
     }
 

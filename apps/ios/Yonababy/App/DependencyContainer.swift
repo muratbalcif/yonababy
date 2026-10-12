@@ -30,7 +30,7 @@ struct DependencyContainer {
             return session.accessToken
         }
         let client = APIClient(baseURL: baseURL, transport: transport, accessToken: { tokens.read()?.accessToken }, refreshGate: gate, sessionTokens: { tokens.read() })
-        let cache = JourneyDayCache()
+        let cache = JourneyDayCache(defaults: .standard)
         self.api = client
         self.home = HomeRepository(api: client, journeyCache: cache)
         self.spirit = SpiritualJourneyRepository(api: client, journeyCache: cache)

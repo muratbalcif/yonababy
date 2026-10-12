@@ -18,6 +18,6 @@ fun CoupleRoute(
     val model: CoupleViewModel = hiltViewModel()
     val pregnancy: PregnancyViewModel = hiltViewModel()
     val state by model.state.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { model.load() }
+    LaunchedEffect(userId) { model.load() }
     CoupleScreen(state, model, userId, onRegister, pregnancy::changeWeek, onSpirit)
 }

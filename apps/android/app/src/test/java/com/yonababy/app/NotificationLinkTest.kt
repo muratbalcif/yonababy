@@ -1,5 +1,7 @@
 package com.yonababy.app
 
+import com.yonababy.app.analytics.notificationTargetName
+import com.yonababy.app.feature.couple.model.coupleSurface
 import com.yonababy.app.feature.notification.model.NotificationTarget
 import com.yonababy.app.feature.notification.model.guestCanOpen
 import com.yonababy.app.feature.notification.model.inboxMatchesType
@@ -33,10 +35,17 @@ class NotificationLinkTest {
         assertEquals(NotificationTarget.Subscription, parseNotificationLink("nur://subscription"))
         assertEquals(NotificationTarget.Profile, parseNotificationLink("nur://profile"))
         assertEquals(NotificationTarget.Security, parseNotificationLink("nur://profile/security"))
+        assertEquals(NotificationTarget.Couple, parseNotificationLink("nur://couple"))
         assertNull(parseNotificationLink("nur://something/unknown"))
         assertNull(parseNotificationLink("https://example.com"))
         assertEquals(false, guestCanOpen(NotificationTarget.Security))
         assertEquals(true, guestCanOpen(NotificationTarget.Forum("topic-1")))
+        assertEquals(true, guestCanOpen(NotificationTarget.Couple))
+        assertEquals("couple", notificationTargetName(NotificationTarget.Couple))
+        assertEquals("account", coupleSurface(accountRequired = true, ownedStatus = null, joined = false))
+        assertEquals("pending", coupleSurface(accountRequired = false, ownedStatus = "pending", joined = false))
+        assertEquals("linked", coupleSurface(accountRequired = false, ownedStatus = "active", joined = false))
+        assertEquals("invite", coupleSurface(accountRequired = false, ownedStatus = null, joined = false))
     }
 
     @Test

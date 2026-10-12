@@ -11,7 +11,15 @@ export const notificationTypes = [
   'SYSTEM',
   'SECURITY',
   'ACCOUNT',
+  'SPOUSE_INVITE_REMINDER',
 ] as const;
+
+export const spouseInviteReminderCopy = {
+  title: 'Bu yolculuğu birlikte yaşayın 💕',
+  body: 'Bebeğinizin gelişimini eşinizle birlikte takip etmek ister misiniz? Eşinizi Yonababy\'ye davet edin.',
+} as const;
+
+export const spouseInviteLink = 'nur://couple';
 
 export type NotificationType = (typeof notificationTypes)[number];
 
@@ -201,7 +209,8 @@ export type NotificationTarget =
   | { kind: 'inbox' }
   | { kind: 'subscription' }
   | { kind: 'profile' }
-  | { kind: 'security' };
+  | { kind: 'security' }
+  | { kind: 'couple' };
 
 export function dailyLink(id: string): string {
   return `nur://daily-content/${id}`;
@@ -227,6 +236,7 @@ const exact: Record<string, NotificationTarget> = {
   'nur://subscription': { kind: 'subscription' },
   'nur://profile': { kind: 'profile' },
   'nur://profile/security': { kind: 'security' },
+  'nur://couple': { kind: 'couple' },
 };
 
 export function parseNotificationLink(value: string): NotificationTarget | null {
@@ -288,6 +298,8 @@ export function routeForNotice(value: string): string {
       return '/profile';
     case 'security':
       return '/profile/security';
+    case 'couple':
+      return '/couple';
     default:
       return '/';
   }
@@ -301,7 +313,7 @@ export function expoRouteForNotice(value: string): string {
   if (target.kind === 'week') {
     return `/week/${target.week}`;
   }
-  if (target.kind === 'profile' || target.kind === 'security' || target.kind === 'subscription') {
+  if (target.kind === 'profile' || target.kind === 'security' || target.kind === 'subscription' || target.kind === 'couple') {
     return '/profile';
   }
   return '/';

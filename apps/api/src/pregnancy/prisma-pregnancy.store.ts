@@ -9,6 +9,7 @@ import {
 import { weekDevelopmentType, weekSizeType } from './published-content.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PREGNANCY_STATUS } from './pregnancy-audit.js';
+import { openingSpouseReminder } from './spouse-reminder-plan.js';
 import {
   ActivePregnancyConflict,
   type PregnancyAuditWrite,
@@ -51,14 +52,25 @@ export class PrismaPregnancyStore implements PregnancyStore {
 
   async createActive(
     row: Pick<StoredPregnancy, 'userId' | 'startDate' | 'dueDate'>,
+    now?: Date,
   ): Promise<StoredPregnancy> {
     try {
+      const prior = await this.prisma.pregnancy.findFirst({
+        where: { userId: row.userId, setupCompletedAt: { not: null } },
+        select: { id: true },
+      });
+      const config = await this.prisma.notificationSystemConfig.findUnique({
+        where: { id: 'default' },
+        select: { spouseInviteDelayHours: true },
+      });
+      const plan = openingSpouseReminder(Boolean(prior), now ?? null, config?.spouseInviteDelayHours ?? 24);
       const created = await this.prisma.pregnancy.create({
         data: {
           userId: row.userId,
           startDate: utcDate(row.startDate),
           dueDate: utcDate(row.dueDate),
           status: PREGNANCY_STATUS.active,
+          ...(plan ?? {}),
         },
       });
       return toStored(created);

@@ -34,6 +34,7 @@ fun noticeKindLabel(type: String): String = when (type) {
     "SYSTEM" -> "Sistem"
     "SECURITY" -> "Güvenlik"
     "ACCOUNT" -> "Hesap"
+    "SPOUSE_INVITE_REMINDER" -> "Eş"
     else -> "Bildirim"
 }
 
@@ -81,6 +82,7 @@ sealed interface NotificationTarget {
     data object Subscription : NotificationTarget
     data object Profile : NotificationTarget
     data object Security : NotificationTarget
+    data object Couple : NotificationTarget
 }
 
 fun parseNotificationLink(value: String): NotificationTarget? {
@@ -90,6 +92,7 @@ fun parseNotificationLink(value: String): NotificationTarget? {
         "nur://subscription" -> return NotificationTarget.Subscription
         "nur://profile" -> return NotificationTarget.Profile
         "nur://profile/security" -> return NotificationTarget.Security
+        "nur://couple" -> return NotificationTarget.Couple
     }
     Regex("^nur://daily-content/([^/]+)$").matchEntire(value)?.let { return NotificationTarget.Daily(it.groupValues[1]) }
     Regex("^nur://pregnancy/week/(\\d+)$").matchEntire(value)?.let {

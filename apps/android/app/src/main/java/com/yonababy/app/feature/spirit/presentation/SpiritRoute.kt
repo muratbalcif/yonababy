@@ -21,9 +21,7 @@ fun SpiritRoute(
     userId: String,
     week: Int?,
     day: Int?,
-    journalOpen: Boolean,
     onBack: () -> Unit,
-    onJournal: () -> Unit,
     onCounter: () -> Unit,
     onHospitalBag: () -> Unit = {},
 ) {
@@ -58,9 +56,7 @@ fun SpiritRoute(
         enabled = enabled,
         week = week,
         day = day,
-        journalOpen = journalOpen,
         onBack = onBack,
-        onJournal = onJournal,
         onCounter = onCounter,
         onHospitalBag = onHospitalBag,
     )

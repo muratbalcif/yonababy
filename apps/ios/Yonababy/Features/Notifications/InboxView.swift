@@ -260,6 +260,7 @@ enum InboxKind {
         ("FORUM", "Forum"),
         ("SUBSCRIPTION", "Abonelik"),
         ("SYSTEM", "Sistem"),
+        ("SPOUSE_INVITE_REMINDER", "Eş hatırlatması"),
         ("SECURITY", "Güvenlik"),
         ("ACCOUNT", "Hesap")
     ]
@@ -278,6 +279,7 @@ enum InboxKind {
         case "CARE": "Bakım"
         case "SUBSCRIPTION": "Abonelik"
         case "SYSTEM": "Sistem"
+        case "SPOUSE_INVITE_REMINDER": "Eş"
         case "SECURITY": "Güvenlik"
         case "ACCOUNT": "Hesap"
         default: type.hasPrefix("FORUM") ? "Forum" : "Bildirim"

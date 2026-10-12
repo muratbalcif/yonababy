@@ -152,6 +152,7 @@ export class NotificationConfigService {
       quietHoursEnd: row.quietHoursEnd,
       securityBypassQuietHours: row.securityBypassQuietHours,
       accountBypassQuietHours: row.accountBypassQuietHours,
+      spouseInviteDelayHours: row.spouseInviteDelayHours,
     };
   }
 }
@@ -168,5 +169,6 @@ function systemValues(runtime: NoticeRuntime): SystemValues {
     quietHoursEnd: runtime.quietHoursEnd,
     securityBypassQuietHours: runtime.securityBypassQuietHours,
     accountBypassQuietHours: runtime.accountBypassQuietHours,
+    spouseInviteDelayHours: runtime.spouseInviteDelayHours,
   };
 }

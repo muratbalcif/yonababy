@@ -64,9 +64,20 @@ struct SpiritualJourneyRepository: SpiritualJourneyRepositoryProtocol, Sendable 
     func journey(userId: String, now: Date) async throws -> JourneyPage {
         let day = IstanbulDay.key(for: now)
         let api = self.api
-        return try await journeyCache.load(userId: userId, day: day) {
-            try await api.get(Endpoint.journey)
+        do {
+            let page = try await journeyCache.load(userId: userId, day: day) {
+                try await api.get(Endpoint.journey)
+            }
+            APITrace.event("journey repository day=\(day) cards=\(Self.cardCount(page))")
+            return page
+        } catch {
+            APITrace.event("journey repository failed day=\(day)")
+            throw error
         }
+    }
+
+    private static func cardCount(_ page: JourneyPage) -> Int {
+        [page.intention, page.prayer, page.reading, page.reflection, page.babyPrompt].compactMap { $0 }.count
     }
 
     func refresh(userId: String, role: String, exclude: String) async throws -> SpiritCard? {
@@ -113,6 +124,6 @@ struct SpiritualJourneyRepository: SpiritualJourneyRepositoryProtocol, Sendable 
     }
 
     func remember(userId: String, page: JourneyPage, now: Date) {
-        journeyCache.write(userId: userId, day: IstanbulDay.key(for: now), page: page)
+        journeyCache.replace(userId: userId, day: IstanbulDay.key(for: now), page: page)
     }
 }

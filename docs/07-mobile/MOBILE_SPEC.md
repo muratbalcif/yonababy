@@ -4,7 +4,7 @@
 Android Kotlin + Jetpack Compose. iOS ayrı native istemci. Ayrıntı: yonababy-MB-001. Expo kalkar. Yayın derlemesi R8 ile küçülür ve karartılır; JSON alan adları durur. Apple Watch ve Wear OS gebelik özetini telefonun gönderdiği anlık görüntüden okur; saat API çağırmaz.
 
 ## Temel gezinme
-- Onboarding ve hesap akışı. Tanıtım üç slayttır; her slayt yerel bir çizim gösterir: gelişim, manevi içerik, anı. Kurulumun üçüncü adımı hazır ekranıdır.
+- Onboarding ve hesap akışı. Tanıtım dört slayttır; her slayt yerel bir çizim gösterir: gelişim, manevi içerik, anı ve eş paylaşımı. Eş slaytı davet başlatmaz. Kurulumun tarih adımı slaytlardan sonradır.
 - Ana sayfa
 - Gebelik haftası detayları
 - Manevi/günlük içerik

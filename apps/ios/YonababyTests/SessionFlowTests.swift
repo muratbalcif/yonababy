@@ -29,11 +29,11 @@ final class SessionFlowTests: XCTestCase {
         XCTAssertEqual(model.notice, "E-posta veya parola hatalı.")
         XCTAssertNil(store.read())
         XCTAssertNil(model.session)
-        let request = transport.calls.first
+        let request = transport.calls.first { $0.url?.path == "/api/v1/auth/login" }
         XCTAssertFalse(request?.url?.absoluteString.contains("wrong-pass") == true)
         XCTAssertNil(request?.value(forHTTPHeaderField: "Authorization"))
         let body = String(data: request?.httpBody ?? Data(), encoding: .utf8) ?? ""
-        XCTAssertTrue(body.contains("\"password\":\"wrong-pass\""))
+        XCTAssertTrue(body.contains("\"password\":\"wrong-pass\""), body)
     }
 
     func testRestoreKeepsAValidSession() async {
@@ -118,6 +118,52 @@ final class SessionFlowTests: XCTestCase {
         XCTAssertFalse(transport.calls.contains { $0.url?.path == "/api/v1/home" })
     }
 
+    func testFirstPregnancyStoresOpenSpiritAndDoesNotFlipAClosedChoice() async {
+        let store = MemoryTokenStore()
+        let transport = SessionTransport()
+        transport.handlers["POST /api/v1/auth/guest"] = (authJSON(), 201)
+        transport.handlers["GET /api/v1/pregnancy"] = (Data(), 204)
+        transport.handlers["POST /api/v1/pregnancy"] = (Data(#"{"week":9,"day":2}"#.utf8), 201)
+        transport.handlers["GET /api/v1/preferences"] = (Data(#"{"growth":true,"spirit":true,"care":true,"journal":false}"#.utf8), 200)
+        transport.handlers["PATCH /api/v1/preferences"] = (Data(#"{"growth":true,"spirit":true,"care":true,"journal":false}"#.utf8), 200)
+        let model = AppModel(tokens: store, baseURL: APIConfiguration.fallback, transport: transport)
+        await model.continueAsGuest()
+        model.dateText = "2026-08-01"
+        await model.saveDate()
+        let patch = transport.calls.last { $0.httpMethod == "PATCH" && $0.url?.path == "/api/v1/preferences" }
+        let body = String(data: patch?.httpBody ?? Data(), encoding: .utf8) ?? ""
+        XCTAssertTrue(body.contains("\"spirit\":true"), body)
+        XCTAssertFalse(body.contains("access-1"))
+
+        transport.calls.removeAll()
+        transport.handlers["GET /api/v1/preferences"] = (Data(#"{"growth":true,"spirit":false,"care":true,"journal":false}"#.utf8), 200)
+        transport.handlers["GET /api/v1/pregnancy"] = (Data(), 204)
+        model.dateText = "2026-08-02"
+        await model.saveDate()
+        XCTAssertFalse(transport.calls.contains { $0.httpMethod == "PATCH" && $0.url?.path == "/api/v1/preferences" })
+    }
+
+    func testGuestJourneyReachesTheWatchOnTheSameContract() async {
+        let store = MemoryTokenStore()
+        let transport = SessionTransport()
+        let watch = RecordingWatch()
+        let day = IstanbulDay.key(for: Date())
+        transport.handlers["POST /api/v1/auth/guest"] = (Data(#"{"user":{"id":"guest-watch","displayName":null,"status":"guest"},"tokens":{"accessToken":"access-1","refreshToken":"refresh-1"}}"#.utf8), 201)
+        transport.handlers["GET /api/v1/pregnancy"] = (Data(), 204)
+        transport.handlers["POST /api/v1/pregnancy"] = (Data(#"{"week":9,"day":2}"#.utf8), 201)
+        transport.handlers["GET /api/v1/preferences"] = (Data(#"{"growth":true,"spirit":true,"care":true,"journal":false}"#.utf8), 200)
+        transport.handlers["PATCH /api/v1/preferences"] = (Data(#"{"growth":true,"spirit":true,"care":true,"journal":false}"#.utf8), 200)
+        transport.handlers["GET /api/v1/content/journey"] = (Data(#"{"date":"\#(day)","intention":{"id":"i1","title":"Niyet","body":"Gövde"}}"#.utf8), 200)
+        let model = AppModel(tokens: store, baseURL: APIConfiguration.fallback, transport: transport, watch: watch)
+        await model.continueAsGuest()
+        model.dateText = "2026-08-01"
+        await model.saveDate()
+        XCTAssertEqual(model.session?.status, "guest", model.notice ?? "")
+        XCTAssertEqual(watch.spirit?.intentionId, "i1")
+        XCTAssertEqual(watch.spirit?.day, day)
+        XCTAssertTrue(transport.calls.contains { $0.url?.path == "/api/v1/content/journey" })
+    }
+
     func testKeychainRoundTripDoesNotLeaveTheFixture() {
         let store = KeychainTokenStore()
         store.clear()
@@ -170,6 +216,18 @@ final class LiveApiTests: XCTestCase {
             XCTAssertEqual(failure.status, 401)
         }
     }
+}
+
+private final class RecordingWatch: WatchPublishing {
+    var spirit: WatchSpiritDraft?
+    var onOpen: ((URL) -> Void)?
+    var onDhikr: ((DhikrClock) -> Void)?
+    func activate() {}
+    func publish(userId: String, status: String, board: HomeBoard) {}
+    func publishSpirit(userId: String, draft: WatchSpiritDraft) { spirit = draft }
+    func sendDhikr(_ clock: DhikrClock) {}
+    func fail(userId: String) {}
+    func clear() {}
 }
 
 private final class SessionTransport: HTTPTransport, @unchecked Sendable {

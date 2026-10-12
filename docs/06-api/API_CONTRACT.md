@@ -102,7 +102,7 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | PATCH | `/api/v1/admin/notifications/schedules/{id}/toggle` | Aktif ve pasif arasında değiştirir |
 | DELETE | `/api/v1/admin/notifications/schedules/{id}` | Program satırını siler. Gönderilmiş bildirim durur |
 | POST | `/api/v1/admin/notifications/schedules/{id}/run` | `notifications.send`. Seçilen programı bugün bir kez mevcut bildirim hattından dener |
-| POST | `/api/v1/notifications/jobs/run` | `x-notification-job` sırrı eşleşirse günlük işi çalıştırır |
+| POST | `/api/v1/notifications/jobs/run` | `x-notification-job` sırrı eşleşirse günlük işi çalıştırır. Aynı iş, ilk gebelik kurulumundan `spouseInviteDelayHours` sonra `SPOUSE_INVITE_REMINDER` bildiriminin koşullarını bir kez dener. Bağlantı `nur://couple` dir. Ayrı zamanlayıcı yoktur |
 | GET/POST | `/api/v1/reminders` | Sahibin kişisel hatırlatmaları. En fazla 30. İstemciden gelen kullanıcı kimliği kabul edilmez |
 | GET/PATCH/DELETE | `/api/v1/reminders/{id}` | Ayrıntı, güncelleme ve silme. Başkasının kaydı 404 |
 | GET | `/api/v1/couple-sharing` | Eş paylaşım durumu. Misafirde `accountRequired`. Ham token dönmez |

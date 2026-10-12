@@ -114,12 +114,10 @@ internal fun SpiritJourneyHome(
     day: Int?,
     loading: Boolean,
     error: String?,
-    journalOpen: Boolean,
     noteSaving: Boolean,
     onBack: () -> Unit,
     onFavorites: () -> Unit,
     onOpen: (String) -> Unit,
-    onJournal: () -> Unit,
     onThemes: () -> Unit,
     onHistory: () -> Unit,
     onReading: () -> Unit,
@@ -181,7 +179,6 @@ internal fun SpiritJourneyHome(
                     } else {
                         MomentCard(
                             moment,
-                            journalOpen,
                             spiritRefreshBusy(refreshing, moment.kind),
                             saved = moment.item.id in savedIds,
                             marked = moment.kind in done,
@@ -191,9 +188,8 @@ internal fun SpiritJourneyHome(
                             if (moment.kind != "dhikr") {
                                 onDone(moment.kind)
                             }
-                            when {
-                                moment.kind == "reflection" && journalOpen -> onJournal()
-                                moment.kind == "dhikr" -> onCounter()
+                            when (moment.kind) {
+                                "dhikr" -> onCounter()
                                 else -> onOpen("item:${moment.item.id}")
                             }
                         }
@@ -257,7 +253,6 @@ private fun JourneyHero() {
 @Composable
 private fun MomentCard(
     moment: SpiritMoment,
-    journalOpen: Boolean,
     refreshing: Boolean,
     saved: Boolean,
     marked: Boolean,
@@ -337,9 +332,9 @@ private fun MomentCard(
             }
             if (!quote) {
                 Text(
-                    when {
-                        moment.kind == "reflection" && journalOpen -> "Anı defterine yaz →"
-                        moment.kind == "dhikr" -> "Zikirmatiği aç →"
+                    when (moment.kind) {
+                        "reflection" -> "Tümünü oku →"
+                        "dhikr" -> "Zikirmatiği aç →"
                         else -> "Devamını oku →"
                     }, style = ButtonLabel,
                     color = Clay,

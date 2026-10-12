@@ -13,6 +13,7 @@ import { NotificationJobs } from './notification.jobs.js';
 import { NotificationScheduleRunner } from './notification-schedule.runner.js';
 import { NotificationScheduleService } from './notification-schedule.service.js';
 import { NotificationService } from './notification.service.js';
+import { SpouseInviteReminderService } from './spouse-invite-reminder.js';
 import { PUSH_PROVIDER } from './push-provider.js';
 
 @Module({
@@ -25,6 +26,7 @@ import { PUSH_PROVIDER } from './push-provider.js';
     NotificationScheduleService,
     NotificationScheduleRunner,
     NotificationJobs,
+    SpouseInviteReminderService,
     FcmService,
     FcmProvider,
     { provide: PUSH_PROVIDER, useExisting: FcmProvider },

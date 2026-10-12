@@ -280,6 +280,8 @@ export {
   quietDeliverAt,
   routeForNotice,
   spiritLink,
+  spouseInviteLink,
+  spouseInviteReminderCopy,
   weekLink,
 } from './notification.js';
 export type { NoticeDecision, NoticePolicy, NotificationTarget, NotificationType } from './notification.js';

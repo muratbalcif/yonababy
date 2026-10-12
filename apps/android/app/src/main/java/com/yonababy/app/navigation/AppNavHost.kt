@@ -340,9 +340,7 @@ private fun ShellRoutes(
             state.userId,
             state.pregnancy?.week,
             state.pregnancy?.day,
-            state.preferences.journal,
             model::openHome,
-            model::openJournal,
             model::openDhikr,
             onHospitalBag = { model.openHospitalBag("birth") },
         )
@@ -510,6 +508,7 @@ internal fun openNotice(
         NotificationTarget.Inbox -> model.openInbox()
         NotificationTarget.Subscription, NotificationTarget.Profile -> model.openProfile()
         NotificationTarget.Security -> model.openAccount()
+        NotificationTarget.Couple -> model.openCouple()
     }
     return true
 }

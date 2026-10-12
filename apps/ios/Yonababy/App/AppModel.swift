@@ -48,6 +48,8 @@ final class AppModel {
     var dhikrOpen = false
     var namesOpen = false
     var inboxOpen = false
+    var coupleOpen = false
+    var resumeCouple = false
     var forumTopic: String?
     var forumReply: String?
     var accountAuth = false
@@ -71,6 +73,7 @@ final class AppModel {
     let dhikrScreen: DhikrViewModel
     let namesScreen: BabyNameListViewModel
     let inboxScreen: InboxViewModel
+    let coupleScreen: CoupleInviteModel
     let bagScreen: HospitalBagViewModel
     let prenatalScreen: PrenatalViewModel
     let guideScreen: GuideViewModel
@@ -153,6 +156,7 @@ final class AppModel {
         self.dhikrScreen = DhikrViewModel(store: container.dhikr)
         self.namesScreen = BabyNameListViewModel(names: container.babyNames)
         self.inboxScreen = InboxViewModel(api: container.api)
+        self.coupleScreen = CoupleInviteModel(api: container.api)
         self.bagScreen = HospitalBagViewModel(bags: container.hospitalBag)
         self.prenatalScreen = PrenatalViewModel(tests: container.prenatal)
         self.guideScreen = GuideViewModel(guides: container.guide)
@@ -237,6 +241,10 @@ final class AppModel {
     func openAccountEntry(_ next: OnboardingStep) {
         notice = nil
         step = next
+        if coupleOpen {
+            resumeCouple = true
+            coupleOpen = false
+        }
         accountAuth = true
     }
 
@@ -382,8 +390,12 @@ final class AppModel {
         busy = true
         notice = nil
         var saved = false
+        let creating = (try? await homeRepository.pregnancy()) == nil
         do {
             _ = try await homeRepository.savePregnancy(kind: dateKind, date: dateText.trimmingCharacters(in: .whitespaces))
+            if creating {
+                await storeOpeningPreferences()
+            }
             entered = true
             flushLinks()
             homeScreen.reset()
@@ -398,6 +410,30 @@ final class AppModel {
         busy = false
         if saved {
             await loadHome()
+            await loadSpirit()
+        }
+    }
+
+    private func storeOpeningPreferences() async {
+        let current: ProfilePreferences
+        do {
+            current = try await api.get(Endpoint.preferences)
+        } catch {
+            APITrace.event("preferences read failed")
+            return
+        }
+        guard current.spirit else {
+            APITrace.event("preferences kept spirit=false")
+            return
+        }
+        do {
+            let saved: ProfilePreferences = try await api.patch(
+                Endpoint.preferences,
+                body: PreferenceWrite(growth: current.growth, spirit: current.spirit, care: current.care, journal: current.journal)
+            )
+            APITrace.event("preferences stored spirit=\(saved.spirit)")
+        } catch {
+            APITrace.event("preferences store failed")
         }
     }
 
@@ -615,6 +651,9 @@ final class AppModel {
     }
 
     func signOut() {
+        if let userId = session?.userId {
+            homeRepository.journeyCache.clear(userId: userId)
+        }
         watch.clear()
         tokens.clear()
         session = nil
@@ -637,6 +676,9 @@ final class AppModel {
         dhikrOpen = false
         namesOpen = false
         inboxOpen = false
+        coupleOpen = false
+        resumeCouple = false
+        coupleScreen.reset()
         accountAuth = false
         editingDate = false
         explainNotices = false
@@ -703,6 +745,9 @@ final class AppModel {
             tab = .community
         case .profile, .security:
             tab = .profile
+        case .couple:
+            tab = .profile
+            coupleOpen = true
         }
     }
 
@@ -720,6 +765,11 @@ final class AppModel {
         if let previous = session?.userId, !previous.isEmpty, previous != next.userId {
             watch.clear()
             homeScreen.reset()
+            spiritScreen.reset()
+            homeRepository.journeyCache.clear(userId: previous)
+            coupleOpen = false
+            resumeCouple = false
+            coupleScreen.reset()
         }
         session = next
     }

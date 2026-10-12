@@ -11,6 +11,7 @@ export const noticeTypeLabels: Record<string, string> = {
   SYSTEM: 'Sistem',
   SECURITY: 'Güvenlik',
   ACCOUNT: 'Hesap',
+  SPOUSE_INVITE_REMINDER: 'Eş hatırlatması',
 };
 
 export const noticeTypes = Object.keys(noticeTypeLabels);

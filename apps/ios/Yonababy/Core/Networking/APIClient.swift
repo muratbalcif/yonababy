@@ -1,4 +1,30 @@
 import Foundation
+import os
+
+enum APITrace {
+    static func event(_ message: String) {
+        #if DEBUG
+        Logger(subsystem: "com.yonababy.app", category: "api").debug("\(message, privacy: .public)")
+        #endif
+    }
+
+    static func field(_ error: Error) -> String {
+        guard let decoding = error as? DecodingError else { return "decode" }
+        switch decoding {
+        case .keyNotFound(let key, let context):
+            return "\(joined(context.codingPath)).\(key.stringValue) missing"
+        case .typeMismatch(_, let context), .valueNotFound(_, let context), .dataCorrupted(let context):
+            let path = joined(context.codingPath)
+            return path.isEmpty ? "decode" : path
+        @unknown default:
+            return "decode"
+        }
+    }
+
+    private static func joined(_ path: [CodingKey]) -> String {
+        path.map(\.stringValue).joined(separator: ".")
+    }
+}
 
 protocol HTTPTransport: Sendable {
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse)
@@ -61,7 +87,7 @@ struct APIClient: Sendable {
 
     func get<T: Decodable>(_ path: String) async throws -> T {
         let (data, http) = try await perform(path, method: "GET", body: Optional<String>.none)
-        return try decode(T.self, data: data, status: http.statusCode)
+        return try decode(T.self, data: data, status: http.statusCode, path: path)
     }
 
     func getIfPresent<T: Decodable>(_ path: String) async throws -> T? {
@@ -69,17 +95,17 @@ struct APIClient: Sendable {
         if http.statusCode == 204 {
             return nil
         }
-        return try decode(T.self, data: data, status: http.statusCode)
+        return try decode(T.self, data: data, status: http.statusCode, path: path)
     }
 
     func post<T: Decodable>(_ path: String, body: some Encodable) async throws -> T {
         let (data, http) = try await perform(path, method: "POST", body: body)
-        return try decode(T.self, data: data, status: http.statusCode)
+        return try decode(T.self, data: data, status: http.statusCode, path: path)
     }
 
     func postBytes<T: Decodable>(_ path: String, body: Data, contentType: String) async throws -> T {
         let (data, http) = try await sendRaw(path, body: body, contentType: contentType)
-        return try decode(T.self, data: data, status: http.statusCode)
+        return try decode(T.self, data: data, status: http.statusCode, path: path)
     }
 
     func postEmpty(_ path: String, body: some Encodable) async throws {
@@ -91,17 +117,17 @@ struct APIClient: Sendable {
 
     func patch<T: Decodable>(_ path: String, body: some Encodable) async throws -> T {
         let (data, http) = try await perform(path, method: "PATCH", body: body)
-        return try decode(T.self, data: data, status: http.statusCode)
+        return try decode(T.self, data: data, status: http.statusCode, path: path)
     }
 
     func put<T: Decodable>(_ path: String, body: some Encodable) async throws -> T {
         let (data, http) = try await perform(path, method: "PUT", body: body)
-        return try decode(T.self, data: data, status: http.statusCode)
+        return try decode(T.self, data: data, status: http.statusCode, path: path)
     }
 
     func delete<T: Decodable>(_ path: String, body: some Encodable) async throws -> T {
         let (data, http) = try await perform(path, method: "DELETE", body: body)
-        return try decode(T.self, data: data, status: http.statusCode)
+        return try decode(T.self, data: data, status: http.statusCode, path: path)
     }
 
     func delete(_ path: String) async throws {
@@ -111,13 +137,16 @@ struct APIClient: Sendable {
         }
     }
 
-    private func decode<T: Decodable>(_ type: T.Type, data: Data, status: Int) throws -> T {
+    private func decode<T: Decodable>(_ type: T.Type, data: Data, status: Int, path: String) throws -> T {
         guard (200..<300).contains(status) else {
             throw APIFailure(status: status, message: APIFailure.readMessage(data), code: APIFailure.readCode(data))
         }
         do {
-            return try JSONDecoder().decode(type, from: data)
+            let value = try JSONDecoder().decode(type, from: data)
+            APITrace.event("decode ok \(path)")
+            return value
         } catch {
+            APITrace.event("decode fail \(path) field=\(APITrace.field(error))")
             throw APIFailure(status: status, message: "Yanıt okunamadı.")
         }
     }
@@ -147,6 +176,7 @@ struct APIClient: Sendable {
         do { first = try await transport.send(request) }
         catch { try checkSession(sessionID); throw error }
         try checkSession(sessionID)
+        APITrace.event("\(request.httpMethod ?? "GET") \(path) status \(first.1.statusCode)")
         guard first.1.statusCode == 401, canRefresh(path) else {
             return first
         }
@@ -174,6 +204,7 @@ struct APIClient: Sendable {
         do { result = try await transport.send(request) }
         catch { try checkSession(sessionID); throw error }
         try checkSession(sessionID)
+        APITrace.event("\(request.httpMethod ?? "GET") \(path) status \(result.1.statusCode) refreshed")
         return result
     }
 

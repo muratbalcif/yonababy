@@ -63,6 +63,7 @@ enum SettingsCatalog {
         ("FORUM_LIKE", "Beğeniler"),
         ("SUBSCRIPTION", "Abonelik"),
         ("SYSTEM", "Sistem"),
+        ("SPOUSE_INVITE_REMINDER", "Eş hatırlatması"),
     ]
 
     static let questions: [(String, String)] = [
