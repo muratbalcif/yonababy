@@ -46,7 +46,7 @@ describe('daily intention on the local test database', () => {
     const second = await seedDailyIntentions(store);
     expect(second).toBe(0);
     const seeded = await prisma.dailyIntention.count({ where: { id: { in: DAILY_INTENTION_SEEDS.map((row) => row.id) } } });
-    expect(seeded).toBe(40);
+    expect(seeded).toBe(240);
     const sample = DAILY_INTENTION_SEEDS[0];
     if (!sample) {
       throw new Error('Seed boş.');

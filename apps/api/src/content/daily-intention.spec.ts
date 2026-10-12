@@ -100,10 +100,11 @@ describe('daily intention selection', () => {
     expect(spiritualNoticeContentId(null, { prayer: null, reading: null, reflection: null, dhikr: null })).toBeNull();
   });
 
-  it('seeds forty original intentions once and leaves an edited row alone', async () => {
-    expect(DAILY_INTENTION_SEEDS).toHaveLength(40);
-    expect(new Set(DAILY_INTENTION_SEEDS.map((row) => row.id)).size).toBe(40);
-    expect(new Set(DAILY_INTENTION_SEEDS.map((row) => row.text)).size).toBe(40);
+  it('seeds the original intentions once and leaves an edited row alone', async () => {
+    expect(DAILY_INTENTION_SEEDS).toHaveLength(240);
+    expect(new Set(DAILY_INTENTION_SEEDS.map((row) => row.id)).size).toBe(240);
+    expect(new Set(DAILY_INTENTION_SEEDS.map((row) => row.title)).size).toBe(240);
+    expect(new Set(DAILY_INTENTION_SEEDS.map((row) => row.text)).size).toBe(240);
     expect(DAILY_INTENTION_SEEDS.every((row) => row.status === 'published' && row.publishDate === null && row.source === 'Özgün editoryal niyet')).toBe(true);
     const firstId = DAILY_INTENTION_SEEDS[0]?.id ?? '';
     expect(pendingDailyIntentionSeeds([firstId]).some((row) => row.id === firstId)).toBe(false);
@@ -116,7 +117,7 @@ describe('daily intention selection', () => {
         },
       },
     };
-    expect(await seedDailyIntentions(store)).toBe(39);
+    expect(await seedDailyIntentions(store)).toBe(239);
     expect(created).not.toContain(DAILY_INTENTION_SEEDS[0]?.title);
     const previous = process.env.NODE_ENV;
     process.env.NODE_ENV = 'production';
@@ -125,7 +126,7 @@ describe('daily intention selection', () => {
     } finally {
       process.env.NODE_ENV = previous;
     }
-    expect(created).toHaveLength(39);
+    expect(created).toHaveLength(239);
   });
 
   it('does not let a viewer edit intentions', () => {

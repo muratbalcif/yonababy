@@ -1,5 +1,6 @@
 import type { DailyIntentionCopy } from '@yonababy/shared';
 import { planDailyIntentionSeed } from '@yonababy/shared';
+import { MOTHER_BABY_INTENTION_LINES } from './daily-intention-mother.js';
 
 const SOURCE = 'Özgün editoryal niyet';
 
@@ -46,8 +47,8 @@ const lines: Array<[string, string]> = [
   ['Yarını bırakmak', 'Yarını bugünden tüketmemeyi niyet ediyorum.'],
 ];
 
-export const DAILY_INTENTION_SEEDS: DailyIntentionCopy[] = lines.map(([title, text], index) => ({
-  id: `d17e0000-0000-4000-8000-${(index + 1).toString(16).padStart(12, '0')}`,
+const motherBaby: DailyIntentionCopy[] = MOTHER_BABY_INTENTION_LINES.map(([title, text], index) => ({
+  id: `d17e0001-0000-4000-8000-${(index + 1).toString(16).padStart(12, '0')}`,
   title,
   text,
   publishDate: null,
@@ -55,6 +56,19 @@ export const DAILY_INTENTION_SEEDS: DailyIntentionCopy[] = lines.map(([title, te
   priority: 0,
   source: SOURCE,
 }));
+
+export const DAILY_INTENTION_SEEDS: DailyIntentionCopy[] = [
+  ...lines.map(([title, text], index): DailyIntentionCopy => ({
+    id: `d17e0000-0000-4000-8000-${(index + 1).toString(16).padStart(12, '0')}`,
+    title,
+    text,
+    publishDate: null,
+    status: 'published',
+    priority: 0,
+    source: SOURCE,
+  })),
+  ...motherBaby,
+];
 
 export function pendingDailyIntentionSeeds(existingIds: Iterable<string>): DailyIntentionCopy[] {
   return planDailyIntentionSeed(new Set(existingIds), DAILY_INTENTION_SEEDS);
