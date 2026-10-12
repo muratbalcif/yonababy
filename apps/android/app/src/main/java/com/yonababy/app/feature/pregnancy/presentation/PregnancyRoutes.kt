@@ -46,7 +46,7 @@ fun ContentPreferencesRoute(state: UiState) {
 }
 
 @Composable
-fun WeekRoute(state: UiState, onBack: () -> Unit, onOpenJournal: () -> Unit, onChooseName: () -> Unit, onPrenatal: () -> Unit = {}, onGuide: () -> Unit = {}) {
+fun WeekRoute(state: UiState, onBack: () -> Unit, onOpenJournal: () -> Unit, onChooseName: () -> Unit) {
     val pregnancy: PregnancyViewModel = hiltViewModel()
     val journal: JournalViewModel = hiltViewModel()
     val memories by journal.state.collectAsStateWithLifecycle()
@@ -88,7 +88,5 @@ fun WeekRoute(state: UiState, onBack: () -> Unit, onOpenJournal: () -> Unit, onC
             onOpenJournal()
         },
         onRetryMemories = { journal.reloadWeek(week) },
-        onPrenatal = onPrenatal,
-        onGuide = onGuide,
     )
 }

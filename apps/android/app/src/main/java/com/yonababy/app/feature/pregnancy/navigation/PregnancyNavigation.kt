@@ -27,8 +27,6 @@ fun PregnancyDestination(
     onOpenMemory: (com.yonababy.app.feature.journal.model.JournalEntry) -> Unit,
     onOpenMemories: () -> Unit,
     onRetryMemories: () -> Unit,
-    onPrenatal: () -> Unit = {},
-    onGuide: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val shareTitle = stringResource(R.string.week_share_chooser)
@@ -43,8 +41,6 @@ fun PregnancyDestination(
         onOpenMemory = onOpenMemory,
         onOpenMemories = onOpenMemories,
         onRetryMemories = onRetryMemories,
-        onPrenatal = onPrenatal,
-        onGuide = onGuide,
         onAction = { action ->
             when (action) {
                 PregnancyUiAction.Previous -> onPrevious()

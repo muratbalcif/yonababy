@@ -28,8 +28,6 @@ fun PregnancyScreen(
     onOpenMemory: (com.yonababy.app.feature.journal.model.JournalEntry) -> Unit,
     onOpenMemories: () -> Unit,
     onRetryMemories: () -> Unit,
-    onPrenatal: () -> Unit = {},
-    onGuide: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize().background(Page).verticalScroll(rememberScrollState())) {
         WeekDetail(
@@ -45,8 +43,6 @@ fun PregnancyScreen(
             onOpenMemory,
             onOpenMemories,
             onRetryMemories,
-            onPrenatal,
-            onGuide,
         )
         BannerAd()
     }

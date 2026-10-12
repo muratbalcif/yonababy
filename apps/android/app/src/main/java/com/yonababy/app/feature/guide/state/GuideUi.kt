@@ -15,6 +15,8 @@ data class GuideUi(
     val items: List<GuideCard> = emptyList(),
     val nextOffset: Int? = null,
     val suggested: List<GuideCard> = emptyList(),
+    val suggestedReady: Boolean = false,
+    val suggestedUserId: String? = null,
     val notice: String = "",
     val article: GuideArticle? = null,
 )

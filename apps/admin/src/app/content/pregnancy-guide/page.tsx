@@ -97,17 +97,16 @@ export default function PregnancyGuidePage() {
   }, []);
 
   useEffect(() => {
-    if (!draft && !viewArticle) return;
-    function onKeyDown(event: KeyboardEvent) {
+    if (!draft) return;
+    function onKey(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setDraft(null);
-        setViewArticle(null);
         setPreview(false);
       }
     }
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [draft, viewArticle]);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [draft]);
 
   async function previewImport(file: File | undefined) {
     if (!file) return;

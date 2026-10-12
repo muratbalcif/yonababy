@@ -118,6 +118,11 @@ fun forumNativeAfter(index: Int, every: Int = AdsConfig.forumNativeEvery): Boole
     return every > 0 && index >= 0 && (index + 1) % every == 0
 }
 
+fun guideNativeAfter(index: Int, count: Int, every: Int = 3): Boolean {
+    if (every <= 0 || count <= 1 || index < 0 || index >= count - 1) return false
+    return (index + 1) % every == 0
+}
+
 fun interstitialReadyToShow(due: Boolean, adsOn: Boolean, adReady: Boolean): Boolean {
     return due && adsOn && adReady
 }

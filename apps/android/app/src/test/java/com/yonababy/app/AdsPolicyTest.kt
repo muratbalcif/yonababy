@@ -8,6 +8,7 @@ import com.yonababy.app.feature.ads.model.adHostUsable
 import com.yonababy.app.feature.ads.model.advanceAction
 import com.yonababy.app.feature.ads.model.canShowAds
 import com.yonababy.app.feature.ads.model.forumNativeAfter
+import com.yonababy.app.feature.ads.model.guideNativeAfter
 import com.yonababy.app.feature.ads.model.interstitialReadyToShow
 import com.yonababy.app.feature.ads.model.isNewAppSession
 import com.yonababy.app.feature.ads.model.previewAction
@@ -26,6 +27,15 @@ class AdsPolicyTest {
         assertEquals(listOf(3, 7), slots)
         assertFalse(forumNativeAfter(2))
         assertFalse(forumNativeAfter(-1))
+    }
+
+    @Test
+    fun guideListPlacesAnAdAfterEveryThirdArticleExceptTheTail() {
+        assertEquals(listOf(2, 5), (0 until 7).filter { guideNativeAfter(it, 7) })
+        assertEquals(listOf(2), (0 until 6).filter { guideNativeAfter(it, 6) })
+        assertEquals(emptyList<Int>(), (0 until 3).filter { guideNativeAfter(it, 3) })
+        assertTrue(guideNativeAfter(2, 4))
+        assertFalse(guideNativeAfter(5, 6))
     }
 
     @Test
