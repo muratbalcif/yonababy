@@ -613,4 +613,13 @@
     <string name="baby_week_memory_note">Would you like to leave a memory from this week for your baby?</string>
     <string name="baby_memory_add">Add a memory</string>
     <string name="baby_memories_all">See all memories</string>
+    <string name="hospital_bag_subtitle">Keep getting ready for your hospital stay</string>
+    <string name="hospital_bag_search_hint">Search items…</string>
+    <string name="hospital_bag_add_short">+ Add</string>
+    <string name="hospital_bag_filter_all">All</string>
+    <string name="hospital_bag_filter_missing">Missing</string>
+    <string name="hospital_bag_filter_packed">Packed</string>
+    <string name="hospital_bag_no_matches">No items match your search.</string>
+    <string name="hospital_bag_empty">Your bag is empty. Add an item to get started.</string>
+    <string name="hospital_bag_status">Item status</string>
 </resources>
