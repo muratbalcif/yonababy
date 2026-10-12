@@ -1,7 +1,7 @@
 # Mobil Uygulama Spesifikasyonu
 
 ## Teknoloji
-Android Kotlin + Jetpack Compose. iOS ayrı native istemci. Ayrıntı: yonababy-MB-001. Expo kalkar.
+Android Kotlin + Jetpack Compose. iOS ayrı native istemci. Ayrıntı: yonababy-MB-001. Expo kalkar. Yayın derlemesi R8 ile küçülür ve karartılır; JSON alan adları durur. Apple Watch ve Wear OS gebelik özetini telefonun gönderdiği anlık görüntüden okur; saat API çağırmaz.
 
 ## Temel gezinme
 - Onboarding ve hesap akışı. Tanıtım üç slayttır; her slayt yerel bir çizim gösterir: gelişim, manevi içerik, anı. Kurulumun üçüncü adımı hazır ekranıdır.
@@ -31,7 +31,7 @@ Android ve iOS aynı `GET /api/v1/hospital-bag` yanıtını kullanır. Ekranın 
 Android ve iOS yayımlanmış yazıları `GET /api/v1/pregnancy-guide` ile okur. Liste tek dikey kaydırmadadır. Kategoriler yatay kayan tek satır çiplerdir. Ana sayfa aynı hesabın `suggested` listesinden en fazla üç yazıyı gösterir; ilki öne çıkan kart, sonrakiler satırdır. Kapak yalnız `https` adresiyse görünür. Tümünü gör listeyi açar. Kart yazı detayına gider. Ana Sayfa'dan açılınca sekme değişmez. Yazı detayında başlık bir kez durur, tarih Türkçe yazılır, kaydet ve paylaş üst çubuktadır. Detaydan geri listeye döner; kategori ve kaydırma durur. Liste geri ana sayfaya döner. Görünür her üç yazıdan sonra, arkada başka yazı varsa native reklam durur. Reklam yüklenmezse boşluk kalmaz. Reklam kapısı yaş, onay ve birim hazırlığını kullanır. Topluluk listesinde her üç sorudan sonra banner durur. Geçiş reklamı her dördüncü girişte açılır. Debug derlemesi Google örnek uygulama kimliğini ve örnek birimleri kullanır. Tahlil satırı ve doğum çantası aynı Gebelik Rehberi ekranını açar. Bebeğim ekranında tahlil ve haftalık yazı bağlantısı yoktur. Gelişim kartından sonra bir yerel reklam durur. Hafta önerisi sunucudaki gebelik gününü kullanır ve kişiye özel tavsiye değildir. Önceden açılmış yazı ağ kesilince yerelde kalır. Taslak listede yoktur. Günlük keşif bu listeden ayrıdır. Ana sayfada doğuma hazırlık kartı ve küçük iyilik kartı yoktur.
 
 ## İçerik sunumu
-Gebelik bilgisi ile manevi içerik görsel ve metinsel olarak ayrıştırılır. Manevi modül tercihe bağlıdır. Kaynak bilgisi içerik detayında görülebilir.
+Gebelik bilgisi ile manevi içerik görsel ve metinsel olarak ayrıştırılır. Manevi modül tercihe bağlıdır. Kaynak bilgisi içerik detayında görülebilir. Haftalık boy ve kilo `GET /api/v1/pregnancy/weeks/{week}` yanıtındaki `size` alanındadır. Uzunluk santimetre, ağırlık gramdır. Ölçüm tipi `crown_rump` veya `crown_heel` olur. Aynı haftanın yerel kaydı bu ölçüyü de tutar. Kayıtta ölçü yoksa ağ yeniden denenir. Ağ kesilince son kayıt gösterilir. Ölçü yoksa kart gizlenir.
 
 ## Günlük/Anı
 Kayıt oluşturma, düzenleme, silme ve medya ekleme desteklenir. V1 ekranı günlük, bebeğe mektup ve duygu seçer. Fotoğraf alanı kapalıdır. Kayıtlar varsayılan olarak özeldir; paylaşım için açık kullanıcı eylemi gerekir.
@@ -41,6 +41,9 @@ Bildirim izni gerekçesiyle birlikte ve ihtiyaç anında istenir. Tercihler kola
 
 ## Premium
 Fiyat, dönem, yenileme ve iptal koşulları satın alma öncesinde gösterilir. Satın alma/restore işlemlerinde sunucu doğrulaması esas alınır.
+
+## Saat
+Apple Watch ve Wear OS ana ekranı marka, hafta, haftanın günü, dairesel ilerleme, doğuma kalan gün, kısa gelişim ve telefonda aç eylemini gösterir. Hafta ve gün sunucunun telefona döndürdüğü değerdir. İlerleme 280 günlük gebelik süresidir. 293 gün yalnız tarih geçerlilik sınırıdır. Doğum kaydı `pregnancyStatus=born` ile ayrı görünür. Tarih yoksa kullanıcı telefonda tarih eklemeye yönlendirilir. Senkron hiç yoksa son kayıtlı özet yoktur. Başarısız senkron son geçerli özeti silmez. Aynı özet yeniden gönderilmez. Çıkış ve hesap değişimi önceki kullanıcının saat kaydını temizler. İstanbul günü değişince telefon mevcut ana sayfa yüklemesini yeniler ve saate yazar; saat haftayı kendisi hesaplamaz. Wear OS karosu hafta ve kalan günü gösterir, dokunuş saat uygulamasını açar. Wear OS komplikasyonları kısa metin ve aralık değeridir; yenileme periyodu sıfırdır ve veri değişince istenir. Apple Watch komplikasyonları WidgetKit zaman çizelgesindedir; zaman çizelgesi bir kayıttır ve yeni veri saate yazılınca yenilenir. Belirteç ve gizli hesap bilgisi saate gitmez.
 
 ## Kalite
 Erişilebilirlik, dinamik yazı boyutu, ekran okuyucu, ağ kesintisi ve sınırlı önbellek davranışı dikkate alınır.

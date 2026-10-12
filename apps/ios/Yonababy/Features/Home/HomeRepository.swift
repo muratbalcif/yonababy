@@ -8,17 +8,24 @@ protocol HomeRepositoryProtocol: Sendable {
     func undoBirth() async throws -> PregnancyProfile
     func week(_ number: Int) async throws -> WeekPayload
     func load(userId: String, now: Date) async throws -> HomeBoard
+    func cachedWeek(userId: String, week: Int) -> WeekPayload?
+    func storeWeek(_ page: WeekPayload, userId: String)
 }
 
 extension HomeRepositoryProtocol {
     func load(userId: String) async throws -> HomeBoard {
         try await load(userId: userId, now: Date())
     }
+
+    func cachedWeek(userId: String, week: Int) -> WeekPayload? { nil }
+
+    func storeWeek(_ page: WeekPayload, userId: String) {}
 }
 
 struct HomeRepository: HomeRepositoryProtocol, Sendable {
     var api: APIClient
     var journeyCache: JourneyDayCache
+    var weekPages = WeekPageStore()
 
     func pregnancy() async throws -> PregnancyProfile? {
         try await api.getIfPresent(Endpoint.pregnancy)
@@ -48,6 +55,15 @@ struct HomeRepository: HomeRepositoryProtocol, Sendable {
         return page
     }
 
+    func cachedWeek(userId: String, week: Int) -> WeekPayload? {
+        weekPages.read(userId: userId, week: week)
+    }
+
+    func storeWeek(_ page: WeekPayload, userId: String) {
+        guard let week = page.week else { return }
+        weekPages.write(userId: userId, week: week, page: page)
+    }
+
     func load(userId: String, now: Date = Date()) async throws -> HomeBoard {
         let profile: PregnancyProfile? = try await api.getIfPresent(Endpoint.pregnancy)
         let preferences = await readPreferences()
@@ -62,6 +78,7 @@ struct HomeRepository: HomeRepositoryProtocol, Sendable {
         if growth, let number = profile?.week {
             do {
                 let page = try await week(number)
+                storeWeek(page, userId: userId)
                 weekPage = page
                 development = page.content?.babyDevelopment?.nilIfEmpty
                     ?? page.content?.summary?.nilIfEmpty
@@ -231,4 +248,35 @@ struct MessageBody: Decodable {
 
 struct RefreshBody: Encodable {
     var refreshToken: String
+}
+
+struct StoredWeekPage: Codable {
+    var version: Int
+    var page: WeekPayload
+}
+
+final class WeekPageStore: @unchecked Sendable {
+    static let version = 2
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    func read(userId: String, week: Int) -> WeekPayload? {
+        guard !userId.isEmpty, let data = defaults.data(forKey: key(userId, week)) else { return nil }
+        guard let stored = try? JSONDecoder().decode(StoredWeekPage.self, from: data), stored.version == Self.version else {
+            return nil
+        }
+        return stored.page
+    }
+
+    func write(userId: String, week: Int, page: WeekPayload) {
+        guard !userId.isEmpty, let data = try? JSONEncoder().encode(StoredWeekPage(version: Self.version, page: page)) else { return }
+        defaults.set(data, forKey: key(userId, week))
+    }
+
+    func key(_ userId: String, _ week: Int) -> String {
+        "yonababy.week.\(userId).\(week)"
+    }
 }

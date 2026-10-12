@@ -30,7 +30,8 @@ enum WatchSnapshot {
             dailySummary: dailyMissing ? "" : summary,
             dailyMissing: dailyMissing,
             syncedAt: stamp.iso,
-            syncedLabel: stamp.label
+            syncedLabel: stamp.label,
+            pregnancyStatus: board.status
         )
     }
 }
@@ -46,6 +47,7 @@ final class IdleWatch: WatchPublishing {
 final class WatchPhoneRelay: NSObject, WatchPublishing, WCSessionDelegate {
     var onOpen: ((URL) -> Void)?
     private var pending: [String: Any]?
+    private var lastFace: WatchFace?
 
     func activate() {
         guard WCSession.isSupported() else { return }
@@ -56,6 +58,8 @@ final class WatchPhoneRelay: NSObject, WatchPublishing, WCSessionDelegate {
 
     func publish(userId: String, status: String, board: HomeBoard) {
         let face = WatchSnapshot.make(userId: userId, status: status, board: board)
+        if let lastFace, WatchFaceRules.sameStory(lastFace, face) { return }
+        lastFace = face
         send(WatchEnvelope(userId: userId, face: face).plist())
     }
 
@@ -64,6 +68,7 @@ final class WatchPhoneRelay: NSObject, WatchPublishing, WCSessionDelegate {
     }
 
     func clear() {
+        lastFace = nil
         send(WatchEnvelope(clear: true).plist())
     }
 

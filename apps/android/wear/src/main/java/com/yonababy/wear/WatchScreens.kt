@@ -1,25 +1,27 @@
 package com.yonababy.wear
 
-import androidx.compose.ui.res.stringResource
-
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.wear.compose.foundation.lazy.AutoCenteringParams
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Button
+import androidx.wear.compose.material.CircularProgressIndicator
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Scaffold
@@ -31,13 +33,15 @@ import com.yonababy.core.designsystem.color.WatchInk
 import com.yonababy.core.designsystem.color.WatchMuted
 import com.yonababy.core.designsystem.color.White
 import com.yonababy.core.watchface.WatchDisk
-import com.yonababy.core.watchface.WatchFace
-import com.yonababy.core.watchface.WatchFaceRules
+import com.yonababy.core.watchface.WatchSummaryKind
+import com.yonababy.core.watchface.watchSummary
+
+private val SoftPink = androidx.compose.ui.graphics.Color(0xFFFAF1F6)
 
 @Composable
 fun WatchApp(disk: WatchDisk, connected: Boolean, onOpenPhone: () -> Unit) {
-    var page by remember { mutableIntStateOf(0) }
     val list = rememberScalingLazyListState()
+    val summary = watchSummary(disk.face)
     MaterialTheme(
         colors = MaterialTheme.colors.copy(
             primary = Fuchsia,
@@ -52,29 +56,50 @@ fun WatchApp(disk: WatchDisk, connected: Boolean, onOpenPhone: () -> Unit) {
             timeText = { TimeText() },
             positionIndicator = { PositionIndicator(scalingLazyListState = list) },
         ) {
-            ScalingLazyColumn(modifier = Modifier.fillMaxSize(), state = list) {
+            ScalingLazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                state = list,
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 32.dp),
+                autoCentering = AutoCenteringParams(itemIndex = 0),
+            ) {
                 item {
-                    when (page) {
-                        0 -> HomeBlock(disk, connected)
-                        1 -> WeekBlock(disk.face)
-                        else -> TodayBlock(disk.face, connected, onOpenPhone)
+                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
+                        Text(stringResource(R.string.common_brand), color = Fuchsia, fontSize = 12.sp, maxLines = 1)
+                        when (summary.kind) {
+                            WatchSummaryKind.Empty -> Text(
+                                stringResource(R.string.not_synced_yet),
+                                color = WatchInk,
+                                fontSize = 16.sp,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            WatchSummaryKind.NeedsDate -> Text(
+                                stringResource(R.string.when_pregnancy_date_added_phone_week),
+                                color = WatchInk,
+                                fontSize = 15.sp,
+                                maxLines = 4,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            WatchSummaryKind.Born -> {
+                                Text(stringResource(R.string.watch_birth_title), color = WatchInk, fontSize = 18.sp, maxLines = 2)
+                                Text(summary.development, color = WatchMuted, fontSize = 14.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                            }
+                            WatchSummaryKind.Pregnant -> PregnantBlock(summary)
+                        }
+                        if (disk.failed) {
+                            Text(stringResource(R.string.last_sync_did_not_finish), color = Fuchsia, fontSize = 12.sp, maxLines = 2)
+                        }
+                        if (!connected && summary.kind != WatchSummaryKind.Empty) {
+                            Text(stringResource(R.string.phone_not_connected), color = WatchMuted, fontSize = 12.sp, maxLines = 1)
+                        }
+                        if (summary.syncedLabel.isNotBlank()) {
+                            Text(summary.syncedLabel, color = WatchMuted, fontSize = 11.sp, maxLines = 2)
+                        }
                     }
                 }
                 item {
-                    if (page == 0) {
-                        Column {
-                            Button(onClick = { page = 1 }, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                                Text(stringResource(R.string.weekly_development))
-                            }
-                            Spacer(Modifier.height(8.dp))
-                            Button(onClick = { page = 2 }, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                                Text(stringResource(R.string.common_today))
-                            }
-                        }
-                    } else {
-                        Button(onClick = { page = 0 }, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                            Text(stringResource(R.string.common_back))
-                        }
+                    Button(onClick = onOpenPhone, enabled = connected, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                        Text(stringResource(R.string.open_phone), maxLines = 1)
                     }
                 }
             }
@@ -83,63 +108,33 @@ fun WatchApp(disk: WatchDisk, connected: Boolean, onOpenPhone: () -> Unit) {
 }
 
 @Composable
-private fun HomeBlock(disk: WatchDisk, connected: Boolean) {
-    val face = disk.face
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-        Text(stringResource(R.string.common_brand), color = Fuchsia, fontSize = 12.sp)
-        if (face == null) {
-            Text(stringResource(R.string.not_synced_yet), color = WatchInk, fontSize = 16.sp)
-            return
-        }
+private fun PregnantBlock(summary: com.yonababy.core.watchface.WatchSummary) {
+    Box(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(
+            progress = summary.progress,
+            modifier = Modifier.size(96.dp),
+            indicatorColor = Fuchsia,
+            trackColor = SoftPink,
+            strokeWidth = 6.dp,
+        )
         Text(
-            text = face.week?.toString() ?: "—",
+            summary.weekNumber.orEmpty(),
             color = WatchInk,
-            fontSize = 48.sp,
-        )
-        val weekFallback = stringResource(R.string.when_pregnancy_date_added_phone_week)
-        Text(face.weekLine ?: weekFallback, color = WatchInk, fontSize = 14.sp)
-        face.week?.let { Text("$it / 41", color = WatchMuted, fontSize = 12.sp) }
-        WatchFaceRules.remainingLine(face.daysRemaining)?.let { Text(it, color = WatchInk, fontSize = 14.sp) }
-        Text(
-            text = if (face.developmentMissing) "Bu haftaya ait gelişim bilgisi şu anda bulunmuyor." else face.development,
-            color = WatchMuted,
-            fontSize = 13.sp,
-            maxLines = 4,
+            fontSize = 22.sp,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.width(52.dp),
         )
-        if (disk.failed) Text(stringResource(R.string.last_sync_did_not_finish), color = Fuchsia, fontSize = 12.sp)
-        if (!connected) Text(stringResource(R.string.phone_not_connected), color = WatchMuted, fontSize = 12.sp)
-        if (face.syncedLabel.isNotBlank()) Text(face.syncedLabel, color = WatchMuted, fontSize = 12.sp)
     }
-}
-
-@Composable
-private fun WeekBlock(face: WatchFace?) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-        Text(stringResource(R.string.weekly_development), color = Fuchsia, fontSize = 14.sp)
-        Spacer(Modifier.height(4.dp))
-        val text = face?.development?.takeIf { it.isNotBlank() && face.developmentMissing.not() }
-            ?: "Bu haftaya ait gelişim bilgisi şu anda bulunmuyor."
-        Text(text, color = WatchInk, fontSize = 14.sp)
+    summary.weekTitle?.let {
+        Text(it, color = WatchInk, fontSize = 18.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(), maxLines = 1)
     }
-}
-
-@Composable
-private fun TodayBlock(face: WatchFace?, connected: Boolean, onOpenPhone: () -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-        Text(stringResource(R.string.common_today), color = Fuchsia, fontSize = 14.sp)
-        Spacer(Modifier.height(4.dp))
-        if (face == null || face.dailyMissing || face.dailyTitle.isBlank()) {
-            Text(stringResource(R.string.there_no_published_daily_reading_today), color = WatchInk, fontSize = 14.sp)
-        } else {
-            Text(face.dailyTitle, color = WatchInk, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (face.dailySummary.isNotBlank()) {
-                Text(face.dailySummary, color = WatchMuted, fontSize = 13.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        Button(onClick = onOpenPhone, enabled = connected, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-            Text(stringResource(R.string.open_phone))
-        }
+    summary.detail?.let {
+        Text(it, color = WatchMuted, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(), maxLines = 2)
     }
+    summary.remaining?.let {
+        Text(it, color = WatchInk, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+    Text(summary.development, color = WatchMuted, fontSize = 13.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
 }

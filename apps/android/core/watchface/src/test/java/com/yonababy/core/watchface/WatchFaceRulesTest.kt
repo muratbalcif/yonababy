@@ -39,7 +39,9 @@ class WatchFaceRulesTest {
     fun userChangeDropsThePreviousPregnancy() {
         val current = sample(userId = "u1", week = 12)
         val disk = WatchFaceRules.receive(current, WatchEnvelope(failed = true, userId = "u2"))
-        assertNull(disk.face)
+        assertEquals("u1", disk.face?.userId)
+        assertEquals(12, disk.face?.week)
+        assertTrue(disk.failed)
         val replacement = WatchFaceRules.receive(current, WatchEnvelope(userId = "u2", face = sample(userId = "u2", week = 8)))
         assertEquals("u2", replacement.face?.userId)
         assertEquals(8, replacement.face?.week)
@@ -58,6 +60,49 @@ class WatchFaceRulesTest {
         val clipped = WatchFaceRules.clip(text, WatchFaceRules.DEVELOPMENT_LIMIT)
         assertEquals(400, clipped.length)
         assertTrue(clipped.endsWith("…"))
+    }
+
+    @Test
+    fun summaryUsesServerWeekAndTheSharedGestationScale() {
+        val face = sample(userId = "u1", week = 24, day = 3, daysRemaining = 122)
+        val summary = watchSummary(face)
+        assertEquals(WatchSummaryKind.Pregnant, summary.kind)
+        assertEquals("24. Hafta", summary.weekTitle)
+        assertEquals("24 hafta 3 gün", summary.detail)
+        assertEquals("Doğuma 122 gün kaldı", summary.remaining)
+        assertEquals(61, summary.progressPercent)
+    }
+
+    @Test
+    fun bornAndMissingDateAreDifferentStates() {
+        val born = watchSummary(sample(userId = "u1", week = 40, day = 1).copy(pregnancyStatus = "born"))
+        assertEquals(WatchSummaryKind.Born, born.kind)
+        assertNull(born.weekNumber)
+        assertNull(born.daysRemaining)
+        val missing = watchSummary(sample(userId = "u1", week = null, day = null, daysRemaining = null))
+        assertEquals(WatchSummaryKind.NeedsDate, missing.kind)
+        assertNull(missing.weekNumber)
+        val empty = watchSummary(null)
+        assertEquals(WatchSummaryKind.Empty, empty.kind)
+        assertNull(empty.weekNumber)
+        assertNull(empty.daysRemaining)
+    }
+
+    @Test
+    fun progressUses280DayGestationAndClampsPastTheDueDate() {
+        assertEquals(100, watchSummary(sample(userId = "u1", week = 40, day = 0, daysRemaining = 0)).progressPercent)
+        val overdue = watchSummary(sample(userId = "u1", week = 41, day = 6, daysRemaining = -13))
+        assertEquals(100, overdue.progressPercent)
+        assertEquals("Tahmini doğum tarihi geçti", overdue.remaining)
+        assertEquals(-13, overdue.daysRemaining)
+    }
+
+    @Test
+    fun sameStoryIgnoresOnlyTheSyncStamp() {
+        val first = sample(userId = "u1")
+        val stamped = first.copy(syncedAt = "later", syncedLabel = "Son güncelleme 11 Eki 09:00")
+        assertTrue(WatchFaceRules.sameStory(first, stamped))
+        assertFalse(WatchFaceRules.sameStory(first, first.copy(week = 21)))
     }
 
     @Test

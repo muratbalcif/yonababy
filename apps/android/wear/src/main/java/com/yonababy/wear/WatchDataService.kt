@@ -14,6 +14,7 @@ class WatchDataService : WearableListenerService() {
                 val raw = DataMapItem.fromDataItem(item).dataMap.getString("payload") ?: return@forEach
                 val envelope = WatchFaceCodec.decode(raw) ?: return@forEach
                 WatchDiskStore(filesDir).apply(envelope)
+                WatchSurfaceRefresh.push(this)
             }
         }
     }

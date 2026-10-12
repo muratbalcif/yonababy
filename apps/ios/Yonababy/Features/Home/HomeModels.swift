@@ -65,12 +65,12 @@ struct ContentPreferences: Decodable, Equatable {
     var spirit: Bool?
 }
 
-struct WeekSource: Decodable, Equatable {
+struct WeekSource: Codable, Equatable {
     var title: String?
     var organization: String?
 }
 
-struct WeekNote: Decodable, Equatable {
+struct WeekNote: Codable, Equatable {
     var title: String? = nil
     var summary: String? = nil
     var babyDevelopment: String? = nil
@@ -79,29 +79,71 @@ struct WeekNote: Decodable, Equatable {
     var sources: [WeekSource]? = nil
 }
 
-struct WeekLength: Decodable, Equatable {
+struct WeekLength: Codable, Equatable {
     var value: Double
     var unit: String
     var measurementType: String
 }
 
-struct WeekWeight: Decodable, Equatable {
+struct WeekWeight: Codable, Equatable {
     var value: Double
     var unit: String
 }
 
-struct WeekSize: Decodable, Equatable {
+struct WeekSize: Codable, Equatable {
     var comparisonName: String
     var length: WeekLength
     var weight: WeekWeight?
+
+    init(comparisonName: String, length: WeekLength, weight: WeekWeight?) {
+        self.comparisonName = comparisonName
+        self.length = length
+        self.weight = weight
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let name = try container.decode(String.self, forKey: .comparisonName).trimmingCharacters(in: .whitespacesAndNewlines)
+        let length = try container.decode(WeekLength.self, forKey: .length)
+        let weight = try container.decodeIfPresent(WeekWeight.self, forKey: .weight)
+        let measurement = length.measurementType
+        guard !name.isEmpty, length.unit == "cm", length.value > 0,
+              measurement == "crown_rump" || measurement == "crown_heel" else {
+            throw DecodingError.dataCorrupted(.init(codingPath: container.codingPath, debugDescription: "ölçü"))
+        }
+        comparisonName = name
+        self.length = length
+        if let weight, weight.unit == "g", weight.value > 0 {
+            self.weight = weight
+        } else {
+            self.weight = nil
+        }
+    }
 }
 
-struct WeekPayload: Decodable, Equatable {
+struct WeekPayload: Codable, Equatable {
     var week: Int?
     var currentWeek: Int?
     var timing: String?
     var content: WeekNote?
     var size: WeekSize?
+
+    init(week: Int?, currentWeek: Int?, timing: String?, content: WeekNote?, size: WeekSize?) {
+        self.week = week
+        self.currentWeek = currentWeek
+        self.timing = timing
+        self.content = content
+        self.size = size
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        week = try container.decodeIfPresent(Int.self, forKey: .week)
+        currentWeek = try container.decodeIfPresent(Int.self, forKey: .currentWeek)
+        timing = try container.decodeIfPresent(String.self, forKey: .timing)
+        content = try container.decodeIfPresent(WeekNote.self, forKey: .content)
+        size = try? container.decode(WeekSize.self, forKey: .size)
+    }
 }
 
 struct DailyItem: Decodable, Equatable {

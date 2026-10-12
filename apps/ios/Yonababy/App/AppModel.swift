@@ -392,11 +392,8 @@ final class AppModel {
             await restoreSession()
         }
         guard let session else { return }
-        let already = homeScreen.board != nil && homeScreen.notice == nil
         await homeScreen.loadIfNeeded(userId: session.userId)
-        if !already {
-            publishWatch(session)
-        }
+        publishWatch(session)
     }
 
     func loadSpirit() async {
@@ -406,6 +403,16 @@ final class AppModel {
         }
         guard let session else { return }
         await spiritScreen.load(userId: session.userId)
+    }
+
+    func refreshHomeForWatch() async {
+        guard entered else { return }
+        if session == nil {
+            await restoreSession()
+        }
+        guard let session else { return }
+        await homeScreen.refresh(userId: session.userId)
+        publishWatch(session)
     }
 
     func reloadHome() async {
@@ -511,6 +518,7 @@ final class AppModel {
     }
 
     func openWeek(_ week: Int) async {
+        babyScreen.accountId = session?.userId ?? ""
         await babyScreen.openWeek(week)
     }
 
@@ -667,10 +675,18 @@ final class AppModel {
         }
     }
 
+    private func adopt(_ next: Session) {
+        if let previous = session?.userId, !previous.isEmpty, previous != next.userId {
+            watch.clear()
+            homeScreen.reset()
+        }
+        session = next
+    }
+
     private func store(_ next: Session, notice saved: String) -> String? {
         let stored = tokens.save(StoredTokens(accessToken: next.accessToken, refreshToken: next.refreshToken))
         guard stored == errSecSuccess else { return "Oturum bu cihazda saklanamadı." }
-        session = next
+        adopt(next)
         profileScreen.notice = saved
         return nil
     }
@@ -686,7 +702,7 @@ final class AppModel {
                 notice = "Oturum bu cihazda saklanamadı."
                 return
             }
-            session = next
+            adopt(next)
             await syncRegisteredPush()
             accountAuth = false
             flushLinks()

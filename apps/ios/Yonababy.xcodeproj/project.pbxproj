@@ -15,6 +15,7 @@
 		AD0000000000000000000005 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = AD0000000000000000000002 /* GoogleMobileAds */; };
 		AD0000000000000000000006 /* GoogleUserMessagingPlatform in Frameworks */ = {isa = PBXBuildFile; productRef = AD0000000000000000000004 /* GoogleUserMessagingPlatform */; };
 		W10000000000000000000018 /* YonababyWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = W10000000000000000000002 /* YonababyWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		W20000000000000000000018 /* YonababyWatchWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = W20000000000000000000002 /* YonababyWatchWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -39,6 +40,13 @@
 			remoteGlobalIDString = W10000000000000000000001;
 			remoteInfo = YonababyWatch;
 		};
+		W2000000000000000000001A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000003 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = W20000000000000000000001;
+			remoteInfo = YonababyWatchWidget;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -53,6 +61,17 @@
 			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		W20000000000000000000019 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				W20000000000000000000018 /* YonababyWatchWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -60,6 +79,7 @@
 		A10000000000000000000008 /* YonababyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = YonababyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A20000000000000000000002 /* YonababyUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = YonababyUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		W10000000000000000000002 /* YonababyWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = YonababyWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		W20000000000000000000002 /* YonababyWatchWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = YonababyWatchWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -70,6 +90,21 @@
 				Yonababy.entitlements,
 			);
 			target = A10000000000000000000001 /* Yonababy */;
+		};
+		W10000000000000000000009 /* Exceptions for "YonababyWatch" folder in "YonababyWatch" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				YonababyWatch.entitlements,
+			);
+			target = W10000000000000000000001 /* YonababyWatch */;
+		};
+		W20000000000000000000009 /* Exceptions for "YonababyWatchWidget" folder in "YonababyWatchWidget" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				YonababyWatchWidget.entitlements,
+			);
+			target = W20000000000000000000001 /* YonababyWatchWidget */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -99,7 +134,18 @@
 		};
 		W10000000000000000000011 /* YonababyWatch */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				W10000000000000000000009 /* Exceptions for "YonababyWatch" folder in "YonababyWatch" target */,
+			);
 			path = YonababyWatch;
+			sourceTree = "<group>";
+		};
+		W20000000000000000000010 /* YonababyWatchWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				W20000000000000000000009 /* Exceptions for "YonababyWatchWidget" folder in "YonababyWatchWidget" target */,
+			);
+			path = YonababyWatchWidget;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -140,6 +186,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		W20000000000000000000013 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -151,6 +204,7 @@
 				A20000000000000000000003 /* YonababyUITests */,
 				W10000000000000000000010 /* WatchShared */,
 				W10000000000000000000011 /* YonababyWatch */,
+				W20000000000000000000010 /* YonababyWatchWidget */,
 				A1000000000000000000001A /* Products */,
 			);
 			sourceTree = "<group>";
@@ -162,6 +216,7 @@
 				A10000000000000000000008 /* YonababyTests.xctest */,
 				A20000000000000000000002 /* YonababyUITests.xctest */,
 				W10000000000000000000002 /* YonababyWatch.app */,
+				W20000000000000000000002 /* YonababyWatchWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -248,10 +303,12 @@
 				W10000000000000000000012 /* Sources */,
 				W10000000000000000000013 /* Frameworks */,
 				W10000000000000000000014 /* Resources */,
+				W20000000000000000000019 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				W2000000000000000000001B /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				W10000000000000000000010 /* WatchShared */,
@@ -261,6 +318,27 @@
 			productName = YonababyWatch;
 			productReference = W10000000000000000000002 /* YonababyWatch.app */;
 			productType = "com.apple.product-type.application";
+		};
+		W20000000000000000000001 /* YonababyWatchWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = W20000000000000000000017 /* Build configuration list for PBXNativeTarget "YonababyWatchWidget" */;
+			buildPhases = (
+				W20000000000000000000012 /* Sources */,
+				W20000000000000000000013 /* Frameworks */,
+				W20000000000000000000014 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				W10000000000000000000010 /* WatchShared */,
+				W20000000000000000000010 /* YonababyWatchWidget */,
+			);
+			name = YonababyWatchWidget;
+			productName = YonababyWatchWidget;
+			productReference = W20000000000000000000002 /* YonababyWatchWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -283,6 +361,9 @@
 						TestTargetID = A10000000000000000000001;
 					};
 					W10000000000000000000001 = {
+						CreatedOnToolsVersion = 27.0;
+					};
+					W20000000000000000000001 = {
 						CreatedOnToolsVersion = 27.0;
 					};
 				};
@@ -312,12 +393,20 @@
 				A10000000000000000000002 /* YonababyTests */,
 				A20000000000000000000001 /* YonababyUITests */,
 				W10000000000000000000001 /* YonababyWatch */,
+				W20000000000000000000001 /* YonababyWatchWidget */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		A1000000000000000000000E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		W20000000000000000000014 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -362,6 +451,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		W20000000000000000000012 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -379,6 +475,11 @@
 			isa = PBXTargetDependency;
 			target = W10000000000000000000001 /* YonababyWatch */;
 			targetProxy = W1000000000000000000001A /* PBXContainerItemProxy */;
+		};
+		W2000000000000000000001B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = W20000000000000000000001 /* YonababyWatchWidget */;
+			targetProxy = W2000000000000000000001A /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -559,6 +660,7 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				CODE_SIGN_ENTITLEMENTS = YonababyWatch/YonababyWatch.entitlements;
 				DEVELOPMENT_TEAM = 4GJ9A7QFDT;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = yonababy;
@@ -581,6 +683,7 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				CODE_SIGN_ENTITLEMENTS = YonababyWatch/YonababyWatch.entitlements;
 				DEVELOPMENT_TEAM = 4GJ9A7QFDT;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = yonababy;
@@ -589,6 +692,48 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.yonababy.app.watch;
 				PRODUCT_NAME = YonababyWatch;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		W20000000000000000000015 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = YonababyWatchWidget/YonababyWatchWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 4GJ9A7QFDT;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = YonababyWatchWidget/Info.plist;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.yonababy.app.watch.widgets;
+				PRODUCT_NAME = YonababyWatchWidget;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		W20000000000000000000016 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = YonababyWatchWidget/YonababyWatchWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 4GJ9A7QFDT;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = YonababyWatchWidget/Info.plist;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.yonababy.app.watch.widgets;
+				PRODUCT_NAME = YonababyWatchWidget;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "watchos watchsimulator";
@@ -642,6 +787,15 @@
 			buildConfigurations = (
 				W10000000000000000000015 /* Debug */,
 				W10000000000000000000016 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		W20000000000000000000017 /* Build configuration list for PBXNativeTarget "YonababyWatchWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				W20000000000000000000015 /* Debug */,
+				W20000000000000000000016 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

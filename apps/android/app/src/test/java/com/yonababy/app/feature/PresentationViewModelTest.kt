@@ -361,6 +361,7 @@ private class FakeJournal : JournalRepository {
 }
 
 private class BrokenSpirit : SpiritRepository {
+    override suspend fun preloadSpirit() = Unit
     override suspend fun spiritCatalog(): SpiritCatalog = throw ApiException(500, "yok")
     override suspend fun spiritContent(id: String): SpiritItem? = null
     override suspend fun spiritJourney(): SpiritJourney = journey()
@@ -428,8 +429,9 @@ private class FakePregnancy : PregnancyRepository {
     override suspend fun week(week: Int): WeekPayload = throw ApiException(500, "hafta")
     override fun saveOnboarding(pregnancy: PregnancySnapshot, preferences: ContentPreferences) = Unit
     override fun readOnboarding(): Pair<PregnancySnapshot, ContentPreferences>? = null
-    override fun saveWeek(week: Int, content: WeekContent) = Unit
+    override fun saveWeek(payload: WeekPayload) = Unit
     override fun readWeek(week: Int): WeekContent? = null
+    override fun readCachedWeek(week: Int): WeekPayload? = null
     override fun clearWeek(week: Int) = Unit
 }
 

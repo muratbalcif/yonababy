@@ -216,6 +216,25 @@ class PregnancyViewModel @Inject constructor(
         shell.flow.update { it.copy(pregnancy = saved, route = Route.Home, error = null, notice = null) }
     }
 
+    fun refreshForNewDay() {
+        viewModelScope.launch {
+            val userId = sessions.userId()
+            if (userId.isBlank()) return@launch
+            try {
+                val loaded = loadHome()
+                val note = homeNote(loaded.pregnancy, loaded.preferences)
+                publishWatch(loaded.pregnancy, note, loaded.fresh)
+                shell.flow.update {
+                    it.copy(pregnancy = loaded.pregnancy, preferences = loaded.preferences).copyNote(note)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: ApiException) {
+                if (error.status == null) watch.fail(userId)
+            }
+        }
+    }
+
     fun reloadHomeDevelopment() {
         val pregnancy = shell.flow.value.pregnancy
         val preferences = shell.flow.value.preferences
@@ -339,6 +358,7 @@ class PregnancyViewModel @Inject constructor(
             developmentMissing = development.isBlank(),
             syncedAt = Instant.now().toString(),
             syncedLabel = watchSyncedLabel(),
+            pregnancyStatus = pregnancy?.status.orEmpty(),
         )
     }
 
@@ -369,9 +389,10 @@ class PregnancyViewModel @Inject constructor(
                 return@launch
             } catch (error: ApiException) {
                 val failure = if (error.status == null) WeekFailure.Offline else WeekFailure.Error
+                val saved = pregnancyRepo.readCachedWeek(week)
                 val cached = pregnancyRepo.readWeek(week)
-                val payload = cached?.let { offlineWeekPayload(week, it) }
-                WeekUi(week, loading = false, failure = failure, payload = payload, cached = cached != null)
+                val payload = saved ?: cached?.let { offlineWeekPayload(week, it) }
+                WeekUi(week, loading = false, failure = failure, payload = payload, cached = payload != null)
             }
             shell.flow.update { current ->
                 if ((current.route as? Route.Week)?.week != week) current else current.copy(week = loaded)
@@ -382,6 +403,10 @@ class PregnancyViewModel @Inject constructor(
     private suspend fun fetchWeek(week: Int, force: Boolean): WeekPayload {
         if (!force) {
             weekSession.cached(week)?.let { return it }
+            pregnancyRepo.readCachedWeek(week)?.let { cached ->
+                weekSession.remember(week, cached)
+                return cached
+            }
             weekSession.current(week)?.let { return it.await() }
         }
         val ticket = weekSession.begin(week, force)
@@ -392,8 +417,7 @@ class PregnancyViewModel @Inject constructor(
                     ?: weekSession.cached(week)
                     ?: throw CancellationException()
             } else {
-                val content = payload.content
-                if (content == null) pregnancyRepo.clearWeek(payload.week) else pregnancyRepo.saveWeek(payload.week, content)
+                pregnancyRepo.saveWeek(payload)
                 payload
             }
         } catch (error: CancellationException) {

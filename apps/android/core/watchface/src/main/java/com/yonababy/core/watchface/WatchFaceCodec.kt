@@ -51,6 +51,7 @@ object WatchFaceCodec {
         json.put("dailyMissing", face.dailyMissing)
         json.put("syncedAt", face.syncedAt)
         json.put("syncedLabel", face.syncedLabel)
+        if (face.pregnancyStatus.isNotBlank()) json.put("pregnancyStatus", face.pregnancyStatus)
         return json
     }
 
@@ -69,6 +70,7 @@ object WatchFaceCodec {
         dailyMissing = json.optBoolean("dailyMissing"),
         syncedAt = json.optString("syncedAt"),
         syncedLabel = json.optString("syncedLabel"),
+        pregnancyStatus = json.optString("pregnancyStatus"),
     )
 
     private fun JSONObject.optionalInt(key: String): Int? = if (has(key) && !isNull(key)) optInt(key) else null

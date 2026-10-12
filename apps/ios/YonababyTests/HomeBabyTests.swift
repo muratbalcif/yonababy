@@ -103,6 +103,69 @@ final class HomeBabyTests: XCTestCase {
         XCTAssertEqual(HomeCopy.weekLine(week: model.board?.week, day: model.board?.day), "12. hafta, 2. gün")
     }
 
+    @MainActor
+    func testWeekSizeFollowsTheSelectedWeekAndSurvivesAFailedRequest() async throws {
+        let suite = UserDefaults(suiteName: UUID().uuidString)!
+        let store = WeekPageStore(defaults: suite)
+        let transport = BoardTransport()
+        let page = #"""
+        {"week":8,"currentWeek":8,"timing":"current","content":{"babyDevelopment":"Not"},"size":{"comparisonName":"Avokado","length":{"value":16.5,"unit":"cm","measurementType":"crown_heel"},"weight":{"value":300,"unit":"g"}}}
+        """#
+        transport.handlers["GET /api/v1/pregnancy/weeks/8"] = (json(page), 200)
+        transport.handlers["GET /api/v1/pregnancy/weeks/9"] = (json(#"""
+        {"week":9,"currentWeek":8,"timing":"future","content":{"babyDevelopment":"Sonraki"},"size":{"comparisonName":"Limon","length":{"value":6.5,"unit":"cm","measurementType":"crown_rump"},"weight":{"value":20,"unit":"g"}}}
+        """#), 200)
+        let repo = repository(transport, pages: store)
+        let screen = HomeViewModel(home: repo)
+        let baby = BabyViewModel(home: repo, screen: screen)
+        baby.accountId = "user"
+        await baby.openWeek(8)
+        XCTAssertEqual(baby.browsedWeek?.size?.length.value, 16.5)
+        XCTAssertEqual(baby.browsedWeek?.size?.weight?.value, 300)
+        XCTAssertEqual(baby.measurementShort("crown_heel"), "Baş-topuk")
+        await baby.openWeek(9)
+        XCTAssertEqual(baby.browsedWeek?.size?.comparisonName, "Limon")
+        XCTAssertEqual(baby.measurementShort("crown_rump"), "Baş-popo")
+        XCTAssertNil(baby.measurementShort("crown_to_heel"))
+        let calls = transport.calls.filter { $0.contains("/pregnancy/weeks/8") }.count
+        await baby.openWeek(8)
+        XCTAssertEqual(transport.calls.filter { $0.contains("/pregnancy/weeks/8") }.count, calls)
+        XCTAssertEqual(baby.browsedWeek?.size?.length.measurementType, "crown_heel")
+
+        transport.handlers["GET /api/v1/pregnancy/weeks/8"] = (Data(), 503)
+        baby.weekNotice = "yeniden"
+        await baby.openWeek(8)
+        XCTAssertEqual(baby.browsedWeek?.size?.weight?.value, 300)
+        XCTAssertNil(baby.weekNotice)
+    }
+
+    func testBrokenSizeDoesNotDropTheWeekNote() throws {
+        let raw = #"""
+        {"week":4,"content":{"babyDevelopment":"Not"},"size":{"comparisonName":"","length":{"value":0,"unit":"mm","measurementType":"other"}}}
+        """#
+        let page = try JSONDecoder().decode(WeekPayload.self, from: Data(raw.utf8))
+        XCTAssertEqual(page.content?.babyDevelopment, "Not")
+        XCTAssertNil(page.size)
+        let missing = try JSONDecoder().decode(WeekPayload.self, from: Data(#"{"week":4,"content":{"summary":"Özet"}}"#.utf8))
+        XCTAssertNil(missing.size)
+        XCTAssertEqual(missing.content?.summary, "Özet")
+    }
+
+    @MainActor
+    func testLegacyWeekCacheWithoutSizeIsRequestedAgain() async throws {
+        let suite = UserDefaults(suiteName: UUID().uuidString)!
+        let store = WeekPageStore(defaults: suite)
+        suite.set(Data(#"{"title":"eski"}"#.utf8), forKey: store.key("user", 7))
+        let transport = BoardTransport()
+        transport.handlers["GET /api/v1/pregnancy/weeks/7"] = (json(#"{"week":7,"content":{"babyDevelopment":"Yeni"},"size":null}"#), 200)
+        let baby = BabyViewModel(home: repository(transport, pages: store), screen: HomeViewModel(home: repository(transport)))
+        baby.accountId = "user"
+        await baby.openWeek(7)
+        XCTAssertEqual(transport.calls.filter { $0.contains("/pregnancy/weeks/7") }.count, 1)
+        XCTAssertNil(baby.browsedWeek?.size)
+        XCTAssertEqual(baby.browsedWeek?.content?.babyDevelopment, "Yeni")
+    }
+
     func testGestationShareUsesThe293DayScale() {
         XCTAssertEqual(HomeCopy.gestationShare(week: 0, day: 0), 0)
         XCTAssertEqual(HomeCopy.gestationShare(week: 15, day: 4), Double(15 * 7 + 4) / 293, accuracy: 0.0001)
@@ -110,10 +173,11 @@ final class HomeBabyTests: XCTestCase {
     }
 }
 
-private func repository(_ transport: BoardTransport) -> HomeRepository {
+private func repository(_ transport: BoardTransport, pages: WeekPageStore? = nil) -> HomeRepository {
     HomeRepository(
         api: APIClient(baseURL: APIConfiguration.fallback, transport: transport, accessToken: { "token" }),
-        journeyCache: JourneyDayCache()
+        journeyCache: JourneyDayCache(),
+        weekPages: pages ?? WeekPageStore(defaults: UserDefaults(suiteName: UUID().uuidString)!)
     )
 }
 

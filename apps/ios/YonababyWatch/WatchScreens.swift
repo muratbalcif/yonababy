@@ -17,12 +17,8 @@ struct WatchRoot: View {
                     Text("yonababy")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(WatchColor.fuchsia)
+                        .lineLimit(1)
                     home
-                    NavigationLink("Haftalık gelişim") {
-                        WeekScreen(face: model.face)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(WatchColor.fuchsia)
                     NavigationLink("Bugün") {
                         TodayScreen(model: model)
                     }
@@ -36,48 +32,90 @@ struct WatchRoot: View {
 
     @ViewBuilder
     private var home: some View {
-        if let face = model.face {
-            Text(face.week.map(String.init) ?? "—")
-                .font(.largeTitle.weight(.semibold))
-                .foregroundStyle(WatchColor.ink)
-                .accessibilityLabel(face.weekLine ?? "Gebelik haftası yok")
-            Text(face.weekLine ?? "Gebelik tarihi telefonda eklendiğinde hafta burada görünür.")
-                .font(.body)
-                .foregroundStyle(WatchColor.ink)
-            if let week = face.week {
-                Text("\(week) / 41")
-                    .font(.footnote)
-                    .foregroundStyle(WatchColor.muted)
-            }
-            if let remaining = WatchFaceRules.remainingLine(face.daysRemaining) {
-                Text(remaining)
-                    .font(.footnote)
-                    .foregroundStyle(WatchColor.ink)
-            }
-            Text(face.developmentMissing ? "Bu haftaya ait gelişim bilgisi şu anda bulunmuyor." : face.development)
-                .font(.footnote)
-                .foregroundStyle(WatchColor.muted)
-                .lineLimit(4)
-            if model.syncFailed {
-                Text("Son senkron tamamlanamadı.")
-                    .font(.footnote)
-                    .foregroundStyle(WatchColor.fuchsia)
-            }
-            if !model.phoneReachable {
-                Text("Telefon bağlı değil")
-                    .font(.footnote)
-                    .foregroundStyle(WatchColor.muted)
-            }
-            if !face.syncedLabel.isEmpty {
-                Text(face.syncedLabel)
-                    .font(.caption2)
-                    .foregroundStyle(WatchColor.muted)
-            }
-        } else {
+        let summary = watchSummary(model.face)
+        switch summary.kind {
+        case .empty:
             Text("Henüz senkron olmadı")
                 .font(.body)
                 .foregroundStyle(WatchColor.ink)
+        case .needsDate:
+            Text("Gebelik tarihi telefonda eklendiğinde hafta burada görünür.")
+                .font(.body)
+                .foregroundStyle(WatchColor.ink)
+                .lineLimit(4)
+                .minimumScaleFactor(0.7)
+        case .born:
+            Text("Doğum kaydı")
+                .font(.headline)
+                .foregroundStyle(WatchColor.ink)
+            Text(summary.development)
+                .font(.footnote)
+                .foregroundStyle(WatchColor.muted)
+                .lineLimit(3)
+        case .pregnant:
+            pregnant(summary)
         }
+        if model.syncFailed {
+            Text("Son senkron tamamlanamadı.")
+                .font(.footnote)
+                .foregroundStyle(WatchColor.fuchsia)
+        }
+        if model.face != nil, !model.phoneReachable {
+            Text("Telefon bağlı değil")
+                .font(.footnote)
+                .foregroundStyle(WatchColor.muted)
+        }
+        if !summary.syncedLabel.isEmpty {
+            Text(summary.syncedLabel)
+                .font(.caption2)
+                .foregroundStyle(WatchColor.muted)
+                .lineLimit(2)
+        }
+        Button("Telefonda aç") { model.openOnPhone() }
+            .disabled(!model.phoneReachable)
+    }
+
+    @ViewBuilder
+    private func pregnant(_ summary: WatchSummary) -> some View {
+        ZStack {
+            Circle()
+                .stroke(Color(red: 250 / 255, green: 241 / 255, blue: 246 / 255), lineWidth: 6)
+            Circle()
+                .trim(from: 0, to: summary.progress)
+                .stroke(WatchColor.fuchsia, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Text(summary.weekNumber ?? "")
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(WatchColor.ink)
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
+        }
+        .frame(width: 72, height: 72)
+        .frame(maxWidth: .infinity)
+        .accessibilityLabel(summary.weekTitle ?? "Gebelik haftası")
+        if let title = summary.weekTitle {
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(WatchColor.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        if let detail = summary.detail {
+            Text(detail)
+                .font(.footnote)
+                .foregroundStyle(WatchColor.muted)
+                .lineLimit(2)
+        }
+        if let remaining = summary.remaining {
+            Text(remaining)
+                .font(.footnote)
+                .foregroundStyle(WatchColor.ink)
+                .lineLimit(2)
+        }
+        Text(summary.development)
+            .font(.footnote)
+            .foregroundStyle(WatchColor.muted)
+            .lineLimit(4)
     }
 }
 

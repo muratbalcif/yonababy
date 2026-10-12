@@ -35,6 +35,11 @@ dependencies {
     implementation(libs.androidx.wear.compose.foundation)
     implementation(libs.androidx.wear.compose.material)
     implementation(libs.play.services.wearable)
+    implementation(libs.androidx.wear.tiles)
+    implementation("com.google.guava:guava:33.4.8-android")
+    implementation(libs.androidx.wear.protolayout)
+    implementation(libs.androidx.wear.protolayout.material)
+    implementation(libs.androidx.wear.complications)
     testImplementation(libs.junit)
     testImplementation("org.json:json:20240303")
 }

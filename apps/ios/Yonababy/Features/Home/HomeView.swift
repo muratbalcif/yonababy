@@ -55,7 +55,14 @@ struct HomeView: View {
             .padding(20)
         }
         .background(YonababyColor.background)
-        .task { await shell.loadHome() }
+        .task {
+            await shell.loadHome()
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: IstanbulDay.nanosUntilNextDay())
+                if Task.isCancelled { break }
+                await shell.refreshHomeForWatch()
+            }
+        }
     }
 
     private func homeCards(_ board: HomeBoard) -> [AnyView] {
@@ -126,6 +133,7 @@ struct HomeView: View {
                 }
                 Button("Detayları gör") {
                     shell.tab = .baby
+                    baby.accountId = shell.session?.userId ?? ""
                     Task { await baby.openWeek(week) }
                 }
                 .font(YonababyFont.button)
@@ -253,6 +261,7 @@ struct HomeView: View {
     private func developmentCard(_ board: HomeBoard) -> some View {
         section("Bebeğin bu hafta", failed: board.developmentFailed, retry: "Tekrar dene") {
             guard let week = board.week else { return }
+            baby.accountId = shell.session?.userId ?? ""
             Task { await baby.openWeek(week) }
         } content: {
             if board.developmentFailed {

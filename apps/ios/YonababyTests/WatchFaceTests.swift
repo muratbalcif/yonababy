@@ -29,7 +29,9 @@ final class WatchFaceTests: XCTestCase {
     func testUserChangeDropsThePreviousPregnancy() {
         let current = sample(userId: "u1", week: 12)
         let failed = WatchFaceRules.receive(current: current, envelope: WatchEnvelope(failed: true, userId: "u2"))
-        XCTAssertNil(failed.face)
+        XCTAssertEqual(failed.face?.userId, "u1")
+        XCTAssertEqual(failed.face?.week, 12)
+        XCTAssertTrue(failed.failed)
         let replacement = WatchFaceRules.receive(current: current, envelope: WatchEnvelope(userId: "u2", face: sample(userId: "u2", week: 8)))
         XCTAssertEqual(replacement.face?.userId, "u2")
         XCTAssertEqual(replacement.face?.week, 8)
@@ -82,6 +84,49 @@ final class WatchFaceTests: XCTestCase {
         XCTAssertEqual(face.development.count, 400)
         XCTAssertEqual(face.accountStatus, "guest")
         XCTAssertFalse(face.syncedAt.isEmpty)
+    }
+
+    func testSummaryUsesServerWeekAndTheSharedScale() {
+        let summary = watchSummary(sample(userId: "u1", week: 24, day: 3, daysRemaining: 122))
+        XCTAssertEqual(summary.kind, .pregnant)
+        XCTAssertEqual(summary.weekTitle, "24. Hafta")
+        XCTAssertEqual(summary.detail, "24 hafta 3 gün")
+        XCTAssertEqual(summary.progressPercent, 61)
+        XCTAssertEqual(summary.remaining, "Doğuma 122 gün kaldı")
+    }
+
+    func testBornAndMissingDateAreDifferentStates() {
+        var born = sample(userId: "u1", week: 40, day: 1)
+        born.pregnancyStatus = "born"
+        let bornSummary = watchSummary(born)
+        XCTAssertEqual(bornSummary.kind, .born)
+        XCTAssertNil(bornSummary.weekNumber)
+        XCTAssertNil(bornSummary.daysRemaining)
+        XCTAssertNil(watchSummary(sample(userId: "u1", week: nil, day: nil, daysRemaining: nil)).weekNumber)
+        XCTAssertNil(watchSummary(nil).weekNumber)
+        let overdue = watchSummary(sample(userId: "u1", week: 41, day: 6, daysRemaining: -13))
+        XCTAssertEqual(overdue.progressPercent, 100)
+        XCTAssertEqual(overdue.remaining, "Tahmini doğum tarihi geçti")
+        XCTAssertEqual(overdue.daysRemaining, -13)
+    }
+
+    func testSameStoryIgnoresOnlyTheSyncStamp() {
+        let first = sample(userId: "u1")
+        var stamped = first
+        stamped.syncedAt = "later"
+        stamped.syncedLabel = "Son güncelleme 11 Eki 09:00"
+        XCTAssertTrue(WatchFaceRules.sameStory(first, stamped))
+        var changed = first
+        changed.week = 21
+        XCTAssertFalse(WatchFaceRules.sameStory(first, changed))
+    }
+
+    func testPayloadWithoutPregnancyStatusStillDecodes() {
+        var raw = sample(userId: "u1").plist()
+        raw.removeValue(forKey: "pregnancyStatus")
+        let decoded = WatchFace.parse(raw)
+        XCTAssertNil(decoded?.pregnancyStatus)
+        XCTAssertEqual(decoded?.week, 20)
     }
 
     private func sample(

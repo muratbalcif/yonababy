@@ -44,7 +44,9 @@ class WatchActivity : ComponentActivity(), DataClient.OnDataChangedListener {
                 if (item.uri.path != "/yonababy/watch-face") return@forEach
                 val raw = DataMapItem.fromDataItem(item).dataMap.getString("payload") ?: return@forEach
                 val envelope = WatchFaceCodec.decode(raw) ?: return@forEach
-                disk = store.apply(envelope)
+                val next = store.apply(envelope)
+                if (next != disk) disk = next
+                WatchSurfaceRefresh.push(this)
             }
         }
     }
@@ -58,6 +60,7 @@ class WatchActivity : ComponentActivity(), DataClient.OnDataChangedListener {
                     val raw = DataMapItem.fromDataItem(item).dataMap.getString("payload") ?: return@forEach
                     val envelope = WatchFaceCodec.decode(raw) ?: return@forEach
                     disk = store.apply(envelope)
+                    WatchSurfaceRefresh.push(this@WatchActivity)
                 }
             }
         }

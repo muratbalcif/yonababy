@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import WatchConnectivity
+import WidgetKit
 
 @MainActor
 @Observable
@@ -9,16 +10,10 @@ final class WatchModel: NSObject, WCSessionDelegate {
     var syncFailed = false
     var phoneReachable = false
 
-    private let defaults: UserDefaults
-    private let storageKey = "yonababy.watch.face"
-
-    init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
+    override init() {
         super.init()
-        if let data = defaults.data(forKey: storageKey),
-           let saved = try? JSONDecoder().decode(WatchFace.self, from: data) {
-            face = saved
-        }
+        face = WatchCache.read()
+        syncFailed = WatchCache.readFailed()
     }
 
     func activate() {
@@ -42,13 +37,11 @@ final class WatchModel: NSObject, WCSessionDelegate {
 
     func apply(_ raw: [String: Any]) {
         let next = WatchFaceRules.receive(current: face, envelope: .parse(raw))
+        if face == next.face, syncFailed == next.failed { return }
         face = next.face
         syncFailed = next.failed
-        if let face, let data = try? JSONEncoder().encode(face) {
-            defaults.set(data, forKey: storageKey)
-        } else if next.face == nil {
-            defaults.removeObject(forKey: storageKey)
-        }
+        WatchCache.write(next.face, failed: next.failed)
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     nonisolated func session(

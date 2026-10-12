@@ -10,6 +10,16 @@ struct BabyView: View {
         baby.focusWeek ?? baby.browsedWeek?.week ?? home.board?.week
     }
 
+    private func sizeFor(_ week: Int) -> WeekSize? {
+        guard baby.browsedWeek?.week == week else { return nil }
+        return baby.browsedWeek?.size
+    }
+
+    private func open(_ week: Int) {
+        baby.accountId = shell.session?.userId ?? ""
+        Task { await baby.openWeek(week) }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -49,12 +59,14 @@ struct BabyView: View {
             section = "bebek"
         }
         .task {
+            baby.accountId = shell.session?.userId ?? ""
             if let week = home.board?.week {
                 await baby.openWeek(week)
             }
         }
         .onChange(of: home.board?.week) { _, week in
             guard let week else { return }
+            baby.accountId = shell.session?.userId ?? ""
             Task { await baby.openWeek(week) }
         }
     }
@@ -93,13 +105,15 @@ struct BabyView: View {
         if let name = baby.browsedWeek?.size?.comparisonName.nilIfEmpty {
             lines[0] += " · \(name)"
         }
-        if let size = baby.browsedWeek?.size {
+        if let week = shownWeek, let size = sizeFor(week) {
             var measure = baby.amount(size.length.value, size.length.unit)
             if let weight = size.weight {
                 measure += ", \(baby.amount(weight.value, weight.unit))"
             }
             lines.append(measure)
-            lines.append("Ölçüm \(baby.measurementShort(size.length.measurementType).lowercased()) bazlı.")
+            if let kind = baby.measurementShort(size.length.measurementType) {
+                lines.append("Ölçüm \(kind.lowercased()) bazlı.")
+            }
             lines.append(HomeCopy.sizeDisclaimer)
         }
         if let note = baby.browsedWeek?.content?.babyDevelopment?.nilIfEmpty {
@@ -150,7 +164,7 @@ struct BabyView: View {
             HStack(spacing: spacing) {
                 ForEach(weeks, id: \.self) { week in
                     let on = week == selected
-                    Button("\(week)") { Task { await baby.openWeek(week) } }
+                    Button("\(week)") { open(week) }
                         .font(on ? YonababyFont.button : YonababyFont.body)
                         .frame(width: side, height: side)
                         .foregroundStyle(on ? YonababyColor.deepFuchsia : YonababyColor.ink)
@@ -169,7 +183,7 @@ struct BabyView: View {
     @ViewBuilder
     private func weekBody(_ week: Int) -> some View {
         if let current = baby.browsedWeek?.currentWeek, baby.browsedWeek?.week != current {
-            Button("Güncel haftaya dön") { Task { await baby.openWeek(current) } }
+            Button("Güncel haftaya dön") { open(current) }
                 .font(YonababyFont.button)
                 .frame(minHeight: 44, alignment: .leading)
                 .foregroundStyle(YonababyColor.fuchsia)
@@ -183,7 +197,7 @@ struct BabyView: View {
             Text(notice)
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
-            Button("Tekrar dene") { Task { await baby.openWeek(week) } }
+            Button("Tekrar dene") { open(week) }
                 .font(YonababyFont.button)
                 .frame(minHeight: 44, alignment: .leading)
                 .foregroundStyle(YonababyColor.deepFuchsia)
@@ -200,7 +214,7 @@ struct BabyView: View {
         if section == "anne" {
             gradientCard(title: "Sende bu hafta", lines: publishedLines(baby.browsedWeek?.content?.motherChanges ?? ""), empty: "Bu hafta için anne notu yok.")
         } else {
-            if let size = baby.browsedWeek?.size {
+            if let size = sizeFor(week) {
                 stats(size)
             }
             if let note = baby.browsedWeek?.content?.babyDevelopment?.nilIfEmpty {
@@ -221,7 +235,7 @@ struct BabyView: View {
                 .lineSpacing(4)
         }
         weekRuler(week)
-        if baby.browsedWeek?.size != nil {
+        if sizeFor(week) != nil {
             Text(HomeCopy.sizeDisclaimer)
                 .font(YonababyFont.bodySmall)
                 .foregroundStyle(YonababyColor.muted)
@@ -231,21 +245,23 @@ struct BabyView: View {
 
     private func titleBlock(_ week: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            let name = baby.browsedWeek?.size?.comparisonName.nilIfEmpty
+            let name = sizeFor(week)?.comparisonName.nilIfEmpty
             Text(name == nil ? "\(week). hafta" : "\(week). hafta · \(name ?? "")")
                 .font(YonababyFont.heroTitle)
                 .foregroundStyle(YonababyColor.ink)
                 .fixedSize(horizontal: false, vertical: true)
-            if let size = baby.browsedWeek?.size {
+            if let size = sizeFor(week) {
                 let measure = [baby.amount(size.length.value, size.length.unit), size.weight.map { baby.amount($0.value, $0.unit) }]
                     .compactMap { $0 }
                     .joined(separator: ", ")
                 Text(measure)
                     .font(YonababyFont.bodyLarge)
                     .foregroundStyle(YonababyColor.ink)
-                Text("Ölçüm \(baby.measurementShort(size.length.measurementType).lowercased()) bazlı.")
-                    .font(YonababyFont.bodySmall)
-                    .foregroundStyle(YonababyColor.muted)
+                if let kind = baby.measurementShort(size.length.measurementType) {
+                    Text("Ölçüm \(kind.lowercased()) bazlı.")
+                        .font(YonababyFont.bodySmall)
+                        .foregroundStyle(YonababyColor.muted)
+                }
             }
         }
     }
@@ -303,7 +319,9 @@ struct BabyView: View {
             if let weight = size.weight {
                 stat(baby.amount(weight.value, weight.unit), "Kilo", YonababyColor.sageWash)
             }
-            stat(baby.measurementShort(size.length.measurementType), "Ölçüm", YonababyColor.border)
+            if let kind = baby.measurementShort(size.length.measurementType) {
+                stat(kind, "Ölçüm", YonababyColor.border)
+            }
         }
     }
 

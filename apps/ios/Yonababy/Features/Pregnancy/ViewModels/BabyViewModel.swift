@@ -8,6 +8,7 @@ final class BabyViewModel {
     private let screen: HomeViewModel
     private var ticket = 0
 
+    var accountId = ""
     var browsedWeek: WeekPayload?
     var focusWeek: Int?
     var weekBusy = false
@@ -27,6 +28,10 @@ final class BabyViewModel {
         if weekNotice == nil, browsedWeek?.week == week {
             return
         }
+        if weekNotice == nil, let cached = home.cachedWeek(userId: accountId, week: week) {
+            browsedWeek = cached
+            return
+        }
         ticket += 1
         let current = ticket
         weekBusy = true
@@ -39,6 +44,7 @@ final class BabyViewModel {
         do {
             let page = try await home.week(week)
             guard current == ticket else { return }
+            home.storeWeek(page, userId: accountId)
             browsedWeek = page
             if screen.board?.week == week {
                 screen.board?.weekPage = page
@@ -51,10 +57,22 @@ final class BabyViewModel {
             return
         } catch let failure as APIFailure {
             guard current == ticket else { return }
-            weekNotice = failure.message
+            if let cached = home.cachedWeek(userId: accountId, week: week) {
+                browsedWeek = cached
+                weekNotice = nil
+            } else {
+                if browsedWeek?.week != week { browsedWeek = nil }
+                weekNotice = failure.message
+            }
         } catch {
             guard current == ticket else { return }
-            weekNotice = "Gelişim notu alınamadı."
+            if let cached = home.cachedWeek(userId: accountId, week: week) {
+                browsedWeek = cached
+                weekNotice = nil
+            } else {
+                if browsedWeek?.week != week { browsedWeek = nil }
+                weekNotice = "Gelişim notu alınamadı."
+            }
         }
     }
 
@@ -67,8 +85,9 @@ final class BabyViewModel {
     }
 
     func lengthLine(_ length: WeekLength) -> String {
-        let kind = length.measurementType == "crown_heel" ? "baş-topuk uzunluğu" : "baş-popo uzunluğu"
-        return "\(measure(length.value)) \(length.unit), \(kind)"
+        let kind = measurementShort(length.measurementType).map { "\($0.lowercased()) uzunluğu" }
+        let amount = "\(measure(length.value)) \(length.unit)"
+        return kind.map { "\(amount), \($0)" } ?? amount
     }
 
     func weightLine(_ weight: WeekWeight) -> String {
@@ -79,8 +98,12 @@ final class BabyViewModel {
         "\(measure(value)) \(unit)"
     }
 
-    func measurementShort(_ type: String) -> String {
-        type == "crown_heel" ? "Baş-topuk" : "Baş-popo"
+    func measurementShort(_ type: String) -> String? {
+        switch type {
+        case "crown_heel": return "Baş-topuk"
+        case "crown_rump": return "Baş-popo"
+        default: return nil
+        }
     }
 
     private func measure(_ value: Double) -> String {

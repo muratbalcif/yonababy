@@ -38,13 +38,7 @@ class WatchFaceBook(
 
     fun fail(userId: String) {
         synchronized(lock) {
-            val current = face
-            if (current == null || current.userId != userId || userId.isBlank()) {
-                face = null
-                pendingDaily = null
-                relay.send(WatchEnvelope(clear = true))
-                return
-            }
+            if (userId.isBlank()) return
             relay.send(WatchEnvelope(failed = true, userId = userId))
         }
     }
@@ -61,6 +55,7 @@ class WatchFaceBook(
         developmentMissing: Boolean,
         syncedAt: String,
         syncedLabel: String,
+        pregnancyStatus: String = "",
     ) {
         synchronized(lock) {
         if (userId.isBlank()) return
@@ -81,8 +76,10 @@ class WatchFaceBook(
             dailyMissing = pending?.let { it.title.isBlank() } ?: previous?.dailyMissing ?: true,
             syncedAt = syncedAt,
             syncedLabel = syncedLabel,
+            pregnancyStatus = pregnancyStatus,
         )
         pendingDaily = null
+        if (previous != null && WatchFaceRules.sameStory(previous, next)) return
         face = next
         relay.send(WatchEnvelope(userId = userId, face = next))
         }
@@ -105,6 +102,7 @@ class WatchFaceBook(
                 syncedAt = syncedAt,
                 syncedLabel = syncedLabel,
             )
+            if (WatchFaceRules.sameStory(current, next)) return
             face = next
             relay.send(WatchEnvelope(userId = userId, face = next))
         }

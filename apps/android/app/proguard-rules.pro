@@ -1,2 +1,12 @@
-# R8 kapalı. Gson, Retrofit ve Hilt modelleri yansıma kullanır.
-# Küçültme ancak keep kuralları ve release duman testi sonrası açılır.
+# Gson JSON anahtarını alan adından okur. Sınıf ve metot adları karartılır.
+-keepclassmembers class com.yonababy.app.** {
+    <fields>;
+}
+
+-keepclassmembers enum com.yonababy.app.** {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}
+
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile

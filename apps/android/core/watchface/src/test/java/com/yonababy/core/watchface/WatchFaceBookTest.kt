@@ -55,7 +55,42 @@ class WatchFaceBookTest {
     }
 
     @Test
-    fun otherUserFailureClearsTheStoredFace() {
+    fun identicalPregnancyIsNotSentAgain() {
+        val relay = MemoryWatchRelay()
+        val book = WatchFaceBook(relay)
+        book.publishPregnancy(
+            userId = "u1",
+            accountStatus = "registered",
+            week = 24,
+            day = 3,
+            weekLine = "24. hafta, 3. gün",
+            dueLine = null,
+            daysRemaining = 122,
+            development = "Not",
+            developmentMissing = false,
+            syncedAt = "t1",
+            syncedLabel = "Son güncelleme 10 Eki 13:00",
+            pregnancyStatus = "active",
+        )
+        book.publishPregnancy(
+            userId = "u1",
+            accountStatus = "registered",
+            week = 24,
+            day = 3,
+            weekLine = "24. hafta, 3. gün",
+            dueLine = null,
+            daysRemaining = 122,
+            development = "Not",
+            developmentMissing = false,
+            syncedAt = "t2",
+            syncedLabel = "Son güncelleme 11 Eki 13:00",
+            pregnancyStatus = "active",
+        )
+        assertEquals(1, relay.sent.size)
+    }
+
+    @Test
+    fun otherUserFailureKeepsTheStoredFace() {
         val relay = MemoryWatchRelay()
         val book = WatchFaceBook(relay)
         book.publishPregnancy(
@@ -72,6 +107,9 @@ class WatchFaceBookTest {
             syncedLabel = "Son güncelleme 1 Oca 00:00",
         )
         book.fail("u2")
-        assertTrue(relay.sent.last().clear)
+        val last = relay.sent.last()
+        assertTrue(last.failed)
+        assertEquals(false, last.clear)
+        assertEquals(4, relay.sent.first().face?.week)
     }
 }

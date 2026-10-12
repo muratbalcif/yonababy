@@ -9,5 +9,10 @@
     <string name="phone_not_connected">Telefon bağlı değil</string>
     <string name="there_no_published_daily_reading_today">Bugün için yayımlanmış bir günlük içerik yok.</string>
     <string name="open_phone">Telefonda aç</string>
+    <string name="watch_birth_title">Doğum kaydı</string>
+    <string name="watch_tile_label">Gebelik</string>
+    <string name="watch_complication_week">Gebelik haftası</string>
+    <string name="watch_complication_remaining">Doğuma kalan</string>
+    <string name="watch_complication_progress">Gebelik ilerlemesi</string>
     <string name="common_brand">yonababy</string>
 </resources>

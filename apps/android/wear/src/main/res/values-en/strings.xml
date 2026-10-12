@@ -9,5 +9,10 @@
     <string name="phone_not_connected">The phone is not connected</string>
     <string name="there_no_published_daily_reading_today">There is no published daily reading for today.</string>
     <string name="open_phone">Open on the phone</string>
+    <string name="watch_birth_title">Birth record</string>
+    <string name="watch_tile_label">Pregnancy</string>
+    <string name="watch_complication_week">Pregnancy week</string>
+    <string name="watch_complication_remaining">Days until birth</string>
+    <string name="watch_complication_progress">Pregnancy progress</string>
     <string name="common_brand">yonababy</string>
 </resources>

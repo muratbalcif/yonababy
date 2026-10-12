@@ -23,6 +23,9 @@ playServicesWearable = "19.0.0"
 billing = "8.3.0"
 userMessagingPlatform = "3.2.0"
 wearCompose = "1.4.1"
+wearTiles = "1.4.1"
+protoLayout = "1.2.1"
+watchfaceComplications = "1.2.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -58,6 +61,10 @@ play-services-wearable = { group = "com.google.android.gms", name = "play-servic
 billing = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "billing" }
 androidx-wear-compose-foundation = { group = "androidx.wear.compose", name = "compose-foundation", version.ref = "wearCompose" }
 androidx-wear-compose-material = { group = "androidx.wear.compose", name = "compose-material", version.ref = "wearCompose" }
+androidx-wear-tiles = { group = "androidx.wear.tiles", name = "tiles", version.ref = "wearTiles" }
+androidx-wear-protolayout = { group = "androidx.wear.protolayout", name = "protolayout", version.ref = "protoLayout" }
+androidx-wear-protolayout-material = { group = "androidx.wear.protolayout", name = "protolayout-material", version.ref = "protoLayout" }
+androidx-wear-complications = { group = "androidx.wear.watchface", name = "watchface-complications-data-source", version.ref = "watchfaceComplications" }
 user-messaging-platform = { group = "com.google.android.ump", name = "user-messaging-platform", version.ref = "userMessagingPlatform" }
 
 [plugins]

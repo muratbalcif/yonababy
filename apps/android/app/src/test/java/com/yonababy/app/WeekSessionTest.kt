@@ -4,8 +4,12 @@ import com.yonababy.app.session.weekCacheKey
 import com.yonababy.app.feature.pregnancy.model.WeekContent
 import com.yonababy.app.feature.pregnancy.model.WeekPayload
 import com.yonababy.app.feature.pregnancy.WeekSession
+import com.yonababy.app.feature.pregnancy.model.WeekSizeView
 import com.yonababy.app.feature.pregnancy.model.WeekSource
 import com.yonababy.app.feature.pregnancy.offlineWeekPayload
+import com.yonababy.app.feature.pregnancy.weekCacheContent
+import com.yonababy.app.feature.pregnancy.weekCacheJson
+import com.yonababy.app.feature.pregnancy.weekCachePayload
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -81,6 +85,26 @@ class WeekSessionTest {
         assertEquals("unknown", payload.timing)
         assertNull(payload.size)
         assertEquals("yedek", payload.content?.summary)
+    }
+
+    @Test
+    fun weekCacheKeepsLengthAndWeightAndLegacyTextRefetches() {
+        val size = WeekSizeView("Limon", 6.5, "crown_rump", 20.0, null, "Kaynak")
+        val heel = WeekSizeView("Avokado", 16.5, "crown_heel", 300.0, null, "Kaynak")
+        val raw = weekCacheJson(WeekPayload(12, 12, "current", note("özet"), size))
+        val restored = weekCachePayload(raw, 12)
+        assertEquals("Limon", restored?.size?.comparisonName)
+        assertEquals(6.5, restored?.size?.lengthCm)
+        assertEquals("crown_rump", restored?.size?.measurementType)
+        assertEquals(20.0, restored?.size?.weightGrams)
+        val heelRaw = weekCacheJson(WeekPayload(20, 20, "current", note("özet"), heel))
+        assertEquals("crown_heel", weekCachePayload(heelRaw, 20)?.size?.measurementType)
+        val missing = weekCacheJson(WeekPayload(4, 4, "current", note("özet"), null))
+        assertNull(weekCachePayload(missing, 4)?.size)
+        assertEquals("özet", weekCachePayload(missing, 4)?.content?.summary)
+        val legacy = """{"title":"Başlık","summary":"eski","babyDevelopment":"Bebek","motherChanges":"Anne","notes":"","sources":[{"title":"Kaynak"}]}"""
+        assertNull(weekCachePayload(legacy, 8))
+        assertEquals("eski", weekCacheContent(legacy)?.summary)
     }
 
     @Test
