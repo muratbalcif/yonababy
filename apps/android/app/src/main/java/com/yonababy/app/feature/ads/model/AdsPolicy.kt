@@ -2,12 +2,13 @@ package com.yonababy.app.feature.ads.model
 
 object AdsConfig {
     const val enabled = true
-    const val interstitialEvery = 3
+    const val interstitialEvery = 4
     const val topicRewardedEvery = 3
     const val replyRewardedEvery = 3
-    const val homeNativePosition = 3
-    const val spiritualNativePosition = 3
-    const val forumNativeEvery = 4
+    const val homeNativePosition = 2
+    const val spiritualNativePosition = 2
+    const val babyNativePosition = 2
+    const val forumBannerEvery = 3
     const val sessionTimeoutMs = 5 * 60 * 1000L
 }
 
@@ -114,8 +115,17 @@ fun isNewAppSession(
 
 fun adHostUsable(finishing: Boolean, destroyed: Boolean): Boolean = !finishing && !destroyed
 
-fun forumNativeAfter(index: Int, every: Int = AdsConfig.forumNativeEvery): Boolean {
+fun forumBannerAfter(index: Int, every: Int = AdsConfig.forumBannerEvery): Boolean {
     return every > 0 && index >= 0 && (index + 1) % every == 0
+}
+
+fun nativeAfterShown(shown: Int, placement: String): Boolean {
+    val position = when (placement) {
+        "spiritual" -> AdsConfig.spiritualNativePosition
+        "baby" -> AdsConfig.babyNativePosition
+        else -> AdsConfig.homeNativePosition
+    }
+    return shown == position
 }
 
 fun guideNativeAfter(index: Int, count: Int, every: Int = 3): Boolean {

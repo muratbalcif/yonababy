@@ -58,7 +58,7 @@ android {
     buildTypes {
         debug {
             buildConfigField("boolean", "ADMOB_TEST", "true")
-         
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
         }
         release {
             val configured = signingConfigs.getByName("release")

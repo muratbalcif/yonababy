@@ -260,8 +260,8 @@ struct CommunityView: View {
                                 Task { await list.more(guest: guest) }
                             }
                         }
-                    if list.tab == .latest, AdsPolicy.forumNativeAfter(index: index) {
-                        NativeAdSlot(unitID: ads.nativeUnitID, visible: ads.nativeVisible, placement: "forum-\(index)")
+                    if list.tab == .latest, ads.bannerVisible, AdsPolicy.forumBannerAfter(index: index) {
+                        BannerAdView(unitID: ads.bannerUnitID)
                     }
                 }
                 if let notice = list.notice, !list.items.isEmpty {

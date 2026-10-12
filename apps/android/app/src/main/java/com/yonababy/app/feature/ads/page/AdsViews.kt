@@ -25,8 +25,8 @@ import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdView
 import com.yonababy.app.R
-import com.yonababy.app.feature.ads.model.AdsConfig
 import com.yonababy.app.feature.ads.model.AdUnits
+import com.yonababy.app.feature.ads.model.nativeAfterShown
 
 class CardCounter {
     var shown: Int = 0
@@ -38,8 +38,7 @@ val LocalAdsOpen = compositionLocalOf { false }
 fun CountedCard(counter: CardCounter, placement: String, content: @Composable () -> Unit) {
     content()
     counter.shown += 1
-    val position = if (placement == "spiritual") AdsConfig.spiritualNativePosition else AdsConfig.homeNativePosition
-    if (counter.shown == position) {
+    if (nativeAfterShown(counter.shown, placement)) {
         NativeAd(placement)
     }
 }

@@ -70,8 +70,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.yonababy.app.feature.ads.model.forumNativeAfter
-import com.yonababy.app.feature.ads.page.NativeAd
+import com.yonababy.app.feature.ads.model.forumBannerAfter
+import com.yonababy.app.feature.ads.page.BannerAd
 import com.yonababy.app.feature.forum.model.ForumCategory
 import com.yonababy.app.feature.forum.model.matchingForumCategories
 import com.yonababy.app.feature.forum.state.ForumTab
@@ -375,7 +375,7 @@ private fun LazyListScope.forumTopics(
     }
     itemsIndexed(topics, key = { _, topic -> topic.id }) { index, topic ->
         ForumTopicCard(topic, onOpen)
-        if (withAds && forumNativeAfter(index)) NativeAd("forum-$index")
+        if (withAds && forumBannerAfter(index)) BannerAd()
     }
     if (error != null && topics.isNotEmpty()) {
         item(key = "page-error") {

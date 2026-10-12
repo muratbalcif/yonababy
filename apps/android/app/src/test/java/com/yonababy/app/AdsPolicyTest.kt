@@ -7,7 +7,8 @@ import com.yonababy.app.feature.ads.model.ConsentStatus
 import com.yonababy.app.feature.ads.model.adHostUsable
 import com.yonababy.app.feature.ads.model.advanceAction
 import com.yonababy.app.feature.ads.model.canShowAds
-import com.yonababy.app.feature.ads.model.forumNativeAfter
+import com.yonababy.app.feature.ads.model.forumBannerAfter
+import com.yonababy.app.feature.ads.model.nativeAfterShown
 import com.yonababy.app.feature.ads.model.guideNativeAfter
 import com.yonababy.app.feature.ads.model.interstitialReadyToShow
 import com.yonababy.app.feature.ads.model.isNewAppSession
@@ -22,11 +23,21 @@ import org.junit.Test
 
 class AdsPolicyTest {
     @Test
-    fun forumListPlacesAnAdAfterEveryFourthTopic() {
-        val slots = (0 until 9).filter { forumNativeAfter(it) }
-        assertEquals(listOf(3, 7), slots)
-        assertFalse(forumNativeAfter(2))
-        assertFalse(forumNativeAfter(-1))
+    fun forumListPlacesABannerAfterEveryThirdTopic() {
+        val slots = (0 until 9).filter { forumBannerAfter(it) }
+        assertEquals(listOf(2, 5, 8), slots)
+        assertFalse(forumBannerAfter(1))
+        assertFalse(forumBannerAfter(-1))
+    }
+
+    @Test
+    fun spiritualAndBabyPlaceANativeAfterTheSecondCard() {
+        assertTrue(nativeAfterShown(2, "spiritual"))
+        assertTrue(nativeAfterShown(2, "baby"))
+        assertFalse(nativeAfterShown(1, "spiritual"))
+        assertFalse(nativeAfterShown(3, "baby"))
+        assertTrue(nativeAfterShown(3, "home"))
+        assertFalse(nativeAfterShown(2, "home"))
     }
 
     @Test
@@ -39,15 +50,15 @@ class AdsPolicyTest {
     }
 
     @Test
-    fun interstitialOpensOnEveryThirdSession() {
+    fun interstitialOpensOnEveryFourthSession() {
         var count = 0
         val shown = mutableListOf<Int>()
-        repeat(6) { index ->
+        repeat(8) { index ->
             val step = recordAppSession(count)
             count = step.count
             if (step.show) shown += index + 1
         }
-        assertEquals(listOf(3, 6), shown)
+        assertEquals(listOf(4, 8), shown)
         assertEquals(0, count)
     }
 
@@ -70,8 +81,8 @@ class AdsPolicyTest {
     }
 
     @Test
-    fun thirdSessionWithoutAReadyAdDoesNotShowAndResets() {
-        val step = recordAppSession(2)
+    fun fourthSessionWithoutAReadyAdDoesNotShowAndResets() {
+        val step = recordAppSession(3)
         assertTrue(step.show)
         assertEquals(0, step.count)
         assertFalse(interstitialReadyToShow(step.show, adsOn = true, adReady = false))
@@ -113,7 +124,7 @@ class AdsPolicyTest {
         assertFalse(canShowAds(false, AgeStatus.Adult, ConsentStatus.Unknown, permitted = false))
         assertFalse(canShowAds(false, AgeStatus.Adult, ConsentStatus.Required, permitted = false))
         assertFalse(canShowAds(false, AgeStatus.Adult, ConsentStatus.Obtained, permitted = false))
-        val step = recordAppSession(2)
+        val step = recordAppSession(3)
         assertTrue(step.show)
         assertEquals(0, step.count)
         assertFalse(interstitialReadyToShow(step.show, adsOn = false, adReady = true))

@@ -32,13 +32,14 @@ struct InterstitialStep: Equatable {
 
 enum AdsPolicy {
     static let enabled = true
-    static let interstitialEvery = 3
+    static let interstitialEvery = 4
     static let topicRewardedEvery = 3
     static let replyRewardedEvery = 3
     static let sessionTimeout: TimeInterval = 300
     static let homeNativePosition = 3
-    static let spiritualNativePosition = 3
-    static let forumNativeEvery = 4
+    static let spiritualNativePosition = 2
+    static let babyNativePosition = 2
+    static let forumBannerEvery = 3
     static let minimumBannerWidth: CGFloat = 320
 
     static func canShow(premium: Bool, age: AdAge, consent: AdConsent, permitted: Bool) -> Bool {
@@ -70,12 +71,17 @@ enum AdsPolicy {
         !finishing && !destroyed
     }
 
-    static func forumNativeAfter(index: Int, every: Int = forumNativeEvery) -> Bool {
+    static func forumBannerAfter(index: Int, every: Int = forumBannerEvery) -> Bool {
         every > 0 && index >= 0 && (index + 1) % every == 0
     }
 
     static func nativeAfterCard(shown: Int, placement: String) -> Bool {
-        let position = placement == "spiritual" ? spiritualNativePosition : homeNativePosition
+        let position: Int
+        switch placement {
+        case "spiritual": position = spiritualNativePosition
+        case "baby": position = babyNativePosition
+        default: position = homeNativePosition
+        }
         return shown == position
     }
 

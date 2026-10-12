@@ -3,15 +3,15 @@ import XCTest
 
 @MainActor
 final class AdsPolicyTests: XCTestCase {
-    func testInterstitialOpensOnEveryThirdSession() {
+    func testInterstitialOpensOnEveryFourthSession() {
         var count = 0
         var shown: [Int] = []
-        for index in 0..<6 {
+        for index in 0..<8 {
             let step = AdsPolicy.recordAppSession(count: count)
             count = step.count
             if step.show { shown.append(index + 1) }
         }
-        XCTAssertEqual(shown, [3, 6])
+        XCTAssertEqual(shown, [4, 8])
         XCTAssertEqual(count, 0)
     }
 
@@ -31,8 +31,8 @@ final class AdsPolicyTests: XCTestCase {
         XCTAssertTrue(AdsPolicy.isNewAppSession(coldStart: false, backgroundAt: now, now: now.addingTimeInterval(AdsPolicy.sessionTimeout)))
     }
 
-    func testThirdSessionWithoutAReadyAdDoesNotShow() {
-        let step = AdsPolicy.recordAppSession(count: 2)
+    func testFourthSessionWithoutAReadyAdDoesNotShow() {
+        let step = AdsPolicy.recordAppSession(count: 3)
         XCTAssertTrue(step.show)
         XCTAssertEqual(step.count, 0)
         XCTAssertFalse(AdsPolicy.interstitialReady(due: step.show, adsOn: true, adReady: false))
@@ -61,11 +61,13 @@ final class AdsPolicyTests: XCTestCase {
     }
 
     func testNativeSlotsMatchAndroid() {
-        XCTAssertEqual((0..<9).filter { AdsPolicy.forumNativeAfter(index: $0) }, [3, 7])
-        XCTAssertFalse(AdsPolicy.forumNativeAfter(index: 2))
+        XCTAssertEqual((0..<9).filter { AdsPolicy.forumBannerAfter(index: $0) }, [2, 5, 8])
+        XCTAssertFalse(AdsPolicy.forumBannerAfter(index: 1))
         XCTAssertTrue(AdsPolicy.nativeAfterCard(shown: 3, placement: "home"))
-        XCTAssertTrue(AdsPolicy.nativeAfterCard(shown: 3, placement: "spiritual"))
+        XCTAssertTrue(AdsPolicy.nativeAfterCard(shown: 2, placement: "spiritual"))
+        XCTAssertTrue(AdsPolicy.nativeAfterCard(shown: 2, placement: "baby"))
         XCTAssertFalse(AdsPolicy.nativeAfterCard(shown: 2, placement: "home"))
+        XCTAssertFalse(AdsPolicy.nativeAfterCard(shown: 3, placement: "baby"))
     }
 
     func testLogoutKeepsUserCountersSeparateFromTheSessionClock() {
@@ -110,7 +112,7 @@ final class AdManagerTests: XCTestCase {
         XCTAssertFalse(ads.bannerVisible)
     }
 
-    func testInterstitialShowsOnTheThirdSessionOnly() async {
+    func testInterstitialShowsOnTheFourthSessionOnly() async {
         let client = ScriptFullScreen(interstitialReady: true, rewardedReady: false)
         let ads = readyAds(client: client)
         let start = Date(timeIntervalSince1970: 1_000_000)
@@ -123,6 +125,9 @@ final class AdManagerTests: XCTestCase {
         XCTAssertEqual(client.shownInterstitials, 0)
         ads.scene(active: false, now: start.addingTimeInterval(AdsPolicy.sessionTimeout))
         ads.scene(active: true, now: start.addingTimeInterval(AdsPolicy.sessionTimeout * 2))
+        XCTAssertEqual(client.shownInterstitials, 0)
+        ads.scene(active: false, now: start.addingTimeInterval(AdsPolicy.sessionTimeout * 2))
+        ads.scene(active: true, now: start.addingTimeInterval(AdsPolicy.sessionTimeout * 3))
         await ads.waitForPresentation()
         XCTAssertEqual(client.shownInterstitials, 1)
     }
@@ -130,7 +135,7 @@ final class AdManagerTests: XCTestCase {
     func testSameReturnDoesNotShowAnotherInterstitial() async {
         let client = ScriptFullScreen(interstitialReady: true, rewardedReady: false)
         let store = MemoryAdCounts()
-        store.setCount("user", "interstitial", 2)
+        store.setCount("user", "interstitial", 3)
         let ads = readyAds(client: client, store: store)
         let start = Date(timeIntervalSince1970: 1_000_000)
         ads.bind(userId: "user")
@@ -146,7 +151,7 @@ final class AdManagerTests: XCTestCase {
     func testUnloadedInterstitialLeavesNavigationMoving() async {
         let client = ScriptFullScreen(interstitialReady: false, rewardedReady: false)
         let store = MemoryAdCounts()
-        store.setCount("user", "interstitial", 2)
+        store.setCount("user", "interstitial", 3)
         let ads = readyAds(client: client, store: store)
         ads.bind(userId: "user")
         ads.markNavigationReady()

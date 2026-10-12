@@ -61,16 +61,12 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.ime
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.platform.LocalDensity
 import com.yonababy.app.R
-import com.yonababy.app.feature.ads.model.AdsConfig
-import com.yonababy.app.feature.ads.page.BannerAd
+import com.yonababy.app.feature.ads.model.nativeAfterShown
 import com.yonababy.app.feature.ads.page.NativeAd
 import com.yonababy.app.feature.spirit.model.SpiritItem
 import com.yonababy.app.feature.spirit.model.SpiritJourney
@@ -200,7 +196,7 @@ internal fun SpiritJourneyHome(
                             }
                         }
                     }
-                    if (index + 1 == AdsConfig.spiritualNativePosition) {
+                    if (nativeAfterShown(index + 1, "spiritual")) {
                         NativeAd("spiritual")
                     }
                 }
@@ -347,18 +343,10 @@ private fun MomentCard(
                     color = Clay,
                 )
             }
-            if (!isKeyboardVisible()) BannerAd()
         }
     }
 }
 
-
-@Composable
-fun isKeyboardVisible(): Boolean {
-    val imePx = WindowInsets.ime.getBottom(LocalDensity.current)
-    val keyboard = imePx > 0
-    return keyboard
-}
 @Composable
 private fun RefreshMark(kind: String, spinning: Boolean, onClick: () -> Unit) {
     if (spinning) {

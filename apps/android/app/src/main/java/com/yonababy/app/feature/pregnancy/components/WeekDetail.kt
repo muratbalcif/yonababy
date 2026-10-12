@@ -55,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.yonababy.app.R
+import com.yonababy.app.feature.ads.page.NativeAd
 import com.yonababy.app.feature.pregnancy.model.sourceLink
 import com.yonababy.app.feature.pregnancy.model.weekParagraphs
 import com.yonababy.app.feature.pregnancy.model.PregnancyUiAction
@@ -140,13 +141,17 @@ fun WeekDetail(
         var section by remember(state.week) { mutableStateOf("bebek") }
         SectionTabs(section) { section = it }
         val article = state.article
-        if (section == "anne") {
-            MotherCard(article?.motherChanges.orEmpty(), article?.notes.orEmpty(),state.status)
+        val developmentShown = if (section == "anne") {
+            MotherCard(article?.motherChanges.orEmpty(), article?.notes.orEmpty(), state.status)
+            true
         } else if (article == null) {
             Text(stringResource(R.string.there_no_note_baby_week), style = BodyLarge, color = MutedInk)
+            false
         } else {
-            BabyCard(article,state.status)
+            BabyCard(article, state.status)
+            true
         }
+        if (developmentShown) NativeAd("baby")
        /* article?.sources?.let { sources ->
             if (sources.isNotEmpty()) Sources(sources) { onEffect(PregnancyUiEffect.OpenSource(it)) }
         }*/

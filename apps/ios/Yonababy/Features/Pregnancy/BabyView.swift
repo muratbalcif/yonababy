@@ -39,9 +39,6 @@ struct BabyView: View {
                     weekChips(week)
                     self.weekBody(week)
                 }
-                if shell.ads.bannerVisible {
-                    BannerAdView(unitID: shell.ads.bannerUnitID)
-                }
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
@@ -199,6 +196,7 @@ struct BabyView: View {
         titleBlock(week)
         illustration(week)
         sectionTabs
+        let developmentShown = section == "anne" || baby.browsedWeek?.content?.babyDevelopment?.nilIfEmpty != nil
         if section == "anne" {
             gradientCard(title: "Sende bu hafta", lines: publishedLines(baby.browsedWeek?.content?.motherChanges ?? ""), empty: "Bu hafta için anne notu yok.")
         } else {
@@ -212,6 +210,9 @@ struct BabyView: View {
                     .font(YonababyFont.bodyLarge)
                     .foregroundStyle(YonababyColor.muted)
             }
+        }
+        if developmentShown, AdsPolicy.nativeAfterCard(shown: 2, placement: "baby") {
+            NativeAdSlot(unitID: shell.ads.nativeUnitID, visible: shell.ads.nativeVisible, placement: "baby")
         }
         if let summary = baby.browsedWeek?.content?.summary?.nilIfEmpty {
             Text(summary)
