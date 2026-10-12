@@ -467,7 +467,7 @@ private fun ShellRoutes(
         Route.About -> AboutScreen()
         Route.Deletion -> DeletionRoute(state)
         Route.Link -> LinkScreen()
-        is Route.Week -> WeekRoute(state, model::backWithinShell, model::openJournal, model::openBabyName, model::openPrenatal) { model.openGuide(null) }
+        is Route.Week -> WeekRoute(state, model::backWithinShell, model::openJournal, model::openBabyName)
         else -> Unit
     }
 }

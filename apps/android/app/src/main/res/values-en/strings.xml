@@ -114,6 +114,9 @@
     <string name="guide_minutes">%1$d min read</string>
     <string name="guide_sources">Sources</string>
     <string name="guide_share">Share</string>
+    <string name="guide_source_page">p. %1$d</string>
+    <string name="guide_source_pages">pp. %1$d–%2$d</string>
+    <string name="guide_medical_notice">This article is for general information. It does not replace a personal examination, diagnosis, or treatment.</string>
     <string name="guide_cover">Cover</string>
     <string name="guide_close">Close</string>
     <string name="guide_related">Read the related article</string>
@@ -592,6 +595,7 @@
     <string name="home_progress_note">Calendar progress. This is not a medical measurement.</string>
     <string name="home_week_explore">Explore this week</string>
     <string name="home_discovery_title">Today’s small discovery</string>
+    <string name="home_discovery_open">Discover</string>
     <string name="home_actions_title">What would you like to do today?</string>
     <string name="home_write_note">Leave a memory</string>
     <string name="home_spirit_note">Intention and prayer</string>

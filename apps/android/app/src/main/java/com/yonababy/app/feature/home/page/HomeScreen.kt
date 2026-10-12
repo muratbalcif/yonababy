@@ -13,9 +13,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -25,11 +27,14 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -44,22 +49,19 @@ import com.yonababy.app.feature.home.model.homeDevelopmentFailed
 import com.yonababy.app.feature.home.model.homeGreeting
 import com.yonababy.app.feature.home.model.homeGuideCards
 import com.yonababy.app.feature.home.model.homeHello
-import com.yonababy.app.feature.home.model.homeKindness
 import com.yonababy.app.feature.home.model.homeWeekLine
 import com.yonababy.app.feature.home.model.homeWeekSpan
-import com.yonababy.app.feature.home.model.showBirthOnHome
 import com.yonababy.app.feature.reminder.model.reminderTypeLabel
 import com.yonababy.app.feature.home.state.HomeDash
 import com.yonababy.app.feature.birth.page.PostpartumHome
 import com.yonababy.app.feature.journal.model.JournalEntry
-import com.yonababy.app.feature.pregnancy.model.approachingBirth
 import com.yonababy.app.feature.pregnancy.model.formatDueCompact
 import com.yonababy.app.feature.pregnancy.model.formatIsoDateTr
 import com.yonababy.app.feature.pregnancy.model.homeCopy
-import com.yonababy.app.feature.spirit.model.birthHasContent
 import com.yonababy.app.state.UiState
 import com.yonababy.app.ui.Border
 import com.yonababy.app.ui.ErrorRed
+import com.yonababy.app.ui.Fuchsia
 import com.yonababy.app.ui.Page
 import com.yonababy.app.ui.TextPrimary
 import com.yonababy.app.ui.TextSecondary
@@ -114,15 +116,13 @@ fun HomeScreen(
     val spiritOn = state.preferences.spirit
     val pregnancy = state.pregnancy
     val born = pregnancy?.status == "born"
-    val birthOn = spiritOn && !born && approachingBirth(pregnancy?.trimester)
     val hour = ZonedDateTime.now(ZoneId.of("Europe/Istanbul")).hour
     val weekLine = if (born) null else homeWeekLine(pregnancy?.week, pregnancy?.day)
     val copy = homeCopy(pregnancy)
     val cards = CardCounter()
     val hello = homeHello(homeGreeting(hour), state.displayName)
     val initial = homeMark(state.displayName, state.role)
-    val daily = state.dailyItem
-    val kindness = homeKindness(state.dailyReadings, daily?.id)
+    val daily = state.dailyItem?.takeIf { it.title.isNotBlank() }
     val writeTitle = stringResource(R.string.journal_write_today)
     val writeNote = stringResource(R.string.home_write_note)
     val spiritLabel = stringResource(R.string.spiritual_journey_label)
@@ -196,15 +196,13 @@ fun HomeScreen(
             val failed = daily == null && state.dailyNotice != null
             if (waiting || failed || daily != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HomeSectionTitle(
-                        stringResource(R.string.home_discovery_title),
-                        stringResource(R.string.home_today_see_all),
-                        onOpenDailyList,
-                    )
+                    HomeDiscoveryTitle(stringResource(R.string.home_discovery_title))
                     when {
                         waiting -> CountedCard(cards, "home") { TodaySkeleton(120.dp) }
                         failed -> CountedCard(cards, "home") { TodayRetry(onRetryDaily) }
-                        daily != null -> CountedCard(cards, "home") { TodayDailyCard(daily, onDaily) }
+                        daily != null -> CountedCard(cards, "home") {
+                            TodayDailyCard(daily, if (born) null else pregnancy?.week, onDaily)
+                        }
                     }
                 }
             }
@@ -227,26 +225,34 @@ fun HomeScreen(
         dash.visit?.let { visit ->
             item { HomeVisitCard(visit, onReminders) }
         }
-        if (birthOn) {
-            item {
-                val ready = showBirthOnHome(true, pregnancy?.trimester, birthHasContent(dash.birth))
-                when {
-                    dash.birthLoading && !ready -> CountedCard(cards, "home") { TodaySkeleton(110.dp) }
-                    dash.birthError && !ready -> CountedCard(cards, "home") { TodayRetry { onRetryBirth() } }
-                    ready -> CountedCard(cards, "home") { TodayBirthCard(onBirth) }
-                }
-            }
-        }
-        kindness?.let { reading ->
-            val text = reading.summary.ifBlank { reading.body }
-            item {
-                TodayKindness(text) { onOpenReading(reading.id) }
-            }
-        }
         item {
             state.notice?.let { Text(it, style = Body, color = TextPrimary) }
             state.error?.let { Text(it, style = Body, color = ErrorRed) }
         }
+    }
+}
+
+@Composable
+private fun HomeDiscoveryTitle(title: String) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_sparkle),
+            contentDescription = null,
+            tint = Fuchsia,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            title,
+            style = CardTitle,
+            color = TextPrimary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 

@@ -25,7 +25,6 @@ import com.yonababy.app.feature.daily.viewmodel.DailyViewModel
 import com.yonababy.app.feature.home.page.HomeScreen
 import com.yonababy.app.feature.home.viewmodel.HomeViewModel
 import com.yonababy.app.feature.journal.model.JournalEntry
-import com.yonababy.app.feature.pregnancy.model.approachingBirth
 import com.yonababy.app.feature.pregnancy.viewmodel.PregnancyViewModel
 import com.yonababy.app.state.UiState
 
@@ -65,7 +64,6 @@ fun HomeRoute(
     val birth by pregnancy.birth.collectAsStateWithLifecycle()
     var undoAsk by remember { mutableStateOf(false) }
     val spiritOn = state.preferences.spirit
-    val birthOn = spiritOn && state.pregnancy?.status != "born" && approachingBirth(state.pregnancy?.trimester)
     LaunchedEffect(state.userId) {
         if (state.userId.isNotBlank()) {
             daily.loadForHome()
@@ -94,7 +92,6 @@ fun HomeRoute(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    LaunchedEffect(state.userId, birthOn) { home.loadBirth(birthOn) }
     HomeScreen(
         state,
         dash,

@@ -58,6 +58,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yonababy.app.feature.daily.model.DailyItem
 import com.yonababy.app.feature.daily.model.dailyCategoryLabel
+import com.yonababy.app.feature.home.model.homeDiscoveryPreview
+import com.yonababy.app.feature.home.model.homeDiscoveryWeek
 import com.yonababy.app.feature.home.model.homeSpiritArabic
 import com.yonababy.app.feature.home.model.homeSpiritKind
 import com.yonababy.app.feature.home.model.homeSpiritPreview
@@ -78,6 +80,7 @@ import com.yonababy.core.designsystem.color.WatchInk
 import com.yonababy.core.designsystem.color.WatchMuted
 
 private val Ink = TextPrimary
+private val DiscoveryWash = Color(0xFFFAF1F6)
 private val Muted = TextSecondary
 private val Clay = DeepFuchsia
 private val Plum = Spiritual
@@ -367,50 +370,40 @@ fun TodaySpiritCard(item: SpiritItem, onOpen: () -> Unit) {
 }
 
 @Composable
-fun TodayDailyCard(item: DailyItem, onOpen: () -> Unit) {
-    val more = stringResource(R.string.home_today_read_more)
-    val preview = item.summary.ifBlank { item.body }
-    val compact = RoundedCornerShape(16.dp)
-    Row(
+fun TodayDailyCard(item: DailyItem, week: Int?, onOpen: () -> Unit) {
+    val title = item.title.trim()
+    if (title.isEmpty()) return
+    val explore = stringResource(R.string.home_discovery_open) + " →"
+    val preview = homeDiscoveryPreview(title, item.summary, item.body)
+    val category = item.category.trim().takeIf { it.isNotEmpty() }?.let { dailyCategoryLabel(it) }
+    val shownWeek = homeDiscoveryWeek(week)
+    Column(
         Modifier
             .fillMaxWidth()
-            .clip(compact)
-            .background(White)
-            .border(1.dp, Border, compact)
+            .clip(RoundedCornerShape(16.dp))
+            .background(DiscoveryWash)
             .clickable(onClick = onOpen)
-            .semantics { role = Role.Button; contentDescription = "${item.title}. $more" }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .semantics { role = Role.Button; contentDescription = "$title. $explore" }
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (category != null) {
+            Text(category, style = BadgeLabel, color = Fuchsia, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (shownWeek != null) {
             Text(
-                dailyCategoryLabel(item.category), style = BadgeLabel,
-                color = Fuchsia,
+                stringResource(R.string.week_chip, shownWeek),
+                style = BodySmall,
+                color = WatchMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                item.title, style = CardTitle,
-                color = WatchInk,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (preview.isNotBlank()) {
-                Text(
-                    preview, style = BodySmall,
-                    color = WatchMuted,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
         }
-        Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = Fuchsia,
-            modifier = Modifier.size(18.dp),
-        )
+        Text(title, style = CardTitle, color = WatchInk, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (preview.isNotEmpty()) {
+            Text(preview, style = BodySmall, color = WatchMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Text(explore, style = ButtonLabel, color = Fuchsia, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

@@ -1,6 +1,5 @@
 package com.yonababy.app.feature.home.page
 
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,16 +23,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -45,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yonababy.app.R
 import com.yonababy.app.feature.guide.model.GuideCard
+import com.yonababy.app.feature.guide.page.rememberGuideBitmap
 import com.yonababy.app.feature.home.model.guideCoverHttps
 import com.yonababy.app.ui.Border
 import com.yonababy.app.ui.Fuchsia
@@ -54,11 +47,6 @@ import com.yonababy.core.designsystem.theme.BadgeLabel
 import com.yonababy.core.designsystem.theme.BodySmall
 import com.yonababy.core.designsystem.theme.Caption
 import com.yonababy.core.designsystem.theme.CardTitle
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
-import java.net.HttpURLConnection
-import java.net.URL
 
 private val SoftPink = androidx.compose.ui.graphics.Color(0xFFFAF1F6)
 private val CardShape = RoundedCornerShape(16.dp)
@@ -144,61 +132,9 @@ private fun GuideThumb(cover: String?, categorySlug: String, modifier: Modifier)
     }
 }
 
-@Composable
-private fun rememberGuideBitmap(url: String): ImageBitmap? {
-    var bitmap by remember(url) { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(url) {
-        val decoded = withContext(Dispatchers.IO) { decodeHttpsBitmap(url) }
-        bitmap = decoded?.asImageBitmap()
-    }
-    return bitmap
-}
-
 private fun categoryIcon(slug: String): ImageVector = when {
     slug.contains("beslenme") -> Icons.Outlined.Star
     slug.contains("anne") -> Icons.Outlined.FavoriteBorder
     slug.contains("dogum") || slug.contains("gebelik") -> Icons.Outlined.DateRange
     else -> Icons.Outlined.Info
-}
-
-private fun decodeHttpsBitmap(raw: String): android.graphics.Bitmap? {
-    val address = guideCoverHttps(raw) ?: return null
-    val bytes = readHttps(address) ?: return null
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-    val options = BitmapFactory.Options().apply { inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight) }
-    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-}
-
-private fun readHttps(address: String): ByteArray? = runCatching {
-    val connection = (URL(address).openConnection() as HttpURLConnection).apply {
-        instanceFollowRedirects = false
-        connectTimeout = 8_000
-        readTimeout = 8_000
-        setRequestProperty("Accept", "image/*")
-    }
-    try {
-        if (connection.responseCode !in 200..299) return null
-        connection.inputStream.use { input ->
-            val output = ByteArrayOutputStream()
-            val buffer = ByteArray(8_192)
-            var total = 0
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                total += count
-                if (total > 1_500_000) return null
-                output.write(buffer, 0, count)
-            }
-            output.toByteArray()
-        }
-    } finally {
-        connection.disconnect()
-    }
-}.getOrNull()
-
-private fun sampleSize(width: Int, height: Int): Int {
-    var sample = 1
-    while (width / sample > 256 || height / sample > 256) sample *= 2
-    return sample
 }

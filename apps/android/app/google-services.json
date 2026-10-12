@@ -37,6 +37,49 @@
             {
               "client_id": "195934870211-8c4tbc83qc8uhp9r37urr2gij86vl8t7.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "195934870211-3c2gr7uqtv9a0orrjpg0ipj81buk0pcg.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.yonababy.app"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:195934870211:android:c275b5af01040c2fe3a076",
+        "android_client_info": {
+          "package_name": "com.yonababy.app.test"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "195934870211-8c4tbc83qc8uhp9r37urr2gij86vl8t7.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBzJX_UGXlbDuC0t-4LKV4EyxW-Brda8S8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "195934870211-8c4tbc83qc8uhp9r37urr2gij86vl8t7.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "195934870211-3c2gr7uqtv9a0orrjpg0ipj81buk0pcg.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.yonababy.app"
+              }
             }
           ]
         }

@@ -114,6 +114,9 @@
     <string name="guide_minutes">%1$d dk okuma</string>
     <string name="guide_sources">Kaynaklar</string>
     <string name="guide_share">Paylaş</string>
+    <string name="guide_source_page">s. %1$d</string>
+    <string name="guide_source_pages">s. %1$d–%2$d</string>
+    <string name="guide_medical_notice">Bu içerik genel bilgilendirme amaçlıdır. Kişisel muayene, tanı veya tedavinin yerine geçmez.</string>
     <string name="guide_cover">Kapak</string>
     <string name="guide_close">Kapat</string>
     <string name="guide_related">İlgili yazıyı oku</string>
@@ -592,6 +595,7 @@
     <string name="home_progress_note">Takvim ilerlemesi. Tıbbi bir ölçü değildir.</string>
     <string name="home_week_explore">Bu haftayı keşfet</string>
     <string name="home_discovery_title">Bugünün küçük keşfi</string>
+    <string name="home_discovery_open">Keşfet</string>
     <string name="home_actions_title">Bugün ne yapmak istersin?</string>
     <string name="home_write_note">Bir anı bırak</string>
     <string name="home_spirit_note">Niyet ve dua</string>

@@ -58,6 +58,7 @@ android {
     buildTypes {
         debug {
             buildConfigField("boolean", "ADMOB_TEST", "true")
+         
         }
         release {
             val configured = signingConfigs.getByName("release")
