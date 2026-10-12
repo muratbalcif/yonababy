@@ -6,6 +6,8 @@ import com.yonababy.app.feature.spirit.model.SpiritJourney
 import com.yonababy.app.feature.spirit.model.SpiritTheme
 
 interface SpiritRepository {
+    suspend fun preloadSpirit()
+
     suspend fun spiritCatalog(): SpiritCatalog
 
     suspend fun spiritContent(id: String): SpiritItem?
