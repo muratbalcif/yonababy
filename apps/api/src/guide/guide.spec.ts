@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { resolve } from 'node:path';
 import { GUIDE_CATEGORIES, GUIDE_DRAFTS } from './guide.drafts.js';
 import { rankForPregnancyDay } from './guide.rank.js';
 import { prenatalGuideSlug } from './guide.links.js';
-import { wordCount } from './guide.copy.js';
+import { GUIDE_URL, GUIDE_VERIFIED_ON, wordCount } from './guide.copy.js';
+import { loadGuideJsonArticles, guideJsonCategories } from './guide.json-drafts.js';
+import { seedGuideJsonArticles } from './seed-guide-json.js';
 import { seedPregnancyGuide } from './seed-guide.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 
@@ -85,6 +88,53 @@ describe('pregnancy guide drafts', () => {
     const first = await seedPregnancyGuide(prisma as unknown as PrismaService);
     expect(first.articles).toBe(19);
     expect(slugs.includes('gebelikte-ilk-izlem')).toBe(false);
+    process.env.NODE_ENV = previous;
+  });
+
+  it('loads fifteen json drafts and does not rewrite a published slug', async () => {
+    const file = resolve(import.meta.dirname, '../../../../docs/yonababy_gebelik_rehberi_2026_taslak_makaleler.json');
+    const parsed = loadGuideJsonArticles(file, GUIDE_VERIFIED_ON);
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.articles).toHaveLength(15);
+    const blood = parsed.articles.find((item) => item.slug === 'gebelikte-tam-kan-sayimi');
+    expect(blood?.sourceUrl).toBe(GUIDE_URL);
+    expect(blood?.publicationYear).toBe(2026);
+    expect(blood?.sourcePageStart).toBe(8);
+    expect(blood?.sourcePageEnd).toBe(24);
+    expect(parsed.articles.every((item) => !item.bodyTr.includes('>'))).toBe(true);
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    await expect(seedGuideJsonArticles({ $transaction: () => { throw new Error('opened'); } } as unknown as PrismaService, parsed.articles)).resolves.toEqual({
+      categoriesAdded: 0, added: 0, updated: 0, skipped: 0, errors: 0,
+    });
+    process.env.NODE_ENV = 'test';
+    const created: string[] = [];
+    const prisma = {
+      $transaction: async (run: (tx: unknown) => Promise<unknown>) => run({
+        blogCategory: {
+          findUnique: async () => ({ id: 'kept' }),
+          create: async () => ({ id: 'new' }),
+          findMany: async () => guideJsonCategories().map((item) => ({ id: 'cat', slug: item.slug })),
+        },
+        blogArticle: {
+          findUnique: async ({ where }: { where: { slug: string } }) => (where.slug === 'gebelikte-tam-kan-sayimi'
+            ? { id: 'published', status: 'published', publishedAt: new Date(), categoryId: 'cat', titleTr: 'eski', summaryTr: 'eski', bodyTr: 'eski', minPregnancyDay: 0, maxPregnancyDay: 1, version: 1, sources: [] }
+            : null),
+          create: async ({ data }: { data: { slug: string; status: string } }) => {
+            created.push(data.slug);
+            expect(data.status).toBe('draft');
+            return { id: data.slug };
+          },
+        },
+        blogArticleRevision: { create: async () => ({ id: 'rev' }) },
+        blogArticleSource: { deleteMany: async () => ({ count: 0 }) },
+      }),
+    };
+    const report = await seedGuideJsonArticles(prisma as unknown as PrismaService, parsed.articles);
+    expect(report.added).toBe(14);
+    expect(report.skipped).toBe(1);
+    expect(report.errors).toBe(0);
+    expect(created.includes('gebelikte-tam-kan-sayimi')).toBe(false);
     process.env.NODE_ENV = previous;
   });
 });
