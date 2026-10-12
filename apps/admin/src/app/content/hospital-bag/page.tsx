@@ -55,6 +55,7 @@ export default function HospitalBagAdminPage() {
   const [categoryFilter, setCategoryFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -142,6 +143,18 @@ export default function HospitalBagAdminPage() {
     }
   }
 
+  async function syncCatalog() {
+    if (syncing || !window.confirm('Eksik hazır kategoriler, ürünler, listeler ve öneriler eklensin mi? Mevcut kayıtlar korunacaktır.')) return;
+    setSyncing(true);
+    setError('');
+    try {
+      const result = await adminRequest<{ added: { categories: number; items: number; lists: number; guides: number } }>('/admin/hospital-bag/sync-catalog', { method: 'POST' });
+      await load();
+      setNotice(`Katalog kontrol edildi: ${result.added.categories} kategori, ${result.added.items} ürün, ${result.added.lists} liste ve ${result.added.guides} öneri eklendi.`);
+    } catch (caught: unknown) { setError(describeAdminError(caught)); }
+    finally { setSyncing(false); }
+  }
+
   const isCategories = tab === 'categories';
   const isItems = tab === 'items';
   return (
@@ -152,6 +165,7 @@ export default function HospitalBagAdminPage() {
           <div><h1>Doğum Çantası</h1><p>Ürünleri, kategorileri ve hazır listeleri tek yerden yönetin.</p></div>
         </div>
         <div className="hb-summary" aria-label="Kayıt özeti">
+          <button type="button" className="hb-add" disabled={syncing} onClick={() => void syncCatalog()}>{syncing ? "Yükleniyor…" : "Hazır Kataloğu Yükle"}</button>
           <span><strong>{categories.length}</strong> kategori</span>
           <span><strong>{items.length}</strong> ürün</span>
         </div>
