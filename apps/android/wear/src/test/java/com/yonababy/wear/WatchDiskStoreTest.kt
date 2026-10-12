@@ -29,6 +29,16 @@ class WatchDiskStoreTest {
     }
 
     @Test
+    fun failedSyncForAnotherUserKeepsTheSavedFace() {
+        val store = WatchDiskStore(Files.createTempDirectory("watch").toFile())
+        store.apply(WatchEnvelope(userId = "u1", face = face("u1", 20)))
+        val next = store.apply(WatchEnvelope(failed = true, userId = "u2"))
+        assertTrue(next.failed)
+        assertEquals("u1", next.face?.userId)
+        assertEquals(20, store.read().face?.week)
+    }
+
+    @Test
     fun clearRemovesTheFileContents() {
         val store = WatchDiskStore(Files.createTempDirectory("watch").toFile())
         store.apply(WatchEnvelope(userId = "u1", face = face("u1", 20)))

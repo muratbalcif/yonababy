@@ -60,16 +60,21 @@ class PregnancyRepositoryImpl @Inject constructor(
         return if (id.isBlank()) null else cache.readOnboarding(id)
     }
 
-    override fun saveWeek(week: Int, content: WeekContent) {
+    override fun saveWeek(payload: WeekPayload) {
         val id = session.userId()
         if (id.isNotBlank()) {
-            cache.saveWeek(id, week, content)
+            cache.saveWeek(id, payload.week, payload)
         }
     }
 
     override fun readWeek(week: Int): WeekContent? {
         val id = session.userId()
         return if (id.isBlank()) null else cache.readWeek(id, week)
+    }
+
+    override fun readCachedWeek(week: Int): WeekPayload? {
+        val id = session.userId()
+        return if (id.isBlank()) null else cache.readCachedWeek(id, week)
     }
 
     override fun clearWeek(week: Int) {

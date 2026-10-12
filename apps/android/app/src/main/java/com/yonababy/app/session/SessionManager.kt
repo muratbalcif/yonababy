@@ -7,6 +7,8 @@ import com.yonababy.app.feature.auth.domain.repository.AuthRepository
 import com.yonababy.app.feature.auth.model.CredentialGateway
 import com.yonababy.app.feature.notification.data.DeviceLogout
 import com.yonababy.app.network.SessionEvents
+import com.yonababy.app.feature.watch.DhikrSync
+import com.yonababy.app.feature.watch.NoDhikrSync
 import com.yonababy.core.watchface.NoOpWatchFaceRelay
 import com.yonababy.core.watchface.WatchFaceBook
 import java.util.concurrent.atomic.AtomicBoolean
@@ -26,6 +28,7 @@ class SessionManager @Inject constructor(
     private val devices: DeviceLogout,
     private val credentials: CredentialGateway = CredentialGateway.Unavailable,
     private val watch: WatchFaceBook = WatchFaceBook(NoOpWatchFaceRelay()),
+    private val dhikr: DhikrSync = NoDhikrSync,
 ) {
     private val stateFlow = MutableStateFlow(initialState())
     val state: StateFlow<SessionState> = stateFlow
@@ -37,6 +40,11 @@ class SessionManager @Inject constructor(
     }
 
     fun hasSession(): Boolean = tokens.read() != null
+
+    private fun wipeWatch() {
+        watch.clear()
+        dhikr.clear()
+    }
 
     fun userId(): String = when (val current = stateFlow.value) {
         is SessionState.Guest -> current.userId
@@ -117,7 +125,7 @@ class SessionManager @Inject constructor(
         } catch (_: Exception) {
         } finally {
             runCatching { credentials.signOut() }
-            watch.clear()
+            wipeWatch()
             cache.sealSession(id)
             closedUserId = id
             tokens.clear()
@@ -131,7 +139,7 @@ class SessionManager @Inject constructor(
 
     fun clear() {
         runCatching { credentials.signOut() }
-        watch.clear()
+        wipeWatch()
         cache.clearUser(userId())
         tokens.clear()
         stateFlow.value = SessionState.LoggedOut
@@ -148,7 +156,7 @@ class SessionManager @Inject constructor(
         val previous = userId().ifBlank { closedUserId }
         if (previous.isNotBlank() && previous != session.userId) {
             cache.clearUser(previous)
-            watch.clear()
+            wipeWatch()
         }
         closedUserId = ""
         cache.markEntered()
@@ -163,7 +171,7 @@ class SessionManager @Inject constructor(
 
     private fun expire() {
         runCatching { credentials.signOut() }
-        watch.clear()
+        wipeWatch()
         cache.clearUser(userId())
         tokens.clear()
         stateFlow.value = SessionState.LoggedOut

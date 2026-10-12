@@ -88,7 +88,7 @@ class WeekPresentationTest {
     @Test
     fun progressUsesTheServerWeekAndDayOnTheSharedScale() {
         assertEquals(0, progressPercent(0, 0))
-        assertEquals(37, progressPercent(15, 4))
+        assertEquals(39, progressPercent(15, 4))
         assertEquals(100, progressPercent(41, 6))
     }
 

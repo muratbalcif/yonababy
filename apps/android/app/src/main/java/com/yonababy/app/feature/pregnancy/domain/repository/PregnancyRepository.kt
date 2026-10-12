@@ -32,9 +32,11 @@ interface PregnancyRepository {
 
     fun readOnboarding(): Pair<PregnancySnapshot, ContentPreferences>?
 
-    fun saveWeek(week: Int, content: WeekContent)
+    fun saveWeek(payload: WeekPayload)
 
     fun readWeek(week: Int): WeekContent?
+
+    fun readCachedWeek(week: Int): WeekPayload?
 
     fun clearWeek(week: Int)
 }

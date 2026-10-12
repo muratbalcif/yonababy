@@ -6,13 +6,15 @@ import androidx.security.crypto.MasterKeys
 import com.yonababy.app.feature.pregnancy.model.ContentPreferences
 import com.yonababy.app.feature.pregnancy.model.PregnancySnapshot
 import com.yonababy.app.feature.pregnancy.model.WeekContent
-import com.yonababy.app.feature.pregnancy.model.WeekSource
+import com.yonababy.app.feature.pregnancy.model.WeekPayload
+import com.yonababy.app.feature.pregnancy.weekCacheContent
+import com.yonababy.app.feature.pregnancy.weekCacheJson
+import com.yonababy.app.feature.pregnancy.weekCachePayload
 import com.yonababy.app.feature.spirit.model.SpiritJourney
 import com.yonababy.app.api.PreferencesWire
 import com.yonababy.app.api.apiGson
 import com.yonababy.app.api.toPreferences
 import com.yonababy.app.feature.daily.clearStoredDaily
-import com.yonababy.app.feature.pregnancy.model.sourcedNote
 import com.yonababy.app.feature.reminder.clearStoredReminders
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -83,26 +85,18 @@ class LocalCache @Inject constructor(@ApplicationContext context: Context) : Ses
 
     override fun hasEntered(): Boolean = prefs.getBoolean(ENTERED, false)
 
-    fun saveWeek(userId: String, week: Int, content: WeekContent) {
-        val stored = StoredWeek(content.title, content.summary, content.babyDevelopment, content.motherChanges, content.notes, content.sources)
-        prefs.edit().putString(weekKey(userId, week), apiGson.toJson(stored)).apply()
+    fun saveWeek(userId: String, week: Int, payload: WeekPayload) {
+        prefs.edit().putString(weekKey(userId, week), weekCacheJson(payload)).apply()
     }
 
     fun readWeek(userId: String, week: Int): WeekContent? {
         val raw = prefs.getString(weekKey(userId, week), null) ?: return null
-        return try {
-            val stored = apiGson.fromJson(raw, StoredWeek::class.java) ?: return null
-            sourcedNote(
-                title = stored.title.orEmpty(),
-                summary = stored.summary.orEmpty(),
-                babyDevelopment = stored.babyDevelopment.orEmpty(),
-                motherChanges = stored.motherChanges.orEmpty(),
-                notes = stored.notes.orEmpty(),
-                sources = stored.sources.orEmpty(),
-            )
-        } catch (_: Exception) {
-            null
-        }
+        return weekCacheContent(raw)
+    }
+
+    fun readCachedWeek(userId: String, week: Int): WeekPayload? {
+        val raw = prefs.getString(weekKey(userId, week), null) ?: return null
+        return weekCachePayload(raw, week)
     }
 
     fun clearWeek(userId: String, week: Int) {
@@ -341,15 +335,6 @@ internal fun parseOnboarding(raw: String): Pair<PregnancySnapshot, ContentPrefer
         null
     }
 }
-
-private data class StoredWeek(
-    val title: String? = null,
-    val summary: String? = null,
-    val babyDevelopment: String? = null,
-    val motherChanges: String? = null,
-    val notes: String? = null,
-    val sources: List<WeekSource>? = null,
-)
 
 private data class StoredPregnancy(
     val startDate: String? = null,

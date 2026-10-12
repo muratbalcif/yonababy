@@ -21,30 +21,35 @@ private data class PendingDaily(
     val summary: String,
 )
 
+private data class PendingSpirit(
+    val userId: String,
+    val intention: String,
+    val prayer: String,
+    val verse: String,
+    val thought: String,
+    val spiritDay: String,
+)
+
 class WatchFaceBook(
     private val relay: WatchFaceRelay,
 ) {
     private val lock = Any()
     private var face: WatchFace? = null
     private var pendingDaily: PendingDaily? = null
+    private var pendingSpirit: PendingSpirit? = null
 
     fun clear() {
         synchronized(lock) {
             face = null
             pendingDaily = null
+            pendingSpirit = null
             relay.send(WatchEnvelope(clear = true))
         }
     }
 
     fun fail(userId: String) {
         synchronized(lock) {
-            val current = face
-            if (current == null || current.userId != userId || userId.isBlank()) {
-                face = null
-                pendingDaily = null
-                relay.send(WatchEnvelope(clear = true))
-                return
-            }
+            if (userId.isBlank()) return
             relay.send(WatchEnvelope(failed = true, userId = userId))
         }
     }
@@ -61,11 +66,13 @@ class WatchFaceBook(
         developmentMissing: Boolean,
         syncedAt: String,
         syncedLabel: String,
+        pregnancyStatus: String = "",
     ) {
         synchronized(lock) {
         if (userId.isBlank()) return
         val previous = face?.takeIf { it.userId == userId }
         val pending = pendingDaily?.takeIf { it.userId == userId }
+        val spirit = pendingSpirit?.takeIf { it.userId == userId }
         val next = WatchFace(
             userId = userId,
             accountStatus = accountStatus,
@@ -81,8 +88,16 @@ class WatchFaceBook(
             dailyMissing = pending?.let { it.title.isBlank() } ?: previous?.dailyMissing ?: true,
             syncedAt = syncedAt,
             syncedLabel = syncedLabel,
+            pregnancyStatus = pregnancyStatus,
+            intention = spirit?.intention ?: previous?.intention.orEmpty(),
+            prayer = spirit?.prayer ?: previous?.prayer.orEmpty(),
+            verse = spirit?.verse ?: previous?.verse.orEmpty(),
+            thought = spirit?.thought ?: previous?.thought.orEmpty(),
+            spiritDay = spirit?.spiritDay ?: previous?.spiritDay.orEmpty(),
         )
         pendingDaily = null
+        pendingSpirit = null
+        if (previous != null && WatchFaceRules.sameStory(previous, next)) return
         face = next
         relay.send(WatchEnvelope(userId = userId, face = next))
         }
@@ -105,6 +120,39 @@ class WatchFaceBook(
                 syncedAt = syncedAt,
                 syncedLabel = syncedLabel,
             )
+            if (WatchFaceRules.sameStory(current, next)) return
+            face = next
+            relay.send(WatchEnvelope(userId = userId, face = next))
+        }
+    }
+
+    fun publishSpirit(
+        userId: String,
+        intention: String,
+        prayer: String,
+        verse: String,
+        thought: String,
+        spiritDay: String,
+        syncedAt: String,
+        syncedLabel: String,
+    ) {
+        synchronized(lock) {
+            if (userId.isBlank() || spiritDay.isBlank()) return
+            val current = face
+            if (current == null || current.userId != userId) {
+                pendingSpirit = PendingSpirit(userId, intention, prayer, verse, thought, spiritDay)
+                return
+            }
+            val next = current.copy(
+                intention = intention,
+                prayer = prayer,
+                verse = verse,
+                thought = thought,
+                spiritDay = spiritDay,
+                syncedAt = syncedAt,
+                syncedLabel = syncedLabel,
+            )
+            if (WatchFaceRules.sameStory(current, next)) return
             face = next
             relay.send(WatchEnvelope(userId = userId, face = next))
         }

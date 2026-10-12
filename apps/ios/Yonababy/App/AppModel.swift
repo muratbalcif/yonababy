@@ -151,6 +151,12 @@ final class AppModel {
         watch.onOpen = { [weak self] url in
             self?.open(url: url)
         }
+        watch.onDhikr = { [weak self] clock in
+            self?.dhikrScreen.absorb(clock)
+        }
+        dhikrScreen.onClock = { [weak self] clock in
+            self?.watch.sendDhikr(clock)
+        }
         watch.activate()
         if tokens.read() != nil {
             entered = true
@@ -392,11 +398,8 @@ final class AppModel {
             await restoreSession()
         }
         guard let session else { return }
-        let already = homeScreen.board != nil && homeScreen.notice == nil
         await homeScreen.loadIfNeeded(userId: session.userId)
-        if !already {
-            publishWatch(session)
-        }
+        publishWatch(session)
     }
 
     func loadSpirit() async {
@@ -406,6 +409,17 @@ final class AppModel {
         }
         guard let session else { return }
         await spiritScreen.load(userId: session.userId)
+        publishSpirit(session)
+    }
+
+    func refreshHomeForWatch() async {
+        guard entered else { return }
+        if session == nil {
+            await restoreSession()
+        }
+        guard let session else { return }
+        await homeScreen.refresh(userId: session.userId)
+        publishWatch(session)
     }
 
     func reloadHome() async {
@@ -511,6 +525,7 @@ final class AppModel {
     }
 
     func openWeek(_ week: Int) async {
+        babyScreen.accountId = session?.userId ?? ""
         await babyScreen.openWeek(week)
     }
 
@@ -622,6 +637,25 @@ final class AppModel {
         notice = nil
     }
 
+    private func spiritGlance(_ card: SpiritCard?) -> String {
+        guard let card else { return "" }
+        let body = (card.summary?.isEmpty == false ? card.summary : card.body) ?? ""
+        let text = card.title.isEmpty ? body : "\(card.title). \(body)"
+        return WatchFaceRules.clip(text, limit: 220)
+    }
+
+    private func publishSpirit(_ session: Session) {
+        guard let page = spiritScreen.page, page.date == IstanbulDay.key(for: Date()) else { return }
+        watch.publishSpirit(
+            userId: session.userId,
+            day: page.date,
+            intention: spiritGlance(page.intention),
+            prayer: spiritGlance(page.prayer),
+            verse: spiritGlance(page.reading),
+            thought: spiritGlance(page.reflection)
+        )
+    }
+
     private func publishWatch(_ session: Session) {
         if let board = homeScreen.board, homeScreen.notice == nil {
             watch.publish(userId: session.userId, status: session.status, board: board)
@@ -667,10 +701,18 @@ final class AppModel {
         }
     }
 
+    private func adopt(_ next: Session) {
+        if let previous = session?.userId, !previous.isEmpty, previous != next.userId {
+            watch.clear()
+            homeScreen.reset()
+        }
+        session = next
+    }
+
     private func store(_ next: Session, notice saved: String) -> String? {
         let stored = tokens.save(StoredTokens(accessToken: next.accessToken, refreshToken: next.refreshToken))
         guard stored == errSecSuccess else { return "Oturum bu cihazda saklanamadı." }
-        session = next
+        adopt(next)
         profileScreen.notice = saved
         return nil
     }
@@ -686,7 +728,7 @@ final class AppModel {
                 notice = "Oturum bu cihazda saklanamadı."
                 return
             }
-            session = next
+            adopt(next)
             await syncRegisteredPush()
             accountAuth = false
             flushLinks()

@@ -1,5 +1,7 @@
 package com.yonababy.app.di
 
+import com.yonababy.app.feature.watch.DhikrSync
+import com.yonababy.app.feature.watch.WearDhikrSync
 import com.yonababy.core.watchface.WatchFaceBook
 import com.yonababy.core.watchface.WatchFaceRelay
 import dagger.Module
@@ -14,4 +16,8 @@ object WatchModule {
     @Provides
     @Singleton
     fun watchFaceBook(relay: WatchFaceRelay): WatchFaceBook = WatchFaceBook(relay)
+
+    @Provides
+    @Singleton
+    fun dhikrSync(sync: WearDhikrSync): DhikrSync = sync
 }

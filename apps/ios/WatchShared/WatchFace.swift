@@ -15,6 +15,12 @@ struct WatchFace: Equatable, Codable {
     var dailyMissing: Bool
     var syncedAt: String
     var syncedLabel: String
+    var pregnancyStatus: String? = nil
+    var intention: String = ""
+    var prayer: String = ""
+    var verse: String = ""
+    var thought: String = ""
+    var spiritDay: String = ""
 
     func plist() -> [String: Any] {
         var body: [String: Any] = [
@@ -33,6 +39,12 @@ struct WatchFace: Equatable, Codable {
         if let weekLine { body["weekLine"] = weekLine }
         if let dueLine { body["dueLine"] = dueLine }
         if let daysRemaining { body["daysRemaining"] = daysRemaining }
+        if let pregnancyStatus, !pregnancyStatus.isEmpty { body["pregnancyStatus"] = pregnancyStatus }
+        if !intention.isEmpty { body["intention"] = intention }
+        if !prayer.isEmpty { body["prayer"] = prayer }
+        if !verse.isEmpty { body["verse"] = verse }
+        if !thought.isEmpty { body["thought"] = thought }
+        if !spiritDay.isEmpty { body["spiritDay"] = spiritDay }
         return body
     }
 
@@ -52,7 +64,13 @@ struct WatchFace: Equatable, Codable {
             dailySummary: raw["dailySummary"] as? String ?? "",
             dailyMissing: boolean(raw["dailyMissing"]),
             syncedAt: raw["syncedAt"] as? String ?? "",
-            syncedLabel: raw["syncedLabel"] as? String ?? ""
+            syncedLabel: raw["syncedLabel"] as? String ?? "",
+            pregnancyStatus: raw["pregnancyStatus"] as? String,
+            intention: raw["intention"] as? String ?? "",
+            prayer: raw["prayer"] as? String ?? "",
+            verse: raw["verse"] as? String ?? "",
+            thought: raw["thought"] as? String ?? "",
+            spiritDay: raw["spiritDay"] as? String ?? ""
         )
     }
 }
@@ -107,15 +125,29 @@ enum WatchFaceRules {
             return WatchDisk(face: nil, failed: false)
         }
         if envelope.failed {
-            if let current, current.userId == envelope.userId, !envelope.userId.isEmpty {
-                return WatchDisk(face: current, failed: true)
-            }
-            return WatchDisk(face: nil, failed: false)
+            return WatchDisk(face: current, failed: true)
         }
         guard let face = envelope.face, !face.userId.isEmpty else {
             return WatchDisk(face: nil, failed: false)
         }
         return WatchDisk(face: face, failed: false)
+    }
+
+    static func sameStory(_ left: WatchFace, _ right: WatchFace) -> Bool {
+        var first = left
+        var second = right
+        first.syncedAt = ""
+        first.syncedLabel = ""
+        second.syncedAt = ""
+        second.syncedLabel = ""
+        return first == second
+    }
+
+    static func progress(week: Int, day: Int) -> Double {
+        let total = week * 7 + day
+        if total <= 0 { return 0 }
+        if total >= 280 { return 1 }
+        return Double(total) / 280
     }
 
     static func syncedLabel(now: Date = Date()) -> (iso: String, label: String) {
@@ -129,6 +161,107 @@ enum WatchFaceRules {
         let minute = calendar.component(.minute, from: now)
         let label = String(format: "Son güncelleme %d %@ %02d:%02d", day, names[month - 1], hour, minute)
         return (iso, label)
+    }
+}
+
+enum WatchSummaryKind: Equatable {
+    case empty
+    case needsDate
+    case born
+    case pregnant
+}
+
+struct WatchSummary: Equatable {
+    var kind: WatchSummaryKind
+    var weekTitle: String?
+    var detail: String?
+    var progress: Double
+    var progressPercent: Int
+    var remaining: String?
+    var development: String
+    var syncedLabel: String
+    var weekNumber: String?
+    var daysRemaining: Int?
+}
+
+func watchSummary(_ face: WatchFace?) -> WatchSummary {
+    guard let face else {
+        return WatchSummary(kind: .empty, weekTitle: nil, detail: nil, progress: 0, progressPercent: 0, remaining: nil, development: "", syncedLabel: "", weekNumber: nil, daysRemaining: nil)
+    }
+    if face.pregnancyStatus == "born" {
+        return WatchSummary(kind: .born, weekTitle: nil, detail: nil, progress: 0, progressPercent: 0, remaining: nil, development: "Hamilelik anıların duruyor.", syncedLabel: face.syncedLabel, weekNumber: nil, daysRemaining: nil)
+    }
+    guard let week = face.week, let day = face.day else {
+        return WatchSummary(kind: .needsDate, weekTitle: nil, detail: nil, progress: 0, progressPercent: 0, remaining: nil, development: "", syncedLabel: face.syncedLabel, weekNumber: nil, daysRemaining: nil)
+    }
+    let progress = WatchFaceRules.progress(week: week, day: day)
+    let percent = Int((progress * 100).rounded())
+    let development = face.developmentMissing || face.development.isEmpty
+        ? "Bu haftaya ait gelişim bilgisi şu anda bulunmuyor."
+        : face.development
+    return WatchSummary(
+        kind: .pregnant,
+        weekTitle: "\(week). Hafta",
+        detail: "\(week) hafta \(day) gün",
+        progress: progress,
+        progressPercent: percent,
+        remaining: WatchFaceRules.remainingLine(face.daysRemaining),
+        development: development,
+        syncedLabel: face.syncedLabel,
+        weekNumber: String(week),
+        daysRemaining: face.daysRemaining
+    )
+}
+
+enum WatchCache {
+    static let suite = "group.com.yonababy.app"
+    static let key = "yonababy.watch.face"
+    static let failedKey = "yonababy.watch.failed"
+    static let dhikrKey = "yonababy.watch.dhikr"
+
+    static func read() -> WatchFace? {
+        for store in stores {
+            guard let data = store.data(forKey: key),
+                  let face = try? JSONDecoder().decode(WatchFace.self, from: data) else { continue }
+            return face
+        }
+        return nil
+    }
+
+    static func readFailed() -> Bool {
+        stores.contains { $0.bool(forKey: failedKey) }
+    }
+
+    static func readDhikr() -> DhikrClock? {
+        for store in stores {
+            if let raw = store.dictionary(forKey: dhikrKey), let clock = DhikrClock.parse(raw) { return clock }
+        }
+        return nil
+    }
+
+    static func writeDhikr(_ clock: DhikrClock?) {
+        for store in stores {
+            if let clock {
+                store.set(clock.plist(), forKey: dhikrKey)
+            } else {
+                store.removeObject(forKey: dhikrKey)
+            }
+        }
+    }
+
+    static func write(_ face: WatchFace?, failed: Bool) {
+        for store in stores {
+            if let face, let data = try? JSONEncoder().encode(face) {
+                store.set(data, forKey: key)
+            } else {
+                store.removeObject(forKey: key)
+            }
+            store.set(failed, forKey: failedKey)
+        }
+    }
+
+    private static var stores: [UserDefaults] {
+        [UserDefaults(suiteName: suite), UserDefaults.standard].compactMap { $0 }
     }
 }
 

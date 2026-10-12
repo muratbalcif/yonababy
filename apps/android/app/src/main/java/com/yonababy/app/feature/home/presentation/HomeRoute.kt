@@ -74,6 +74,14 @@ fun HomeRoute(
         home.loadJournal()
     }
     val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(state.userId) {
+        if (state.userId.isBlank()) return@LaunchedEffect
+        while (true) {
+            delay(millisUntilNextIstanbulDay())
+            pregnancy.refreshForNewDay()
+            daily.loadForHome()
+        }
+    }
     LaunchedEffect(state.userId, spiritOn) {
         home.loadSpirit(spiritOn)
         if (spiritOn) {

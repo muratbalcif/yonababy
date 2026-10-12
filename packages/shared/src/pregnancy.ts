@@ -317,10 +317,10 @@ export function pregnancyProgress(totalDays: number): number {
   if (!Number.isFinite(totalDays) || totalDays <= 0) {
     return 0;
   }
-  if (totalDays >= MAX_GESTATIONAL_DAYS) {
+  if (totalDays >= GESTATION_DAYS) {
     return 1;
   }
-  return totalDays / MAX_GESTATIONAL_DAYS;
+  return totalDays / GESTATION_DAYS;
 }
 
 export function weekTiming(week: number, currentWeek: number | null): WeekTiming {

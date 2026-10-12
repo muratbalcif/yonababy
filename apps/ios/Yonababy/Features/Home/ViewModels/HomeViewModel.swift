@@ -29,6 +29,10 @@ final class HomeViewModel {
         await load(userId: userId)
     }
 
+    func refresh(userId: String) async {
+        await load(userId: userId)
+    }
+
     func reload(userId: String) async {
         guard !busy else { return }
         board = nil

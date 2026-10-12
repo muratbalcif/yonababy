@@ -75,6 +75,13 @@
                     android:pathPrefix="/yonababy/open"
                     android:scheme="wear" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/yonababy/dhikr"
+                    android:scheme="wear" />
+            </intent-filter>
         </service>
         <service
             android:name=".feature.notification.YonababyMessagingService"

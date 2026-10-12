@@ -62,6 +62,8 @@ struct DhikrSaved: Equatable {
     var days: [String: Int]
     var history: [DhikrRecord]
     var customs: [CustomDhikr]
+    var phoneSlot: Int = -1
+    var watchSlot: Int = 0
 }
 
 struct DhikrBar: Equatable, Identifiable {

@@ -99,7 +99,7 @@ data class SizeCard(
     val measurementShort: String,
 )
 
-private const val GESTATION_SCALE_DAYS = 293
+private const val GESTATION_SCALE_DAYS = 280
 
 fun progressPercent(week: Int, day: Int): Int {
     val totalDays = week * 7 + day
