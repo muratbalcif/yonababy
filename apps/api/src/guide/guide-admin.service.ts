@@ -4,6 +4,7 @@ import { assertStaffPermission } from '../access/assert-staff.js';
 import { ApiError } from '../common/api-error.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { guideCitation } from './guide.copy.js';
+import { importGuideJsonDrafts, previewGuideJsonImport } from './import-guide-json.js';
 import type { SaveGuideArticleDto, SaveGuideCategoryDto, SaveGuideSourceDto } from './dto/guide.dto.js';
 
 const slugPattern = /^[a-z0-9-]{2,80}$/;
@@ -11,6 +12,16 @@ const slugPattern = /^[a-z0-9-]{2,80}$/;
 @Injectable()
 export class GuideAdminService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async previewJsonImport(actorId: string, content: string) {
+    await assertStaffPermission(this.prisma, actorId, 'content.edit');
+    return previewGuideJsonImport(this.prisma, content);
+  }
+
+  async importJson(actorId: string, content: string) {
+    await assertStaffPermission(this.prisma, actorId, 'content.edit');
+    return importGuideJsonDrafts(this.prisma, content);
+  }
 
   async catalog(actorId: string, status?: string, q?: string) {
     await assertStaffPermission(this.prisma, actorId, 'content.view');
