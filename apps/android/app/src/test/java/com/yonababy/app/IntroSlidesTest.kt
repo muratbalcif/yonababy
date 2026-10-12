@@ -12,7 +12,7 @@ class IntroSlidesTest {
                 R.drawable.onboarding_growth,
                 R.drawable.onboarding_spirit,
                 R.drawable.onboarding_journal,
-                R.drawable.onboarding_couple,
+                R.drawable.onboarding_family,
             ),
             introSlides.map { it.art },
         )

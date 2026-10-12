@@ -18,7 +18,7 @@ final class FoundationTests: XCTestCase {
             "onboarding_growth",
             "onboarding_spirit",
             "onboarding_journal",
-            "onboarding_couple",
+            "onboarding_family",
         ])
         let spouse = onboardingSlides[3]
         XCTAssertEqual(spouse.title, "Bu yolculuk birlikte daha güzel 💕")
