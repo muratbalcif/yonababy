@@ -71,7 +71,7 @@ fun HomeRoute(
             daily.loadForHome()
             home.loadUnread()
             home.loadVisit()
-            guides.load(null)
+            guides.ensureSuggested(state.userId)
         }
         home.loadJournal()
     }

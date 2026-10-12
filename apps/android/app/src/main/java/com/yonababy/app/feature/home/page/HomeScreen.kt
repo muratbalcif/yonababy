@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,7 +26,6 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -44,6 +42,7 @@ import com.yonababy.app.feature.ads.page.CardCounter
 import com.yonababy.app.feature.home.model.daysUntil
 import com.yonababy.app.feature.home.model.homeDevelopmentFailed
 import com.yonababy.app.feature.home.model.homeGreeting
+import com.yonababy.app.feature.home.model.homeGuideCards
 import com.yonababy.app.feature.home.model.homeHello
 import com.yonababy.app.feature.home.model.homeKindness
 import com.yonababy.app.feature.home.model.homeWeekLine
@@ -62,7 +61,6 @@ import com.yonababy.app.state.UiState
 import com.yonababy.app.ui.Border
 import com.yonababy.app.ui.ErrorRed
 import com.yonababy.app.ui.Page
-import com.yonababy.app.ui.Fuchsia
 import com.yonababy.app.ui.TextPrimary
 import com.yonababy.app.ui.TextSecondary
 import com.yonababy.app.ui.White
@@ -211,21 +209,9 @@ fun HomeScreen(
                 }
             }
         }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.guide_home_title), style = SectionTitle, color = TextPrimary)
-                if (guideCards.isEmpty()) {
-                    TextButton(onClick = { onOpenGuide(null) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.guide_open), color = Fuchsia)
-                    }
-                } else {
-                    guideCards.take(3).forEach { card ->
-                        TextButton(onClick = { onOpenGuide(card.slug) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text(card.titleTr, color = TextPrimary)
-                        }
-                    }
-                }
-            }
+        val articles = homeGuideCards(guideCards)
+        if (articles.isNotEmpty()) {
+            item { HomeGuideSection(articles, onOpenGuide) }
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

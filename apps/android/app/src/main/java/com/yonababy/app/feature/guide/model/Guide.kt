@@ -16,6 +16,8 @@ data class GuideCard(
     val categoryTitleTr: String = "",
     val readingMinutes: Int = 1,
     val publishedAt: String? = null,
+    val minPregnancyDay: Int? = null,
+    val maxPregnancyDay: Int? = null,
     val coverImageKey: String? = null,
     val saved: Boolean = false,
     val forYourWeek: Boolean = false,
@@ -60,3 +62,8 @@ data class GuideArticle(
     val noticeTr: String = "",
     val sources: List<GuideSource> = emptyList(),
 )
+
+fun shouldLoadSuggested(userId: String, loadedFor: String?, ready: Boolean): Boolean {
+    if (userId.isBlank()) return false
+    return loadedFor != userId || !ready
+}

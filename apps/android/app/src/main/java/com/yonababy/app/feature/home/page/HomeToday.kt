@@ -370,42 +370,46 @@ fun TodaySpiritCard(item: SpiritItem, onOpen: () -> Unit) {
 fun TodayDailyCard(item: DailyItem, onOpen: () -> Unit) {
     val more = stringResource(R.string.home_today_read_more)
     val preview = item.summary.ifBlank { item.body }
-    Column(
+    val compact = RoundedCornerShape(16.dp)
+    Row(
         Modifier
             .fillMaxWidth()
-            .clip(shape)
+            .clip(compact)
             .background(White)
-            .border(1.dp, Border, tile)
+            .border(1.dp, Border, compact)
             .clickable(onClick = onOpen)
             .semantics { role = Role.Button; contentDescription = "${item.title}. $more" }
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            dailyCategoryLabel(item.category), style = BadgeLabel,
-            color = Fuchsia,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            item.title, style = CardTitle,
-            color = WatchInk,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (preview.isNotBlank()) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                preview, style = Body,
-                color = WatchMuted,
-                maxLines = 3,
+                dailyCategoryLabel(item.category), style = BadgeLabel,
+                color = Fuchsia,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            Text(
+                item.title, style = CardTitle,
+                color = WatchInk,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (preview.isNotBlank()) {
+                Text(
+                    preview, style = BodySmall,
+                    color = WatchMuted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
-        Text(
-            more, style = ButtonLabel,
-            color = Fuchsia,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = Fuchsia,
+            modifier = Modifier.size(18.dp),
         )
     }
 }

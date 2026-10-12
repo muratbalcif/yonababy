@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yonababy.app.feature.guide.domain.repository.GuideRepository
 import com.yonababy.app.feature.guide.state.GuideUi
+import com.yonababy.app.feature.guide.model.shouldLoadSuggested
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +31,34 @@ class GuideViewModel @Inject constructor(
     private val stateFlow = MutableStateFlow(GuideUi())
     val state: StateFlow<GuideUi> = stateFlow
     private var pageJob: Job? = null
+    private var suggestedJob: Job? = null
+
+    fun ensureSuggested(userId: String) {
+        val current = stateFlow.value
+        if (!shouldLoadSuggested(userId, current.suggestedUserId, current.suggestedReady)) return
+        val switched = current.suggestedUserId != null && current.suggestedUserId != userId
+        if (switched) {
+            suggestedJob?.cancel()
+            stateFlow.update {
+                it.copy(suggested = emptyList(), notice = "", suggestedReady = false, suggestedUserId = userId, article = null)
+            }
+        } else if (suggestedJob?.isActive == true) {
+            return
+        }
+        stateFlow.update { it.copy(suggestedUserId = userId) }
+        suggestedJob = viewModelScope.launch {
+            val suggested = runCatching { guides.suggested() }.getOrNull() ?: return@launch
+            if (stateFlow.value.suggestedUserId != userId) return@launch
+            stateFlow.update {
+                it.copy(
+                    suggested = suggested.items,
+                    notice = suggested.noticeTr,
+                    suggestedReady = true,
+                    suggestedUserId = userId,
+                )
+            }
+        }
+    }
 
     fun load(slug: String? = null) {
         viewModelScope.launch {
@@ -41,6 +70,7 @@ class GuideViewModel @Inject constructor(
                     categories = categories,
                     suggested = suggested?.items ?: it.suggested,
                     notice = suggested?.noticeTr ?: it.notice,
+                    suggestedReady = suggested != null || it.suggestedReady,
                 )
             }
             refresh(reset = true)
