@@ -39,6 +39,12 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | GET | `/api/v1/prenatal-tests` | Oturumdaki kullanıcının tahlil ve kontrol planı. Pencere gebelik gününden hesaplanır. Geçmiş pencere eksik tahlil sayılmaz. Başka kullanıcının notu ve dosyası dönmez |
 | POST/PATCH/DELETE | `/api/v1/prenatal-tests/items` | Tanım satırını veya özel kontrolü yazar. Randevu silinince hatırlatma da silinir. Başka kullanıcı 404 |
 | POST | `/api/v1/prenatal-tests/items/{id}/attachments` | PDF, JPEG veya PNG. En fazla 8 MB. Kısa süreli imzalı adres döner. Herkese açık adres üretilmez |
+| GET | `/api/v1/pregnancy-guide/categories` | Aktif kategoriler |
+| GET | `/api/v1/pregnancy-guide` | Yayımlanmış yazılar. `category`, `q`, `saved=1`, `offset`. Sayfa 20. Taslak dönmez |
+| GET | `/api/v1/pregnancy-guide/suggested` | Gebelik gününe uyan genel yazılar. Kişiye özel tıbbi tavsiye değildir |
+| GET | `/api/v1/pregnancy-guide/{slug}` | Yayımlanmış yazı ve kaynaklar. Eşleşen `If-None-Match` 304 döner |
+| POST/DELETE | `/api/v1/pregnancy-guide/{slug}/save` | Yalnız yayımlanmış yazıyı kaydeder veya kaydı kaldırır |
+| GET/POST/PATCH | `/api/v1/admin/pregnancy-guide` | `content.view` okur. `content.edit` taslak yazar. Yayın `content.publish` ve mevcut editoryal adımları kullanır |
 | GET/DELETE | `/api/v1/prenatal-tests/attachments/{id}` | Sahibin dosyasını özel olarak açar veya siler. Başka kullanıcı 404 |
 | GET/POST/PATCH | `/api/v1/admin/prenatal-tests` | Tanım kataloğu. `content.view` okur, `content.edit` yazar. Kullanıcı notu ve dosyası yoktur |
 | GET | `/api/v1/baby-names/traits` | İsim karakterleri. `key` ve Türkçe `name` |

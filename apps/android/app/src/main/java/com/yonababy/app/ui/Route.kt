@@ -37,6 +37,7 @@ sealed interface Route {
     data object Journal : Route
     data object HospitalBag : Route
     data object Prenatal : Route
+    data object Guide : Route
     data object Story : Route
     data object Reminders : Route
     data object Couple : Route

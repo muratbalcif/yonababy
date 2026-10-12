@@ -3,10 +3,12 @@ import UniformTypeIdentifiers
 
 struct PrenatalView: View {
     @Bindable var model: PrenatalViewModel
+    @Bindable var guide: GuideViewModel
     var onClose: () -> Void
     @State private var selected: PrenatalItem?
     @State private var adding = false
     @State private var draftName = ""
+    @State private var guideSlug: String?
 
     private var english: Bool {
         Locale.current.language.languageCode?.identifier == "en"
@@ -42,11 +44,16 @@ struct PrenatalView: View {
                 }
             }
             .sheet(item: $selected) { item in
-                PrenatalDetail(item: item, english: english) { body in
-                    Task { await model.save(item, body) }
-                } onFile: { data, type in
-                    Task { await model.attach(item, bytes: data, contentType: type) }
-                }
+                PrenatalDetail(
+                    item: item,
+                    english: english,
+                    onSave: { body in Task { await model.save(item, body) } },
+                    onGuide: { slug in
+                        selected = nil
+                        guideSlug = slug
+                    },
+                    onFile: { data, type in Task { await model.attach(item, bytes: data, contentType: type) } }
+                )
             }
             .alert("Yeni kontrol ekle", isPresented: $adding) {
                 TextField("Kontrol adı", text: $draftName)
@@ -56,6 +63,9 @@ struct PrenatalView: View {
                     Task { await model.addCustom(name) }
                 }
                 Button("Vazgeç", role: .cancel) { draftName = "" }
+            }
+            .fullScreenCover(isPresented: Binding(get: { guideSlug != nil }, set: { if !$0 { guideSlug = nil } })) {
+                GuideView(model: guide, slug: guideSlug, onClose: { guideSlug = nil })
             }
         }
         .task { await model.load() }
@@ -107,6 +117,7 @@ private struct PrenatalDetail: View {
     var item: PrenatalItem
     var english: Bool
     var onSave: (PrenatalWrite) -> Void
+    var onGuide: (String) -> Void
     var onFile: (Data, String) -> Void
     @State private var status: String
     @State private var appointment = ""
@@ -117,10 +128,11 @@ private struct PrenatalDetail: View {
     @State private var reminder = ""
     @State private var picking = false
 
-    init(item: PrenatalItem, english: Bool, onSave: @escaping (PrenatalWrite) -> Void, onFile: @escaping (Data, String) -> Void) {
+    init(item: PrenatalItem, english: Bool, onSave: @escaping (PrenatalWrite) -> Void, onGuide: @escaping (String) -> Void, onFile: @escaping (Data, String) -> Void) {
         self.item = item
         self.english = english
         self.onSave = onSave
+        self.onGuide = onGuide
         self.onFile = onFile
         _status = State(initialValue: item.status)
         _appointment = State(initialValue: item.appointmentAt ?? "")
@@ -140,6 +152,10 @@ private struct PrenatalDetail: View {
                     Text(PrenatalText.screening(item, english: english))
                     if let source = item.sourceName {
                         Text("Kaynak: \(source) \(item.guidelineVersion ?? "")")
+                    }
+                    if let slug = item.guideSlug {
+                        Button("İlgili yazıyı oku") { onGuide(slug) }
+                            .frame(minHeight: 48)
                     }
                 }
                 TextField("Durum", text: $status)

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -61,6 +62,7 @@ import com.yonababy.app.state.UiState
 import com.yonababy.app.ui.Border
 import com.yonababy.app.ui.ErrorRed
 import com.yonababy.app.ui.Page
+import com.yonababy.app.ui.Fuchsia
 import com.yonababy.app.ui.TextPrimary
 import com.yonababy.app.ui.TextSecondary
 import com.yonababy.app.ui.White
@@ -108,6 +110,8 @@ fun HomeScreen(
     onBabyDevelop: () -> Unit,
     onHospitalBag: () -> Unit,
     onPrenatal: () -> Unit,
+    guideCards: List<com.yonababy.app.feature.guide.model.GuideCard> = emptyList(),
+    onOpenGuide: (String?) -> Unit = {},
 ) {
     val spiritOn = state.preferences.spirit
     val pregnancy = state.pregnancy
@@ -203,6 +207,22 @@ fun HomeScreen(
                         waiting -> CountedCard(cards, "home") { TodaySkeleton(120.dp) }
                         failed -> CountedCard(cards, "home") { TodayRetry(onRetryDaily) }
                         daily != null -> CountedCard(cards, "home") { TodayDailyCard(daily, onDaily) }
+                    }
+                }
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.guide_home_title), style = SectionTitle, color = TextPrimary)
+                if (guideCards.isEmpty()) {
+                    TextButton(onClick = { onOpenGuide(null) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.guide_open), color = Fuchsia)
+                    }
+                } else {
+                    guideCards.take(3).forEach { card ->
+                        TextButton(onClick = { onOpenGuide(card.slug) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(card.titleTr, color = TextPrimary)
+                        }
                     }
                 }
             }

@@ -18,6 +18,10 @@ struct BabyView: View {
                     .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.fuchsia)
                     .frame(minHeight: 48, alignment: .leading)
+                Button("Bu haftaya uygun yazılar") { shell.openGuide() }
+                    .font(YonababyFont.cardTitle)
+                    .foregroundStyle(YonababyColor.fuchsia)
+                    .frame(minHeight: 48, alignment: .leading)
                     .accessibilityLabel("Tahlil ve Kontrollerim")
                 if home.board == nil && home.busy {
                     ProgressView("Yükleniyor")

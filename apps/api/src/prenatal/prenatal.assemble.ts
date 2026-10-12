@@ -6,6 +6,7 @@ import {
   prenatalWindow,
   type PrenatalBucket,
 } from '@yonababy/shared';
+import { prenatalGuideSlug } from '../guide/guide.links.js';
 import type { PrenatalDefinition, PrenatalUserRow } from './prenatal.model.js';
 
 export type PrenatalItemView = {
@@ -24,6 +25,7 @@ export type PrenatalItemView = {
   mandatory: false;
   sourceName: string | null;
   sourceUrl: string | null;
+  guideSlug: string | null;
   guidelineVersion: string | null;
   windowStart: string | null;
   windowEnd: string | null;
@@ -118,6 +120,7 @@ function viewDefinition(item: PrenatalDefinition, row: PrenatalUserRow | null, s
     mandatory: false,
     sourceName: item.sourceName,
     sourceUrl: item.sourceUrl,
+    guideSlug: prenatalGuideSlug(item.code),
     guidelineVersion: item.guidelineVersion,
     windowStart: window.start,
     windowEnd: window.end,
@@ -152,6 +155,7 @@ function viewCustom(row: PrenatalUserRow, today: string): PrenatalItemView {
     mandatory: false,
     sourceName: null,
     sourceUrl: null,
+    guideSlug: null,
     guidelineVersion: null,
     windowStart: null,
     windowEnd: null,

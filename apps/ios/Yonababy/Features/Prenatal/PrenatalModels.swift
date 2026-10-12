@@ -32,6 +32,7 @@ struct PrenatalItem: Decodable, Equatable, Identifiable, Sendable {
     var sourceName: String?
     var sourceUrl: String?
     var guidelineVersion: String?
+    var guideSlug: String? = nil
     var windowStart: String?
     var windowEnd: String?
     var pastWindow: Bool
@@ -51,7 +52,7 @@ struct PrenatalItem: Decodable, Equatable, Identifiable, Sendable {
     enum CodingKeys: String, CodingKey {
         case recordId = "id"
         case definitionId, custom, titleTr, titleEn, descriptionTr, descriptionEn, category, testKind
-        case recommendationType, screeningGroup, alternative, mandatory, sourceName, sourceUrl, guidelineVersion
+        case recommendationType, screeningGroup, alternative, mandatory, sourceName, sourceUrl, guidelineVersion, guideSlug
         case windowStart, windowEnd, pastWindow, status, appointmentAt, completedAt, doctorName, hospitalName
         case notes, reminderEnabled, reminderAt, attachmentCount, bucket
     }

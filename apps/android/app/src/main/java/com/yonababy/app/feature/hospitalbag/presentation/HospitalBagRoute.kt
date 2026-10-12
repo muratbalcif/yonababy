@@ -9,9 +9,9 @@ import com.yonababy.app.feature.hospitalbag.page.HospitalBagScreen
 import com.yonababy.app.feature.hospitalbag.viewmodel.HospitalBagViewModel
 
 @Composable
-fun HospitalBagRoute(onBack: () -> Unit) {
+fun HospitalBagRoute(onBack: () -> Unit, onOpenGuide: () -> Unit = {}) {
     val model: HospitalBagViewModel = hiltViewModel()
     val state by model.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { model.load() }
-    HospitalBagScreen(state, model, onBack)
+    HospitalBagScreen(state, model, onBack, onOpenGuide)
 }

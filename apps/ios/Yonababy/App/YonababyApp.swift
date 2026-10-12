@@ -172,10 +172,13 @@ struct RootView: View {
             }
         }
         .fullScreenCover(isPresented: $model.bagOpen) {
-            HospitalBagView(model: model.bagScreen, onClose: { model.bagOpen = false })
+            HospitalBagView(model: model.bagScreen, guide: model.guideScreen, onClose: { model.bagOpen = false })
         }
         .fullScreenCover(isPresented: $model.prenatalOpen) {
-            PrenatalView(model: model.prenatalScreen, onClose: { model.prenatalOpen = false })
+            PrenatalView(model: model.prenatalScreen, guide: model.guideScreen, onClose: { model.prenatalOpen = false })
+        }
+        .fullScreenCover(isPresented: $model.guideOpen, onDismiss: { model.guideSlug = nil }) {
+            GuideView(model: model.guideScreen, slug: model.guideSlug, onClose: { model.guideOpen = false })
         }
         .fullScreenCover(isPresented: $model.journalOpen) {
             JournalFlowView(

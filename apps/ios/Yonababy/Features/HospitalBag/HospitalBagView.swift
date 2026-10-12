@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HospitalBagView: View {
     @Bindable var model: HospitalBagViewModel
+    @Bindable var guide: GuideViewModel
     var onClose: () -> Void
     @State private var editor: HospitalBagItem?
     @State private var adding = false
@@ -9,6 +10,7 @@ struct HospitalBagView: View {
     @State private var draftQuantity = "1"
     @State private var draftNote = ""
     @State private var draftCategory = ""
+    @State private var guideOpen = false
 
     private var english: Bool {
         Locale.current.language.languageCode?.identifier == "en"
@@ -24,6 +26,10 @@ struct HospitalBagView: View {
                         Text("Öneriler").tag("guides")
                     }
                     .pickerStyle(.segmented)
+                    Button("Doğuma hazırlık yazıları") { guideOpen = true }
+                        .font(YonababyFont.cardTitle)
+                        .foregroundStyle(YonababyColor.fuchsia)
+                        .frame(minHeight: 48)
                     if model.page == "lists" {
                         HospitalBagListsSection(model: model, english: english)
                     } else if model.page == "guides" {
@@ -57,6 +63,9 @@ struct HospitalBagView: View {
             }
         }
         .task { await model.load() }
+        .fullScreenCover(isPresented: $guideOpen) {
+            GuideView(model: guide, slug: "dogum-oncesi-hekim-gorusmesi", onClose: { guideOpen = false })
+        }
         .alert("Listeyi sıfırla", isPresented: $model.confirmReset) {
             Button("Vazgeç", role: .cancel) {}
             Button("Listeyi sıfırla", role: .destructive) { Task { await model.reset() } }

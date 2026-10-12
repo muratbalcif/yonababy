@@ -95,10 +95,10 @@ class MemoryBag implements HospitalBagDb {
 describe('hospital bag', () => {
   it('lists four categories and does not duplicate catalog codes', () => {
     expect(hospitalBagCategories.map((row) => row.code)).toEqual(['MOTHER', 'BABY', 'DOCUMENTS', 'COMPANION']);
-    expect(hospitalBagItems.filter((row) => row.categoryCode === 'MOTHER')).toHaveLength(30);
-    expect(hospitalBagItems.filter((row) => row.categoryCode === 'BABY')).toHaveLength(19);
-    expect(hospitalBagItems.filter((row) => row.categoryCode === 'DOCUMENTS')).toHaveLength(12);
-    expect(hospitalBagItems.filter((row) => row.categoryCode === 'COMPANION')).toHaveLength(10);
+    expect(hospitalBagItems.filter((row) => row.categoryCode === 'MOTHER')).toHaveLength(38);
+    expect(hospitalBagItems.filter((row) => row.categoryCode === 'BABY')).toHaveLength(25);
+    expect(hospitalBagItems.filter((row) => row.categoryCode === 'DOCUMENTS')).toHaveLength(14);
+    expect(hospitalBagItems.filter((row) => row.categoryCode === 'COMPANION')).toHaveLength(14);
     expect(new Set(hospitalBagItems.map((row) => row.code)).size).toBe(hospitalBagItems.length);
   });
 
@@ -149,10 +149,10 @@ describe('hospital bag', () => {
 
   it('offers five starter packs and keeps a packed item when the pack is added again', async () => {
     expect(hospitalBagPacks.map((pack) => pack.code)).toEqual(['MOTHER_BAG', 'BABY_BAG', 'DOCUMENTS_BAG', 'COMPANION_BAG', 'FULL_BAG']);
-    expect(packItemCodes(['MOTHER'])).toHaveLength(30);
-    expect(packItemCodes(['BABY'])).toHaveLength(19);
-    expect(packItemCodes(['DOCUMENTS'])).toHaveLength(12);
-    expect(packItemCodes(['COMPANION'])).toHaveLength(10);
+    expect(packItemCodes(['MOTHER'])).toHaveLength(38);
+    expect(packItemCodes(['BABY'])).toHaveLength(25);
+    expect(packItemCodes(['DOCUMENTS'])).toHaveLength(14);
+    expect(packItemCodes(['COMPANION'])).toHaveLength(14);
     expect(packItemCodes(['MOTHER', 'BABY', 'DOCUMENTS', 'COMPANION'])).toHaveLength(hospitalBagItems.length);
     expect(hospitalBagGuides.map((guide) => guide.titleTr)).toEqual([
       'Doğum çantası ne zaman hazırlanabilir?',

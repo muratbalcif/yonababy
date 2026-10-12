@@ -126,11 +126,17 @@ class AppViewModel @Inject constructor(
         stateFlow.update { it.copy(route = Route.Prenatal, prenatalOrigin = origin, error = null) }
     }
 
+    fun openGuide(slug: String? = null) {
+        val current = stateFlow.value
+        val origin = if (current.route == Route.Guide) current.guideOrigin ?: Route.Home else current.route
+        stateFlow.update { it.copy(route = Route.Guide, guideOrigin = origin, guideSlug = slug, error = null) }
+    }
+
     fun openTab(tab: MainTab) {
         val state = stateFlow.value
-        val next = tabRoot(state.route, tab, state.dailyOrigin, state.bagOrigin, state.prenatalOrigin) ?: return
+        val next = tabRoot(state.route, tab, state.dailyOrigin, state.bagOrigin, state.prenatalOrigin, state.guideOrigin) ?: return
         shell.dailyBack = null
-        stateFlow.update { it.copy(dailyOrigin = null, bagOrigin = null, bagReturn = null, prenatalOrigin = null) }
+        stateFlow.update { it.copy(dailyOrigin = null, bagOrigin = null, bagReturn = null, prenatalOrigin = null, guideOrigin = null, guideSlug = null) }
         when (next) {
             Route.Home -> openHome()
             Route.Pregnancy -> shell.signal(ShellSignal.OpenPregnancy)
@@ -142,6 +148,18 @@ class AppViewModel @Inject constructor(
     }
 
     fun backWithinShell() {
+        if (stateFlow.value.route == Route.Guide) {
+            val origin = stateFlow.value.guideOrigin ?: Route.Home
+            stateFlow.update { it.copy(guideOrigin = null, guideSlug = null) }
+            when (origin) {
+                Route.Home -> openHome()
+                Route.Profile -> openProfile()
+                Route.Pregnancy -> shell.signal(com.yonababy.app.session.ShellSignal.OpenPregnancy)
+                Route.Content, Route.Spirit -> openSpirit()
+                else -> move(origin)
+            }
+            return
+        }
         if (stateFlow.value.route == Route.Prenatal) {
             val origin = stateFlow.value.prenatalOrigin ?: Route.Home
             stateFlow.update { it.copy(prenatalOrigin = null) }

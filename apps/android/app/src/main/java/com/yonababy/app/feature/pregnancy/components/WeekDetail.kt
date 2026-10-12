@@ -103,6 +103,7 @@ fun WeekDetail(
     onOpenMemories: () -> Unit,
     onRetryMemories: () -> Unit,
     onPrenatal: () -> Unit = {},
+    onGuide: () -> Unit = {},
 ) {
     val weekLine = weekLine(state)
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -159,6 +160,15 @@ fun WeekDetail(
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .clickable(onClick = onPrenatal)
+                .semantics { role = Role.Button },
+        )
+        Text(
+            stringResource(R.string.guide_week_link),
+            color = Fuchsia,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .clickable(onClick = onGuide)
                 .semantics { role = Role.Button },
         )
         BabyWorld(babyName, memories, onChooseName, onAddMemory, onOpenMemory, onOpenMemories, onRetryMemories)

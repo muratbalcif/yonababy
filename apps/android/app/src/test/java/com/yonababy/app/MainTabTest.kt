@@ -34,6 +34,10 @@ class MainTabTest {
         assertEquals(MainTab.Home, activeTab(Route.Prenatal, prenatalOrigin = Route.Home))
         assertEquals(MainTab.Pregnancy, activeTab(Route.Prenatal, prenatalOrigin = Route.Week(12)))
         assertEquals(MainTab.Profile, activeTab(Route.Prenatal, prenatalOrigin = Route.Settings))
+        assertEquals(MainTab.Home, activeTab(Route.Guide, guideOrigin = Route.Home))
+        assertEquals(MainTab.Pregnancy, activeTab(Route.Guide, guideOrigin = Route.Week(31)))
+        assertEquals(MainTab.Home, activeTab(Route.Guide, guideOrigin = Route.Prenatal, prenatalOrigin = Route.Home))
+        assertNull(tabRoot(Route.Guide, MainTab.Home, guideOrigin = Route.Home))
         assertNull(tabRoot(Route.Prenatal, MainTab.Pregnancy, prenatalOrigin = Route.Week(12)))
     }
 

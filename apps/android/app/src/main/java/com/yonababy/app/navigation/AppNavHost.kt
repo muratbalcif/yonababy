@@ -142,7 +142,7 @@ fun AppNavHost() {
             onShellVisible = model::syncNoticeAccess,
         ) {
         Surface(modifier = Modifier.fillMaxSize(), color = Cream) {
-            val tab = activeTab(state.route, state.dailyOrigin, state.bagOrigin, state.prenatalOrigin)
+            val tab = activeTab(state.route, state.dailyOrigin, state.bagOrigin, state.prenatalOrigin, state.guideOrigin)
             if (tab == null) {
                 Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                     Box(Modifier.weight(1f)) {
@@ -322,6 +322,7 @@ private fun ShellRoutes(
             onReminders = model::openReminders,
             onHospitalBag = { model.openHospitalBag() },
             onPrenatal = { model.openPrenatal() },
+            onGuide = { model.openGuide(it) },
             onBabyDevelop = { model.openTab(MainTab.Pregnancy) },
         )
         Route.Story -> StoryRoute(state, model::backWithinShell) { entry ->
@@ -352,8 +353,9 @@ private fun ShellRoutes(
         )
         Route.Readings -> ReadingsRoute(state.dailyReadings, state.dailyDate, state.dailyNotice, model::backWithinShell)
         Route.Journal -> JournalRoute(state.userId, state.role == "guest", state.pregnancy?.babyName, model::openContent, playPhoto)
-        Route.HospitalBag -> com.yonababy.app.feature.hospitalbag.presentation.HospitalBagRoute(model::backWithinShell)
-        Route.Prenatal -> com.yonababy.app.feature.prenatal.presentation.PrenatalRoute(model::backWithinShell)
+        Route.HospitalBag -> com.yonababy.app.feature.hospitalbag.presentation.HospitalBagRoute(model::backWithinShell) { model.openGuide("dogum-oncesi-hekim-gorusmesi") }
+        Route.Prenatal -> com.yonababy.app.feature.prenatal.presentation.PrenatalRoute(model::backWithinShell) { model.openGuide(it) }
+        Route.Guide -> com.yonababy.app.feature.guide.presentation.GuideRoute(state.guideSlug, model::backWithinShell)
         Route.Reminders -> ReminderRoute(
             state.role == "guest",
             state.dailyNotify,
@@ -465,7 +467,7 @@ private fun ShellRoutes(
         Route.About -> AboutScreen()
         Route.Deletion -> DeletionRoute(state)
         Route.Link -> LinkScreen()
-        is Route.Week -> WeekRoute(state, model::backWithinShell, model::openJournal, model::openBabyName, model::openPrenatal)
+        is Route.Week -> WeekRoute(state, model::backWithinShell, model::openJournal, model::openBabyName, model::openPrenatal) { model.openGuide(null) }
         else -> Unit
     }
 }

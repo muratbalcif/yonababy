@@ -27,6 +27,9 @@ Tahlil ve Kontrollerim ana sayfadaki Yaklaşan Kontroller, Bebeğim ekranı ve p
 ## Doğum çantası
 Android ve iOS aynı `GET /api/v1/hospital-bag` yanıtını kullanır. Ekranın iç sekmeleri Çantam, Hazır Listeler ve Önerilerdir. Alt menü değişmez; açıldığı sekme seçili kalır. Misafir de sunucu kullanıcısıdır; hesap bağlanınca aynı kullanıcı kimliği ve işaretler kalır. Başarısız kayıt önceki durumu ekranda bırakır.
 
+## Gebelik Rehberi
+Android ve iOS yayımlanmış yazıları `GET /api/v1/pregnancy-guide` ile okur. Ana sayfa, Bebeğim, tahlil satırı ve doğum çantası aynı ekranı açar. Alt menü değişmez; geri, açıldığı sayfaya döner. Hafta önerisi sunucudaki gebelik gününü kullanır ve kişiye özel tavsiye değildir. Önceden açılmış yazı ağ kesilince yerelde kalır. Taslak listede yoktur.
+
 ## İçerik sunumu
 Gebelik bilgisi ile manevi içerik görsel ve metinsel olarak ayrıştırılır. Manevi modül tercihe bağlıdır. Kaynak bilgisi içerik detayında görülebilir.
 

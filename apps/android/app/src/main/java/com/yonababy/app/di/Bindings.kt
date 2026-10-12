@@ -24,6 +24,8 @@ import com.yonababy.app.feature.daily.DailyReminder
 import com.yonababy.app.feature.daily.domain.DailyAlarm
 import com.yonababy.app.feature.daily.domain.repository.DailyRepository
 import com.yonababy.app.feature.forum.data.ForumRepositoryImpl
+import com.yonababy.app.feature.guide.data.repository.GuideRepositoryImpl
+import com.yonababy.app.feature.guide.domain.repository.GuideRepository
 import com.yonababy.app.feature.hospitalbag.data.repository.HospitalBagRepositoryImpl
 import com.yonababy.app.feature.hospitalbag.domain.repository.HospitalBagRepository
 import com.yonababy.app.feature.prenatal.data.repository.PrenatalRepositoryImpl
@@ -80,6 +82,7 @@ abstract class Bindings {
     @Binds @Singleton abstract fun journalPhotos(impl: JournalPhotoRepositoryImpl): JournalPhotoRepository
     @Binds @Singleton abstract fun reminderRepository(impl: ReminderRepositoryImpl): ReminderRepository
     @Binds @Singleton abstract fun hospitalBagRepository(impl: HospitalBagRepositoryImpl): HospitalBagRepository
+    @Binds @Singleton abstract fun guideRepository(impl: GuideRepositoryImpl): GuideRepository
     @Binds @Singleton abstract fun prenatalRepository(impl: PrenatalRepositoryImpl): PrenatalRepository
     @Binds @Singleton abstract fun coupleRepository(impl: CoupleRepositoryImpl): CoupleRepository
     @Binds @Singleton abstract fun babyNameRepository(impl: BabyNameRepositoryImpl): BabyNameRepository

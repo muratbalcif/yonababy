@@ -31,6 +31,7 @@ data class PrenatalItem(
     val mandatory: Boolean = false,
     val sourceName: String? = null,
     val sourceUrl: String? = null,
+    val guideSlug: String? = null,
     val guidelineVersion: String? = null,
     val windowStart: String? = null,
     val windowEnd: String? = null,

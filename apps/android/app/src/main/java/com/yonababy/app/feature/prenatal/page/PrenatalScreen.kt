@@ -57,7 +57,7 @@ private val SoftPink = Color(0xFFFAF1F6)
 private val CardShape = RoundedCornerShape(22.dp)
 
 @Composable
-fun PrenatalScreen(state: PrenatalUi, actions: PrenatalActions, onBack: () -> Unit) {
+fun PrenatalScreen(state: PrenatalUi, actions: PrenatalActions, onBack: () -> Unit, onOpenGuide: (String) -> Unit = {}) {
     val english = LocalConfiguration.current.locales[0].language == "en"
     val board = state.board
     var selected by remember { mutableStateOf<PrenatalItem?>(null) }
@@ -107,7 +107,7 @@ fun PrenatalScreen(state: PrenatalUi, actions: PrenatalActions, onBack: () -> Un
         }
     }
     selected?.let { item ->
-        PrenatalDetail(item, english, actions, onClose = { selected = null })
+        PrenatalDetail(item, english, actions, onOpenGuide, onClose = { selected = null })
     }
     if (adding) {
         AlertDialog(
@@ -144,7 +144,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(
 }
 
 @Composable
-private fun PrenatalDetail(item: PrenatalItem, english: Boolean, actions: PrenatalActions, onClose: () -> Unit) {
+private fun PrenatalDetail(item: PrenatalItem, english: Boolean, actions: PrenatalActions, onOpenGuide: (String) -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var status by remember(item.id, item.status) { mutableStateOf(item.status) }
@@ -171,6 +171,9 @@ private fun PrenatalDetail(item: PrenatalItem, english: Boolean, actions: Prenat
                 Text(prenatalKindLabel(item.testKind, english), style = Body, color = Fuchsia)
                 Text(prenatalScreeningNote(item, english), style = BodySmall, color = TextSecondary)
                 item.sourceName?.let { Text(stringResource(R.string.prenatal_source, it, item.guidelineVersion.orEmpty()), style = BodySmall) }
+                item.guideSlug?.let { slug ->
+                    TextButton(onClick = { onOpenGuide(slug) }) { Text(stringResource(R.string.guide_related), color = Fuchsia) }
+                }
                 OutlinedTextField(status, { status = it.take(40) }, label = { Text(stringResource(R.string.prenatal_status)) })
                 OutlinedTextField(appointment, { appointment = it.take(40) }, label = { Text(stringResource(R.string.prenatal_appointment)) })
                 OutlinedTextField(doctor, { doctor = it.take(120) }, label = { Text(stringResource(R.string.prenatal_doctor)) })

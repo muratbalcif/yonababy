@@ -50,6 +50,11 @@
 | PrenatalTestDefinition | id, code, titleTr, titleEn, descriptionTr, descriptionEn, startDay, endDay, category, testKind, recommendationType, screeningGroup, sourceName, sourceUrl, guidelineVersion, isActive, sortOrder | Katalog tanımı. Aralık gebelik günüdür. Kod tektir |
 | UserPrenatalTest | id, userId, pregnancyId, definitionId, customTitle, status, appointmentAt, completedAt, doctorName, hospitalName, notes, reminderEnabled, reminderAt, reminderSentAt | Kişisel plan. Gebelik tarihi değişince satır yeniden yazılmaz. Aynı gebelikte aynı tanım bir kez durur |
 | PrenatalTestAttachment | id, userTestId, storageKey, originalFileName, mimeType, size, createdAt | Sonuç belgesi. Gövde veritabanında durmaz. Herkese açık adres yoktur |
+| BlogCategory | id, slug, titleTr, titleEn, description, sortOrder, isActive | Gebelik Rehberi kategorisi. Slug tektir |
+| BlogArticle | id, slug, categoryId, titleTr, summaryTr, bodyTr, coverImageKey, minPregnancyDay, maxPregnancyDay, readingMinutes, status, publishedAt, reviewedAt, reviewedById, authorId, version, sortOrder | Taslak mobil listeye girmez. İngilizce gövde yoktur. Slug tektir |
+| BlogArticleSource | id, articleId, sourceTitle, publisher, sourceUrl, publicationYear, publicationNumber, sourcePageStart, sourcePageEnd, verifiedAt | Sayfa aralığı zorunludur |
+| BlogArticleRevision | id, articleId, version, bodyTr, summaryTr | Kayıt önceki gövdeyi tutar. Seed mevcut slug’ı yeniden yazmaz |
+| BlogBookmark | userId, articleId | Yayımlanmış yazı kaydı. Kullanıcı sağlık verisi taşımaz |
 | HospitalBagTemplate | id, code, titleTr, titleEn, descriptionTr, descriptionEn, sortOrder, isActive | Hazır liste paketi. Kod tektir. Kullanıcı satırını silmez |
 | HospitalBagTemplateItem | id, templateId, itemId, sortOrder | Paketteki hazır ürün. Aynı pakette aynı ürün bir kez durur |
 | HospitalBagGuide | id, code, titleTr, titleEn, bodyTr, bodyEn, sortOrder, isActive | Doğum çantası önerisi. Tıbbi zorunluluk değildir |

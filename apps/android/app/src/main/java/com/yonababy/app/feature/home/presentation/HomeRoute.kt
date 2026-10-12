@@ -54,7 +54,10 @@ fun HomeRoute(
     onBabyDevelop: () -> Unit,
     onHospitalBag: () -> Unit,
     onPrenatal: () -> Unit,
+    onGuide: (String?) -> Unit,
 ) {
+    val guides: com.yonababy.app.feature.guide.viewmodel.GuideViewModel = hiltViewModel()
+    val guideState by guides.state.collectAsStateWithLifecycle()
     val home: HomeViewModel = hiltViewModel()
     val pregnancy: PregnancyViewModel = hiltViewModel()
     val daily: DailyViewModel = hiltViewModel()
@@ -68,6 +71,7 @@ fun HomeRoute(
             daily.loadForHome()
             home.loadUnread()
             home.loadVisit()
+            guides.load(null)
         }
         home.loadJournal()
     }
@@ -128,6 +132,8 @@ fun HomeRoute(
         onBabyDevelop = onBabyDevelop,
         onHospitalBag = onHospitalBag,
         onPrenatal = onPrenatal,
+        guideCards = guideState.suggested,
+        onOpenGuide = onGuide,
     )
     if (birth.open) {
         BirthDialog(

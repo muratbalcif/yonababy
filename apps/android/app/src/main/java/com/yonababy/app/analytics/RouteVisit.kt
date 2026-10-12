@@ -32,6 +32,7 @@ fun routeVisit(route: Route): RouteVisit? = when (route) {
     Route.Journal -> visit("journal", "Journal")
     Route.HospitalBag -> visit("hospital_bag", "HospitalBag")
     Route.Prenatal -> visit("prenatal_tests", "PrenatalTests")
+    Route.Guide -> visit("pregnancy_guide", "PregnancyGuide")
     Route.Story -> visit("story", "Story")
     Route.Reminders -> visit("reminders", "Reminders")
     Route.Couple -> visit("couple", "Couple")

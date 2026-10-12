@@ -64,6 +64,9 @@ model User {
   storyBookPurchases      StoryBookPurchase[]
   hospitalBagItems        UserHospitalBagItem[]
   prenatalTests           UserPrenatalTest[]
+  blogBookmarks           BlogBookmark[]
+  authoredGuides          BlogArticle[] @relation("GuideAuthor")
+  reviewedGuides          BlogArticle[] @relation("GuideReviewer")
 }
 
 model IdentityProviderAccount {
@@ -1165,4 +1168,92 @@ model PrenatalTestAttachment {
   userTest         UserPrenatalTest @relation(fields: [userTestId], references: [id], onDelete: Restrict)
 
   @@index([userTestId])
+}
+
+model BlogCategory {
+  id          String        @id @default(uuid()) @db.Uuid
+  slug        String        @unique
+  titleTr     String
+  titleEn     String
+  description String?
+  sortOrder   Int
+  isActive    Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt @default(now())
+  articles    BlogArticle[]
+
+  @@index([isActive, sortOrder])
+}
+
+model BlogArticle {
+  id               String               @id @default(uuid()) @db.Uuid
+  slug             String               @unique
+  categoryId       String               @db.Uuid
+  titleTr          String
+  summaryTr        String
+  bodyTr           String
+  coverImageKey    String?
+  minPregnancyDay  Int?
+  maxPregnancyDay  Int?
+  readingMinutes   Int
+  status           String
+  version          Int                  @default(1)
+  authorId         String?              @db.Uuid
+  publishedAt      DateTime?
+  reviewedAt       DateTime?
+  reviewedById     String?              @db.Uuid
+  sortOrder        Int
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt @default(now())
+  category         BlogCategory         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  author           User?                @relation("GuideAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  reviewer         User?                @relation("GuideReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+  sources          BlogArticleSource[]
+  revisions        BlogArticleRevision[]
+  bookmarks        BlogBookmark[]
+
+  @@index([status, publishedAt])
+  @@index([categoryId, status])
+  @@index([minPregnancyDay, maxPregnancyDay])
+}
+
+model BlogArticleSource {
+  id                String      @id @default(uuid()) @db.Uuid
+  articleId         String      @db.Uuid
+  sourceTitle       String
+  publisher         String
+  sourceUrl         String
+  publicationYear   Int
+  publicationNumber String
+  sourcePageStart   Int
+  sourcePageEnd     Int
+  verifiedAt        DateTime    @db.Date
+  article           BlogArticle @relation(fields: [articleId], references: [id], onDelete: Restrict)
+
+  @@index([articleId])
+}
+
+model BlogArticleRevision {
+  id        String      @id @default(uuid()) @db.Uuid
+  articleId String      @db.Uuid
+  version   Int
+  titleTr   String
+  summaryTr String
+  bodyTr    String
+  status    String
+  createdAt DateTime    @default(now())
+  article   BlogArticle @relation(fields: [articleId], references: [id], onDelete: Restrict)
+
+  @@unique([articleId, version])
+}
+
+model BlogBookmark {
+  userId    String      @db.Uuid
+  articleId String      @db.Uuid
+  createdAt DateTime    @default(now())
+  user      User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  article   BlogArticle @relation(fields: [articleId], references: [id], onDelete: Restrict)
+
+  @@id([userId, articleId])
+  @@index([userId, createdAt])
 }

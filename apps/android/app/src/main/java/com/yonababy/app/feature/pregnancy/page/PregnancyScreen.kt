@@ -29,6 +29,7 @@ fun PregnancyScreen(
     onOpenMemories: () -> Unit,
     onRetryMemories: () -> Unit,
     onPrenatal: () -> Unit = {},
+    onGuide: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize().background(Page).verticalScroll(rememberScrollState())) {
         WeekDetail(
@@ -45,6 +46,7 @@ fun PregnancyScreen(
             onOpenMemories,
             onRetryMemories,
             onPrenatal,
+            onGuide,
         )
         BannerAd()
     }
