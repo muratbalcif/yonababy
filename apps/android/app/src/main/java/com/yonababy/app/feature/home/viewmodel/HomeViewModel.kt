@@ -54,6 +54,7 @@ class HomeViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
+            launch { runCatching { spirit.preloadSpirit() } }
             val today = today()
             val showing = stateFlow.value.spirit
             if (showing?.date == today && !stateFlow.value.spiritError) {
