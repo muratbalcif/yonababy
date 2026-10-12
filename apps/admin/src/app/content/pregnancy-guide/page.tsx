@@ -60,6 +60,10 @@ export default function PregnancyGuidePage() {
   const [draft, setDraft] = useState<Article | null>(null);
   const [preview, setPreview] = useState(false);
   const [error, setError] = useState('');
+  const [importContent, setImportContent] = useState('');
+  const [importPreview, setImportPreview] = useState<{total:number;newArticles:number;existingArticles:number;newCategories:number}|null>(null);
+  const [importing, setImporting] = useState(false);
+  const [importMessage, setImportMessage] = useState('');
 
   async function load() {
     const params = new URLSearchParams();
@@ -74,6 +78,29 @@ export default function PregnancyGuidePage() {
   useEffect(() => {
     load().catch((reason: unknown) => setError(describeAdminError(reason)));
   }, []);
+
+  async function previewImport(file: File | undefined) {
+    if (!file) return;
+    setError(''); setImportPreview(null); setImportMessage('');
+    if (file.size > 2_000_000 || !file.name.toLowerCase().endsWith('.json')) { setError('En fazla 2 MB boyutunda JSON dosyası seçin.'); return; }
+    try {
+      const content = await file.text();
+      const result = await adminRequest<{total:number;newArticles:number;existingArticles:number;newCategories:number}>('/admin/pregnancy-guide/json-import/preview', { method: 'POST', body: JSON.stringify({ content }) });
+      setImportContent(content); setImportPreview(result);
+    } catch (reason) { setError(describeAdminError(reason)); }
+  }
+
+  async function confirmImport() {
+    if (!importPreview || importing || !window.confirm(`${importPreview.newArticles} yeni makale taslak olarak eklensin mi? Mevcut makaleler değiştirilmeyecek.`)) return;
+    setImporting(true); setError('');
+    try {
+      const result = await adminRequest<{added:number;skipped:number;categoriesAdded:number}>('/admin/pregnancy-guide/json-import', { method: 'POST', body: JSON.stringify({ content: importContent }) });
+      setImportMessage(`${result.added} taslak makale, ${result.categoriesAdded} kategori eklendi; ${result.skipped} mevcut makale korundu.`);
+      setImportPreview(null); setImportContent('');
+      await load();
+    } catch (reason) { setError(describeAdminError(reason)); }
+    finally { setImporting(false); }
+  }
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -116,7 +143,14 @@ export default function PregnancyGuidePage() {
   return (
     <section className="stack">
       <h1>Gebelik Rehberi</h1>
-      {error ? <p>{error}</p> : null}
+      {error ? <p role="alert">{error}</p> : null}
+      <section className="stack" style={{ padding: 20, border: '1px solid #eadfe6', borderRadius: 18, background: '#fff' }}>
+        <h2>JSON Taslak Makaleleri İçe Aktar</h2>
+        <p>2026 gebelik rehberi JSON dosyasını seçin. Önizlemeden sonra yalnızca eksik makaleler taslak olarak eklenir; mevcut içerikler korunur.</p>
+        <label>JSON dosyası <input type="file" accept=".json,application/json" onChange={(event) => void previewImport(event.target.files?.[0])} /></label>
+        {importPreview && <div role="status"><p>Toplam: {importPreview.total} · Yeni: {importPreview.newArticles} · Mevcut: {importPreview.existingArticles} · Yeni kategori: {importPreview.newCategories}</p><button type="button" disabled={importing || importPreview.newArticles === 0} onClick={() => void confirmImport()}>{importing ? 'Aktarılıyor…' : 'Taslakları İçe Aktar'}</button></div>}
+        {importMessage && <p role="status">{importMessage}</p>}
+      </section>
       <CategoryForm
         onSaved={load}
         onError={setError}

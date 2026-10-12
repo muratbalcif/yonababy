@@ -10,6 +10,16 @@ import { GuideAdminService } from './guide-admin.service.js';
 export class GuideAdminController {
   constructor(private readonly admin: GuideAdminService) {}
 
+  @Post('json-import/preview')
+  previewJsonImport(@CurrentAuth() principal: AccessPrincipal, @Body() body: { content?: string }) {
+    return this.admin.previewJsonImport(principal.userId, body?.content ?? '');
+  }
+
+  @Post('json-import')
+  importJson(@CurrentAuth() principal: AccessPrincipal, @Body() body: { content?: string }) {
+    return this.admin.importJson(principal.userId, body?.content ?? '');
+  }
+
   @Get()
   catalog(@CurrentAuth() principal: AccessPrincipal, @Query('status') status?: string, @Query('q') q?: string) {
     return this.admin.catalog(principal.userId, status, q);
