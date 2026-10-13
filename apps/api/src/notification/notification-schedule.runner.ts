@@ -33,6 +33,7 @@ type Composed = { draft: NoticeDraft } | { draft: null; reason: SkipReasonCode; 
 type ScheduleRuntime = {
   due(clock: string, date: string): Promise<ScheduleRecord[]>;
   finish?(row: ScheduleRecord, date: string): void;
+  recordRun?(row: ScheduleRecord, date: string, result: ScheduleTick, startedAt: Date, error?: string): Promise<void>;
   schedule(id: string): Promise<ScheduleRecord | null>;
   countEligible(type: NotificationType): Promise<number>;
   pageEligible(type: NotificationType, cursor?: string): Promise<string[]>;
@@ -53,7 +54,15 @@ export async function runNotificationSchedules(runtime: ScheduleRuntime, now: Da
   runtime.log(`${clock} schedule found: ${rows.length}`);
   totals.schedules = rows.length;
   for (const row of rows) {
-    const part = await runSchedule(runtime, row, date, Boolean(onlyId));
+    const startedAt = new Date();
+    let part: ScheduleTick;
+    try {
+      part = await runSchedule(runtime, row, date, Boolean(onlyId));
+      await runtime.recordRun?.(row, date, part, startedAt);
+    } catch (error) {
+      await runtime.recordRun?.(row, date, empty(row.time), startedAt, error instanceof Error ? error.message : 'unknown');
+      throw error;
+    }
     totals.sent += part.sent;
     totals.failed += part.failed;
     totals.skipped += part.skipped;
@@ -186,6 +195,7 @@ export class NotificationScheduleRunner {
   private runtime(): ScheduleRuntime {
     return {
       due: (clock, date) => this.due(clock, date),
+      recordRun: (row, date, result, startedAt, error) => this.recordRun(row, date, result, startedAt, error),
       finish: (row, date) => {
         this.finished.add(`${date}:${row.id}:${row.time}`);
       },
@@ -200,6 +210,25 @@ export class NotificationScheduleRunner {
       },
       log: (line) => this.logger.log(line),
     };
+  }
+
+  private async recordRun(row: ScheduleRecord, date: string, result: ScheduleTick, startedAt: Date, error?: string): Promise<void> {
+    await this.prisma.notificationScheduleRun.create({
+      data: {
+        scheduleId: row.id,
+        scheduleDate: date,
+        scheduledTime: row.time,
+        startedAt,
+        finishedAt: new Date(),
+        status: error ? 'failed' : 'completed',
+        sent: result.sent,
+        failed: result.failed,
+        skipped: result.skipped,
+        duplicate: result.duplicate,
+        skipReasons: result.skipReasons,
+        error: error?.slice(0, 1000) ?? null,
+      },
+    });
   }
 
   private async due(clock: string, date: string): Promise<ScheduleRecord[]> {
