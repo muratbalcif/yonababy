@@ -195,6 +195,15 @@ class AdsPolicyTest {
     }
 
     @Test
+    fun umpCachedPermissionAllowsAdsAfterConsentUpdateFailure() {
+        assertTrue(canShowAds(false, AgeStatus.Adult, ConsentStatus.Unknown, permitted = true))
+        assertFalse(canShowAds(false, AgeStatus.Adult, ConsentStatus.Unknown, permitted = false))
+        assertFalse(canShowAds(false, AgeStatus.Minor, ConsentStatus.Unknown, permitted = true))
+        assertFalse(canShowAds(true, AgeStatus.Adult, ConsentStatus.Unknown, permitted = true))
+        assertFalse(canShowAds(false, AgeStatus.Adult, ConsentStatus.Unknown, permitted = true, enabled = false))
+    }
+
+    @Test
     fun adultWithConsentOrNotRequiredCanSeeAdsUnlessPremium() {
         assertTrue(canShowAds(false, AgeStatus.Adult, ConsentStatus.Obtained, permitted = true))
         assertTrue(canShowAds(false, AgeStatus.Adult, ConsentStatus.NotRequired, permitted = true))
