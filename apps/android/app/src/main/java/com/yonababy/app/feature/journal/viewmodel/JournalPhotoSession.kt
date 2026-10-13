@@ -64,16 +64,10 @@ class JournalPhotoSession(
         // The first image in a new entry is free. Each additional image
         // requires a rewarded ad before opening the photo picker.
         if (queued.size + sent.size <= draftRewardCredits) return true
-        return try {
-            val challenge = photos.challenge()
-            pickerRewardPending = true
-            challengeId = challenge.customData
-            notice = JournalPhotoCopy.watch
-            false
-        } catch (_: ApiException) {
-            notice = JournalPhotoCopy.adUnavailable
-            false
-        }
+        pickerRewardPending = true
+        challengeId = "local-photo-reward"
+        notice = JournalPhotoCopy.watch
+        return false
     }
 
     fun completeDraftPickerReward(earned: Boolean): Boolean {
@@ -95,16 +89,10 @@ class JournalPhotoSession(
         if (pickerCredits > 0) return true
         // The first photo in an entry is free, subsequent selections require an ad.
         if (slot.entryPhotoCount + queued.size == 0) return true
-        return try {
-            val challenge = photos.challenge()
-            pickerRewardPending = true
-            challengeId = challenge.customData
-            notice = JournalPhotoCopy.watch
-            false
-        } catch (_: ApiException) {
-            notice = JournalPhotoCopy.adUnavailable
-            false
-        }
+        pickerRewardPending = true
+        challengeId = "local-photo-reward"
+        notice = JournalPhotoCopy.watch
+        return false
     }
 
     fun isPickerRewardPending() = pickerRewardPending
