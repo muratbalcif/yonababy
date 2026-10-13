@@ -181,17 +181,33 @@ private fun JournalEditor(
     var entryType by rememberSaveable { mutableStateOf(existing?.entryType ?: "note") }
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
     var preparing by rememberSaveable { mutableStateOf(false) }
+    var photoSelectionError by rememberSaveable { mutableStateOf<String?>(null) }
     val dirty = title != existing?.title.orEmpty() || body != existing?.body.orEmpty() || entryDate != (existing?.entryDate ?: istanbulTodayIso()) || mood != existing?.mood || entryType != (existing?.entryType ?: "note")
     val busy = state.loading || state.savingPhoto || preparing
     val canSave = if (entryType == "feeling") !mood.isNullOrBlank() else body.isNotBlank()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(3)) { uris ->
-        scope.launch {
+        if (uris.isNotEmpty()) scope.launch {
             preparing = true
-            uris.forEach { uri ->
-                val bytes = withContext(Dispatchers.IO) { journalJpeg(context, uri) }
-                if (bytes != null) onEvent(JournalEvent.StagePhoto(bytes))
+            photoSelectionError = null
+            try {
+                var prepared = 0
+                uris.take(state.photoRemaining).forEach { uri ->
+                    val bytes = runCatching { withContext(Dispatchers.IO) { journalJpeg(context, uri) } }.getOrNull()
+                    if (bytes != null) {
+                        onEvent(JournalEvent.StagePhoto(bytes))
+                        prepared++
+                    }
+                }
+                if (prepared < uris.size) {
+                    photoSelectionError = if (prepared == 0) {
+                        "Fotoğraf hazırlanamadı. Lütfen JPEG, PNG veya desteklenen başka bir görsel seçip tekrar dene."
+                    } else {
+                        "${uris.size - prepared} görsel eklenemedi. Bir anıya en fazla 3 görsel eklenebilir."
+                    }
+                }
+            } finally {
+                preparing = false
             }
-            preparing = false
         }
     }
     val hint = if (entryType == "letter") journalLetterHeading(babyName) else stringResource(R.string.journal_body_hint)
@@ -250,6 +266,9 @@ private fun JournalEditor(
             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
         Text(state.photoSummary.ifBlank { stringResource(R.string.photos_ultrasound_images_use_same_allowance) }, style = BodySmall, color = JournalMuted)
+        if (state.hasStagedPhoto && state.selected != null && !busy) {
+            SecondaryButton("Seçilen fotoğrafları yüklemeyi tekrar dene", onClick = { onEvent(JournalEvent.AddPhoto) })
+        }
         if (state.hasStagedPhoto) {
             val note = when {
                 state.rewardRequired -> JournalPhotoCopy.watch
@@ -261,6 +280,7 @@ private fun JournalEditor(
         if (state.selected != null && state.photoNotice != null) {
             Text(stringResource(R.string.journal_text_saved), style = Body, color = JournalInk)
         }
+        photoSelectionError?.let { Text(it, style = Body, color = ErrorRed) }
         state.photoNotice?.let { Text(it, style = Body, color = ErrorRed) }
         state.error?.takeIf { it != state.photoNotice }?.let { Text(it, style = Body, color = ErrorRed) }
         if (preparing) {

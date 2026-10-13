@@ -197,8 +197,22 @@ class JournalViewModel @Inject constructor(
     private fun addPhoto() {
         val entryId = stateFlow.value.selected?.id
         viewModelScope.launch {
-            photoSession.begin(entryId)
-            publishPhoto()
+            stateFlow.update { it.copy(savingPhoto = true, error = null) }
+            try {
+                when (val step = photoSession.begin(entryId)) {
+                    is PhotoStep.Uploaded -> {
+                        val saved = stateFlow.value.selected
+                        if (saved != null) showSavedPhotos(saved)
+                    }
+                    is PhotoStep.NeedReward -> Unit
+                    is PhotoStep.Held -> stateFlow.update { it.copy(error = photoSession.notice) }
+                }
+            } catch (error: ApiException) {
+                stateFlow.update { it.copy(error = journalErrorCopy(error.status, error.message)) }
+            } finally {
+                publishPhoto()
+                stateFlow.update { it.copy(savingPhoto = false) }
+            }
         }
     }
 
