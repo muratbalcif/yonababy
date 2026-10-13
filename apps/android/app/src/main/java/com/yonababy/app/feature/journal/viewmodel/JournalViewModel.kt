@@ -69,7 +69,7 @@ class JournalViewModel @Inject constructor(
             is JournalEvent.StagePhoto -> stagePhoto(event.bytes)
             JournalEvent.AddPhoto -> addPhoto()
             JournalEvent.ChoosePhoto -> choosePhoto()
-            JournalEvent.PickerOpened -> Unit
+            JournalEvent.PickerOpened -> stateFlow.update { it.copy(photoPickerRequest = 0) }
             is JournalEvent.RewardClosed -> rewardClosed(event.earned)
         }
     }
