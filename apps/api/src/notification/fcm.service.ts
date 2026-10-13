@@ -10,7 +10,7 @@ export const fcmMulticastLimit = 500;
 const appName = 'yonababy';
 
 export function fcmChannel(type: string): string {
-  return fcmPriority(type) === 'high' ? 'NUR_HIGH_PRIORITY' : 'NUR_DEFAULT';
+  return fcmPriority(type) === 'high' ? 'NUR_HIGH_PRIORITY' : 'NUR_ALERTS_V2';
 }
 
 export function isPermanentFcmError(code: string, message: string | null = null): boolean {
