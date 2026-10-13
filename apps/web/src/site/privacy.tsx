@@ -138,9 +138,24 @@ export function PrivacyPage() {
         <section aria-labelledby="reklam">
           <h2 id="reklam">7. Reklamlar ve analiz</h2>
           <p>
-            Android istemcisinde Google AdMob vardır. Reklam, Google’ın kullanıcı mesajlaşma platformu ile alınan onaya
-            bağlıdır. Yaş sorulmaz. Reklam kodu kitleyi yetişkin kabul eder. Premium hesapta reklam gösterilmemesi
-            kodda durur; satın alma akışının tamamlandığı bu metinde iddia edilmez.
+            yonababy mobil uygulamasında Google AdMob aracılığıyla banner, uygulama içi geçiş, doğal (native)
+            ve ödüllü reklamlar gösterilebilir. Reklam gösterimi, kullanıcının bölgesine göre gerekli izin ve
+            tercihlerin Google User Messaging Platform (UMP) üzerinden yönetilmesine bağlıdır. Reklam tercihleri
+            uygun olduğunda uygulamanın gizlilik seçenekleri ekranından yeniden düzenlenebilir.
+          </p>
+          <p>
+            Google ve reklam iş ortakları reklam sunumu, reklamların sıklığının sınırlandırılması, sahteciliğin
+            önlenmesi ve reklam performansının ölçülmesi amacıyla reklam tanımlayıcısı, IP adresi, cihaz ve
+            uygulama bilgileri ile reklam etkileşimleri gibi verileri işleyebilir. İlgili izinler ve bölgesel
+            kurallar çerçevesinde kişiselleştirilmiş veya kişiselleştirilmemiş reklamlar sunulabilir.
+            Reklam SDK'sının veri işleme uygulamaları hakkında
+            {' '}<a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener noreferrer">Google Reklam Teknolojileri</a>
+            {' '}sayfasından bilgi alınabilir.
+          </p>
+          <p>
+            Gebelik tarihi, anı defteri metinleri ve forumdaki özel hesap bilgileri reklam hedefleme
+            parametresi olarak uygulama tarafından AdMob'a gönderilmez. Ödüllü reklamların izlenmesi isteğe
+            bağlıdır. Reklam kişiselleştirme tercihi ile uygulamanın kullanım analitiği tercihi ayrı yönetilir.
           </p>
           <p>
             Kullanım ölçümü Firebase Analytics ile gider ve kapalı başlar. Gizlilik ekranında açılınca ekran adı, işlem
