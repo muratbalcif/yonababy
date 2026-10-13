@@ -5,9 +5,9 @@ data class AdsSettings @JvmOverloads constructor(
     val interstitialEvery: Int = 3,
     val topicRewardedEvery: Int = 3,
     val replyRewardedEvery: Int = 3,
-    val homeNativePosition: Int = 3,
-    val spiritualNativePosition: Int = 3,
-    val babyNativePosition: Int = 3,
+    val homeNativePosition: Int = 2,
+    val spiritualNativePosition: Int = 2,
+    val babyNativePosition: Int = 2,
     val forumBannerEvery: Int = 3,
     val sessionTimeout: Int = 100,
 )
