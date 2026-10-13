@@ -35,6 +35,8 @@ export function ForumQuestions({ canManage }: { canManage: boolean }) {
   const [draft, setDraft] = useState<Draft>(empty);
   const [month, setMonth] = useState(monthKey(istanbulToday()));
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [section, setSection] = useState<'list' | 'editor' | 'calendar'>('list');
 
   async function load(nextMonth = month) {
     const [cats, list, plan] = await Promise.all([
@@ -63,6 +65,11 @@ export function ForumQuestions({ canManage }: { canManage: boolean }) {
       isActive: draft.isActive,
       isFeatured: draft.isFeatured,
     };
+    if (!draft.categoryId || !draft.question.trim()) {
+      setError('Kategori ve soru metni zorunludur.');
+      return;
+    }
+    setSaving(true);
     try {
       if (draft.id) {
         await adminRequest(`/forum/admin/question-templates/${draft.id}`, { method: 'PATCH', body: JSON.stringify(body) });
@@ -71,8 +78,11 @@ export function ForumQuestions({ canManage }: { canManage: boolean }) {
       }
       setDraft({ ...empty, categoryId: draft.categoryId });
       await load();
+      setSection('list');
     } catch (reason) {
       setError(describeAdminError(reason));
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -109,65 +119,94 @@ export function ForumQuestions({ canManage }: { canManage: boolean }) {
   ));
 
   return (
-    <section className="stack">
-      <div className="row-actions">
-        <select aria-label="Kategori filtresi" value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
-          <option value="">Tüm kategoriler</option>
-          {categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>
-        <input aria-label="Soru ara" value={query} placeholder="Soru ara" onChange={(event) => setQuery(event.target.value)} />
+    <section className="stack" aria-label="Hazır forum soruları yönetimi">
+      <div className="stack">
+        <h2>Hazır sorular</h2>
+        <p className="cell-note">Bu sorular forumda öneri ve günün sorusu olarak kullanılmak içindir. Buradan soru eklemek kullanıcı adına forum konusu oluşturmaz.</p>
+        <div className="row-actions" role="group" aria-label="Hazır soru bölümleri">
+          <button type="button" aria-pressed={section === 'list'} onClick={() => setSection('list')}>Sorular ({rows.length})</button>
+          {canManage ? <button type="button" aria-pressed={section === 'editor'} onClick={() => { setDraft({ ...empty, categoryId: categories[0]?.id ?? '' }); setSection('editor'); }}>+ Yeni soru</button> : null}
+          <button type="button" aria-pressed={section === 'calendar'} onClick={() => setSection('calendar')}>Günün sorusu takvimi</button>
+        </div>
       </div>
       {error ? <p className="status status-error" role="alert">{error}</p> : null}
-      {canManage ? (
+      {section === 'editor' && canManage ? (
         <form className="stack" onSubmit={save}>
-          <select aria-label="Kategori" value={draft.categoryId} onChange={(event) => setDraft({ ...draft, categoryId: event.target.value })}>
-            {categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
-          <input aria-label="Soru" required maxLength={120} value={draft.question} onChange={(event) => setDraft({ ...draft, question: event.target.value })} />
-          <textarea aria-label="Açıklama" maxLength={400} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} />
-          <input aria-label="Sıra" type="number" min={0} max={10000} value={draft.sortOrder} onChange={(event) => setDraft({ ...draft, sortOrder: Number(event.target.value) })} />
-          <label><input type="checkbox" checked={draft.isActive} onChange={(event) => setDraft({ ...draft, isActive: event.target.checked })} /> Aktif</label>
-          <label><input type="checkbox" checked={draft.isFeatured} onChange={(event) => setDraft({ ...draft, isFeatured: event.target.checked })} /> Öne çıkan</label>
-          <button type="submit">{draft.id ? 'Soruyu güncelle' : 'Soru ekle'}</button>
+          <h3>{draft.id ? 'Hazır soruyu düzenle' : 'Yeni hazır soru oluştur'}</h3>
+          <label className="stack">Kategori
+            <select required value={draft.categoryId} onChange={(event) => setDraft({ ...draft, categoryId: event.target.value })}>
+              <option value="" disabled>Kategori seçin</option>
+              {categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+          </label>
+          <label className="stack">Soru metni
+            <input required maxLength={120} placeholder="Örn. Gebelikte mide bulantısıyla nasıl baş ediyorsunuz?" value={draft.question} onChange={(event) => setDraft({ ...draft, question: event.target.value })} />
+          </label>
+          <label className="stack">Açıklama (isteğe bağlı)
+            <textarea maxLength={400} placeholder="Soruyu açıklayan kısa bir metin ekleyin." value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} />
+          </label>
+          <label className="stack">Gösterim sırası
+            <input type="number" min={0} max={10000} value={draft.sortOrder} onChange={(event) => setDraft({ ...draft, sortOrder: Number(event.target.value) })} />
+            <span className="cell-note">Küçük değerler listede daha önce gösterilir.</span>
+          </label>
+          <label className="row-actions"><input type="checkbox" checked={draft.isActive} onChange={(event) => setDraft({ ...draft, isActive: event.target.checked })} /> Kullanıma açık (aktif)</label>
+          <label className="row-actions"><input type="checkbox" checked={draft.isFeatured} onChange={(event) => setDraft({ ...draft, isFeatured: event.target.checked })} /> Öne çıkan soru</label>
+          <div className="row-actions">
+            <button type="submit" disabled={saving || !draft.categoryId || !draft.question.trim()}>{saving ? 'Kaydediliyor…' : draft.id ? 'Değişiklikleri kaydet' : 'Soruyu ekle'}</button>
+            <button type="button" onClick={() => setSection('list')}>İptal</button>
+          </div>
         </form>
       ) : null}
-      <ul className="records">
-        {visible.map((item) => (
-          <li key={item.id}>
-            <strong>{item.question}</strong>
-            <p>{item.categoryName} · sıra {item.sortOrder} · {item.isActive ? 'Aktif' : 'Pasif'}{item.isFeatured ? ' · Öne çıkan' : ''}</p>
-            {canManage ? (
-              <div className="row-actions">
-                <button type="button" onClick={() => setDraft({ ...item, description: item.description ?? '' })}>Düzenle</button>
-                {item.isActive ? <button type="button" onClick={() => void deactivate(item.id)}>Pasifleştir</button> : null}
-              </div>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-      <div className="row-actions">
-        <button type="button" onClick={() => setMonth(shiftMonth(month, -1))}>Önceki ay</button>
-        <strong>{month}</strong>
-        <button type="button" onClick={() => setMonth(shiftMonth(month, 1))}>Sonraki ay</button>
-      </div>
-      <ul className="records">
-        {days.map((date) => (
-          <li key={date}>
-            <label className="row-actions">
-              <span>{date}</span>
-              <select
-                aria-label={`${date} günün sorusu`}
-                disabled={!canManage}
-                value={assigned[date] ?? ''}
-                onChange={(event) => void assign(date, event.target.value)}
-              >
-                <option value="">Otomatik</option>
-                {active.map((item) => <option key={item.id} value={item.id}>{item.question}</option>)}
-              </select>
-            </label>
-          </li>
-        ))}
-      </ul>
+      {section === 'list' ? (
+        <div className="stack">
+          <h3>Hazır soru listesi</h3>
+          <div className="row-actions">
+            <select aria-label="Kategori filtresi" value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
+              <option value="">Tüm kategoriler</option>
+              {categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+            <input aria-label="Soru ara" value={query} placeholder="Soru ara…" onChange={(event) => setQuery(event.target.value)} />
+          </div>
+          {visible.length === 0 ? <p className="cell-note">Bu filtreye uygun hazır soru bulunamadı.</p> : null}
+          <ul className="records">
+            {visible.map((item) => (
+              <li key={item.id}>
+                <strong>{item.question}</strong>
+                {item.description ? <p>{item.description}</p> : null}
+                <p>{item.categoryName} · Sıra: {item.sortOrder} · {item.isActive ? 'Aktif' : 'Pasif'}{item.isFeatured ? ' · Öne çıkan' : ''}</p>
+                {canManage ? <div className="row-actions">
+                  <button type="button" onClick={() => { setDraft({ ...item, description: item.description ?? '' }); setSection('editor'); }}>Düzenle</button>
+                  {item.isActive ? <button type="button" onClick={() => void deactivate(item.id)}>Pasifleştir</button> : null}
+                </div> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {section === 'calendar' ? (
+        <div className="stack">
+          <h3>Günün sorusu takvimi</h3>
+          <p className="cell-note">Her güne bir aktif hazır soru atayabilirsiniz. Otomatik seçeneğinde sistem o günün sorusunu belirler.</p>
+          <div className="row-actions">
+            <button type="button" onClick={() => setMonth(shiftMonth(month, -1))}>Önceki ay</button>
+            <strong>{month}</strong>
+            <button type="button" onClick={() => setMonth(shiftMonth(month, 1))}>Sonraki ay</button>
+          </div>
+          <ul className="records">
+            {days.map((date) => (
+              <li key={date}>
+                <label className="stack">
+                  <strong>{date}</strong>
+                  <select aria-label={`${date} günün sorusu`} disabled={!canManage} value={assigned[date] ?? ''} onChange={(event) => void assign(date, event.target.value)}>
+                    <option value="">Otomatik seç</option>
+                    {active.map((item) => <option key={item.id} value={item.id}>{item.question}</option>)}
+                  </select>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </section>
   );
 }
