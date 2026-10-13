@@ -32,6 +32,7 @@ class JournalPhotoSession(
     private var busy = false
     private var pickerRewardPending = false
     private var draftRewardCredits = 0
+    private var draftRewardPendingVerification = 0
 
     fun previews(): List<ByteArray> = sent + queued
 
@@ -52,6 +53,7 @@ class JournalPhotoSession(
         challengeId = null
         pickerRewardPending = false
         draftRewardCredits = 0
+        draftRewardPendingVerification = 0
         allowance = null
     }
 
@@ -79,6 +81,7 @@ class JournalPhotoSession(
             return false
         }
         draftRewardCredits += 1
+        draftRewardPendingVerification += 1
         notice = null
         return true
     }
@@ -121,6 +124,20 @@ class JournalPhotoSession(
             kotlinx.coroutines.delay(800)
         }
         notice = JournalPhotoCopy.adUnavailable
+        return false
+    }
+
+    suspend fun awaitDraftRewards(entryId: String): Boolean {
+        if (draftRewardPendingVerification == 0) return true
+        repeat(10) {
+            refresh(entryId)
+            if ((allowance?.rewardAvailable ?: 0) >= draftRewardPendingVerification) {
+                draftRewardPendingVerification = 0
+                return true
+            }
+            kotlinx.coroutines.delay(1000)
+        }
+        notice = "Reklam ödülü henüz sunucuda doğrulanmadı. Fotoğraflar seçili kaldı; biraz sonra tekrar dene."
         return false
     }
 
@@ -193,7 +210,7 @@ class JournalPhotoSession(
             uploads += 1
             refresh(entryId)
         } catch (error: ApiException) {
-            notice = photoFailure(error.code)
+            notice = photoFailure(error.code) + " (HTTP ${error.status}, kod: ${error.code})"
             return PhotoStep.Held
         } finally {
             busy = false
