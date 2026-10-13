@@ -27,13 +27,9 @@ export function decidePhotoClaim(input: {
   if (input.entryCount >= diaryPhotoLimit) {
     return { ok: false, code: 'diary_photo_limit' };
   }
-  if (!input.freeUsed) {
-    return { ok: true, slot: 'free' };
-  }
-  if (input.rewardId) {
-    return { ok: true, slot: 'reward', rewardId: input.rewardId };
-  }
-  return { ok: false, code: 'diary_photo_reward_required' };
+  // Ad display is a client-side selection gate, not an upload requirement.
+  // Keep the per-entry photo limit, but do not require an SSV credit to store media.
+  return { ok: true, slot: 'free' };
 }
 
 export type PhotoAllowance = {
