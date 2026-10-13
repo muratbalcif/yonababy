@@ -170,6 +170,11 @@ class JournalViewModel @Inject constructor(
                     return@launch
                 }
                 stateFlow.update { it.copy(loading = false, savingPhoto = true, selected = saved, error = null) }
+                if (!photoSession.awaitDraftRewards(saved.id)) {
+                    publishPhoto()
+                    stateFlow.update { it.copy(loading = false, savingPhoto = false, selected = saved, editing = true, error = photoSession.notice) }
+                    return@launch
+                }
                 val step = photoSession.begin(saved.id)
                 publishPhoto()
                 when (step) {
