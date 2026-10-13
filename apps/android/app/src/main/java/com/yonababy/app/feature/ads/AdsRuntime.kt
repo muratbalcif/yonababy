@@ -271,7 +271,9 @@ class AdsRuntime @Inject constructor(
     private fun preloadAppOpen() {
         if (!allows() || appOpen != null) return
         log("APP_OPEN_REQUEST")
-        AppOpenAd.load(context, AdUnits.appOpen(), AdRequest.Builder().build(), object : AppOpenAdLoadCallback() {
+        AppOpenAd.load(context, AdUnits.appOpen(), AdRequest.Builder().build(), object : AppOpenAd.AppOpenAdLoadCallback() {
+
+
             override fun onAdLoaded(ad: AppOpenAd) {
                 appOpen = ad
                 appOpenLoadedAt = System.currentTimeMillis()
