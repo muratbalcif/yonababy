@@ -42,6 +42,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -185,7 +186,8 @@ private fun JournalEditor(
     val dirty = title != existing?.title.orEmpty() || body != existing?.body.orEmpty() || entryDate != (existing?.entryDate ?: istanbulTodayIso()) || mood != existing?.mood || entryType != (existing?.entryType ?: "note")
     val busy = state.loading || state.savingPhoto || preparing
     val canSave = if (entryType == "feeling") !mood.isNullOrBlank() else body.isNotBlank()
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(3)) { uris ->
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val uris = listOfNotNull(uri)
         if (uris.isNotEmpty()) scope.launch {
             preparing = true
             photoSelectionError = null
@@ -208,6 +210,12 @@ private fun JournalEditor(
             } finally {
                 preparing = false
             }
+        }
+    }
+    LaunchedEffect(state.photoPickerRequest) {
+        if (state.photoPickerRequest > 0) {
+            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            onEvent(JournalEvent.PickerOpened)
         }
     }
     val hint = if (entryType == "letter") journalLetterHeading(babyName) else stringResource(R.string.journal_body_hint)
@@ -264,7 +272,7 @@ private fun JournalEditor(
             }
         }
         SecondaryButton(stringResource(R.string.choose_photo_ultrasound), enabled = state.photoRemaining > 0 && !preparing) {
-            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            onEvent(JournalEvent.ChoosePhoto)
         }
         Text(state.photoSummary.ifBlank { stringResource(R.string.photos_ultrasound_images_use_same_allowance) }, style = BodySmall, color = JournalMuted)
         if (state.hasStagedPhoto && state.selected != null && !busy) {

@@ -68,6 +68,8 @@ class JournalViewModel @Inject constructor(
             JournalEvent.ConfirmDelete -> confirmDelete()
             is JournalEvent.StagePhoto -> stagePhoto(event.bytes)
             JournalEvent.AddPhoto -> addPhoto()
+            JournalEvent.ChoosePhoto -> choosePhoto()
+            JournalEvent.PickerOpened -> stateFlow.update { it.copy(photoPickerRequest = 0) }
             is JournalEvent.RewardClosed -> rewardClosed(event.earned)
         }
     }
@@ -204,6 +206,37 @@ class JournalViewModel @Inject constructor(
         }
     }
 
+    private fun choosePhoto() {
+        val entryId = stateFlow.value.selected?.id
+        if (entryId == null) {
+            viewModelScope.launch {
+                stateFlow.update { it.copy(savingPhoto = true, error = null) }
+                try {
+                    if (photoSession.requestDraftPickerReward()) {
+                        stateFlow.update { it.copy(photoPickerRequest = it.photoPickerRequest + 1) }
+                    }
+                    publishPhoto()
+                } finally {
+                    stateFlow.update { it.copy(savingPhoto = false) }
+                }
+            }
+            return
+        }
+        viewModelScope.launch {
+            stateFlow.update { it.copy(savingPhoto = true, error = null) }
+            try {
+                if (photoSession.requestPickerReward(entryId)) {
+                    stateFlow.update { it.copy(photoPickerRequest = it.photoPickerRequest + 1) }
+                }
+                publishPhoto()
+            } catch (error: ApiException) {
+                stateFlow.update { it.copy(error = journalErrorCopy(error.status, error.message)) }
+            } finally {
+                stateFlow.update { it.copy(savingPhoto = false) }
+            }
+        }
+    }
+
     private fun addPhoto() {
         val entryId = stateFlow.value.selected?.id
         viewModelScope.launch {
@@ -213,7 +246,31 @@ class JournalViewModel @Inject constructor(
     }
 
     private fun rewardClosed(earned: Boolean) {
-        val entryId = stateFlow.value.selected?.id ?: return
+        val entryId = stateFlow.value.selected?.id
+        if (entryId == null && photoSession.isPickerRewardPending()) {
+            if (photoSession.completeDraftPickerReward(earned)) {
+                stateFlow.update { it.copy(photoPickerRequest = it.photoPickerRequest + 1) }
+            }
+            publishPhoto()
+            return
+        }
+        if (entryId == null) return
+        if (photoSession.isPickerRewardPending()) {
+            viewModelScope.launch {
+                stateFlow.update { it.copy(savingPhoto = true) }
+                try {
+                    if (photoSession.completePickerReward(entryId, earned)) {
+                        stateFlow.update { it.copy(photoPickerRequest = it.photoPickerRequest + 1) }
+                    }
+                    publishPhoto()
+                } catch (error: ApiException) {
+                    stateFlow.update { it.copy(error = journalErrorCopy(error.status, error.message)) }
+                } finally {
+                    stateFlow.update { it.copy(savingPhoto = false) }
+                }
+            }
+            return
+        }
         viewModelScope.launch {
             if (earned) stateFlow.update { it.copy(savingPhoto = true, error = null) }
             val step = photoSession.finishReward(entryId, earned)
