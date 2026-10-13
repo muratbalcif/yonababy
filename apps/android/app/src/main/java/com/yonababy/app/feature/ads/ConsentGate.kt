@@ -2,6 +2,7 @@ package com.yonababy.app.feature.ads
 
 import android.app.Activity
 import android.content.Context
+import android.util.Log
 import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
@@ -11,7 +12,7 @@ internal class ConsentGate(context: Context) {
     private val info: ConsentInformation = UserMessagingPlatform.getConsentInformation(context)
 
     fun update(activity: Activity, onResult: (ConsentStatus, Boolean, Boolean) -> Unit) {
-        if (activity.isFinishing) {
+        if (activity.isFinishing || activity.isDestroyed) {
             onResult(ConsentStatus.Unknown, false, false)
             return
         }
@@ -23,16 +24,20 @@ internal class ConsentGate(context: Context) {
                 activity,
                 params,
                 {
-                    UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { _ ->
+                    UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { formError ->
+                        if (formError != null) Log.w("YonaBabyAds", "UMP_FORM_FAILED code=${formError.errorCode} message=${formError.message}")
+                        Log.i("YonaBabyAds", "UMP_RESULT status=${info.consentStatus} canRequestAds=${info.canRequestAds()}")
                         onResult(readStatus(), info.canRequestAds(), privacyRequired())
                     }
                 },
-                { _ ->
-                    onResult(ConsentStatus.Unknown, false, false)
+                { error ->
+                    Log.w("YonaBabyAds", "UMP_UPDATE_FAILED code=${error.errorCode} message=${error.message} cachedCanRequestAds=${info.canRequestAds()}")
+                    onResult(readStatus(), info.canRequestAds(), privacyRequired())
                 },
             )
         } catch (error: RuntimeException) {
-            onResult(ConsentStatus.Unknown, false, false)
+            Log.e("YonaBabyAds", "UMP_UPDATE_EXCEPTION", error)
+            onResult(readStatus(), info.canRequestAds(), privacyRequired())
         }
     }
 
