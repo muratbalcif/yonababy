@@ -21,6 +21,7 @@ type Schedule = {
   enabled: boolean;
   priority: number;
   lastRunAt: string | null;
+  lastRun?: { status: string; sent: number; failed: number; skipped: number; duplicate: number; skipReasons: { reason: string; message: string }[]; error: string | null } | null;
   sent: number;
   failed: number;
   skipped: number;
@@ -159,7 +160,16 @@ export function SchedulePanel({ canManage, canSend }: { canManage: boolean; canS
                     <span className="cell-note">Gönderilen {item.sent.toLocaleString('tr-TR')} · Başarısız {item.failed.toLocaleString('tr-TR')} · Atlanan {item.skipped.toLocaleString('tr-TR')}</span>
                   </td>
                   <td><StatusBadge active={item.enabled} activeLabel="AKTİF" inactiveLabel="PASİF" /></td>
-                  <td>{item.lastRunAt ? relativeTime(item.lastRunAt) : 'Henüz yok'}</td>
+                  <td>
+                    {item.lastRunAt ? relativeTime(item.lastRunAt) : 'Henüz kayıt yok'}
+                    {item.lastRun ? (
+                      <>
+                        <span className="cell-note">{item.lastRun.status === 'completed' ? 'Tamamlandı' : 'Hata'} · Gönderilen {item.lastRun.sent} · Başarısız {item.lastRun.failed} · Atlanan {item.lastRun.skipped} · Tekrar {item.lastRun.duplicate}</span>
+                        {item.lastRun.skipReasons.length > 0 ? <details><summary>Atlanma nedenleri ({item.lastRun.skipReasons.length})</summary><ul>{item.lastRun.skipReasons.slice(0, 20).map((reason, index) => <li key={index}>{reason.reason}: {reason.message}</li>)}</ul></details> : null}
+                        {item.lastRun.error ? <span className="cell-note">Çalışma hatası kaydedildi; sunucu loglarını kontrol edin.</span> : null}
+                      </>
+                    ) : null}
+                  </td>
                   <td>
                     {canManage ? <button type="button" onClick={() => { setMessage(''); setDraft({ id: item.id, time: item.time, type: item.type, title: item.title, body: item.body, priority: String(item.priority), enabled: item.enabled }); }}>Düzenle</button> : null}
                     {canManage ? <button type="button" onClick={() => void toggle(item.id)}>{item.enabled ? 'Pasifleştir' : 'Aktifleştir'}</button> : null}
