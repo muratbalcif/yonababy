@@ -40,7 +40,7 @@ fun JournalRoute(
     }
     LaunchedEffect(state.photoChallenge) {
         val challenge = state.photoChallenge ?: return@LaunchedEffect
-        playPhoto(challenge) { earned ->
+        playPhoto("") { earned ->
             model.onEvent(JournalEvent.RewardClosed(earned))
         }
     }
