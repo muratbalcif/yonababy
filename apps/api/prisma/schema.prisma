@@ -973,6 +973,7 @@ model NotificationTypeConfig {
 }
 
 model NotificationSchedule {
+  runs      NotificationScheduleRun[]
   id        String   @id @default(uuid()) @db.Uuid
   time      String
   type      String
@@ -985,6 +986,25 @@ model NotificationSchedule {
 
   @@unique([time, type])
   @@index([enabled, time])
+}
+
+model NotificationScheduleRun {
+  id            String   @id @default(uuid()) @db.Uuid
+  scheduleId    String   @db.Uuid
+  schedule      NotificationSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  scheduleDate  String
+  scheduledTime String
+  startedAt     DateTime
+  finishedAt    DateTime
+  status        String
+  sent          Int      @default(0)
+  failed        Int      @default(0)
+  skipped       Int      @default(0)
+  duplicate     Int      @default(0)
+  skipReasons   Json
+  error         String?
+  @@index([scheduleId, startedAt])
+  @@index([scheduleDate, status])
 }
 
 model HadithSyncJob {

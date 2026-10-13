@@ -108,7 +108,7 @@ export class NotificationScheduleService {
     updatedAt: Date;
   }) {
     const prefix = `schedule:${row.id}:`;
-    const [groups, latest] = await Promise.all([
+    const [groups, latest, lastExecution] = await Promise.all([
       this.prisma.notification.groupBy({
         by: ['status'],
         where: { deduplicationKey: { startsWith: prefix } },
@@ -117,6 +117,10 @@ export class NotificationScheduleService {
       this.prisma.notification.aggregate({
         where: { deduplicationKey: { startsWith: prefix } },
         _max: { createdAt: true },
+      }),
+      this.prisma.notificationScheduleRun.findFirst({
+        where: { scheduleId: row.id },
+        orderBy: { startedAt: 'desc' },
       }),
     ]);
     const counts = { sent: 0, failed: 0, skipped: 0 };
@@ -140,7 +144,18 @@ export class NotificationScheduleService {
       priority: row.priority,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
-      lastRunAt: latest._max.createdAt?.toISOString() ?? null,
+      lastRunAt: lastExecution?.startedAt.toISOString() ?? null,
+      lastRun: lastExecution ? {
+        status: lastExecution.status,
+        finishedAt: lastExecution.finishedAt.toISOString(),
+        sent: lastExecution.sent,
+        failed: lastExecution.failed,
+        skipped: lastExecution.skipped,
+        duplicate: lastExecution.duplicate,
+        skipReasons: lastExecution.skipReasons,
+        error: lastExecution.error,
+      } : null,
+      lastNotificationCreatedAt: latest._max.createdAt?.toISOString() ?? null,
       ...counts,
     };
   }
