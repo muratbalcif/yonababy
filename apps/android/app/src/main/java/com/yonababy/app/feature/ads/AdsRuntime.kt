@@ -63,6 +63,8 @@ class AdsRuntime @Inject constructor(
     private var privacyOptions = false
     private var initialized = false
     private var consentRequested = false
+    private var lastConsentAttemptAt = 0L
+    private val consentRetryIntervalMs = 60_000L
     private var consentSettled = false
     private var accountId = ""
     private var pendingSession = false
@@ -99,6 +101,7 @@ class AdsRuntime @Inject constructor(
 
     fun onForeground(activity: Activity) {
         hostRef = WeakReference(activity)
+        if (!permitted) refreshConsent(activity)
         if (pendingSession) {
             return
         }
@@ -294,11 +297,15 @@ class AdsRuntime @Inject constructor(
 
     private fun refreshConsent(activity: Activity?) {
         val host = activity ?: return
-        if (consentRequested || age != AgeStatus.Adult) {
-            return
-        }
+        if (host.isFinishing || host.isDestroyed || consentRequested || age != AgeStatus.Adult) return
+        val now = System.currentTimeMillis()
+        if (now - lastConsentAttemptAt < consentRetryIntervalMs) return
+        lastConsentAttemptAt = now
         consentRequested = true
+        log("UMP_UPDATE_START")
         consentGate.update(host) { status, allowed, privacy ->
+            consentRequested = false
+            log("UMP_UPDATE_RESULT status=${consentStatusLabel(status)} canRequestAds=$allowed privacyRequired=$privacy")
             applyConsent(status, allowed, privacy)
         }
     }
