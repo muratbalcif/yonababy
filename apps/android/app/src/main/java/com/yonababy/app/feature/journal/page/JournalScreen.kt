@@ -214,6 +214,7 @@ private fun JournalEditor(
     LaunchedEffect(state.photoPickerRequest) {
         if (state.photoPickerRequest > 0) {
             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            onEvent(JournalEvent.PickerOpened)
         }
     }
     val hint = if (entryType == "letter") journalLetterHeading(babyName) else stringResource(R.string.journal_body_hint)
