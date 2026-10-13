@@ -81,7 +81,6 @@ class JournalPhotoSession(
             return false
         }
         draftRewardCredits += 1
-        draftRewardPendingVerification += 1
         notice = null
         return true
     }
@@ -164,16 +163,8 @@ class JournalPhotoSession(
             notice = JournalPhotoCopy.limit
             return PhotoStep.Held
         }
-        if (!slot.rewardRequired) {
-            return upload(entryId, bytes)
-        }
-        if (!slot.rewardVerification) {
-            notice = JournalPhotoCopy.adUnavailable
-            return PhotoStep.Held
-        }
-        // Upload never opens an ad. Rewards are acquired at photo selection time.
-        notice = JournalPhotoCopy.needsAd
-        return PhotoStep.Held
+        // Upload is independent of rewarded-ad verification.
+        return upload(entryId, bytes)
     }
 
     suspend fun finishReward(entryId: String, earned: Boolean): PhotoStep {
