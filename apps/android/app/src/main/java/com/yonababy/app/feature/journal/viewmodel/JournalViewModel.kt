@@ -209,7 +209,17 @@ class JournalViewModel @Inject constructor(
     private fun choosePhoto() {
         val entryId = stateFlow.value.selected?.id
         if (entryId == null) {
-            stateFlow.update { it.copy(photoPickerRequest = it.photoPickerRequest + 1) }
+            viewModelScope.launch {
+                stateFlow.update { it.copy(savingPhoto = true, error = null) }
+                try {
+                    if (photoSession.requestDraftPickerReward()) {
+                        stateFlow.update { it.copy(photoPickerRequest = it.photoPickerRequest + 1) }
+                    }
+                    publishPhoto()
+                } finally {
+                    stateFlow.update { it.copy(savingPhoto = false) }
+                }
+            }
             return
         }
         viewModelScope.launch {
@@ -250,7 +260,15 @@ class JournalViewModel @Inject constructor(
     }
 
     private fun rewardClosed(earned: Boolean) {
-        val entryId = stateFlow.value.selected?.id ?: return
+        val entryId = stateFlow.value.selected?.id
+        if (entryId == null && photoSession.isPickerRewardPending()) {
+            if (photoSession.completeDraftPickerReward(earned)) {
+                stateFlow.update { it.copy(photoPickerRequest = it.photoPickerRequest + 1) }
+            }
+            publishPhoto()
+            return
+        }
+        if (entryId == null) return
         if (photoSession.isPickerRewardPending()) {
             viewModelScope.launch {
                 stateFlow.update { it.copy(savingPhoto = true) }
