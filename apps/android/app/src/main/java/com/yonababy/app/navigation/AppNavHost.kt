@@ -182,7 +182,7 @@ fun AppNavHost() {
                         }
                     },
                 ) { innerPadding ->
-                    BackHandler(enabled = shellBackTarget(state.route) != null) {
+                    BackHandler(enabled = shellBackTarget(state.route) != null || state.route == Route.Prenatal || state.route == Route.HospitalBag || state.route == Route.Guide) {
                         model.backWithinShell()
                     }
                     val occupiedPx = with(LocalDensity.current) {
