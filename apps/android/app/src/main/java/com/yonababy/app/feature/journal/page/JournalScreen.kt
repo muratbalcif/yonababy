@@ -186,7 +186,8 @@ private fun JournalEditor(
     val dirty = title != existing?.title.orEmpty() || body != existing?.body.orEmpty() || entryDate != (existing?.entryDate ?: istanbulTodayIso()) || mood != existing?.mood || entryType != (existing?.entryType ?: "note")
     val busy = state.loading || state.savingPhoto || preparing
     val canSave = if (entryType == "feeling") !mood.isNullOrBlank() else body.isNotBlank()
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(3)) { uris ->
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val uris = listOfNotNull(uri)
         if (uris.isNotEmpty()) scope.launch {
             preparing = true
             photoSelectionError = null
