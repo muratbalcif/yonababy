@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { IdentityModule } from '../identity/identity.module.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { OBJECT_STORAGE, UnconfiguredObjectStorage, type ObjectStorage } from '../storage/object-storage.js';
+import { R2ObjectStorage, readR2Config } from '../storage/r2-object-storage.js';
 import { admobPublicKey, readSsvQuery, verifyAdmobSignature } from './journal-photo-ssv.js';
 import { JournalPhotoController, JournalPhotoSsvController } from './journal-photo.controller.js';
 import { JournalPhotoService } from './journal-photo.service.js';
@@ -19,7 +20,10 @@ import { JournalService } from './journal.service.js';
   providers: [
     {
       provide: OBJECT_STORAGE,
-      useFactory: () => new UnconfiguredObjectStorage(),
+      useFactory: () => {
+        const config = readR2Config(process.env);
+        return config ? new R2ObjectStorage(config) : new UnconfiguredObjectStorage();
+      },
     },
     {
       provide: JournalMediaService,
