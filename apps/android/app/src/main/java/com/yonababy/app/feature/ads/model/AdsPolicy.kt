@@ -64,7 +64,7 @@ fun sanitizeAdsSettings(raw: String?): AdsSettings {
         spiritualNativePosition = bounded(wire.spiritualNativePosition, 0, 30, 2),
         babyNativePosition = bounded(wire.babyNativePosition, 0, 30, 2),
         forumBannerEvery = bounded(wire.forumBannerEvery, 0, 30, 3),
-        sessionTimeout = bounded(wire.sessionTimeout, 60, 3600, 300),
+        sessionTimeout = bounded(wire.sessionTimeout, 60, 3600, 60),
     )
 }
 

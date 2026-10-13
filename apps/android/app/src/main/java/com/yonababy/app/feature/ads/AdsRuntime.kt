@@ -314,6 +314,7 @@ class AdsRuntime @Inject constructor(
         permitted = allowed
         privacyOptions = privacy
         consentSettled = true
+        openSdk()
         if (canShowAds(false, age, consent, permitted)) {
             openSdk()
         } else {
