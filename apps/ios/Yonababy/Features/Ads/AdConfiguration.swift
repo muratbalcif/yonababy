@@ -1,5 +1,6 @@
 import Foundation
 
+#if DEBUG || targetEnvironment(simulator)
 enum AdTestUnits {
     static let app = "ca-app-pub-3940256099942544~1458002511"
     static let banner = "ca-app-pub-3940256099942544/2435281174"
@@ -7,6 +8,7 @@ enum AdTestUnits {
     static let rewarded = "ca-app-pub-3940256099942544/1712485313"
     static let native = "ca-app-pub-3940256099942544/3986624511"
 }
+#endif
 
 struct AdConfiguration: Equatable {
     var appID: String
@@ -24,35 +26,33 @@ struct AdConfiguration: Equatable {
 
     var canStartSDK: Bool {
         guard AdsPolicy.enabled, !appID.isEmpty else { return false }
-        if usesTestUnits {
-            return appID == AdTestUnits.app
-        }
-        return unitsReady && appID != AdTestUnits.app
-    }
-
-    static var current: AdConfiguration {
-        let testUnits = usesTestUnits
-        return AdConfiguration(
-            appID: plist("GADApplicationIdentifier"),
-            banner: unit("YONABABY_ADMOB_BANNER_ID", test: AdTestUnits.banner, testUnits: testUnits),
-            interstitial: unit("YONABABY_ADMOB_INTERSTITIAL_ID", test: AdTestUnits.interstitial, testUnits: testUnits),
-            rewarded: unit("YONABABY_ADMOB_REWARDED_ID", test: AdTestUnits.rewarded, testUnits: testUnits),
-            native: unit("YONABABY_ADMOB_NATIVE_ID", test: AdTestUnits.native, testUnits: testUnits),
-            usesTestUnits: testUnits
-        )
-    }
-
-    static var usesTestUnits: Bool {
         #if DEBUG || targetEnvironment(simulator)
-        return true
+        return usesTestUnits && appID == AdTestUnits.app
         #else
-        return false
+        return unitsReady
         #endif
     }
 
-    private static func unit(_ key: String, test: String, testUnits: Bool) -> String {
-        if testUnits { return test }
-        return plist(key)
+    static var current: AdConfiguration {
+        #if DEBUG || targetEnvironment(simulator)
+        return AdConfiguration(
+            appID: plist("GADApplicationIdentifier"),
+            banner: AdTestUnits.banner,
+            interstitial: AdTestUnits.interstitial,
+            rewarded: AdTestUnits.rewarded,
+            native: AdTestUnits.native,
+            usesTestUnits: true
+        )
+        #else
+        return AdConfiguration(
+            appID: plist("GADApplicationIdentifier"),
+            banner: plist("YONABABY_ADMOB_BANNER_ID"),
+            interstitial: plist("YONABABY_ADMOB_INTERSTITIAL_ID"),
+            rewarded: plist("YONABABY_ADMOB_REWARDED_ID"),
+            native: plist("YONABABY_ADMOB_NATIVE_ID"),
+            usesTestUnits: false
+        )
+        #endif
     }
 
     private static func plist(_ key: String) -> String {

@@ -30,7 +30,7 @@ android {
         applicationId = "com.yonababy.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
+        versionCode = 8
         versionName = "1.0.0"
         val apiBaseUrl = providers.gradleProperty("yonababy.apiBaseUrl").get()
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
@@ -132,6 +132,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
+    implementation(libs.androidx.work.runtime)
 }
 
 fun optionalAdId(name: String): String = providers.gradleProperty(name).orNull?.trim().orEmpty()

@@ -19,6 +19,21 @@ import kotlinx.coroutines.runBlocking
 
 class AuthRepositoryTest {
     @Test
+    fun continueAsGuestReadsTheSession() = runBlocking {
+        val server = MockWebServer()
+        server.start()
+        val repository = AuthRepositoryImpl(api(server))
+        server.enqueue(MockResponse().setResponseCode(200).setBody(sessionBody("guest")))
+        val session = repository.continueAsGuest()
+        assertEquals("u1", session.userId)
+        assertEquals("guest", session.status)
+        assertEquals("access", session.accessToken)
+        assertEquals("refresh", session.refreshToken)
+        assertEquals("/api/v1/auth/guest", server.takeRequest().path)
+        server.shutdown()
+    }
+
+    @Test
     fun loginSuccessAndFailure() = runBlocking {
         val server = MockWebServer()
         server.start()

@@ -193,8 +193,9 @@ final class SpiritualJourneyViewModel {
         let ticket = detailTicket
         detailBusy = true
         detailNotice = nil
+        let known = loadedCard(trimmed)
         if detail?.id != trimmed {
-            detail = nil
+            detail = known
         }
         defer {
             if ticket == detailTicket {
@@ -204,31 +205,55 @@ final class SpiritualJourneyViewModel {
         do {
             let item = try await journey.content(id: trimmed)
             guard ticket == detailTicket else { return }
-            detail = item
-            if item == nil {
+            if let item {
+                detail = item
+                detailNotice = nil
+                APITrace.event("spirit detail id=\(trimmed) result=ok")
+            } else if known != nil {
+                detail = known
+                detailNotice = nil
+                APITrace.event("spirit detail id=\(trimmed) result=journey")
+            } else {
+                detail = nil
                 detailNotice = "İçerik yok."
                 APITrace.event("spirit detail id=\(trimmed) result=missing")
-            } else {
-                APITrace.event("spirit detail id=\(trimmed) result=ok")
             }
         } catch is CancellationError {
             return
         } catch let failure as APIFailure {
             guard ticket == detailTicket else { return }
-            detail = nil
-            detailNotice = failure.message
+            if let known {
+                detail = known
+                detailNotice = nil
+                APITrace.event("spirit detail id=\(trimmed) result=journey")
+            } else {
+                detail = nil
+                detailNotice = failure.message
+            }
             let status = failure.status.map(String.init) ?? "none"
             APITrace.event("spirit detail id=\(trimmed) result=http status=\(status) code=\(failure.code ?? "none")")
         } catch is URLError {
             guard ticket == detailTicket else { return }
-            detail = nil
-            detailNotice = SpiritualJourneyCopy.offline
-            APITrace.event("spirit detail id=\(trimmed) result=offline")
+            if let known {
+                detail = known
+                detailNotice = nil
+                APITrace.event("spirit detail id=\(trimmed) result=journey")
+            } else {
+                detail = nil
+                detailNotice = SpiritualJourneyCopy.offline
+                APITrace.event("spirit detail id=\(trimmed) result=offline")
+            }
         } catch {
             guard ticket == detailTicket else { return }
-            detail = nil
-            detailNotice = SpiritualJourneyCopy.failed
-            APITrace.event("spirit detail id=\(trimmed) result=failed")
+            if let known = loadedCard(trimmed) {
+                detail = known
+                detailNotice = nil
+                APITrace.event("spirit detail id=\(trimmed) result=journey")
+            } else {
+                detail = nil
+                detailNotice = SpiritualJourneyCopy.failed
+                APITrace.event("spirit detail id=\(trimmed) result=failed")
+            }
         }
     }
 
@@ -283,6 +308,12 @@ final class SpiritualJourneyViewModel {
         busy = false
         userId = nil
         day = nil
+    }
+
+    private func loadedCard(_ id: String) -> SpiritCard? {
+        [page?.intention, page?.prayer, page?.reading, page?.reflection, page?.dhikr, page?.babyPrompt]
+            .compactMap { $0 }
+            .first { $0.id == id }
     }
 
     private static func hasContent(_ page: JourneyPage?) -> Bool {
