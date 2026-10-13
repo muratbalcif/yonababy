@@ -71,6 +71,9 @@ class YonababyApplication : Application() {
             NotificationChannel("NUR_DEFAULT", getString(R.string.notifications), NotificationManager.IMPORTANCE_DEFAULT),
         )
         manager.createNotificationChannel(
+            NotificationChannel("NUR_ALERTS_V2", "YonaBaby bildirimleri", NotificationManager.IMPORTANCE_HIGH),
+        )
+        manager.createNotificationChannel(
             NotificationChannel("NUR_HIGH_PRIORITY", getString(R.string.important_notifications), NotificationManager.IMPORTANCE_HIGH),
         )
     }
