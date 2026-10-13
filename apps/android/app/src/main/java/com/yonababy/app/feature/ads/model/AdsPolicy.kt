@@ -2,12 +2,12 @@ package com.yonababy.app.feature.ads.model
 
 data class AdsSettings @JvmOverloads constructor(
     val enabled: Boolean = true,
-    val interstitialEvery: Int = 4,
+    val interstitialEvery: Int = 3,
     val topicRewardedEvery: Int = 3,
     val replyRewardedEvery: Int = 3,
-    val homeNativePosition: Int = 2,
-    val spiritualNativePosition: Int = 2,
-    val babyNativePosition: Int = 2,
+    val homeNativePosition: Int = 3,
+    val spiritualNativePosition: Int = 3,
+    val babyNativePosition: Int = 3,
     val forumBannerEvery: Int = 3,
     val sessionTimeout: Int = 300,
 )
@@ -27,15 +27,15 @@ object AdsSettingsBook {
 }
 
 object AdsConfig {
-    val enabled: Boolean get() = AdsSettingsBook.current.enabled
-    val interstitialEvery: Int get() = AdsSettingsBook.current.interstitialEvery
-    val topicRewardedEvery: Int get() = AdsSettingsBook.current.topicRewardedEvery
-    val replyRewardedEvery: Int get() = AdsSettingsBook.current.replyRewardedEvery
-    val homeNativePosition: Int get() = AdsSettingsBook.current.homeNativePosition
-    val spiritualNativePosition: Int get() = AdsSettingsBook.current.spiritualNativePosition
-    val babyNativePosition: Int get() = AdsSettingsBook.current.babyNativePosition
-    val forumBannerEvery: Int get() = AdsSettingsBook.current.forumBannerEvery
-    val sessionTimeoutMs: Long get() = AdsSettingsBook.current.sessionTimeout * 1000L
+    val enabled: Boolean get() = true
+    val interstitialEvery: Int get() = 3
+    val topicRewardedEvery: Int get() = 3
+    val replyRewardedEvery: Int get() = 3
+    val homeNativePosition: Int get() = 3
+    val spiritualNativePosition: Int get() = 3
+    val babyNativePosition: Int get() = 3
+    val forumBannerEvery: Int get() = 3
+    val sessionTimeoutMs: Long get() = 300_000L
 }
 
 private class AdsSettingsWire {
@@ -172,7 +172,7 @@ data class AdsEligibility(
     val settings: AdsSettings = AdsSettings(),
 ) {
     fun allows(premium: Boolean): Boolean {
-        return initialized && canShowAds(premium, age, consent, permitted)
+        return initialized && canShowAds(premium, age, consent, permitted, enabled = AdsConfig.enabled)
     }
 }
 
