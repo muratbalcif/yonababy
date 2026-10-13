@@ -1,6 +1,11 @@
 package com.yonababy.app.feature.ads.page
 
+import android.app.Activity
+import android.content.Context
 import android.util.Log
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import java.util.WeakHashMap
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -30,6 +35,66 @@ import com.yonababy.app.feature.ads.model.AdUnits
 import com.yonababy.app.feature.ads.model.AdsSettings
 import com.yonababy.app.feature.ads.model.nativeAfterShown
 
+// Retain ads across tab compositions, but never beyond their Activity lifecycle.
+private object SessionAdCache {
+    private const val NATIVE_TTL_MS = 30 * 60 * 1000L
+    private data class NativeEntry(val ad: NativeAd, val loadedAt: Long)
+    private val banners = WeakHashMap<Activity, AdView>()
+    private val natives = WeakHashMap<Activity, MutableMap<String, NativeEntry>>()
+    private val observed = WeakHashMap<Activity, Boolean>()
+    private val loading = WeakHashMap<Activity, MutableSet<String>>()
+
+    fun observe(activity: Activity) {
+        if (observed.put(activity, true) != null) return
+        (activity as? LifecycleOwner)?.lifecycle?.addObserver(object : DefaultLifecycleObserver {
+            override fun onDestroy(owner: LifecycleOwner) {
+                banners.remove(activity)?.destroy()
+                natives.remove(activity)?.values?.forEach { it.ad.destroy() }
+                loading.remove(activity)
+                observed.remove(activity)
+                owner.lifecycle.removeObserver(this)
+            }
+        })
+    }
+
+    fun banner(activity: Activity, create: () -> AdView): AdView {
+        observe(activity)
+        return banners.getOrPut(activity, create)
+    }
+
+    fun native(activity: Activity, placement: String): NativeAd? {
+        val entries = natives[activity] ?: return null
+        val entry = entries[placement] ?: return null
+        if (System.currentTimeMillis() - entry.loadedAt < NATIVE_TTL_MS) return entry.ad
+        entries.remove(placement)?.ad?.destroy()
+        return null
+    }
+
+    fun beginLoad(activity: Activity, placement: String): Boolean {
+        observe(activity)
+        return loading.getOrPut(activity) { mutableSetOf() }.add(placement)
+    }
+
+    fun finishLoad(activity: Activity, placement: String, ad: NativeAd?) {
+        loading[activity]?.remove(placement)
+        if (activity.isFinishing || activity.isDestroyed) {
+            ad?.destroy()
+            return
+        }
+        if (ad != null) {
+            natives.getOrPut(activity) { mutableMapOf() }.put(
+                placement, NativeEntry(ad, System.currentTimeMillis())
+            )?.ad?.destroy()
+        }
+    }
+
+    fun clear(activity: Activity) {
+        banners.remove(activity)?.destroy()
+        natives.remove(activity)?.values?.forEach { it.ad.destroy() }
+        loading.remove(activity)
+    }
+}
+
 class CardCounter {
     var shown: Int = 0
 }
@@ -56,10 +121,11 @@ fun BannerAd(modifier: Modifier = Modifier) {
         return
     }
     val logger = rememberAppLogger()
+    val activity = LocalContext.current as? Activity ?: return
     AndroidView(
         modifier = modifier.fillMaxWidth(),
         factory = { context ->
-            AdView(context).apply {
+            SessionAdCache.banner(activity) { AdView(activity).apply {
                 visibility = View.GONE
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0)
                 val width = (context.resources.displayMetrics.widthPixels / context.resources.displayMetrics.density).toInt()
@@ -84,9 +150,9 @@ fun BannerAd(modifier: Modifier = Modifier) {
                 } catch (error: RuntimeException) {
                     Log.e("YonaBabyAds", "BANNER_REQUEST_EXCEPTION ${error.javaClass.simpleName}: ${error.message}")
                 }
-            }
+            } }
         },
-        onRelease = { view -> view.destroy() },
+        onRelease = { view -> (view.parent as? ViewGroup)?.removeView(view) },
     )
 }
 
@@ -97,33 +163,37 @@ fun NativeAd(placement: String, modifier: Modifier = Modifier) {
     }
     val context = LocalContext.current
     val logger = rememberAppLogger()
-    var loaded by remember(placement) { mutableStateOf<NativeAd?>(null) }
-    DisposableEffect(placement) {
-        var current: NativeAd? = null
-        val loader = AdLoader.Builder(context, AdUnits.native())
-            .forNativeAd { ad ->
-                current?.destroy()
-                current = ad
-                loaded = ad
-                logger.debug(LogTags.ADS, "NATIVE_LOADED")
-                Log.i("YonaBabyAds", "NATIVE_LOADED placement=$placement")
-            }
-            .withAdListener(object : AdListener() {
-                override fun onAdFailedToLoad(error: LoadAdError) {
-                    Log.e("YonaBabyAds", "NATIVE_LOAD_FAILED placement=$placement code=${error.code} domain=${error.domain} message=${error.message}")
+    val activity = context as? Activity ?: return
+    var loaded by remember(activity, placement) { mutableStateOf(SessionAdCache.native(activity, placement)) }
+    DisposableEffect(activity, placement) {
+        val cached = SessionAdCache.native(activity, placement)
+        if (cached != null) {
+            loaded = cached
+        } else if (SessionAdCache.beginLoad(activity, placement)) {
+            val loader = AdLoader.Builder(context, AdUnits.native())
+                .forNativeAd { ad ->
+                    SessionAdCache.finishLoad(activity, placement, ad)
+                    if (!activity.isDestroyed && !activity.isFinishing) {
+                        loaded = ad
+                        logger.debug(LogTags.ADS, "NATIVE_LOADED")
+                        Log.i("YonaBabyAds", "NATIVE_LOADED placement=$placement")
+                    }
                 }
-            })
-            .build()
-        try {
-            Log.i("YonaBabyAds", "NATIVE_REQUEST placement=$placement")
-            loader.loadAd(AdRequest.Builder().build())
-        } catch (error: RuntimeException) {
-            Log.e("YonaBabyAds", "NATIVE_REQUEST_EXCEPTION placement=$placement ${error.javaClass.simpleName}: ${error.message}")
+                .withAdListener(object : AdListener() {
+                    override fun onAdFailedToLoad(error: LoadAdError) {
+                        SessionAdCache.finishLoad(activity, placement, null)
+                        Log.e("YonaBabyAds", "NATIVE_LOAD_FAILED placement=$placement code=${error.code} domain=${error.domain} message=${error.message}")
+                    }
+                }).build()
+            try {
+                Log.i("YonaBabyAds", "NATIVE_REQUEST placement=$placement")
+                loader.loadAd(AdRequest.Builder().build())
+            } catch (error: RuntimeException) {
+                SessionAdCache.finishLoad(activity, placement, null)
+                Log.e("YonaBabyAds", "NATIVE_REQUEST_EXCEPTION placement=$placement ${error.javaClass.simpleName}: ${error.message}")
+            }
         }
-        onDispose {
-            current?.destroy()
-            loaded = null
-        }
+        onDispose { /* The Activity owns the cached ad, not this tab. */ }
     }
     val ad = loaded ?: return
     AndroidView(
