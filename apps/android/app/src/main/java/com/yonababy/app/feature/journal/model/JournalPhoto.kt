@@ -26,6 +26,7 @@ object JournalPhotoCopy {
     const val limit = "Bu anıya en fazla 3 fotoğraf ekleyebilirsin."
     const val adUnavailable = "Reklam şu anda kullanılamıyor. Fotoğrafın seçili olarak kaldı."
     const val kept = "Fotoğraf eklenemedi. Fotoğraf hakkın korunuyor."
+    const val storageUnavailable = "Fotoğraf yükleme hizmeti henüz hazır değil. Lütfen daha sonra tekrar deneyin."
     const val withSave = "Seçtiğin fotoğraf Kaydet ile yüklenir."
     const val laterNeedsAd = "Ücretsiz haktan sonraki her görsel reklam ister."
     const val photoLabel = "Anı fotoğrafı"
@@ -55,6 +56,7 @@ fun journalSampleSize(width: Int, height: Int, maxEdge: Int = 1280): Int {
 }
 
 fun photoFailure(code: String?): String = when (code) {
+    "storage_not_configured", "journal_not_found" -> JournalPhotoCopy.storageUnavailable
     "diary_photo_limit" -> JournalPhotoCopy.limit
     "diary_photo_reward_required" -> JournalPhotoCopy.needsAd
     else -> JournalPhotoCopy.kept

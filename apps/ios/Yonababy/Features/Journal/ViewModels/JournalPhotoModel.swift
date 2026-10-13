@@ -150,6 +150,10 @@ final class JournalPhotoModel {
 
 func photoFailure(_ code: String?) -> String {
     switch code {
+    case "storage_not_configured":
+        return "Fotoğraf yükleme hizmeti henüz hazır değil. Lütfen daha sonra tekrar deneyin."
+    case "journal_not_found":
+        return "Fotoğraf yükleme şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin."
     case "diary_photo_limit":
         return JournalCopy.photoLimit
     case "diary_photo_reward_required":
