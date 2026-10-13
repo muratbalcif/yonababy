@@ -39,6 +39,7 @@ android {
         manifestPlaceholders["admobAppId"] = admobAppId.ifBlank { "ca-app-pub-9057596586284356~5263982619" }
         buildConfigField("String", "ADMOB_BANNER", quoted(optionalAdId("yonababy.admobAndroidBannerId")))
         buildConfigField("String", "ADMOB_INTERSTITIAL", quoted(optionalAdId("yonababy.admobAndroidInterstitialId")))
+        buildConfigField("String", "ADMOB_APP_OPEN", quoted(optionalAdId("yonababy.admobAndroidOpenApp")))
         buildConfigField("String", "ADMOB_REWARDED", quoted(optionalAdId("yonababy.admobAndroidRewardedId")))
         buildConfigField("String", "ADMOB_NATIVE", quoted(optionalAdId("yonababy.admobAndroidNativeId")))
         buildConfigField("boolean", "ADMOB_TEST", "false")
