@@ -30,6 +30,7 @@ class JournalPhotoSession(
     var challengeId: String? = null
         private set
     private var busy = false
+    private var pickerRewardPending = false
 
     fun previews(): List<ByteArray> = sent + queued
 
@@ -48,6 +49,49 @@ class JournalPhotoSession(
         sent.clear()
         notice = null
         challengeId = null
+        pickerRewardPending = false
+        allowance = null
+    }
+
+    suspend fun requestPickerReward(entryId: String): Boolean {
+        refresh(entryId)
+        val slot = allowance ?: return false
+        if (!slot.rewardRequired) return true
+        if (!slot.rewardVerification) {
+            notice = JournalPhotoCopy.adUnavailable
+            return false
+        }
+        return try {
+            val challenge = photos.challenge()
+            pickerRewardPending = true
+            challengeId = challenge.customData
+            notice = JournalPhotoCopy.watch
+            false
+        } catch (_: ApiException) {
+            notice = JournalPhotoCopy.adUnavailable
+            false
+        }
+    }
+
+    fun isPickerRewardPending() = pickerRewardPending
+
+    suspend fun completePickerReward(entryId: String, earned: Boolean): Boolean {
+        pickerRewardPending = false
+        challengeId = null
+        if (!earned) {
+            notice = JournalPhotoCopy.adUnavailable
+            return false
+        }
+        repeat(5) {
+            refresh(entryId)
+            if (allowance?.rewardRequired == false) {
+                notice = null
+                return true
+            }
+            kotlinx.coroutines.delay(800)
+        }
+        notice = JournalPhotoCopy.adUnavailable
+        return false
     }
 
     suspend fun refresh(entryId: String) {
