@@ -13,6 +13,7 @@ Gebelik bilgileri, günlük metinleri ve medya kayıtları hassas kabul edilir. 
 - Yönetim panelinde RBAC ve audit log
 - Yedekleme, geri yükleme ve olay müdahale prosedürü
 - Üçüncü taraf SDK ve servislerin veri akışının incelenmesi
+- Çökme tanılaması mevcut `yonababy-eb624` Firebase projesindeki Crashlytics’e gider. Yayın derlemesi yığın, sürüm, derleme numarası, platform, ortam, ekran adı, ağ durumu ve kişisel veri içermeyen teknik kullanıcı kimliğini gönderir. E-posta, telefon, ad, belirteç, parola, gebelik tarihi, sağlık metni, günlük ve API gövdesi gönderilmez. Beklenen 400 ve 401 yanıtı çökme değildir. Herkese açık gizlilik taslağı ve mağaza veri güvenliği formları bu akışı henüz yazmaz; yayın öncesi uzman incelemesi gerekir
 - Hesap silme ve veri dışa aktarma prosedürü
 
 ## KVKK ve yayın öncesi inceleme

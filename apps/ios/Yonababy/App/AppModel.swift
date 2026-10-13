@@ -54,6 +54,28 @@ final class AppModel {
     var forumReply: String?
     var accountAuth = false
     var tab: ShellTab = .home
+    var crashScreen: String {
+        CrashContext.route(
+            entered: entered,
+            step: step,
+            tab: tab,
+            overlay: CrashContext.overlay(
+                account: accountAuth,
+                date: editingDate,
+                couple: coupleOpen,
+                inbox: inboxOpen,
+                journal: journalOpen,
+                dhikr: dhikrOpen,
+                names: namesOpen,
+                bag: bagOpen,
+                prenatal: prenatalOpen,
+                guide: guideOpen,
+                birth: birthOpen,
+                story: storyOpen,
+                forum: forumTopic != nil
+            )
+        )
+    }
     var pendingLink: AppLink?
 
     let homeScreen: HomeViewModel
@@ -233,9 +255,30 @@ final class AppModel {
             return
         case .failed(let message):
             notice = message
-        case .token(let idToken):
-            await runAuth { try await auth.firebase(idToken: idToken, displayName: displayName.nilIfEmpty) }
+        case .token(let idToken, let name):
+            await finishProvider(idToken: idToken, displayName: name?.nilIfEmpty ?? displayName.nilIfEmpty)
         }
+    }
+
+    func apple(identityToken: String, rawNonce: String, displayName: String?) async {
+        switch await identity.apple(identityToken: identityToken, rawNonce: rawNonce, displayName: displayName) {
+        case .failed(let message):
+            notice = message
+        case .ready(let idToken, let name):
+            await finishProvider(idToken: idToken, displayName: name?.nilIfEmpty ?? self.displayName.nilIfEmpty)
+        }
+    }
+
+    private func finishProvider(idToken: String, displayName: String?) async {
+        if session?.status == "guest" {
+            guard let name = displayName?.nilIfEmpty else {
+                notice = appleNeedsName
+                return
+            }
+            await runAuth { try await auth.upgradeGuest(idToken: idToken, displayName: name) }
+            return
+        }
+        await runAuth { try await auth.firebase(idToken: idToken, displayName: displayName) }
     }
 
     func openAccountEntry(_ next: OnboardingStep) {
@@ -271,7 +314,7 @@ final class AppModel {
             return nil
         case .failed(let message):
             return message
-        case .token(let idToken):
+        case .token(let idToken, _):
             busy = true
             notice = nil
             defer { busy = false }
@@ -373,6 +416,7 @@ final class AppModel {
         } catch let failure as APIFailure {
             notice = failure.message
         } catch {
+            CrashSignals.sync("push")
             notice = "Cihaz kaydı yapılamadı."
         }
     }

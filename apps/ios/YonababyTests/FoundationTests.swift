@@ -115,6 +115,43 @@ final class FoundationTests: XCTestCase {
         XCTAssertEqual(otherUser.intentionTitle, "Niyet C")
         XCTAssertEqual(transport.calls.filter { $0.contains("/content/journey") }.count, 3)
     }
+
+    func testCrashPolicySkipsExpectedHttpAndPersonalData() async throws {
+        XCTAssertFalse(CrashContext.recordsHttp(400))
+        XCTAssertFalse(CrashContext.recordsHttp(401))
+        XCTAssertTrue(CrashContext.recordsHttp(500))
+        XCTAssertFalse(CrashContext.acceptableUserId("anne@example.com"))
+        XCTAssertTrue(CrashContext.acceptableUserId("6f1c2a40-0b1e-4c2a-9d11-0a1b2c3d4e5f"))
+        XCTAssertNil(CrashContext.logLine("Bearer secret-token"))
+        XCTAssertEqual(CrashContext.screen("Home"), "home")
+        XCTAssertEqual(CrashContext.route(entered: true, step: .welcome, tab: .spirit, overlay: nil), "spirit")
+        let recording = RecordingCrash()
+        let previous = CrashSignals.reporter
+        CrashSignals.reporter = recording
+        defer { CrashSignals.reporter = previous }
+        let transport = ScriptTransport()
+        let api = APIClient(baseURL: URL(string: "https://api.yonababy.com")!, transport: transport, accessToken: { nil })
+        transport.handlers["GET /api/v1/auth/login"] = (Data("{\"message\":\"no\"}".utf8), 401)
+        let _: Probe? = try? await api.get("/api/v1/auth/login")
+        transport.handlers["GET /api/v1/auth/login"] = (Data("{\"message\":\"down\"}".utf8), 500)
+        let _: Probe? = try? await api.get("/api/v1/auth/login")
+        transport.handlers["GET /api/v1/auth/login"] = (Data("not-json".utf8), 200)
+        let _: Probe? = try? await api.get("/api/v1/auth/login")
+        XCTAssertEqual(recording.names, ["http_500", "json_parse"])
+    }
+}
+
+private struct Probe: Decodable {
+    let ok: Bool?
+}
+
+private final class RecordingCrash: CrashReporting {
+    var names: [String] = []
+    func log(message: String) {}
+    func recordException(name: String) { names.append(name) }
+    func setCustomKey(key: String, value: String) {}
+    func setUserId(id: String) {}
+    func clearUserId() {}
 }
 
 private final class ScriptTransport: HTTPTransport, @unchecked Sendable {

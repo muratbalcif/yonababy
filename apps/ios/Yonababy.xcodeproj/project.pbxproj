@@ -12,6 +12,7 @@
 		FC0000000000000000000001 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = FB0000000000000000000001 /* FirebaseCore */; };
 		FC0000000000000000000002 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = FB0000000000000000000002 /* FirebaseAuth */; };
 		FC0000000000000000000003 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = FB0000000000000000000003 /* FirebaseMessaging */; };
+		FC0000000000000000000005 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = FB0000000000000000000005 /* FirebaseCrashlytics */; };
 		FC0000000000000000000004 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = FB0000000000000000000004 /* GoogleSignIn */; };
 		W10000000000000000000018 /* YonababyWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = W10000000000000000000002 /* YonababyWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		W20000000000000000000018 /* YonababyWatchWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = W20000000000000000000002 /* YonababyWatchWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -147,6 +148,7 @@
 				FC0000000000000000000001 /* FirebaseCore in Frameworks */,
 				FC0000000000000000000002 /* FirebaseAuth in Frameworks */,
 				FC0000000000000000000003 /* FirebaseMessaging in Frameworks */,
+				FC0000000000000000000005 /* FirebaseCrashlytics in Frameworks */,
 				FC0000000000000000000004 /* GoogleSignIn in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -218,6 +220,7 @@
 				A1000000000000000000000C /* Frameworks */,
 				A1000000000000000000000E /* Resources */,
 				W10000000000000000000019 /* Embed Watch Content */,
+				CR0000000000000000000001 /* Crashlytics dSYM */,
 			);
 			buildRules = (
 			);
@@ -235,6 +238,7 @@
 				FB0000000000000000000001 /* FirebaseCore */,
 				FB0000000000000000000002 /* FirebaseAuth */,
 				FB0000000000000000000003 /* FirebaseMessaging */,
+				FB0000000000000000000005 /* FirebaseCrashlytics */,
 				FB0000000000000000000004 /* GoogleSignIn */,
 			);
 			productName = Yonababy;
@@ -406,6 +410,29 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		CR0000000000000000000001 /* Crashlytics dSYM */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${PRODUCT_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
+				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)",
+			);
+			name = "Crashlytics dSYM";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "if [ \"${CONFIGURATION}\" != \"Release\" ]; then\n  exit 0\nfi\n\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		A1000000000000000000000A /* Sources */ = {
@@ -851,6 +878,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = FD0000000000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseMessaging;
+		};
+		FB0000000000000000000005 /* FirebaseCrashlytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FD0000000000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCrashlytics;
 		};
 		FB0000000000000000000004 /* GoogleSignIn */ = {
 			isa = XCSwiftPackageProductDependency;

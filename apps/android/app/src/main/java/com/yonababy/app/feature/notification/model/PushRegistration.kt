@@ -1,6 +1,9 @@
 package com.yonababy.app.feature.notification.model
 
 import com.google.firebase.messaging.FirebaseMessaging
+import com.yonababy.app.api.ApiException
+import com.yonababy.app.logging.CrashSignals
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -26,6 +29,7 @@ fun registerPushToken(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
+                if (error !is ApiException && error !is IOException) CrashSignals.sync("push")
                 onError(error.message?.takeIf { it.isNotBlank() } ?: "Cihaz kaydı yapılamadı.")
             }
         }

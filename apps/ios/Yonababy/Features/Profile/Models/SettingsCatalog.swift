@@ -10,7 +10,7 @@ enum SettingsCatalog {
         "Hakkında",
     ]
 
-    static let guestAccount = "Misafir oturumu açık. E-posta, parola ve Google kaydı bu oturumda yok."
+    static let guestAccount = "Misafir oturumu açık. E-posta, parola, Google veya Apple kaydı bu oturumda yok."
     static let missingEmail = "E-posta kayıtlı değil"
     static let googleLinked = "Google ile giriş bu hesapta kayıtlı. Ayırma işlemi yok."
     static let noPassword = "Bu hesapta parola yok."

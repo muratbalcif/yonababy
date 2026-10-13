@@ -124,6 +124,9 @@ final class WatchFaceTests: XCTestCase {
         XCTAssertEqual(synced.spiritDay, "2026-10-12")
         XCTAssertEqual(synced.intention, "Niyet. Sabır")
         XCTAssertEqual(synced.verse, "Ayet. Meal")
+        let marked = SpiritCard(id: "v2", title: "Hadis", summary: nil, body: #"Metin quran sura="24" ["aya_start"="15" aya_end="15"] bitti."#, type: "hadis")
+        XCTAssertEqual(watchSpiritCard(marked), "Hadis. Metin bitti.")
+        XCTAssertFalse(watchSpiritCard(marked).contains("aya_start"))
         XCTAssertEqual(synced.intentionId, "i")
         var stepped = withSpirit
         var page = stepped.journey

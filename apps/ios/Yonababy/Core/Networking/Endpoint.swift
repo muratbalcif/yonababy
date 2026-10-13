@@ -72,6 +72,7 @@ enum Endpoint {
     static let register = "/api/v1/auth/register"
     static let refresh = "/api/v1/auth/refresh"
     static let firebase = "/api/v1/auth/firebase"
+    static let upgradeGuest = "/api/v1/auth/upgrade-guest"
     static let logout = "/api/v1/auth/logout"
     static let passwordResetRequest = "/api/v1/auth/password-reset/request"
     static let passwordResetConfirm = "/api/v1/auth/password-reset/confirm"

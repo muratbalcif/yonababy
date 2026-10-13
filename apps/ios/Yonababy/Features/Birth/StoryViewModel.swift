@@ -164,10 +164,13 @@ final class StoryViewModel {
         do {
             let latest = try await purchases.status()
             access = latest
+            let storePrice = await storePrice(latest.productId)
+            if let storePrice { access.priceLabel = storePrice }
             guard latest.configured, let productId = latest.productId, !latest.entitled else { return }
             let receipts = try await checkout.restore(productId: productId)
             guard !receipts.isEmpty else { return }
             access = try await purchases.restore(receipts)
+            if let storePrice { access.priceLabel = storePrice }
             if access.entitled {
                 for receipt in receipts {
                     await checkout.finish(transactionId: receipt.transactionId)
@@ -178,6 +181,12 @@ final class StoryViewModel {
         } catch {
             purchaseNotice = "Satın alma durumu alınamadı."
         }
+    }
+
+    private func storePrice(_ productId: String?) async -> String? {
+        guard let productId, !productId.isEmpty else { return nil }
+        let price = await checkout.displayPrice(productId: productId)
+        return price?.isEmpty == false ? price : nil
     }
 
     func saveTitle(_ value: String) {

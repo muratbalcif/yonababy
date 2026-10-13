@@ -659,5 +659,6 @@ fun AboutScreen() {
             stringResource(R.string.not_health_service_religious_authority), style = BodyLarge,
             color = MutedInk
         )
+        com.yonababy.app.logging.CrashlyticsDebugSection()
     }
 }

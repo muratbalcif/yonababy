@@ -80,6 +80,7 @@ struct APIClient: Sendable {
     func bytes(_ path: String) async throws -> Data {
         let (data, http) = try await perform(path, method: "GET", body: Optional<String>.none)
         guard (200..<300).contains(http.statusCode) else {
+            CrashSignals.http(status: http.statusCode, path: path)
             throw APIFailure(status: http.statusCode, message: APIFailure.readMessage(data), code: APIFailure.readCode(data))
         }
         return data
@@ -111,6 +112,7 @@ struct APIClient: Sendable {
     func postEmpty(_ path: String, body: some Encodable) async throws {
         let (data, http) = try await perform(path, method: "POST", body: body)
         guard (200..<300).contains(http.statusCode) else {
+            CrashSignals.http(status: http.statusCode, path: path)
             throw APIFailure(status: http.statusCode, message: APIFailure.readMessage(data), code: APIFailure.readCode(data))
         }
     }
@@ -133,12 +135,14 @@ struct APIClient: Sendable {
     func delete(_ path: String) async throws {
         let (data, http) = try await perform(path, method: "DELETE", body: Optional<String>.none)
         guard (200..<300).contains(http.statusCode) else {
+            CrashSignals.http(status: http.statusCode, path: path)
             throw APIFailure(status: http.statusCode, message: APIFailure.readMessage(data), code: APIFailure.readCode(data))
         }
     }
 
     private func decode<T: Decodable>(_ type: T.Type, data: Data, status: Int, path: String) throws -> T {
         guard (200..<300).contains(status) else {
+            CrashSignals.http(status: status, path: path)
             throw APIFailure(status: status, message: APIFailure.readMessage(data), code: APIFailure.readCode(data))
         }
         do {
@@ -147,12 +151,14 @@ struct APIClient: Sendable {
             return value
         } catch {
             APITrace.event("decode fail \(path) field=\(APITrace.field(error))")
+            CrashSignals.parse()
             throw APIFailure(status: status, message: "Yanıt okunamadı.")
         }
     }
 
     private func perform<Body: Encodable>(_ path: String, method: String, body: Body?) async throws -> (Data, HTTPURLResponse) {
         guard let url = APIConfiguration.url(baseURL, path) else {
+            CrashSignals.unexpected("bad_url")
             throw APIFailure(status: nil, message: "Adres kurulamadı.")
         }
         var request = URLRequest(url: url)
@@ -210,6 +216,7 @@ struct APIClient: Sendable {
 
     private func sendRaw(_ path: String, body: Data, contentType: String) async throws -> (Data, HTTPURLResponse) {
         guard let url = APIConfiguration.url(baseURL, path) else {
+            CrashSignals.unexpected("bad_url")
             throw APIFailure(status: nil, message: "Adres kurulamadı.")
         }
         var request = URLRequest(url: url)

@@ -36,6 +36,11 @@ protocol StoryCheckout {
     func purchase(productId: String) async throws -> StoryReceipt
     func restore(productId: String) async throws -> [StoryReceipt]
     func finish(transactionId: String) async
+    func displayPrice(productId: String) async -> String?
+}
+
+extension StoryCheckout {
+    func displayPrice(productId: String) async -> String? { nil }
 }
 
 struct UnavailableStoryPurchaseRepository: StoryPurchaseRepository {
@@ -105,6 +110,11 @@ private struct StoryAccessWire: Decodable {
 @MainActor
 final class StoreKitStoryCheckout: StoryCheckout {
     private var open: [String: Transaction] = [:]
+
+    func displayPrice(productId: String) async -> String? {
+        guard !productId.isEmpty else { return nil }
+        return try? await Product.products(for: [productId]).first?.displayPrice
+    }
 
     func purchase(productId: String) async throws -> StoryReceipt {
         guard !productId.isEmpty else { throw StoryCheckoutError.notConfigured }

@@ -11,6 +11,9 @@ import androidx.compose.ui.platform.LocalDensity
 import com.yonababy.app.analytics.Analytics
 import com.yonababy.app.feature.ads.AdsRuntime
 import com.yonababy.app.logging.CrashLogger
+import com.yonababy.app.logging.CrashlyticsDebugGate
+import com.yonababy.app.logging.CrashSignals
+import com.yonababy.app.logging.FirebaseCrashReporter
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
@@ -18,6 +21,7 @@ import javax.inject.Inject
 class YonababyApplication : Application() {
     @Inject lateinit var ads: AdsRuntime
     @Inject lateinit var crashes: CrashLogger
+    @Inject lateinit var crashReporter: FirebaseCrashReporter
     @Inject lateinit var analytics: Analytics
 
     var resumedActivities: Int = 0
@@ -30,6 +34,9 @@ class YonababyApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        CrashlyticsDebugGate.apply(this)
+        runCatching { crashReporter.install() }
+            .onFailure { CrashSignals.startup("reporter") }
         crashes.install()
         analytics.collectionEnabled.value
         runCatching { ads.prepare() }

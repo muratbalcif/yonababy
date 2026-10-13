@@ -10,3 +10,13 @@
 
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+
+
+# Firebase component discovery
+# Reflection ile oluşturulan registrar constructor'larını koru.
+
+-keep class com.google.firebase.components.ComponentRegistrar { *; }
+
+-keep class * implements com.google.firebase.components.ComponentRegistrar {
+    public <init>();
+}

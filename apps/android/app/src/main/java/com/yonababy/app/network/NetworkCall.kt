@@ -5,6 +5,7 @@ import com.yonababy.app.api.ApiException
 import com.yonababy.app.api.MessageWire
 import com.yonababy.app.api.parseError
 import com.yonababy.app.api.parseErrorMessage
+import com.yonababy.app.logging.CrashSignals
 import retrofit2.HttpException
 import java.io.IOException
 
@@ -17,6 +18,7 @@ suspend fun <T> networkCall(block: suspend () -> T): T = try {
 } catch (_: IOException) {
     throw ApiException(null, "Bağlantı kurulamadı.")
 } catch (_: JsonSyntaxException) {
+    CrashSignals.parse()
     throw ApiException(null, "İşlem tamamlanamadı.")
 }
 
@@ -28,5 +30,6 @@ suspend fun messageOutcome(block: suspend () -> MessageWire): Pair<Int, String> 
 } catch (_: IOException) {
     0 to "Bağlantı kurulamadı."
 } catch (_: JsonSyntaxException) {
+    CrashSignals.parse()
     0 to "İşlem tamamlanamadı."
 }

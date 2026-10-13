@@ -311,6 +311,7 @@ internal fun acceptedSpiritJourney(raw: String, date: String): SpiritJourney? {
         }
         journey
     } catch (_: Exception) {
+        if (raw.isNotBlank()) com.yonababy.app.logging.CrashSignals.unexpected("local_json")
         null
     }
 }
@@ -339,6 +340,7 @@ internal fun parseOnboarding(raw: String): Pair<PregnancySnapshot, ContentPrefer
             birthDate = profile.birthDate?.ifBlank { null },
         ) to (stored.preferences ?: PreferencesWire()).toPreferences()
     } catch (_: Exception) {
+        if (raw.isNotBlank()) com.yonababy.app.logging.CrashSignals.unexpected("local_json")
         null
     }
 }

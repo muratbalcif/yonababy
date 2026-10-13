@@ -245,9 +245,7 @@ struct SpiritualJourneyView: View {
                     .foregroundStyle(YonababyColor.ink)
                     .lineSpacing(6)
             }
-            if stop.id != "intention" {
-                follow(stop)
-            }
+            follow(stop)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -282,16 +280,11 @@ struct SpiritualJourneyView: View {
                 .font(YonababyFont.cardTitle)
                 .foregroundStyle(YonababyColor.deepFuchsia)
                 .accessibilityIdentifier("spirit.open.dhikr")
-        } else if stop.id == "reflection", shell.profileScreen.preferences?.journal == true {
-            Button("Anı defterine yaz →") { shell.journalOpen = true }
-                .font(YonababyFont.cardTitle)
-                .foregroundStyle(YonababyColor.deepFuchsia)
-                .accessibilityIdentifier("spirit.open.reflection.journal")
         } else if let id = Self.contentId(spirit.page, stop), stop.empty == false {
             Button {
                 openDetail(id)
             } label: {
-                Text("Devamını oku →")
+                Text(stop.id == "reflection" ? "Tümünü oku →" : "Devamını oku →")
                     .font(YonababyFont.button)
                     .foregroundStyle(YonababyColor.fuchsia)
             }

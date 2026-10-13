@@ -1,3 +1,4 @@
+import AuthenticationServices
 import SwiftUI
 
 struct OnboardingView: View {
@@ -138,9 +139,10 @@ struct OnboardingView: View {
             Text("Giriş yap")
                 .font(YonababyFont.heroTitle)
                 .foregroundStyle(YonababyColor.ink)
-            Text("E-postanla veya Google ile devam edebilirsin.")
+            Text("E-postan, Google veya Apple ile devam edebilirsin.")
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
+            AppleEntry(model: model)
             TextField("E-posta", text: $model.email)
                 .accessibilityIdentifier("login.email")
                 .textContentType(.username)
@@ -181,6 +183,10 @@ struct OnboardingView: View {
             Text("En az 12 karakter; harf ve rakam birlikte.")
                 .font(YonababyFont.bodySmall)
                 .foregroundStyle(YonababyColor.muted)
+            AppleEntry(model: model)
+            SecondaryButton(title: "Google ile giriş yap", enabled: !model.busy) {
+                Task { await model.google() }
+            }
             PrimaryButton(title: "Hesap oluştur", enabled: !model.busy) {
                 Task { await model.register() }
             }
@@ -209,6 +215,43 @@ struct OnboardingView: View {
                 Task { await model.confirmPasswordReset() }
             }
             SecondaryButton(title: "Girişe dön", enabled: !model.busy) { model.step = .login }
+        }
+    }
+
+    private struct AppleEntry: View {
+        @Bindable var model: AppModel
+        @State private var rawNonce = ""
+
+        var body: some View {
+            SignInWithAppleButton(.signIn) { request in
+                let raw = AppleSignInNonce.make()
+                rawNonce = raw
+                request.requestedScopes = [.fullName, .email]
+                request.nonce = AppleSignInNonce.sha256(raw)
+            } onCompletion: { result in
+                switch result {
+                case .failure(let error):
+                    if AppleAuthorization.isCancel(error) { return }
+                    model.notice = "Apple ile giriş tamamlanamadı. Tekrar deneyebilirsin."
+                case .success(let authorization):
+                    guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+                          let data = credential.identityToken,
+                          let token = String(data: data, encoding: .utf8),
+                          !rawNonce.isEmpty else {
+                        model.notice = "Apple kimliği doğrulanamadı."
+                        return
+                    }
+                    let name = AppleGivenName.resolve(credential.fullName, user: credential.user, typed: model.displayName)
+                    let nonce = rawNonce
+                    rawNonce = ""
+                    Task { await model.apple(identityToken: token, rawNonce: nonce, displayName: name) }
+                }
+            }
+            .signInWithAppleButtonStyle(.black)
+            .frame(maxWidth: .infinity)
+            .frame(height: 48)
+            .disabled(model.busy)
+            .accessibilityIdentifier("auth.apple")
         }
     }
 

@@ -1,5 +1,7 @@
 package com.yonababy.app.analytics
 
+import com.yonababy.app.logging.CrashReportPolicy
+import com.yonababy.app.logging.CrashSignals
 import com.yonababy.app.ui.Route
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -16,6 +18,7 @@ class RouteAnalytics @Inject constructor(
             return
         }
         lastKey = visit.key
+        CrashSignals.reporter.setCustomKey("current_screen", CrashReportPolicy.screen(visit.name))
         runCatching {
             analytics.screen(visit.name, visit.screenClass)
             visit.events.forEach { analytics.track(it) }

@@ -31,7 +31,7 @@ enum SpiritualJourneyCopy {
             stop("reading", readingLabel(page.reading), page.reading, empty: missingReading),
             stop("reflection", "Tefekkür", page.reflection, empty: missingReflection),
         ]
-        //items.append(baby(page))
+        items.append(baby(page))
         if let dhikr = page.dhikr {
             items.append(stop("dhikr", "Zikir", dhikr, empty: ""))
         }

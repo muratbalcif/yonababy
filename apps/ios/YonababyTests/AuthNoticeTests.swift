@@ -1,3 +1,4 @@
+import AuthenticationServices
 import XCTest
 @testable import Yonababy
 
@@ -253,6 +254,147 @@ final class AuthNoticeTests: XCTestCase {
         model.deliver(id: "bad", title: "", body: "", link: "https://example.com", showBanner: false)
         XCTAssertEqual(model.tab, .profile)
     }
+
+    func testGuestAppleUpgradeKeepsTheSameUserAndHidesTheAppleToken() async {
+        let transport = NoticeTransport()
+        transport.script["POST /api/v1/auth/upgrade-guest"] = [(authBody(id: "guest-1", status: "active"), 200)]
+        transport.script["GET /api/v1/pregnancy"] = [(Data(), 204)]
+        let identity = ScriptedIdentity()
+        identity.appleResult = .ready("firebase-id-token-value-long-enough", "Ada")
+        let model = guestModel(transport: transport, identity: identity)
+        await model.apple(identityToken: "apple-identity-token-value", rawNonce: "raw-nonce-value", displayName: "Ada")
+        XCTAssertEqual(model.session?.userId, "guest-1")
+        XCTAssertEqual(model.session?.status, "active")
+        let upgrade = transport.calls.first { $0.url?.path == Endpoint.upgradeGuest }
+        let body = String(data: upgrade?.httpBody ?? Data(), encoding: .utf8) ?? ""
+        XCTAssertTrue(body.contains("\"method\":\"firebase\""))
+        XCTAssertTrue(body.contains("firebase-id-token-value-long-enough"))
+        XCTAssertTrue(body.contains("Ada"))
+        XCTAssertFalse(body.contains("apple-identity-token-value"))
+        XCTAssertFalse(body.contains("raw-nonce-value"))
+        XCTAssertEqual(upgrade?.value(forHTTPHeaderField: "Authorization"), "Bearer access-guest")
+        XCTAssertFalse(transport.calls.contains { $0.url?.path == Endpoint.firebase })
+    }
+
+    func testGuestAppleWithoutANameDoesNotCallTheApi() async {
+        let transport = NoticeTransport()
+        let identity = ScriptedIdentity()
+        identity.appleResult = .ready("firebase-id-token-value-long-enough", nil)
+        let model = guestModel(transport: transport, identity: identity)
+        await model.apple(identityToken: "apple-identity-token-value", rawNonce: "raw-nonce-value", displayName: " ")
+        XCTAssertEqual(model.notice, appleNeedsName)
+        XCTAssertTrue(authCalls(transport).isEmpty)
+        XCTAssertEqual(model.session?.userId, "guest-1")
+        XCTAssertEqual(model.session?.status, "guest")
+    }
+
+    func testAppleFailureAndConflictLeaveTheGuestSession() async {
+        let failedTransport = NoticeTransport()
+        let failedIdentity = ScriptedIdentity()
+        failedIdentity.appleResult = .failed("Apple ile giriş tamamlanamadı. Tekrar deneyebilirsin.")
+        let failed = guestModel(transport: failedTransport, identity: failedIdentity)
+        await failed.apple(identityToken: "apple-identity-token-value", rawNonce: "raw-nonce-value", displayName: "Ada")
+        XCTAssertTrue(authCalls(failedTransport).isEmpty)
+        XCTAssertEqual(failed.session?.status, "guest")
+        XCTAssertEqual(failed.notice, "Apple ile giriş tamamlanamadı. Tekrar deneyebilirsin.")
+
+        let transport = NoticeTransport()
+        transport.script["POST /api/v1/auth/upgrade-guest"] = [(
+            Data(#"{"code":"google_account_not_linked","message":"Bu e-posta mevcut bir hesapla otomatik birleştirilmedi."}"#.utf8),
+            409
+        )]
+        let identity = ScriptedIdentity()
+        identity.appleResult = .ready("firebase-id-token-value-long-enough", "Ada")
+        let model = guestModel(transport: transport, identity: identity)
+        model.entered = false
+        await model.apple(identityToken: "apple-identity-token-value", rawNonce: "raw-nonce-value", displayName: "Ada")
+        XCTAssertEqual(model.session?.userId, "guest-1")
+        XCTAssertEqual(model.session?.status, "guest")
+        XCTAssertEqual(model.notice, "Bu e-posta mevcut bir hesapla otomatik birleştirilmedi.")
+        XCTAssertFalse(model.entered)
+    }
+
+    func testAppleSignInWithoutAGuestPostsTheFirebaseEndpoint() async {
+        let transport = NoticeTransport()
+        transport.script["POST /api/v1/auth/firebase"] = [(authBody(id: "user-9", status: "active"), 200)]
+        transport.script["GET /api/v1/pregnancy"] = [(Data(), 204)]
+        let identity = ScriptedIdentity()
+        identity.appleResult = .ready("firebase-id-token-value-long-enough", "Ada")
+        let model = AppModel(tokens: MemoryTokenStore(), baseURL: APIConfiguration.fallback, transport: transport, identity: identity, push: QuietPush())
+        await model.apple(identityToken: "apple-identity-token-value", rawNonce: "raw-nonce-value", displayName: "Ada")
+        XCTAssertEqual(model.session?.userId, "user-9")
+        XCTAssertEqual(authCalls(transport).first?.url?.path, Endpoint.firebase)
+        XCTAssertFalse(transport.calls.contains { $0.url?.path == Endpoint.upgradeGuest })
+    }
+
+    func testGuestGoogleUpgradeUsesTheSameFirebaseAccountPath() async {
+        let transport = NoticeTransport()
+        transport.script["POST /api/v1/auth/upgrade-guest"] = [(authBody(id: "guest-1", status: "active"), 200)]
+        transport.script["GET /api/v1/pregnancy"] = [(Data(), 204)]
+        let identity = ScriptedIdentity()
+        identity.googleResult = .token("firebase-id-token-value-long-enough", "Ada")
+        let model = guestModel(transport: transport, identity: identity)
+        await model.google()
+        XCTAssertEqual(model.session?.userId, "guest-1")
+        XCTAssertEqual(authCalls(transport).first?.url?.path, Endpoint.upgradeGuest)
+        XCTAssertFalse(transport.calls.contains { $0.url?.path == Endpoint.firebase })
+    }
+
+    func testAppleNonceHashAndCancelStayDistinctFromAName() {
+        XCTAssertEqual(
+            AppleSignInNonce.sha256("hello"),
+            "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+        )
+        XCTAssertNotEqual(AppleSignInNonce.sha256("hello"), "hello")
+        XCTAssertTrue(AppleAuthorization.isCancel(ASAuthorizationError(.canceled)))
+        XCTAssertFalse(AppleAuthorization.isCancel(ASAuthorizationError(.failed)))
+        let user = "apple-name-test-\(UUID().uuidString)"
+        defer { UserDefaults.standard.removeObject(forKey: "apple.displayName.\(user)") }
+        XCTAssertNil(AppleGivenName.resolve(nil, user: user, typed: " "))
+        AppleGivenName.remember("Ada Yonca", user: user)
+        XCTAssertEqual(AppleGivenName.resolve(nil, user: user, typed: ""), "Ada Yonca")
+    }
+
+    private func guestModel(transport: NoticeTransport, identity: ScriptedIdentity) -> AppModel {
+        let tokens = MemoryTokenStore()
+        tokens.save(StoredTokens(accessToken: "access-guest", refreshToken: "refresh-guest"))
+        let model = AppModel(
+            tokens: tokens,
+            baseURL: APIConfiguration.fallback,
+            transport: transport,
+            identity: identity,
+            push: QuietPush()
+        )
+        model.session = Session(
+            userId: "guest-1",
+            displayName: nil,
+            status: "guest",
+            accessToken: "access-guest",
+            refreshToken: "refresh-guest"
+        )
+        return model
+    }
+
+    private func authCalls(_ transport: NoticeTransport) -> [URLRequest] {
+        transport.calls.filter { $0.url?.path.hasPrefix("/api/v1/auth") == true }
+    }
+}
+
+private final class ScriptedIdentity: IdentityGateway, @unchecked Sendable {
+    var appleResult: AppleAttempt = .failed(appleUnconfigured)
+    var googleResult: GoogleAttempt = .cancelled
+
+    func google() async -> GoogleAttempt { googleResult }
+
+    func apple(identityToken: String, rawNonce: String, displayName: String?) async -> AppleAttempt {
+        appleResult
+    }
+}
+
+private func authBody(id: String, status: String) -> Data {
+    Data("""
+    {"user":{"id":"\(id)","displayName":"Ada","status":"\(status)"},"tokens":{"accessToken":"access-next","refreshToken":"refresh-next"}}
+    """.utf8)
 }
 
 private actor PausedLogoutTransport: HTTPTransport {

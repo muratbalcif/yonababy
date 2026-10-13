@@ -98,10 +98,18 @@ struct RootView: View {
         .onChange(of: model.entered) { _, _ in
             model.syncAds(active: scenePhase == .active)
         }
+        .onChange(of: model.crashScreen) { _, name in
+            CrashSignals.screen(name)
+        }
+        .onChange(of: model.session?.userId ?? "") { _, id in
+            CrashSignals.bindUser(id)
+        }
         .task(id: model.entered ? model.session?.userId : nil) {
             if model.entered { await model.loadSpirit() }
         }
         .task {
+            CrashSignals.screen(model.crashScreen)
+            CrashSignals.bindUser(model.session?.userId ?? "")
             PushEventRelay.shared.bind { [weak model] notice, foreground in
                 model?.deliver(id: notice.id, title: notice.title, body: notice.body, link: notice.link, showBanner: foreground)
             }

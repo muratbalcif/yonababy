@@ -1,8 +1,10 @@
 package com.yonababy.app.feature.watch
 
 import android.content.Context
+import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
+import com.yonababy.app.logging.CrashSignals
 import com.yonababy.core.watchface.WatchEnvelope
 import com.yonababy.core.watchface.WatchFaceCodec
 import com.yonababy.core.watchface.WatchFaceRelay
@@ -21,6 +23,8 @@ class WearDataRelay @Inject constructor(
                 dataMap.putLong("sentAt", System.currentTimeMillis())
             }.asPutDataRequest().setUrgent()
             Wearable.getDataClient(context).putDataItem(request)
+        }.onFailure { error ->
+            if (error !is ApiException) CrashSignals.sync("watch")
         }
     }
 }

@@ -194,6 +194,13 @@ struct AuthRepository: Sendable {
         try await session(Endpoint.firebase, FirebaseBody(idToken: idToken, displayName: displayName))
     }
 
+    func upgradeGuest(idToken: String, displayName: String) async throws -> Session {
+        try await session(
+            Endpoint.upgradeGuest,
+            UpgradeGuestFirebaseBody(method: "firebase", idToken: idToken, displayName: displayName)
+        )
+    }
+
     func requestPasswordReset(email: String) async throws -> String {
         let body: MessageBody = try await api.post(Endpoint.passwordResetRequest, body: EmailBody(email: email))
         return body.message?.nilIfEmpty ?? "E-posta adresin kayıtlıysa sıfırlama kodu gönderilir."
@@ -233,6 +240,12 @@ struct RegisterBody: Encodable {
 struct FirebaseBody: Encodable {
     var idToken: String
     var displayName: String?
+}
+
+struct UpgradeGuestFirebaseBody: Encodable {
+    var method: String
+    var idToken: String
+    var displayName: String
 }
 
 struct EmailBody: Encodable {

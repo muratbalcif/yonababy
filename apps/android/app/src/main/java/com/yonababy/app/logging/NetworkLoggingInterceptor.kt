@@ -56,6 +56,7 @@ class NetworkLoggingInterceptor(
         if (response.code >= 400) {
             val type = httpErrorType(response.code)
             logger.error(LogTags.NETWORK, "ERROR $line errorType=$type")
+            CrashSignals.http(response.code, request.method, pathOf(request))
         } else {
             logger.info(LogTags.NETWORK, line)
         }

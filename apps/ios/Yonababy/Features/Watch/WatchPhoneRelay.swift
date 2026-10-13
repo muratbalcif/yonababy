@@ -69,14 +69,15 @@ enum WatchSnapshot {
 
 func watchSpiritCard(_ card: SpiritCard?) -> String {
     guard let card else { return "" }
-    let verse = card.quranVerse?.translationText?.nilIfEmpty
+    let verse = SpiritReadingText.plain(card.quranVerse?.translationText).nilIfEmpty
     let body: String
     if card.type == "ayet", let verse {
         body = verse
     } else {
-        body = card.summary?.nilIfEmpty ?? card.body?.nilIfEmpty ?? ""
+        body = SpiritReadingText.plain(card.summary).nilIfEmpty ?? SpiritReadingText.plain(card.body).nilIfEmpty ?? ""
     }
-    let text = card.title.isEmpty ? body : "\(card.title). \(body)"
+    let title = SpiritReadingText.plain(card.title)
+    let text = title.isEmpty ? body : "\(title). \(body)"
     return WatchFaceRules.clip(text, limit: 220)
 }
 
@@ -224,7 +225,12 @@ final class WatchPhoneRelay: NSObject, WatchPublishing, WCSessionDelegate {
         guard WCSession.isSupported() else { return }
         let session = WCSession.default
         if session.activationState == .activated {
-            try? session.updateApplicationContext(payload)
+            do {
+                try session.updateApplicationContext(payload)
+            } catch let error as NSError where error.domain == WCErrorDomain && CrashContext.watchExpected(error.code) {
+            } catch {
+                CrashSignals.sync("watch")
+            }
         } else if session.delegate == nil {
             activate()
         }

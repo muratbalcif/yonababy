@@ -54,6 +54,7 @@ final class PushEventRelay {
 final class FirebasePushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate, MessagingDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         if FirebaseApp.app() == nil { FirebaseApp.configure() }
+        CrashInstallation.start()
         UNUserNotificationCenter.current().delegate = self
         Messaging.messaging().delegate = self
         return true

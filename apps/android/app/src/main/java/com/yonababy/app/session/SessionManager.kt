@@ -6,6 +6,7 @@ import com.yonababy.app.api.UserGlance
 import com.yonababy.app.feature.auth.domain.repository.AuthRepository
 import com.yonababy.app.feature.auth.model.CredentialGateway
 import com.yonababy.app.feature.notification.data.DeviceLogout
+import com.yonababy.app.logging.CrashSignals
 import com.yonababy.app.network.SessionEvents
 import com.yonababy.app.feature.watch.DhikrSync
 import com.yonababy.app.feature.watch.NoDhikrSync
@@ -62,6 +63,7 @@ class SessionManager @Inject constructor(
             user.status.isBlank() && stateFlow.value is SessionState.Guest -> SessionState.Guest(user.userId)
             else -> SessionState.Authenticated(user.userId)
         }
+        CrashSignals.bindUser(user.userId)
     }
 
     suspend fun continueAsGuest(): AuthSession = accept(auth.continueAsGuest())
@@ -129,6 +131,7 @@ class SessionManager @Inject constructor(
             cache.sealSession(id)
             closedUserId = id
             tokens.clear()
+            CrashSignals.reporter.clearUserId()
             val open = stateFlow.value !is SessionState.LoggedOut
             stateFlow.value = SessionState.LoggedOut
             if (!open) {
@@ -142,6 +145,7 @@ class SessionManager @Inject constructor(
         wipeWatch()
         cache.clearUser(userId())
         tokens.clear()
+        CrashSignals.reporter.clearUserId()
         stateFlow.value = SessionState.LoggedOut
     }
 
@@ -166,6 +170,7 @@ class SessionManager @Inject constructor(
         } else {
             SessionState.Authenticated(session.userId)
         }
+        CrashSignals.bindUser(session.userId)
         return session
     }
 
@@ -174,6 +179,7 @@ class SessionManager @Inject constructor(
         wipeWatch()
         cache.clearUser(userId())
         tokens.clear()
+        CrashSignals.reporter.clearUserId()
         stateFlow.value = SessionState.LoggedOut
     }
 

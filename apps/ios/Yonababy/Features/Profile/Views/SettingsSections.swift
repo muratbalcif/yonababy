@@ -163,6 +163,12 @@ struct SettingsAboutView: View {
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
                 .lineSpacing(4)
+            #if DEBUG
+            Button("Test hatası gönder") { CrashlyticsDebug.sendNonFatal() }
+                .buttonStyle(.plain)
+            Button("Test çökmesi") { CrashlyticsDebug.crash() }
+                .buttonStyle(.plain)
+            #endif
             Spacer()
         }
         .padding(.horizontal, 20)
