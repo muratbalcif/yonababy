@@ -42,6 +42,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -210,6 +211,11 @@ private fun JournalEditor(
             }
         }
     }
+    LaunchedEffect(state.photoPickerRequest) {
+        if (state.photoPickerRequest > 0) {
+            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+    }
     val hint = if (entryType == "letter") journalLetterHeading(babyName) else stringResource(R.string.journal_body_hint)
     fun leave() {
         if (dirty || state.hasStagedPhoto) confirmLeave = true else onClose()
@@ -264,7 +270,7 @@ private fun JournalEditor(
             }
         }
         SecondaryButton(stringResource(R.string.choose_photo_ultrasound), enabled = state.photoRemaining > 0 && !preparing) {
-            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            onEvent(JournalEvent.ChoosePhoto)
         }
         Text(state.photoSummary.ifBlank { stringResource(R.string.photos_ultrasound_images_use_same_allowance) }, style = BodySmall, color = JournalMuted)
         if (state.hasStagedPhoto && state.selected != null && !busy) {
