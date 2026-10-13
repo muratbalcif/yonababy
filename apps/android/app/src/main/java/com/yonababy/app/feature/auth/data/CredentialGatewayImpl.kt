@@ -4,6 +4,8 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.NoCredentialException
+import androidx.credentials.exceptions.GetCredentialException
+import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.FirebaseNetworkException
@@ -78,19 +80,29 @@ class CredentialGatewayImpl @Inject constructor(
     override suspend fun google(): GoogleSignResult {
         val clientId = BuildConfig.GOOGLE_WEB_CLIENT_ID
         if (clientId.isBlank()) {
+            logger.warn("auth", "Google sign-in failed at configuration: missing web client ID")
             return GoogleSignResult.Failed("unconfigured")
         }
-        val activity = foreground.current ?: return GoogleSignResult.Failed("unavailable")
+        val activity = foreground.current ?: run {
+            logger.warn("auth", "Google sign-in failed: no foreground activity")
+            return GoogleSignResult.Failed("unavailable")
+        }
         return try {
             val option = GetSignInWithGoogleOption.Builder(clientId).build()
             val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
+            logger.info("auth", "Google sign-in: requesting Google credential")
             val response = CredentialManager.create(activity).getCredential(activity, request)
+            logger.info("auth", "Google sign-in: credential received; parsing ID token")
             val google = GoogleIdTokenCredential.createFrom(response.credential.data)
+            logger.info("auth", "Google sign-in: signing in to Firebase")
             val signed = auth().signInWithCredential(GoogleAuthProvider.getCredential(google.idToken, null)).await()
+            logger.info("auth", "Google sign-in: Firebase sign-in succeeded; requesting Firebase token")
             val token = signed.user?.getIdToken(true)?.await()?.token
             if (token.isNullOrBlank()) {
+                logger.warn("auth", "Google sign-in failed: Firebase token missing")
                 GoogleSignResult.Failed("invalid")
             } else {
+                logger.info("auth", "Google sign-in: Firebase token received")
                 GoogleSignResult.Ready(
                     token,
                     signed.user?.email.orEmpty(),
@@ -98,11 +110,21 @@ class CredentialGatewayImpl @Inject constructor(
                 )
             }
         } catch (_: GetCredentialCancellationException) {
+            logger.info("auth", "Google sign-in: user cancelled account selection")
             GoogleSignResult.Cancelled
         } catch (_: NoCredentialException) {
-            GoogleSignResult.Cancelled
+            logger.warn("auth", "Google sign-in: no credential available")
+            GoogleSignResult.Failed("unavailable")
         } catch (error: Exception) {
-            GoogleSignResult.Failed(failureKind(error))
+            val kind = failureKind(error)
+            val safeCode = when (error) {
+                is FirebaseAuthException -> error.errorCode
+                is GoogleIdTokenParsingException -> "GOOGLE_TOKEN_PARSING"
+                is GetCredentialException -> "CREDENTIAL_PROVIDER_ERROR"
+                else -> error.javaClass.simpleName
+            }
+            logger.warn("auth", "Google sign-in failed: type=$safeCode kind=$kind")
+            GoogleSignResult.Failed(kind)
         }
     }
 
