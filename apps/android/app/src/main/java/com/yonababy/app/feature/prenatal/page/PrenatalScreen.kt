@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -69,6 +70,12 @@ fun PrenatalScreen(state: PrenatalUi, actions: PrenatalActions, onBack: () -> Un
     val pendingTitle = stringResource(R.string.prenatal_pending)
     val calendarTitle = stringResource(R.string.prenatal_calendar)
     val completedTitle = stringResource(R.string.prenatal_completed)
+    BackHandler(enabled = selected != null || adding) {
+        when {
+            adding -> adding = false
+            selected != null -> selected = null
+        }
+    }
     LazyColumn(
         Modifier.fillMaxSize().background(White).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -93,7 +100,18 @@ fun PrenatalScreen(state: PrenatalUi, actions: PrenatalActions, onBack: () -> Un
                 }
             }
         }
-        state.error?.let { message -> item { Text(message, style = Body, color = Fuchsia) } }
+        state.error?.let { message ->
+            item {
+                Column {
+                    Text(message, style = Body, color = Fuchsia)
+                    if (board == null && !state.loading) {
+                        TextButton(onClick = actions::load) {
+                            Text("Tekrar dene", color = Fuchsia)
+                        }
+                    }
+                }
+            }
+        }
         section(upcomingTitle, board?.upcoming.orEmpty(), english) { selected = it }
         section(scheduledTitle, board?.scheduled.orEmpty(), english) { selected = it }
         section(recommendedTitle, board?.doctorRecommended.orEmpty(), english) { selected = it }

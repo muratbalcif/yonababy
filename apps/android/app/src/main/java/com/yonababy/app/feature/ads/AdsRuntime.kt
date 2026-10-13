@@ -29,6 +29,7 @@ import com.yonababy.app.feature.ads.model.interstitialReadyToShow
 import com.yonababy.app.feature.ads.model.adHostUsable
 import com.yonababy.app.feature.ads.model.AdGate
 import com.yonababy.app.feature.ads.model.AdsConfig
+import com.yonababy.app.feature.ads.model.AdsSettingsBook
 import com.yonababy.app.logging.AppLogger
 import com.yonababy.app.logging.LogTags
 import com.yonababy.app.session.LocalCache
