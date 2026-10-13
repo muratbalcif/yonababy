@@ -26,7 +26,16 @@ Bu dosyadaki konsol adımları kodla tamamlanamaz. Bu turda Firebase Console’d
 
 Yeni kayıt Firebase’de açılır ve `POST /api/v1/auth/firebase` ile yonababy kullanıcısına bağlanır. Eski parola hesabı ilk başarılı yerel girişten sonra aynı parolayla Firebase kullanıcısı açılır ve doğrulama e-postası istenir. UID, e-posta doğrulanmadan ve oturum açıkken `POST /api/v1/auth/link-firebase` çağrılmadan bağlanmaz. Aynı e-posta ikinci kullanıcı açmaz ve hesapları birleştirmez.
 
-Misafir, kayıt ekranından e-posta veya Google ile devam ederse aynı kullanıcı kimliği kalır. Gebelik, günlük ve forum satırları bu kimliğe bağlı olduğu için taşınmaz. Giriş ekranından var olan hesaba geçiş misafir verisini o hesaba taşımaz.
+Misafir, kayıt ekranından e-posta, Google veya Apple ile devam ederse aynı kullanıcı kimliği kalır. Apple ve Google, Firebase Authentication üzerinden aynı `POST /api/v1/auth/firebase` oturumuna gider. Misafir oturumu varken ikisi de `POST /api/v1/auth/upgrade-guest` ve `method: firebase` kullanır; yeni kullanıcı açılmaz. Gebelik, günlük ve forum satırları bu kimliğe bağlı olduğu için taşınmaz. Giriş ekranından var olan hesaba geçiş misafir verisini o hesaba taşımaz. Apple kimlik jetonu ve nonce API’ye gitmez; Firebase ID token gider. Apple adı ve e-postası yalnız ilk yetkilendirmede gelir. Ad yoksa istemci ad uydurmaz ve misafir yükseltmesini çağırmaz.
+
+## Apple ile giriş — elle yapılacaklar
+
+Bu adımlar kodla tamamlanamaz. Bu turda Apple Developer ve Firebase Console’da işaretlenmedi ve gerçek Apple hesabıyla giriş denenmedi.
+
+1. Apple Developer’da App ID `com.yonababy.app` için Sign in with Apple capability açık olsun. Saat ve widget hedeflerine ekleme.
+2. Xcode Automatic imza, bu capability’yi provisioning profile’a yazabilsin. Distribution profili bu turda doğrulanmadı.
+3. Firebase Console, proje `yonababy-eb624`, Authentication bölümünde Apple sağlayıcısını aç. Hizmet kimliği, takım kimliği, anahtar kimliği ve Apple özel anahtarı Console’un istediği alanlara girilir. Bu anahtar repoya yazılmaz.
+4. iOS uygulaması `com.yonababy.app` Firebase’de durmalı. Apple düğmesi Firebase ID token üretmeden yonababy oturumu açmış sayılmaz.
 
 ## Oturum
 

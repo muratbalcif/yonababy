@@ -37,7 +37,7 @@ final class AuthNoticeTests: XCTestCase {
         model.session = Session(userId: "user-1", displayName: nil, status: "active", accessToken: "a", refreshToken: "b")
         await model.syncRegisteredPush()
         XCTAssertEqual(push.requests, 0)
-        XCTAssertTrue(transport.calls.isEmpty)
+        XCTAssertTrue(transport.calls.allSatisfy { $0.url?.path == "/api/v1/ads/settings" })
     }
 
     func testOptedInTokenChangeUpdatesTheExistingDeviceRegistration() async {
@@ -53,7 +53,7 @@ final class AuthNoticeTests: XCTestCase {
         model.session = Session(userId: "user-1", displayName: nil, status: "active", accessToken: "a", refreshToken: "b")
         await model.syncRegisteredPush()
         await model.syncRegisteredPush()
-        XCTAssertEqual(transport.calls.count, 1)
+        XCTAssertEqual(transport.calls.filter { $0.url?.path == "/api/v1/notifications/devices" }.count, 1)
         XCTAssertEqual(notices.savedToken(), push.registrationToken)
         XCTAssertEqual(push.requests, 0)
     }
@@ -68,7 +68,7 @@ final class AuthNoticeTests: XCTestCase {
         model.displayName = "Ada"
         await model.register()
         XCTAssertEqual(model.step, .date)
-        XCTAssertEqual(transport.calls.first?.url?.path, "/api/v1/auth/register")
+        XCTAssertEqual(transport.calls.first { $0.url?.path == "/api/v1/auth/register" }?.url?.path, "/api/v1/auth/register")
     }
 
     func testRefreshKeepsTheSessionAfterAnExpiredAccessToken() async {
@@ -180,7 +180,8 @@ final class AuthNoticeTests: XCTestCase {
         XCTAssertEqual(transport.calls.filter { $0.url?.path == "/api/v1/notifications/devices" }.count, 1)
         XCTAssertEqual(notices.serverDeviceId(), "device-row")
         XCTAssertNil(model.notice)
-        let body = String(data: transport.calls.first?.httpBody ?? Data(), encoding: .utf8) ?? ""
+        let device = transport.calls.first { $0.url?.path == "/api/v1/notifications/devices" }
+        let body = String(data: device?.httpBody ?? Data(), encoding: .utf8) ?? ""
         XCTAssertTrue(body.contains("\"platform\":\"IOS\""))
         XCTAssertTrue(body.contains("\"deviceId\":\"ios-install-1\""))
     }
@@ -192,7 +193,7 @@ final class AuthNoticeTests: XCTestCase {
         let model = AppModel(tokens: MemoryTokenStore(), baseURL: APIConfiguration.fallback, transport: transport, push: push)
         model.session = Session(userId: "user-1", displayName: nil, status: "active", accessToken: "a", refreshToken: "b")
         await model.enableNotices()
-        XCTAssertTrue(transport.calls.isEmpty)
+        XCTAssertTrue(transport.calls.allSatisfy { $0.url?.path == "/api/v1/ads/settings" })
         XCTAssertEqual(model.notice, "Bildirim jetonu alınamadı. Kayıt yapılmadı.")
     }
 
@@ -218,7 +219,7 @@ final class AuthNoticeTests: XCTestCase {
         await model.enableNotices()
         await model.enableNotices()
         XCTAssertEqual(push.requests, 0)
-        XCTAssertTrue(transport.calls.isEmpty)
+        XCTAssertTrue(transport.calls.allSatisfy { $0.url?.path == "/api/v1/ads/settings" })
         XCTAssertEqual(model.notice, "Bildirimler kapalı. iOS Ayarlar üzerinden açabilirsin.")
     }
 
@@ -426,19 +427,28 @@ private actor PausedLogoutTransport: HTTPTransport {
 }
 
 private final class NoticeTransport: HTTPTransport, @unchecked Sendable {
-    var calls: [URLRequest] = []
+    private let lock = NSLock()
+    private var stored: [URLRequest] = []
+    var calls: [URLRequest] {
+        lock.lock()
+        defer { lock.unlock() }
+        return stored
+    }
     var script: [String: [(Data, Int)]] = [:]
     var faults: Set<String> = []
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-        calls.append(request)
         let key = (request.httpMethod ?? "GET") + " " + (request.url?.path ?? "")
-        if faults.contains(key) {
-            throw URLError(.notConnectedToInternet)
-        }
+        lock.lock()
+        stored.append(request)
+        let fault = faults.contains(key)
         var queued = script[key] ?? []
         let next = queued.isEmpty ? (Data(), 404) : queued.removeFirst()
         script[key] = queued
+        lock.unlock()
+        if fault {
+            throw URLError(.notConnectedToInternet)
+        }
         return (next.0, HTTPURLResponse(url: request.url!, statusCode: next.1, httpVersion: nil, headerFields: nil)!)
     }
 }
