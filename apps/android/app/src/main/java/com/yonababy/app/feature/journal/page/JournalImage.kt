@@ -21,7 +21,10 @@ fun decodeJournalPreview(bytes: ByteArray, maxEdge: Int): Bitmap? {
 fun journalJpeg(context: Context, uri: Uri): ByteArray? {
     val resolver = context.contentResolver
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+    // decodeStream returns null when inJustDecodeBounds is true; dimensions are in bounds.
+    val dimensionsStream = resolver.openInputStream(uri) ?: return null
+    dimensionsStream.use { BitmapFactory.decodeStream(it, null, bounds) }
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
     val options = BitmapFactory.Options().apply {
         inSampleSize = journalSampleSize(bounds.outWidth, bounds.outHeight)
     }
