@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.ads.page
 
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -69,17 +70,19 @@ fun BannerAd(modifier: Modifier = Modifier) {
                         visibility = View.VISIBLE
                         layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                         logger.debug(LogTags.ADS, "BANNER_LOADED")
+                        Log.i("YonaBabyAds", "BANNER_LOADED")
                     }
 
                     override fun onAdFailedToLoad(error: LoadAdError) {
                         visibility = View.GONE
-                        logger.debug(LogTags.ADS, "BANNER_FAILED")
+                        Log.e("YonaBabyAds", "BANNER_LOAD_FAILED code=${error.code} domain=${error.domain} message=${error.message}")
                     }
                 }
                 try {
+                    Log.i("YonaBabyAds", "BANNER_REQUEST")
                     loadAd(AdRequest.Builder().build())
                 } catch (error: RuntimeException) {
-                    logger.debug(LogTags.ADS, "BANNER_FAILED")
+                    Log.e("YonaBabyAds", "BANNER_REQUEST_EXCEPTION ${error.javaClass.simpleName}: ${error.message}")
                 }
             }
         },
@@ -103,17 +106,19 @@ fun NativeAd(placement: String, modifier: Modifier = Modifier) {
                 current = ad
                 loaded = ad
                 logger.debug(LogTags.ADS, "NATIVE_LOADED")
+                Log.i("YonaBabyAds", "NATIVE_LOADED placement=$placement")
             }
             .withAdListener(object : AdListener() {
                 override fun onAdFailedToLoad(error: LoadAdError) {
-                    logger.debug(LogTags.ADS, "NATIVE_FAILED")
+                    Log.e("YonaBabyAds", "NATIVE_LOAD_FAILED placement=$placement code=${error.code} domain=${error.domain} message=${error.message}")
                 }
             })
             .build()
         try {
+            Log.i("YonaBabyAds", "NATIVE_REQUEST placement=$placement")
             loader.loadAd(AdRequest.Builder().build())
         } catch (error: RuntimeException) {
-            logger.debug(LogTags.ADS, "NATIVE_FAILED")
+            Log.e("YonaBabyAds", "NATIVE_REQUEST_EXCEPTION placement=$placement ${error.javaClass.simpleName}: ${error.message}")
         }
         onDispose {
             current?.destroy()

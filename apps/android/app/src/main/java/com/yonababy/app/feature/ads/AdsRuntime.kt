@@ -2,6 +2,7 @@ package com.yonababy.app.feature.ads
 
 import android.app.Activity
 import android.content.Context
+import android.util.Log
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
@@ -51,7 +52,13 @@ class AdsRuntime @Inject constructor(
     private val logger: AppLogger,
     private val settingsApi: AdsSettingsApi,
 ) : AdsController {
-    private fun log(event: String) = logger.debug(LogTags.ADS, event)
+    private fun log(event: String) {
+        logger.debug(LogTags.ADS, event)
+        Log.i("YonaBabyAds", event)
+    }
+    private fun logFailure(event: String, error: com.google.android.gms.ads.AdError) {
+        Log.e("YonaBabyAds", "$event code=${error.code} domain=${error.domain} message=${error.message}")
+    }
     private val consentGate = ConsentGate(context)
     private var age: AgeStatus = AgeStatus.Adult
     private var consent: ConsentStatus = ConsentStatus.Unknown
@@ -202,7 +209,7 @@ class AdsRuntime @Inject constructor(
 
             override fun onAdFailedToShowFullScreenContent(error: AdError) {
                 rewarded = null
-                log("REWARDED_FAILED")
+                logFailure("REWARDED_SHOW_FAILED", error)
                 preloadRewarded()
                 onUnavailable()
             }
@@ -253,7 +260,7 @@ class AdsRuntime @Inject constructor(
 
             override fun onAdFailedToShowFullScreenContent(error: AdError) {
                 interstitial = null
-                log("INTERSTITIAL_FAILED")
+                logFailure("INTERSTITIAL_SHOW_FAILED", error)
                 preloadInterstitial()
             }
         }
@@ -268,6 +275,7 @@ class AdsRuntime @Inject constructor(
         if (!allows()) {
             return
         }
+        log("INTERSTITIAL_REQUEST")
         InterstitialAd.load(context, AdUnits.interstitial(), AdRequest.Builder().build(), object : InterstitialAdLoadCallback() {
             override fun onAdLoaded(ad: InterstitialAd) {
                 interstitial = ad
@@ -276,7 +284,7 @@ class AdsRuntime @Inject constructor(
 
             override fun onAdFailedToLoad(error: LoadAdError) {
                 interstitial = null
-                log("INTERSTITIAL_FAILED")
+                logFailure("INTERSTITIAL_LOAD_FAILED", error)
             }
         })
     }
@@ -285,6 +293,7 @@ class AdsRuntime @Inject constructor(
         if (!allows()) {
             return
         }
+        log("REWARDED_REQUEST")
         RewardedAd.load(context, AdUnits.rewarded(), AdRequest.Builder().build(), object : RewardedAdLoadCallback() {
             override fun onAdLoaded(ad: RewardedAd) {
                 rewarded = ad
@@ -293,7 +302,7 @@ class AdsRuntime @Inject constructor(
 
             override fun onAdFailedToLoad(error: LoadAdError) {
                 rewarded = null
-                log("REWARDED_FAILED")
+                logFailure("REWARDED_LOAD_FAILED", error)
             }
         })
     }
@@ -350,9 +359,11 @@ class AdsRuntime @Inject constructor(
 
     private fun openSdk() {
         if (initialized || !AdUnits.ready()) {
+            log("SDK_INIT_SKIPPED initialized=$initialized unitsReady=${AdUnits.ready()} adsEnabled=${AdsConfig.enabled}")
             publish()
             return
         }
+        log("SDK_INIT_START")
         initialized = true
         publish()
         try {
@@ -362,6 +373,7 @@ class AdsRuntime @Inject constructor(
                 preloadRewarded()
             }
         } catch (error: RuntimeException) {
+            Log.e("YonaBabyAds", "SDK_INIT_FAILED ${error.javaClass.simpleName}: ${error.message}")
             initialized = false
             interstitial = null
             rewarded = null
