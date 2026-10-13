@@ -141,9 +141,9 @@ fun canShowAds(
     if (age != AgeStatus.Adult) {
         return false
     }
-    if (consent != ConsentStatus.Obtained && consent != ConsentStatus.NotRequired) {
-        return false
-    }
+    // UMP canRequestAds() is authoritative, including when an update fails
+    // and UMP retains a valid consent decision from a previous session.
+    // Never infer permission from the consent status alone.
     if (!permitted) {
         return false
     }
