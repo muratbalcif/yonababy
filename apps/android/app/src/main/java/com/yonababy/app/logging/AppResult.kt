@@ -54,12 +54,14 @@ fun ApiException.toAppError(): AppError {
         else -> httpErrorType(status)
     }
     val user = when (type) {
-        AppErrorType.Network -> "Bağlantı kurulamadı."
-        AppErrorType.Server -> "Sunucuya şu anda ulaşılamıyor."
-        AppErrorType.Parsing -> "İşlem tamamlanamadı."
-        else -> message?.ifBlank { null } ?: "İşlem tamamlanamadı."
+        AppErrorType.Network -> "İnternet bağlantınızı kontrol edip tekrar deneyin."
+        AppErrorType.Server -> if (status == 429) "Çok fazla işlem yaptınız. Lütfen biraz bekleyin." else "Bir sorun oluştu. Lütfen biraz sonra tekrar deneyin."
+        AppErrorType.Parsing -> "Bir sorun oluştu. Lütfen biraz sonra tekrar deneyin."
+        AppErrorType.Unauthorized -> "Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın."
+        AppErrorType.Forbidden -> "Bu işlemi gerçekleştirme yetkiniz bulunmuyor."
+        else -> "Bir sorun oluştu. Lütfen biraz sonra tekrar deneyin."
     }
-    val technical = if (status == null) message.orEmpty() else "HTTP $status"
+    val technical = message.orEmpty().ifBlank { if (status == null) "Unknown API error" else "HTTP $status" }
     return AppError(type, user, technical, status)
 }
 
