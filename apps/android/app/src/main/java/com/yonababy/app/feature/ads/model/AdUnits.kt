@@ -22,6 +22,7 @@ object AdUnits {
 
     fun banner(): String = unit(BuildConfig.ADMOB_BANNER, testBanner)
     fun interstitial(): String = unit(BuildConfig.ADMOB_INTERSTITIAL, testInterstitial)
+    fun appOpen(): String = unit(BuildConfig.ADMOB_APP_OPEN, testAppOpen)
     fun rewarded(): String = unit(BuildConfig.ADMOB_REWARDED, testRewarded)
     fun native(): String = unit(BuildConfig.ADMOB_NATIVE, testNative)
 
