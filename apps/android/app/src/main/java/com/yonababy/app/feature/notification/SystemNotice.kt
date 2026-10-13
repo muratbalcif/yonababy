@@ -23,10 +23,12 @@ fun postSystemNotice(context: android.content.Context, item: QueuedNotice, type:
     val channel = if (type == "SECURITY" || type == "ACCOUNT" || type == "WEEKLY_PREGNANCY" || type == "SUBSCRIPTION") {
         "NUR_HIGH_PRIORITY"
     } else {
-        "NUR_DEFAULT"
+        "NUR_ALERTS_V2"
     }
     val notice = NotificationCompat.Builder(context, channel)
         .setSmallIcon(R.drawable.ic_stat_notice)
+        .setPriority(NotificationCompat.PRIORITY_HIGH)
+        .setCategory(NotificationCompat.CATEGORY_MESSAGE)
         .setContentTitle(item.title)
         .setContentText(item.body)
         .setAutoCancel(true)
