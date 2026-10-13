@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Context
 import android.util.Log
 import android.widget.Toast
+import com.google.android.gms.ads.appopen.AppOpenAd
+import com.google.android.gms.ads.appopen.AppOpenAdLoadCallback
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
@@ -71,6 +73,9 @@ class AdsRuntime @Inject constructor(
     private var navigationReady = false
     private var hostRef: WeakReference<Activity>? = null
     private var interstitial: InterstitialAd? = null
+    private var appOpen: AppOpenAd? = null
+    private var appOpenLoadedAt = 0L
+    private var fullscreenShowing = false
     private var rewarded: RewardedAd? = null
     override val eligibility = MutableStateFlow(AdsEligibility())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -171,7 +176,7 @@ class AdsRuntime @Inject constructor(
         }
         val ad = rewarded
         val host = activity
-        if (ad == null || host == null || !adHostUsable(host.isFinishing, host.isDestroyed)) {
+        if (fullscreenShowing || ad == null || host == null || !adHostUsable(host.isFinishing, host.isDestroyed)) {
             log("REWARDED_FAILED")
             preloadRewarded()
             onUnavailable()
@@ -228,20 +233,73 @@ class AdsRuntime @Inject constructor(
         cache.writeAdCount(userId, name, next)
     }
 
+    private fun showAppOpen(activity: Activity?): Boolean {
+        val host = activity ?: return false
+        val ad = appOpen ?: return false
+        if (!allows() || fullscreenShowing || !adHostUsable(host.isFinishing, host.isDestroyed)) return false
+        if (System.currentTimeMillis() - appOpenLoadedAt >= 4 * 60 * 60 * 1000L) {
+            appOpen = null
+            preloadAppOpen()
+            return false
+        }
+        fullscreenShowing = true
+        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+            override fun onAdShowedFullScreenContent() { log("APP_OPEN_SHOWN") }
+            override fun onAdDismissedFullScreenContent() {
+                fullscreenShowing = false
+                appOpen = null
+                preloadAppOpen()
+            }
+            override fun onAdFailedToShowFullScreenContent(error: AdError) {
+                fullscreenShowing = false
+                appOpen = null
+                logFailure("APP_OPEN_SHOW_FAILED", error)
+                preloadAppOpen()
+            }
+        }
+        return try {
+            ad.show(host)
+            true
+        } catch (error: RuntimeException) {
+            fullscreenShowing = false
+            appOpen = null
+            preloadAppOpen()
+            false
+        }
+    }
+
+    private fun preloadAppOpen() {
+        if (!allows() || appOpen != null) return
+        log("APP_OPEN_REQUEST")
+        AppOpenAd.load(context, AdUnits.appOpen(), AdRequest.Builder().build(), object : AppOpenAdLoadCallback() {
+            override fun onAdLoaded(ad: AppOpenAd) {
+                appOpen = ad
+                appOpenLoadedAt = System.currentTimeMillis()
+                log("APP_OPEN_LOADED")
+            }
+            override fun onAdFailedToLoad(error: LoadAdError) {
+                appOpen = null
+                logFailure("APP_OPEN_LOAD_FAILED", error)
+            }
+        })
+    }
+
     private fun showInterstitial(activity: Activity?) {
         val ad = interstitial
         val host = activity
-        if (ad == null || host == null || !adHostUsable(host.isFinishing, host.isDestroyed)) {
+        if (fullscreenShowing || ad == null || host == null || !adHostUsable(host.isFinishing, host.isDestroyed)) {
             log("INTERSTITIAL_FAILED")
             preloadInterstitial()
             return
         }
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdShowedFullScreenContent() {
+                fullscreenShowing = true
                 log("INTERSTITIAL_SHOWN")
             }
 
             override fun onAdDismissedFullScreenContent() {
+                fullscreenShowing = false
                 interstitial = null
                 preloadInterstitial()
             }
@@ -320,6 +378,7 @@ class AdsRuntime @Inject constructor(
         } else {
             interstitial = null
             rewarded = null
+            appOpen = null
             publish()
         }
         consumeSession()
@@ -329,6 +388,8 @@ class AdsRuntime @Inject constructor(
         if (!pendingSession || !navigationReady || !consentSettled || accountId.isBlank()) {
             return
         }
+        val openStep = recordAppSession(cache.readAdCount(accountId, "app_open"), every = 4)
+        if (openStep.counted) cache.writeAdCount(accountId, "app_open", openStep.count)
         val step = recordAppSession(cache.readAdCount(accountId, "interstitial"))
         if (!step.counted) {
             return
@@ -337,13 +398,12 @@ class AdsRuntime @Inject constructor(
         cache.writeAdCount(accountId, "interstitial", step.count)
         val number = if (step.show) AdsConfig.interstitialEvery else step.count
         log("[SESSION] new session #$number")
-        if (!step.show) {
-            return
-        }
+        if (openStep.show && showAppOpen(hostRef?.get())) return
+        if (!step.show) return
         log("[INTERSTITIAL] eligible")
         val host = hostRef?.get()
         val ready = interstitial != null && host != null && adHostUsable(host.isFinishing, host.isDestroyed)
-        if (interstitialReadyToShow(step.show, allows(), ready)) {
+        if (!fullscreenShowing && interstitialReadyToShow(step.show, allows(), ready)) {
             showInterstitial(host)
         }
     }
@@ -362,12 +422,14 @@ class AdsRuntime @Inject constructor(
                 log("ADS_INITIALIZED")
                 preloadInterstitial()
                 preloadRewarded()
+                preloadAppOpen()
             }
         } catch (error: RuntimeException) {
             Log.e("YonaBabyAds", "SDK_INIT_FAILED ${error.javaClass.simpleName}: ${error.message}")
             initialized = false
             interstitial = null
             rewarded = null
+            appOpen = null
             publish()
         }
     }
