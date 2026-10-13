@@ -170,6 +170,11 @@ class JournalViewModel @Inject constructor(
                     return@launch
                 }
                 stateFlow.update { it.copy(loading = false, savingPhoto = true, selected = saved, error = null) }
+                if (!photoSession.awaitDraftRewards(saved.id)) {
+                    publishPhoto()
+                    stateFlow.update { it.copy(loading = false, savingPhoto = false, selected = saved, editing = true, error = photoSession.notice) }
+                    return@launch
+                }
                 val step = photoSession.begin(saved.id)
                 publishPhoto()
                 when (step) {
@@ -194,16 +199,7 @@ class JournalViewModel @Inject constructor(
     private fun stagePhoto(bytes: ByteArray) {
         photoSession.stage(bytes)
         publishPhoto()
-        // Existing entries have an ID, so start the rewarded flow as soon as
-        // a new image is selected and the server has marked a reward necessary.
-        // New entries must be saved first to obtain an entry ID.
-        if (stateFlow.value.selected != null &&
-            stateFlow.value.rewardRequired &&
-            photoSession.pending != null &&
-            !stateFlow.value.savingPhoto
-        ) {
-            addPhoto()
-        }
+
     }
 
     private fun choosePhoto() {
