@@ -199,16 +199,7 @@ class JournalViewModel @Inject constructor(
     private fun stagePhoto(bytes: ByteArray) {
         photoSession.stage(bytes)
         publishPhoto()
-        // Existing entries have an ID, so start the rewarded flow as soon as
-        // a new image is selected and the server has marked a reward necessary.
-        // New entries must be saved first to obtain an entry ID.
-        if (stateFlow.value.selected != null &&
-            stateFlow.value.rewardRequired &&
-            photoSession.pending != null &&
-            !stateFlow.value.savingPhoto
-        ) {
-            addPhoto()
-        }
+
     }
 
     private fun choosePhoto() {
