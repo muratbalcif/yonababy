@@ -31,6 +31,7 @@ class JournalPhotoSession(
         private set
     private var busy = false
     private var pickerRewardPending = false
+    private var pickerCredits = 0
     private var draftRewardCredits = 0
     private var draftRewardPendingVerification = 0
 
@@ -43,6 +44,7 @@ class JournalPhotoSession(
             return
         }
         queued.addLast(bytes)
+        if (pickerCredits > 0) pickerCredits -= 1
         notice = null
     }
 
@@ -52,6 +54,7 @@ class JournalPhotoSession(
         notice = null
         challengeId = null
         pickerRewardPending = false
+        pickerCredits = 0
         draftRewardCredits = 0
         draftRewardPendingVerification = 0
         allowance = null
@@ -88,11 +91,10 @@ class JournalPhotoSession(
     suspend fun requestPickerReward(entryId: String): Boolean {
         refresh(entryId)
         val slot = allowance ?: return false
-        if (!slot.rewardRequired) return true
-        if (!slot.rewardVerification) {
-            notice = JournalPhotoCopy.adUnavailable
-            return false
-        }
+        // A completed ad grants one local picker opening, even when SSV is disabled.
+        if (pickerCredits > 0) return true
+        // The first photo in an entry is free, subsequent selections require an ad.
+        if (slot.entryPhotoCount + queued.size == 0) return true
         return try {
             val challenge = photos.challenge()
             pickerRewardPending = true
@@ -114,16 +116,10 @@ class JournalPhotoSession(
             notice = JournalPhotoCopy.adUnavailable
             return false
         }
-        repeat(5) {
-            refresh(entryId)
-            if (allowance?.rewardRequired == false) {
-                notice = null
-                return true
-            }
-            kotlinx.coroutines.delay(800)
-        }
-        notice = JournalPhotoCopy.adUnavailable
-        return false
+        // The ad SDK has already reported the reward. Do not poll server SSV.
+        pickerCredits += 1
+        notice = null
+        return true
     }
 
     suspend fun awaitDraftRewards(entryId: String): Boolean {
