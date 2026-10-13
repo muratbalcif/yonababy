@@ -9,7 +9,7 @@ data class AdsSettings @JvmOverloads constructor(
     val spiritualNativePosition: Int = 3,
     val babyNativePosition: Int = 3,
     val forumBannerEvery: Int = 3,
-    val sessionTimeout: Int = 300,
+    val sessionTimeout: Int = 100,
 )
 
 object AdsSettingsBook {
