@@ -31,6 +31,7 @@ class JournalPhotoSession(
         private set
     private var busy = false
     private var pickerRewardPending = false
+    private var draftRewardCredits = 0
 
     fun previews(): List<ByteArray> = sent + queued
 
@@ -50,7 +51,36 @@ class JournalPhotoSession(
         notice = null
         challengeId = null
         pickerRewardPending = false
+        draftRewardCredits = 0
         allowance = null
+    }
+
+    suspend fun requestDraftPickerReward(): Boolean {
+        // The first image in a new entry is free. Each additional image
+        // requires a rewarded ad before opening the photo picker.
+        if (queued.size + sent.size <= draftRewardCredits) return true
+        return try {
+            val challenge = photos.challenge()
+            pickerRewardPending = true
+            challengeId = challenge.customData
+            notice = JournalPhotoCopy.watch
+            false
+        } catch (_: ApiException) {
+            notice = JournalPhotoCopy.adUnavailable
+            false
+        }
+    }
+
+    fun completeDraftPickerReward(earned: Boolean): Boolean {
+        pickerRewardPending = false
+        challengeId = null
+        if (!earned) {
+            notice = JournalPhotoCopy.adUnavailable
+            return false
+        }
+        draftRewardCredits += 1
+        notice = null
+        return true
     }
 
     suspend fun requestPickerReward(entryId: String): Boolean {
