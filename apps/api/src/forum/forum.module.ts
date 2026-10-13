@@ -9,18 +9,28 @@ import { ForumWriteLimit } from './forum-write-limit.js';
 import { ForumModerationService } from './forum-moderation.service.js';
 import { FORUM_DB } from './forum.db.js';
 import { ForumController } from './forum.controller.js';
+import { ForumQuestionAdminController, ForumQuestionController } from './forum-questions.controller.js';
+import { ForumQuestionService } from './forum-questions.service.js';
+import { FORUM_QUESTIONS } from './forum-questions.store.js';
 import { ForumService } from './forum.service.js';
 import { PrismaForumDb } from './prisma-forum.db.js';
+import { PrismaForumQuestions } from './prisma-forum-questions.js';
 
 @Module({
   imports: [IdentityModule, NotificationModule],
-  controllers: [ForumController, ForumAdminController],
+  controllers: [ForumController, ForumAdminController, ForumQuestionController, ForumQuestionAdminController],
   providers: [
     ForumWriteLimit,
+    ForumQuestionService,
     {
       provide: FORUM_DB,
       inject: [PrismaService],
       useFactory: (prisma: PrismaService) => new PrismaForumDb(prisma),
+    },
+    {
+      provide: FORUM_QUESTIONS,
+      inject: [PrismaService],
+      useFactory: (prisma: PrismaService) => new PrismaForumQuestions(prisma),
     },
     {
       provide: FORUM_NOTICES,

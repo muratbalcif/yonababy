@@ -14,6 +14,7 @@ import com.yonababy.app.feature.daily.model.DailyPage
 import com.yonababy.app.feature.daily.model.DailySource
 import com.yonababy.app.feature.daily.model.dailyItemOrNull
 import com.yonababy.app.feature.forum.model.ForumCatalog
+import com.yonababy.app.feature.forum.model.ForumPrompt
 import com.yonababy.app.feature.forum.model.ForumCategory
 import com.yonababy.app.feature.forum.model.ForumLikeResult
 import com.yonababy.app.feature.forum.model.ForumReply
@@ -313,6 +314,24 @@ data class ForumCategoryWire(
 )
 
 data class ForumCatalogWire(val notice: String? = null, val categories: List<ForumCategoryWire>? = null)
+
+data class ForumQuestionWire(
+    val id: String? = null,
+    val categoryId: String? = null,
+    val categoryName: String? = null,
+    val question: String? = null,
+    val description: String? = null,
+    val sortOrder: Int? = null,
+    val isFeatured: Boolean? = null,
+)
+
+data class ForumQuestionListWire(val items: List<ForumQuestionWire>? = null)
+
+data class ForumDailyQuestionWire(
+    val date: String? = null,
+    val assigned: Boolean? = null,
+    val item: ForumQuestionWire? = null,
+)
 
 data class ForumTopicWire(
     val id: String? = null,
@@ -664,6 +683,19 @@ private fun CoupleNoteWire.toNote(title: String?, body: String?) = CoupleNote(
     body.orEmpty(),
     createdByUserId.orEmpty(),
 )
+
+fun ForumQuestionWire.toPrompt(): ForumPrompt? {
+    val id = id?.takeIf { it.isNotBlank() } ?: return null
+    val question = question?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    return ForumPrompt(
+        id = id,
+        categoryId = categoryId.orEmpty(),
+        categoryName = categoryName.orEmpty(),
+        question = question,
+        description = description.blankToNull(),
+        sortOrder = sortOrder ?: 0,
+    )
+}
 
 fun ForumCatalogWire.toCatalog() = ForumCatalog(
     notice.blankToNull(),

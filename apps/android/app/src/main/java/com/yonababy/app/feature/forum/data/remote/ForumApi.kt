@@ -2,6 +2,8 @@ package com.yonababy.app.feature.forum.data.remote
 
 import com.yonababy.app.api.EmptyBody
 import com.yonababy.app.api.ForumCatalogWire
+import com.yonababy.app.api.ForumDailyQuestionWire
+import com.yonababy.app.api.ForumQuestionListWire
 import com.yonababy.app.api.ForumFollowWire
 import com.yonababy.app.api.ForumLikeWire
 import com.yonababy.app.api.ForumNicknameBody
@@ -16,6 +18,7 @@ import com.yonababy.app.api.ForumTopicDetailWire
 import com.yonababy.app.api.ForumTopicEditBody
 import com.yonababy.app.api.ForumTopicPageWire
 import com.yonababy.app.api.ForumTopicWire
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -29,6 +32,12 @@ import retrofit2.http.Query
 interface ForumApi {
     @GET("/api/v1/forum/categories")
     suspend fun categories(): ForumCatalogWire
+
+    @GET("/api/v1/forum/question-templates")
+    suspend fun questionTemplates(@Query("categoryId") categoryId: String?): ForumQuestionListWire
+
+    @GET("/api/v1/forum/question-templates/daily")
+    suspend fun dailyQuestion(): ForumDailyQuestionWire
 
     @GET("/api/v1/forum/topics")
     suspend fun topics(
@@ -53,7 +62,7 @@ interface ForumApi {
     suspend fun updateTopic(@Path("id") id: String, @Body body: ForumTopicEditBody): ForumTopicWire
 
     @DELETE("/api/v1/forum/topics/{id}")
-    suspend fun deleteTopic(@Path("id") id: String): EmptyBody?
+    suspend fun deleteTopic(@Path("id") id: String): Response<Unit>
 
     @GET("/api/v1/forum/topics/{id}/replies")
     suspend fun replies(
@@ -71,7 +80,7 @@ interface ForumApi {
     suspend fun updateReply(@Path("id") id: String, @Body body: ForumReplyBody): ForumReplyWire
 
     @DELETE("/api/v1/forum/replies/{id}")
-    suspend fun deleteReply(@Path("id") id: String): EmptyBody?
+    suspend fun deleteReply(@Path("id") id: String): Response<Unit>
 
     @POST("/api/v1/forum/likes")
     suspend fun like(@Body body: ForumTargetBody): ForumLikeWire

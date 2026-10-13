@@ -64,6 +64,8 @@
 | CoupleMemory | id, sharingId, createdByUserId, title, body, memoryDate, createdAt, updatedAt | Ortak anı. Sahibin kişisel anısından ayrıdır |
 | CoupleReminder | id, sharingId, createdByUserId, title, description, time, recurrenceType, recurrenceDays, onceDate, isEnabled, createdAt, updatedAt | Ortak hatırlatma. Kişisel hatırlatmadan ayrıdır |
 | ForumCategory | id, slug, name, description, sortOrder, active | Pasife alınır, silinmez |
+| ForumQuestionTemplate | id, categoryId, question, description, sortOrder, isActive, isFeatured, createdAt, updatedAt | Hazır soru. Forum konusu değildir. Silme `isActive=false` yapar |
+| ForumDailyQuestion | id, day, templateId, createdAt | `day` tarih alanıdır. Günde en fazla bir atama. İstanbul takvim günü kullanılır |
 | ForumProfile | userId, nickname, nicknameKey | Rumuz. Görünen ad değildir |
 | ForumTopic | id, categoryId, authorUserId, title, body, status, replyCount, likeCount, pinned, resolved, lastActivityAt | `visible`, `hidden`, `deleted`. Görüntülenme sayacı yoktur. `pinned` ve `resolved` yalnız `forum.moderate` ile değişir. Başlık ve metin `pg_trgm` GIN indeksleri şemada tanımlıdır. `forum_search_fold` Türkçe `tr-TR-x-icu` katlamasıdır; Prisma fonksiyonu modellemez ve şema farkı bu fonksiyonu silmez |
 | ForumReply | id, topicId, authorUserId, parentReplyId, targetUserId, targetNickname, body, status, likeCount | Ana yorumda `parentReplyId` boştur. Alt yanıt aynı konudadır. Yanıta verilen yanıt aynı ana yorumun altında durur. Hedef kullanıcı ile görünen rumuz ayrıdır. Silinen ana yorumun altındaki yanıtlar durur |

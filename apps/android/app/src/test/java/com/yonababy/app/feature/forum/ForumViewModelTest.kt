@@ -3,6 +3,9 @@ package com.yonababy.app.feature.forum
 import com.yonababy.app.feature.forum.domain.ForumRepository
 import com.yonababy.app.feature.forum.domain.ForumRewardGate
 import com.yonababy.app.feature.forum.model.ForumCatalog
+import com.yonababy.app.feature.forum.model.ForumPrompt
+import com.yonababy.app.feature.forum.model.ForumPromptBoard
+import com.yonababy.app.feature.forum.state.ForumPlace
 import com.yonababy.app.feature.forum.model.ForumLikeResult
 import com.yonababy.app.feature.forum.model.ForumReply
 import com.yonababy.app.feature.forum.model.ForumReplyPage
@@ -54,6 +57,24 @@ class ForumViewModelTest {
     }
 
     @Test
+    fun guestPromptSurvivesLoginAndFillsTheComposer() {
+        val prompt = ForumPrompt("q1", "cat", "Belirtiler", "İlk gebelik belirtileriniz nelerdi?", null, 1)
+        forum.board = ForumPromptBoard("2026-10-13", prompt, listOf(prompt))
+        forum.selfNickname = "Ada"
+        model.sync(isGuest = true, accountId = "guest")
+        model.requestPrompt(true, prompt)
+        assertTrue(model.state.value.accountPrompt)
+        assertEquals(ForumPlace.Home, model.state.value.place)
+        model.sync(isGuest = false, accountId = "user")
+        assertEquals(ForumPlace.Compose, model.state.value.place)
+        assertEquals("q1", model.state.value.promptDraft?.id)
+        assertEquals("cat", model.state.value.promptDraft?.categoryId)
+        model.publish("cat", prompt.question, "Deneyimim")
+        assertEquals(1, forum.createCalls)
+        assertEquals(null, model.state.value.promptDraft)
+    }
+
+    @Test
     fun guestCannotCreateAndMissingTopicStaysHidden() {
         model.sync(isGuest = true, accountId = "guest")
         model.requestCompose(true)
@@ -95,6 +116,41 @@ class ForumViewModelTest {
     }
 
     @Test
+    fun deleteTopicDropsItAndAServerErrorStaysOnTheTopic() {
+        model.sync(isGuest = false, accountId = "user")
+        model.openTopic("topic-1")
+        model.deleteTopic()
+        assertEquals("Konu silindi.", model.state.value.message)
+        assertTrue(model.state.value.topics.none { it.id == "topic-1" })
+        assertEquals(null, model.state.value.topic)
+        assertFalse(model.state.value.busy)
+
+        model.openTopic("topic-1")
+        forum.failure = AppError(AppErrorType.Server, "Sunucuya şu anda ulaşılamıyor.", "HTTP 500", 500)
+        model.deleteTopic()
+        assertEquals("Sunucuya şu anda ulaşılamıyor.", model.state.value.error)
+        assertEquals("topic-1", model.state.value.topic?.id)
+        assertFalse(model.state.value.busy)
+    }
+
+    @Test
+    fun deleteReplyClearsTheRowAndAFailureLeavesIt() {
+        model.sync(isGuest = false, accountId = "user")
+        model.openTopic("topic-1")
+        model.askDeleteReply("reply-1")
+        model.deleteReply()
+        assertEquals("Yanıt silindi.", model.state.value.message)
+        assertFalse(model.state.value.busy)
+        assertEquals(null, model.state.value.confirmDeleteReplyId)
+
+        model.askDeleteReply("reply-1")
+        forum.failure = AppError(AppErrorType.Network, "Bağlantı kurulamadı.", "offline", null)
+        model.deleteReply()
+        assertEquals("Bağlantı kurulamadı.", model.state.value.error)
+        assertFalse(model.state.value.busy)
+    }
+
+    @Test
     fun replyToACommentStaysInThatThread() {
         forum.selfNickname = "Ada"
         model.sync(isGuest = false, accountId = "user")
@@ -121,10 +177,17 @@ private class NeverReward : ForumRewardGate {
 
 private class FakeForum(private val repliesGate: CompletableDeferred<ForumReplyPage>) : ForumRepository {
     var failure: AppError? = null
+    var board = ForumPromptBoard("2026-10-13", null, emptyList())
+    var promptCalls = 0
     var categoryCalls = 0
     var topicCalls = 0
     var createCalls = 0
     var replyCalls = 0
+
+    override suspend fun prompts(): AppResult<ForumPromptBoard> {
+        promptCalls += 1
+        return ok(board)
+    }
 
     override suspend fun categories(): AppResult<ForumCatalog> {
         categoryCalls += 1
@@ -133,12 +196,14 @@ private class FakeForum(private val repliesGate: CompletableDeferred<ForumReplyP
 
     override suspend fun topics(categoryId: String?, page: Int, sort: String?, query: String?): AppResult<ForumTopicPage> {
         topicCalls += 1
-        return ok(ForumTopicPage(listOf(sampleTopic()), page, false))
+        val items = listOf(sampleTopic()).filter { topic -> topic.id !in removedTopics }
+        return ok(ForumTopicPage(items, page, false))
     }
 
     override suspend fun following(page: Int, query: String) = ok(ForumTopicPage(emptyList(), page, false))
     var createdParent: String? = null
     var selfNickname: String? = null
+    private val removedTopics = mutableSetOf<String>()
 
     override suspend fun topic(id: String, focusReplyId: String?): AppResult<ForumTopicDetail> = ok(ForumTopicDetail(null, sampleTopic(), emptyList(), 1, true))
     override suspend fun replies(topicId: String, page: Int, parentReplyId: String?, rootsOnly: Boolean): AppResult<ForumReplyPage> {
@@ -152,7 +217,11 @@ private class FakeForum(private val repliesGate: CompletableDeferred<ForumReplyP
     }
 
     override suspend fun updateTopic(id: String, title: String, body: String) = ok(sampleTopic())
-    override suspend fun deleteTopic(id: String) = ok(Unit)
+    override suspend fun deleteTopic(id: String): AppResult<Unit> {
+        val result = ok(Unit)
+        if (result is AppResult.Success) removedTopics += id
+        return result
+    }
     override suspend fun createReply(topicId: String, body: String, parentReplyId: String?): AppResult<ForumReply> {
         createdParent = parentReplyId
         return ok(sampleReply().copy(parentReplyId = parentReplyId, id = "child-1"))

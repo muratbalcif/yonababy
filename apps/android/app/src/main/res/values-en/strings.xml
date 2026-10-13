@@ -642,4 +642,7 @@
     <string name="hospital_bag_no_matches">No items match your search.</string>
     <string name="hospital_bag_empty">Your bag is empty. Add an item to get started.</string>
     <string name="hospital_bag_status">Item status</string>
+    <string name="forum_daily_question">Question of the day</string>
+    <string name="forum_open_with_question">Start a topic with this question</string>
+    <string name="forum_ready_questions">Ready questions</string>
 </resources>

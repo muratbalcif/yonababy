@@ -45,6 +45,7 @@ struct RootView: View {
                         composer: model.topicComposer,
                         ads: model.ads,
                         guest: model.session?.status == "guest",
+                        onAccount: { model.tab = .profile },
                         onNotifications: { model.inboxOpen = true },
                         forumTopic: model.forumTopic,
                         forumReply: model.forumReply,

@@ -18,7 +18,8 @@
     "prisma:deploy": "prisma migrate deploy",
     "access:bootstrap": "nest build && node dist/access/bootstrap-super-admin.js",
     "baby-names:seed": "node dist/baby-name/seed-baby-names.js",
-    "forum:starter": "tsc -p tsconfig.forum-starter.json --pretty false && node dist/forum/forum-starter.seed.js"
+    "forum:starter": "tsc -p tsconfig.forum-starter.json --pretty false && node dist/forum/forum-starter.seed.js",
+    "forum:questions": "tsc -p tsconfig.forum-questions.json --pretty false && node dist/forum/forum-questions.seed.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

@@ -610,8 +610,37 @@ model ForumCategory {
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt @default(now())
   topics      ForumTopic[]
+  questionTemplates ForumQuestionTemplate[]
 
   @@index([active, sortOrder])
+}
+
+model ForumQuestionTemplate {
+  id          String   @id @default(uuid()) @db.Uuid
+  categoryId  String   @db.Uuid
+  question    String
+  description String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  isFeatured  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt @default(now())
+  category    ForumCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  daily       ForumDailyQuestion[]
+
+  @@index([isActive, categoryId, sortOrder])
+  @@index([categoryId])
+}
+
+model ForumDailyQuestion {
+  id         String   @id @default(uuid()) @db.Uuid
+  day        DateTime @db.Date
+  templateId String   @db.Uuid
+  createdAt  DateTime @default(now())
+  template   ForumQuestionTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict)
+
+  @@unique([day])
+  @@index([templateId])
 }
 
 model ForumProfile {

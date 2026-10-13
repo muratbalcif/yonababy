@@ -22,6 +22,7 @@ import com.yonababy.app.analytics.AnalyticsEvent
 import com.yonababy.app.analytics.NoOpAnalytics
 import com.yonababy.app.analytics.analyticsReason
 import com.yonababy.app.feature.forum.model.ForumCategory
+import com.yonababy.app.feature.forum.model.ForumPrompt
 import com.yonababy.app.feature.forum.model.ForumReply
 import com.yonababy.app.feature.forum.model.ForumTopic
 import com.yonababy.app.feature.forum.model.forumBodyError
@@ -36,6 +37,7 @@ import com.yonababy.app.logging.AppError
 import com.yonababy.app.logging.AppErrorType
 import com.yonababy.app.logging.AppResult
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -52,6 +54,7 @@ private data class TopicSlice(
 
 private sealed interface ForumIntent {
     data object Compose : ForumIntent
+    data class Prompt(val prompt: ForumPrompt) : ForumIntent
     data class Reply(val body: String) : ForumIntent
     data class Like(val type: String, val id: String) : ForumIntent
     data class Report(val type: String, val id: String) : ForumIntent
@@ -72,6 +75,7 @@ class ForumViewModel @Inject constructor(
     private var userId = ""
     private var adsOn = false
     private var pending: ForumIntent? = null
+    private var heldPrompt: ForumPrompt? = null
     private var requestedTopicId: String? = null
     private var pendingFocusReplyId: String? = null
     private var topicsInFlight = false
@@ -118,13 +122,25 @@ class ForumViewModel @Inject constructor(
         guest = isGuest
         userId = accountId
         if (!started || switched) {
+            val kept = heldPrompt
             started = true
             trail.clear()
             slices.clear()
             pending = null
-            stateFlow.value = ForumUi()
+            stateFlow.value = ForumUi(promptDraft = kept)
             refreshUnread()
             if (!openRequestedTopic()) loadHome()
+            if (!isGuest && kept != null) {
+                viewModelScope.launch {
+                    refreshSelf()
+                    if (stateFlow.value.nickname.isNullOrBlank()) {
+                        pending = ForumIntent.Prompt(kept)
+                        openNickname()
+                    } else {
+                        openPrompt(kept)
+                    }
+                }
+            }
             return
         }
         refreshUnread()
@@ -158,9 +174,11 @@ class ForumViewModel @Inject constructor(
     override fun back(): Boolean {
         val previous = trail.removeLastOrNull() ?: return false
         pending = null
+        heldPrompt = null
         stateFlow.update {
             it.copy(
                 place = previous,
+                promptDraft = null,
                 error = null,
                 message = null,
                 fields = ForumFields(),
@@ -205,6 +223,7 @@ class ForumViewModel @Inject constructor(
     }
 
     override fun loadHome() {
+        loadPrompts()
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = it.categories.isEmpty(), error = null, categoryId = null) }
             try {
@@ -522,9 +541,16 @@ class ForumViewModel @Inject constructor(
     }
 
     override fun requestCompose(isGuest: Boolean) {
+        heldPrompt = null
         if (!allow(isGuest, ForumIntent.Compose)) return
         trail.addLast(stateFlow.value.place)
-        stateFlow.update { it.copy(place = ForumPlace.Compose, editingTopic = false, fields = ForumFields(), error = null, message = null) }
+        stateFlow.update { it.copy(place = ForumPlace.Compose, editingTopic = false, promptDraft = null, fields = ForumFields(), error = null, message = null) }
+    }
+
+    override fun requestPrompt(isGuest: Boolean, prompt: ForumPrompt) {
+        heldPrompt = prompt
+        if (!allow(isGuest, ForumIntent.Prompt(prompt))) return
+        openPrompt(prompt)
     }
 
     override fun requestNickname(isGuest: Boolean) {
@@ -590,11 +616,13 @@ class ForumViewModel @Inject constructor(
                     take { forum.createTopic(categoryId.orEmpty(), title.trim(), body.trim()) }
                 }
                 if (editing && trail.lastOrNull() == ForumPlace.Topic) trail.removeLast()
+                if (!editing) heldPrompt = null
                 stateFlow.update {
                     it.copy(
                         busy = false,
                         place = ForumPlace.Topic,
                         editingTopic = false,
+                        promptDraft = if (editing) it.promptDraft else null,
                         topic = saved,
                         ownTopicIds = it.ownTopicIds + saved.id,
                     )
@@ -627,10 +655,15 @@ class ForumViewModel @Inject constructor(
             stateFlow.update { it.copy(busy = true, confirmDeleteTopic = false) }
             try {
                 take { forum.deleteTopic(id) }
+                dropTopic(id)
                 if (!back()) loadHome()
                 stateFlow.update { it.copy(busy = false, topic = null, message = "Konu silindi.") }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: ForumFailure) {
                 fail(error.error, missingTopic = error.error.type == AppErrorType.NotFound)
+            } catch (_: Exception) {
+                fail(AppError(AppErrorType.Server, "İşlem tamamlanamadı.", "delete_topic"))
             }
         }
     }
@@ -708,9 +741,24 @@ class ForumViewModel @Inject constructor(
                         .filterKeys { key -> replies.any { reply -> reply.id == key } }
                     current.copy(busy = false, topic = topic, replies = replies, threads = threads, message = "Yanıt silindi.")
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: ForumFailure) {
                 fail(error.error)
+            } catch (_: Exception) {
+                fail(AppError(AppErrorType.Server, "İşlem tamamlanamadı.", "delete_reply"))
             }
+        }
+    }
+
+    private fun dropTopic(id: String) {
+        slices.replaceAll { _, slice -> slice.copy(items = slice.items.filter { topic -> topic.id != id }) }
+        stateFlow.update {
+            it.copy(
+                topics = it.topics.filter { topic -> topic.id != id },
+                ownTopics = it.ownTopics.filter { topic -> topic.id != id },
+                ownTopicIds = it.ownTopicIds - id,
+            )
         }
     }
 
@@ -770,7 +818,8 @@ class ForumViewModel @Inject constructor(
 
     override fun dismissAccount() {
         pending = null
-        stateFlow.update { it.copy(accountPrompt = false) }
+        heldPrompt = null
+        stateFlow.update { it.copy(accountPrompt = false, promptDraft = null) }
     }
 
     fun clearMessage() = stateFlow.update { it.copy(message = null) }
@@ -800,6 +849,7 @@ class ForumViewModel @Inject constructor(
     private fun resume(intent: ForumIntent) {
         when (intent) {
             ForumIntent.Compose -> requestCompose(false)
+            is ForumIntent.Prompt -> openPrompt(intent.prompt)
             is ForumIntent.Reply -> postReply(intent.body)
             is ForumIntent.Like -> like(intent.type, intent.id)
             is ForumIntent.Report -> stateFlow.update { it.copy(report = ForumTarget(intent.type, intent.id)) }
@@ -882,6 +932,37 @@ class ForumViewModel @Inject constructor(
                 stateFlow.update { it.copy(liking = it.liking - key) }
                 fail(error.error)
             }
+        }
+    }
+
+    private fun loadPrompts() {
+        viewModelScope.launch {
+            when (val result = forum.prompts()) {
+                is AppResult.Success -> stateFlow.update {
+                    it.copy(prompts = result.data.items, dailyPrompt = result.data.daily, promptsError = null)
+                }
+                is AppResult.Error -> stateFlow.update {
+                    if (it.prompts.isNotEmpty() || it.dailyPrompt != null) it else it.copy(promptsError = result.error.userMessage)
+                }
+            }
+        }
+    }
+
+    private fun openPrompt(prompt: ForumPrompt) {
+        heldPrompt = prompt
+        if (stateFlow.value.place != ForumPlace.Compose) {
+            trail.addLast(stateFlow.value.place)
+        }
+        stateFlow.update {
+            it.copy(
+                place = ForumPlace.Compose,
+                editingTopic = false,
+                promptDraft = prompt,
+                fields = ForumFields(),
+                error = null,
+                message = null,
+                accountPrompt = false,
+            )
         }
     }
 

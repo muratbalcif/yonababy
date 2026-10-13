@@ -497,6 +497,46 @@ final class CommunityRepositoryTests: XCTestCase {
             XCTFail("Beklenmeyen hata \(error)")
         }
     }
+
+    @MainActor
+    func testPromptCacheSkipsSameDayAndDropsStaleDaily() async {
+        let store = UserDefaults(suiteName: "forum-prompts-\(UUID().uuidString)")!
+        let repository = FakeCommunityRepository()
+        let prompt = ForumPrompt(id: "q1", categoryId: "c1", categoryName: "Belirtiler", question: "İlk belirtiler?", description: nil, sortOrder: 1)
+        repository.promptPayload = ForumPromptPayload(date: "2026-10-13", item: prompt, items: [prompt])
+        let list = CommunityListViewModel(community: repository, promptStore: store)
+        list.forumToday = { "2026-10-13" }
+        await list.load(guest: true)
+        await list.load(guest: true)
+        XCTAssertEqual(repository.promptCalls, 1)
+        XCTAssertEqual(list.dailyPrompt?.id, "q1")
+        list.hold(prompt)
+        XCTAssertTrue(list.accountPrompt)
+        XCTAssertEqual(list.pendingPrompt?.categoryId, "c1")
+        repository.failure = URLError(.notConnectedToInternet)
+        list.forumToday = { "2026-10-14" }
+        await list.load(guest: false)
+        XCTAssertNil(list.dailyPrompt)
+        XCTAssertEqual(list.prompts.map(\.id), ["q1"])
+    }
+
+    @MainActor
+    func testComposerKeepsPromptTitleAndEmptyBody() {
+        let composer = TopicComposerViewModel(community: FakeCommunityRepository())
+        composer.begin(categories: [ForumCategory(id: "c1", slug: "gun", name: "Gün")], selected: "c1", title: "Soru")
+        XCTAssertEqual(composer.title, "Soru")
+        XCTAssertEqual(composer.categoryId, "c1")
+        XCTAssertEqual(composer.body, "")
+        XCTAssertTrue(composer.open)
+    }
+
+    func testIstanbulDayBoundary() {
+        let parser = ISO8601DateFormatter()
+        let early = parser.date(from: "2026-10-13T20:30:00Z")!
+        let late = parser.date(from: "2026-10-13T21:30:00Z")!
+        XCTAssertEqual(ForumPromptCache.istanbulDay(early), "2026-10-13")
+        XCTAssertEqual(ForumPromptCache.istanbulDay(late), "2026-10-14")
+    }
 }
 
 private func sampleTopic(id: String = "t1", title: String = "İlk konu") -> ForumTopic {
@@ -553,8 +593,16 @@ private final class FakeCommunityRepository: CommunityRepositoryProtocol, @unche
     var patches: [ForumTopicPatch] = []
     var replyPatches: [ForumReplyBody] = []
     var mine = ForumSelf(nickname: nil)
+    var promptPayload = ForumPromptPayload(date: "2026-10-13", item: nil, items: [])
+    var promptCalls = 0
 
     func categories() async throws -> ForumCatalog { catalog }
+
+    func questionTemplates() async throws -> ForumPromptPayload {
+        promptCalls += 1
+        if let failure { throw failure }
+        return promptPayload
+    }
 
     func topics(page: Int, categoryId: String?, sort: String, query: String?) async throws -> ForumTopicPage {
         onTopics?()

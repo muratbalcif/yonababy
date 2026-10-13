@@ -14,6 +14,7 @@ import com.yonababy.app.feature.couple.model.CoupleStatus
 import com.yonababy.app.feature.daily.data.api.DailyApi
 import com.yonababy.app.feature.forum.data.remote.ForumApi
 import com.yonababy.app.feature.forum.model.ForumCatalog
+import com.yonababy.app.feature.forum.model.ForumPromptBoard
 import com.yonababy.app.feature.forum.model.ForumLikeResult
 import com.yonababy.app.feature.forum.model.ForumReply
 import com.yonababy.app.feature.forum.model.ForumReplyPage
@@ -38,6 +39,7 @@ import com.yonababy.app.feature.spirit.data.api.SpiritApi
 import com.yonababy.app.network.messageOutcome
 import com.yonababy.app.network.networkCall
 import retrofit2.HttpException
+import retrofit2.Response
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -299,6 +301,16 @@ class YonababyApi @Inject constructor(
 
     suspend fun forumCategories(): ForumCatalog = required { forumApi.categories() }.toCatalog()
 
+    suspend fun forumPrompts(): ForumPromptBoard {
+        val list = required { forumApi.questionTemplates(null) }
+        val daily = required { forumApi.dailyQuestion() }
+        return ForumPromptBoard(
+            day = daily.date.orEmpty(),
+            daily = daily.item?.toPrompt(),
+            items = list.items.orEmpty().mapNotNull { it.toPrompt() },
+        )
+    }
+
     suspend fun forumTopics(categoryId: String?, page: Int, sort: String? = null, query: String? = null): ForumTopicPage =
         required {
             forumApi.topics(page, 20, categoryId?.takeIf { it.isNotBlank() }, query?.takeIf { it.isNotBlank() }, sort?.takeIf { it.isNotBlank() })
@@ -326,7 +338,7 @@ class YonababyApi @Inject constructor(
         required { forumApi.updateTopic(id, ForumTopicEditBody(title, body)) }.toTopic()
 
     suspend fun deleteForumTopic(id: String) {
-        skip { forumApi.deleteTopic(id) }
+        skip { accepted(forumApi.deleteTopic(id)) }
     }
 
     suspend fun createForumReply(topicId: String, body: String, parentReplyId: String? = null): ForumReply =
@@ -336,7 +348,7 @@ class YonababyApi @Inject constructor(
         required { forumApi.updateReply(id, ForumReplyBody(body)) }.toReply()
 
     suspend fun deleteForumReply(id: String) {
-        skip { forumApi.deleteReply(id) }
+        skip { accepted(forumApi.deleteReply(id)) }
     }
 
     suspend fun likeForum(targetType: String, targetId: String): ForumLikeResult =
@@ -399,5 +411,9 @@ class YonababyApi @Inject constructor(
 
     private suspend fun skip(block: suspend () -> Any?) {
         networkCall(block)
+    }
+
+    private fun accepted(response: Response<Unit>) {
+        if (!response.isSuccessful) throw HttpException(response)
     }
 }

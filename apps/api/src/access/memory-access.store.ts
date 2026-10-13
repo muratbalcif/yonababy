@@ -21,7 +21,8 @@ export class MemoryAccessStore implements AccessStore {
     { key: 'super-admin', name: 'Super-admin', system: true, permissions: [] },
     { key: 'forum-viewer', name: 'Forum görüntüleme', system: false, permissions: ['forum.view'] },
     { key: 'forum-moderator', name: 'Forum moderasyon', system: false, permissions: ['forum.moderate'] },
-    { key: 'forum-category', name: 'Forum kategori', system: false, permissions: ['forum.category.manage'] },
+    { key: 'forum-category', name: 'Forum kategori', system: false, permissions: ['forum.category.manage', 'forum.question.manage'] },
+    { key: 'forum-questions', name: 'Forum hazır sorular', system: false, permissions: ['forum.question.manage'] },
     { key: 'access-manager', name: 'Yetki yönetimi', system: false, permissions: ['permissions.manage'] },
   ];
   memberships: UserRoleRecord[] = [];

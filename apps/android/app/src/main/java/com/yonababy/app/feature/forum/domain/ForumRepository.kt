@@ -1,6 +1,7 @@
 package com.yonababy.app.feature.forum.domain
 
 import com.yonababy.app.feature.forum.model.ForumActivitySummary
+import com.yonababy.app.feature.forum.model.ForumPromptBoard
 import com.yonababy.app.feature.forum.model.ForumCatalog
 import com.yonababy.app.feature.forum.model.ForumLikeResult
 import com.yonababy.app.feature.forum.model.ForumReply
@@ -13,6 +14,7 @@ import com.yonababy.app.logging.AppResult
 
 interface ForumRepository {
     suspend fun categories(): AppResult<ForumCatalog>
+    suspend fun prompts(): AppResult<ForumPromptBoard>
     suspend fun topics(categoryId: String?, page: Int, sort: String? = null, query: String? = null): AppResult<ForumTopicPage>
     suspend fun following(page: Int, query: String): AppResult<ForumTopicPage>
     suspend fun topic(id: String, focusReplyId: String? = null): AppResult<ForumTopicDetail>

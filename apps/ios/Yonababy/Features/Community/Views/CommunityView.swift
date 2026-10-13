@@ -6,6 +6,7 @@ struct CommunityView: View {
     @Bindable var composer: TopicComposerViewModel
     @Bindable var ads: AdManager
     var guest: Bool
+    var onAccount: () -> Void = {}
     var onNotifications: () -> Void = {}
     var forumTopic: String?
     var forumReply: String?
@@ -22,6 +23,15 @@ struct CommunityView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     header
                     if searchOpen { searchField }
+                    if !searchOpen && list.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        ForumPromptSection(list: list) { prompt in
+                            if guest {
+                                list.hold(prompt)
+                            } else {
+                                composer.begin(categories: list.categories, selected: prompt.categoryId, title: prompt.question)
+                            }
+                        }
+                    }
                     tabPicker
                     if let outcome = composer.outcome, !outcome.isEmpty {
                         Text(outcome)
@@ -112,6 +122,20 @@ struct CommunityView: View {
             .task {
                 await list.load(guest: guest)
                 unread = await loadUnread()
+            }
+            .onChange(of: guest) { _, isGuest in
+                guard !isGuest, let prompt = list.pendingPrompt else { return }
+                list.pendingPrompt = nil
+                list.accountPrompt = false
+                composer.begin(categories: list.categories, selected: prompt.categoryId, title: prompt.question)
+            }
+            .alert(CommunityCopy.accountTitle, isPresented: $list.accountPrompt) {
+                Button("Giriş") { onAccount() }
+                Button("Vazgeç", role: .cancel) {
+                    list.pendingPrompt = nil
+                }
+            } message: {
+                Text(CommunityCopy.account)
             }
             .onChange(of: forumTopic, initial: true) { _, id in
                 guard let id, !id.isEmpty else { return }

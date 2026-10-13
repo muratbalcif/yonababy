@@ -65,9 +65,22 @@ fun ForumComposePage(state: ForumUi, model: ForumActions, onBack: () -> Unit) {
     val copyTellHere4 = stringResource(R.string.tell_here)
     val editing = state.editingTopic
     val current = state.topic
-    var categoryId by rememberSaveable(current?.id, editing) { mutableStateOf(if (editing) current?.categoryId else state.categoryId) }
-    var title by rememberSaveable(current?.id, editing) { mutableStateOf(if (editing) current?.title.orEmpty() else "") }
-    var body by rememberSaveable(current?.id, editing) { mutableStateOf(if (editing) current?.body.orEmpty() else "") }
+    val draft = state.promptDraft
+    var categoryId by rememberSaveable(current?.id, editing, draft?.id) {
+        mutableStateOf(when {
+            editing -> current?.categoryId
+            draft != null -> draft.categoryId
+            else -> state.categoryId
+        })
+    }
+    var title by rememberSaveable(current?.id, editing, draft?.id) {
+        mutableStateOf(when {
+            editing -> current?.title.orEmpty()
+            draft != null -> draft.question
+            else -> ""
+        })
+    }
+    var body by rememberSaveable(current?.id, editing, draft?.id) { mutableStateOf(if (editing) current?.body.orEmpty() else "") }
     var sheet by rememberSaveable { mutableStateOf(false) }
     val selected = state.categories.firstOrNull { it.id == categoryId }
     val focus = LocalFocusManager.current

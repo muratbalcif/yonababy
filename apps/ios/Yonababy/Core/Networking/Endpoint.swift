@@ -134,6 +134,8 @@ enum Endpoint {
     }
 
     static let forumCategories = "/api/v1/forum/categories"
+    static let forumQuestionTemplates = "/api/v1/forum/question-templates"
+    static let forumDailyQuestion = "/api/v1/forum/question-templates/daily"
     static let forumTopics = "/api/v1/forum/topics"
     static let forumLikes = "/api/v1/forum/likes"
     static let forumReports = "/api/v1/forum/reports"

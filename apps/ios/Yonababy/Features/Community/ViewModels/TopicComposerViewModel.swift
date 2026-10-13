@@ -24,10 +24,10 @@ final class TopicComposerViewModel {
         self.ads = ads ?? QuietAds()
     }
 
-    func begin(categories: [ForumCategory], selected: String?) {
+    func begin(categories: [ForumCategory], selected: String?, title: String = "") {
         self.categories = categories
         categoryId = selected ?? categories.first?.id
-        title = ""
+        self.title = title
         body = ""
         nickname = ""
         needsNickname = false

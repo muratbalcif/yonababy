@@ -4,6 +4,10 @@ import com.yonababy.app.api.ApiException
 import com.yonababy.app.api.YonababyApi
 import com.yonababy.app.feature.forum.domain.ForumRepository
 import com.yonababy.app.feature.forum.model.ForumActivitySummary
+import com.yonababy.app.feature.forum.model.ForumPromptBoard
+import com.yonababy.app.feature.forum.model.forumPromptsNeedFetch
+import com.yonababy.app.feature.forum.model.forumPromptsOffline
+import com.yonababy.app.feature.forum.model.istanbulForumDay
 import com.yonababy.app.feature.forum.model.ForumCatalog
 import com.yonababy.app.feature.forum.model.ForumLikeResult
 import com.yonababy.app.feature.forum.model.ForumReply
@@ -12,11 +16,14 @@ import com.yonababy.app.feature.forum.model.ForumSelf
 import com.yonababy.app.feature.forum.model.ForumTopic
 import com.yonababy.app.feature.forum.model.ForumTopicDetail
 import com.yonababy.app.feature.forum.model.ForumTopicPage
+import com.yonababy.app.logging.AppError
+import com.yonababy.app.logging.AppErrorType
 import com.yonababy.app.logging.AppLogger
 import com.yonababy.app.logging.AppResult
 import com.yonababy.app.logging.LogTags
 import com.yonababy.app.logging.toAppError
 import com.yonababy.app.session.SessionManager
+import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -25,9 +32,26 @@ class ForumRepositoryImpl @Inject constructor(
     private val api: YonababyApi,
     private val session: SessionManager,
     private val logger: AppLogger,
+    private val promptStore: ForumPromptStore,
 ) : ForumRepository {
     override suspend fun categories(): AppResult<ForumCatalog> = call("categories") {
         session.requireSession { api.forumCategories() }
+    }
+
+    override suspend fun prompts(): AppResult<ForumPromptBoard> {
+        val today = istanbulForumDay()
+        val cached = promptStore.read()
+        if (cached != null && !forumPromptsNeedFetch(cached.day, today)) {
+            return AppResult.Success(cached)
+        }
+        return when (val remote = call("prompts") { session.requireSession { api.forumPrompts() } }) {
+            is AppResult.Success -> {
+                val board = remote.data.copy(day = remote.data.day.ifBlank { today })
+                promptStore.save(board)
+                AppResult.Success(board)
+            }
+            is AppResult.Error -> forumPromptsOffline(cached, today)?.let { AppResult.Success(it) } ?: remote
+        }
     }
 
     override suspend fun topics(categoryId: String?, page: Int, sort: String?, query: String?): AppResult<ForumTopicPage> =
@@ -60,7 +84,7 @@ class ForumRepositoryImpl @Inject constructor(
         session.requireSession { api.updateForumTopic(id, title, body) }
     }
 
-    override suspend fun deleteTopic(id: String): AppResult<Unit> = call("delete_topic") {
+    override suspend fun deleteTopic(id: String): AppResult<Unit> = empty("delete_topic") {
         session.requireSession { api.deleteForumTopic(id) }
     }
 
@@ -72,7 +96,7 @@ class ForumRepositoryImpl @Inject constructor(
         session.requireSession { api.updateForumReply(id, body) }
     }
 
-    override suspend fun deleteReply(id: String): AppResult<Unit> = call("delete_reply") {
+    override suspend fun deleteReply(id: String): AppResult<Unit> = empty("delete_reply") {
         session.requireSession { api.deleteForumReply(id) }
     }
 
@@ -138,6 +162,15 @@ class ForumRepositoryImpl @Inject constructor(
 
     override suspend fun saveNickname(nickname: String): AppResult<String> = call("nickname") {
         session.requireSession { api.saveForumNickname(nickname) }
+    }
+
+    private suspend fun empty(event: String, block: suspend () -> Unit): AppResult<Unit> = try {
+        call(event, block)
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        logger.error(LogTags.FORUM, "event=${event}_failed errorType=unknown")
+        AppResult.Error(AppError(AppErrorType.Server, "İşlem tamamlanamadı.", error.javaClass.simpleName))
     }
 
     private suspend fun <T> call(event: String, block: suspend () -> T): AppResult<T> = try {

@@ -642,4 +642,7 @@
     <string name="hospital_bag_no_matches">Aramana uygun ürün bulunamadı.</string>
     <string name="hospital_bag_empty">Çantan henüz boş. Bir ürün ekleyerek başlayabilirsin.</string>
     <string name="hospital_bag_status">Ürün durumu</string>
+    <string name="forum_daily_question">Günün sorusu</string>
+    <string name="forum_open_with_question">Bu soruyla konu aç</string>
+    <string name="forum_ready_questions">Hazır sorular</string>
 </resources>

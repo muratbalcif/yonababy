@@ -204,6 +204,12 @@ fun ForumHomePage(
             }
         }
 
+        if (!searchOpen && state.query.isBlank()) {
+            item(key = "prompts") {
+                ForumPromptSection(state, onOpen = { model.requestPrompt(guest, it) })
+            }
+        }
+
         item(key = "tabs") {
             ForumTabs(selected = state.tab) { tab ->
                 scrollMemory[state.tab] = listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset

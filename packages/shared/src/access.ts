@@ -4,6 +4,7 @@ export const FORUM_PERMISSIONS = [
   'forum.view',
   'forum.moderate',
   'forum.category.manage',
+  'forum.question.manage',
 ] as const;
 
 export const NOTIFICATION_PERMISSIONS = [
@@ -28,6 +29,7 @@ export const RETIRED_DISPLAY_NAME = 'Eski üye';
 
 export const PERMISSION_IMPLICATIONS: Record<string, readonly string[]> = {
   'forum.moderate': ['forum.view'],
+  'forum.category.manage': ['forum.question.manage'],
   'notifications.config.manage': ['notifications.config.view'],
 };
 

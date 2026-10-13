@@ -118,6 +118,8 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | POST/PATCH/DELETE | `/api/v1/couple-sharing/memories` | Ortak anı. Yalnız yazan değiştirir |
 | POST/PATCH/DELETE | `/api/v1/couple-sharing/reminders` | Ortak hatırlatma. Yalnız yazan değiştirir |
 | GET | `/api/v1/forum/categories` | Açık forum kategorileri, görünür konu sayısı ve sabit bilgi metni. Belirteç gerekmez. Gizli ve silinmiş konular sayılmaz |
+| GET | `/api/v1/forum/question-templates` | Aktif hazır sorular. Belirteç gerekmez. İsteğe bağlı `categoryId`. Bunlar forum konusu değildir |
+| GET | `/api/v1/forum/question-templates/daily` | İstanbul gününün sorusu. Atama varsa o şablon, yoksa aktif şablonlardan güne sabit seçim. Eski gün dönmez |
 | GET | `/api/v1/forum/topics` | Görünür konular. Belirteç gerekmez. `categoryId`, `q`, `sort`, `page`, `limit` en fazla 20. `q` başlık ve metinde, en az 2 karakter, Türkçe harf katlaması `forum_search_fold` ile yapılır (`Işık` ve `ışık`, `İstanbul` ve `istanbul`). `sort=latest` son hareket; `sort=popular` yanıt sayısı, sonra beğeni, sonra son hareket. Sabit konular üstte. Liste `preview` döner, tam gövde dönmez. Gizli ve silinmiş konular dönmez |
 | GET | `/api/v1/forum/topics/{id}` | Konu ve yanıtlar. Belirteç gerekmez. Gizli veya silinmiş konu başkasına 404. Sahip gizli konuyu görür. Yanıt `notice` alanındadır |
 | POST | `/api/v1/forum/topics` | Hesap ve rumuz. `{ categoryId, title, body }`. `authorUserId` reddedilir. Pasif kategori 409 |
@@ -148,6 +150,8 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | GET | `/api/v1/forum/admin/topics` ve `/replies` | Gizli içerik. `forum.view` |
 | GET | `/api/v1/forum/admin/history` | Forum denetim kayıtları. `forum.view`. Kayıt değiştirilemez |
 | GET/POST/PATCH | `/api/v1/forum/admin/categories` | Okuma `forum.view`, yazma `forum.category.manage` |
+| GET/POST/PATCH/DELETE | `/api/v1/forum/admin/question-templates` | `forum.question.manage`. Silme pasifleştirir, konuları silmez. `forum.category.manage` bu izni de kapsar |
+| GET/PUT/DELETE | `/api/v1/forum/admin/question-templates/daily` | Aynı izin. `from` ve `to` tarih aralığı. `PUT { date, templateId }` o İstanbul gününe bir şablon atar. Gün `YYYY-AA-GG` tarihidir |
 | POST | `/api/v1/forum/admin/topics/{id}/hide` ve `/restore` | `forum.moderate`. İsteğe bağlı gerekçe yalnız denetim notuna yazılır |
 | POST | `/api/v1/forum/admin/topics/{id}/pin`, `/unpin`, `/resolve`, `/reopen` | `forum.moderate`. Sabit ve çözüldü işaretleri. Yazar ve içerik yetkisi yetmez |
 | POST | `/api/v1/forum/admin/replies/{id}/hide` ve `/restore` | `forum.moderate` |

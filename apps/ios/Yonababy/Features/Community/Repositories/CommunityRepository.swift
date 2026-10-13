@@ -2,6 +2,7 @@ import Foundation
 
 protocol CommunityRepositoryProtocol: Sendable {
     func categories() async throws -> ForumCatalog
+    func questionTemplates() async throws -> ForumPromptPayload
     func topics(page: Int, categoryId: String?, sort: String, query: String?) async throws -> ForumTopicPage
     func following(page: Int, query: String?) async throws -> ForumTopicPage
     func topic(id: String, page: Int) async throws -> ForumTopicDetail
@@ -42,6 +43,10 @@ extension CommunityRepositoryProtocol {
     func childReplies(topicId: String, parentReplyId: String, page: Int) async throws -> ForumReplyPage {
         ForumReplyPage(items: [], page: page, hasMore: false)
     }
+
+    func questionTemplates() async throws -> ForumPromptPayload {
+        throw CommunityActivityError.unavailable
+    }
 }
 
 enum CommunityActivityError: Error {
@@ -55,6 +60,13 @@ struct CommunityRepository: CommunityRepositoryProtocol {
 
     func categories() async throws -> ForumCatalog {
         try await api.get(Endpoint.forumCategories)
+    }
+
+    func questionTemplates() async throws -> ForumPromptPayload {
+        async let list: ForumQuestionList = api.get(Endpoint.forumQuestionTemplates)
+        async let daily: ForumDailyQuestion = api.get(Endpoint.forumDailyQuestion)
+        let (questions, day) = try await (list, daily)
+        return ForumPromptPayload(date: day.date, item: day.item, items: questions.items)
     }
 
     func topics(page: Int, categoryId: String?, sort: String, query: String?) async throws -> ForumTopicPage {

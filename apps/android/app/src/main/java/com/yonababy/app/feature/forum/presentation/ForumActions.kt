@@ -1,6 +1,7 @@
 package com.yonababy.app.feature.forum.presentation
 
 import com.yonababy.app.feature.forum.model.ForumCategory
+import com.yonababy.app.feature.forum.model.ForumPrompt
 import com.yonababy.app.feature.forum.state.ForumTab
 
 interface ForumActions {
@@ -15,6 +16,7 @@ interface ForumActions {
     fun setQuery(value: String)
     fun requestNickname(isGuest: Boolean)
     fun requestCompose(isGuest: Boolean)
+    fun requestPrompt(isGuest: Boolean, prompt: ForumPrompt)
     fun selectTab(tab: ForumTab)
     fun loadHome()
     fun openTopic(id: String)

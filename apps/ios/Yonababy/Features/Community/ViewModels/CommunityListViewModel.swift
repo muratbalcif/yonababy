@@ -19,7 +19,16 @@ final class CommunityListViewModel {
     var searchNotice: String?
     var query = ""
     var opened: String?
+    var prompts: [ForumPrompt] = []
+    var dailyPrompt: ForumPrompt?
+    var promptCategoryId: String?
+    var promptsNotice: String?
+    var pendingPrompt: ForumPrompt?
+    var accountPrompt = false
+    var forumToday: @MainActor () -> String = { ForumPromptCache.istanbulDay() }
 
+    private let promptStore: UserDefaults
+    private let promptKey = "yonababy.forum.prompts"
     private var generation = 0
     private var searchTask: Task<Void, Never>?
     private var slices: [String: Slice] = [:]
@@ -32,11 +41,13 @@ final class CommunityListViewModel {
         var notice: String?
     }
 
-    init(community: any CommunityRepositoryProtocol) {
+    init(community: any CommunityRepositoryProtocol, promptStore: UserDefaults = UserDefaults(suiteName: "yonababy.forum.prompts") ?? .standard) {
         self.community = community
+        self.promptStore = promptStore
     }
 
     func load(guest: Bool) async {
+        await loadPrompts()
         generation += 1
         let ticket = generation
         busy = true
@@ -190,10 +201,54 @@ final class CommunityListViewModel {
         remember()
     }
 
+    func hold(_ prompt: ForumPrompt) {
+        pendingPrompt = prompt
+        accountPrompt = true
+    }
+
     func remove(_ id: String) {
         items.removeAll { $0.id == id }
         if opened == id { opened = nil }
         remember()
+    }
+
+    private func loadPrompts() async {
+        let today = forumToday()
+        if let cached = readPrompts(), !ForumPromptCache.needsFetch(cachedDay: cached.day, today: today) {
+            apply(cached)
+            return
+        }
+        do {
+            let remote = try await community.questionTemplates()
+            let board = ForumPromptBoard(day: remote.date.isEmpty ? today : remote.date, daily: remote.item, items: remote.items)
+            writePrompts(board)
+            apply(board)
+        } catch {
+            if let cached = ForumPromptCache.offline(readPrompts(), today: today) {
+                apply(cached)
+            } else if prompts.isEmpty {
+                promptsNotice = CommunityCopy.message(error)
+            }
+        }
+    }
+
+    private func apply(_ board: ForumPromptBoard) {
+        prompts = board.items
+        dailyPrompt = board.daily
+        promptsNotice = nil
+        if promptCategoryId == nil || !board.items.contains(where: { $0.categoryId == promptCategoryId }) {
+            promptCategoryId = board.items.first?.categoryId
+        }
+    }
+
+    private func readPrompts() -> ForumPromptBoard? {
+        guard let data = promptStore.data(forKey: promptKey) else { return nil }
+        return try? JSONDecoder().decode(ForumPromptBoard.self, from: data)
+    }
+
+    private func writePrompts(_ board: ForumPromptBoard) {
+        guard let data = try? JSONEncoder().encode(board) else { return }
+        promptStore.set(data, forKey: promptKey)
     }
 
     private func loadCategories(ticket: Int) async {

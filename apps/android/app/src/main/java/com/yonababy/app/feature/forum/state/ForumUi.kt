@@ -1,6 +1,7 @@
 package com.yonababy.app.feature.forum.state
 
 import com.yonababy.app.feature.forum.model.ForumCategory
+import com.yonababy.app.feature.forum.model.ForumPrompt
 import com.yonababy.app.feature.forum.model.ForumReply
 import com.yonababy.app.feature.forum.model.ForumTopic
 
@@ -58,4 +59,8 @@ data class ForumUi(
     val replyMissing: Boolean = false,
     val highlightReplyId: String? = null,
     val unreadNotices: Int = 0,
+    val prompts: List<ForumPrompt> = emptyList(),
+    val dailyPrompt: ForumPrompt? = null,
+    val promptDraft: ForumPrompt? = null,
+    val promptsError: String? = null,
 )

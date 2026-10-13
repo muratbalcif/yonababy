@@ -3,16 +3,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { adminRequest, describeAdminError } from '@/features/content/content-api';
 import { ForumCatalog } from './catalog';
+import { ForumQuestions } from './questions';
 import './forum.css';
 
 type Report = { id: string; targetType: string; targetId: string; reason: string; note: string | null; status: string };
-type Tab = 'topics' | 'reports' | 'hidden' | 'categories' | 'history';
+type Tab = 'topics' | 'reports' | 'hidden' | 'categories' | 'questions' | 'history';
 
 const forumTabs: Array<{ id: Tab; label: string }> = [
   { id: 'topics', label: 'Konular' },
   { id: 'reports', label: 'Şikâyetler' },
   { id: 'hidden', label: 'Gizlenenler' },
   { id: 'categories', label: 'Kategoriler' },
+  { id: 'questions', label: 'Hazır sorular' },
   { id: 'history', label: 'Geçmiş' },
 ];
 type Phase = 'loading' | 'ready' | 'error';
@@ -28,7 +30,14 @@ export default function ForumAdminPage() {
   const [categories, setCategories] = useState<Array<{ id: string; name: string; active: boolean; sortOrder: number }>>([]);
   const [history, setHistory] = useState<Array<{ action: string; note: string; createdAt: string }>>([]);
   const [categoryName, setCategoryName] = useState('');
+  const [canQuestions, setCanQuestions] = useState(false);
   const requestId = useRef(0);
+
+  useEffect(() => {
+    void adminRequest<{ permissions: string[] }>('/admin/access/session')
+      .then((session) => setCanQuestions(session.permissions.includes('forum.question.manage')))
+      .catch(() => setCanQuestions(false));
+  }, []);
 
   useEffect(() => {
     void load('topics');
@@ -40,7 +49,7 @@ export default function ForumAdminPage() {
     setPhase('loading');
     setSelected(null);
     try {
-      if (next === 'topics') {
+      if (next === 'topics' || next === 'questions') {
         if (id !== requestId.current) return;
         setPhase('ready');
         setMessage('');
@@ -121,11 +130,12 @@ export default function ForumAdminPage() {
       {phase === 'loading' && tab !== 'topics' ? <p>Yükleniyor.</p> : null}
       {phase === 'error' ? <p className="status status-error">{message}</p> : null}
       <div className="tabs" role="tablist" aria-label="Forum bölümleri">
-        {forumTabs.map((item) => (
+        {forumTabs.filter((item) => item.id !== 'questions' || canQuestions).map((item) => (
           <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} onClick={() => void load(item.id)}>{item.label}</button>
         ))}
       </div>
       {tab === 'topics' ? <ForumCatalog /> : null}
+      {tab === 'questions' && canQuestions ? <ForumQuestions canManage /> : null}
       {phase === 'ready' && tab === 'reports' ? (
         <ul className="records">
           {reports.map((item) => (
