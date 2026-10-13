@@ -179,7 +179,13 @@ private fun TopicBody(topic: com.yonababy.app.feature.forum.model.ForumTopic, st
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ForumAvatar(topic.nickname, 40.dp)
             Column(Modifier.weight(1f)) {
-                Text(topic.nickname, style = ButtonLabel, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    if (topic.editorial) "${topic.nickname} · ${stringResource(R.string.forum_editorial)}" else topic.nickname,
+                    style = ButtonLabel,
+                    color = Ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text(forumWhen(topic.createdAt), style = BodySmall, color = MutedInk, maxLines = 1)
             }
             if (topic.status == "visible") {

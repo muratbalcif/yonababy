@@ -54,6 +54,22 @@ struct ForumCatalog: Decodable, Equatable {
 
 struct ForumAuthor: Decodable, Equatable {
     var nickname: String
+    var editorial: Bool
+
+    init(nickname: String, editorial: Bool = false) {
+        self.nickname = nickname
+        self.editorial = editorial
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case nickname, editorial
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        nickname = try container.decode(String.self, forKey: .nickname)
+        editorial = try container.decodeIfPresent(Bool.self, forKey: .editorial) ?? false
+    }
 }
 
 struct ForumCategoryRef: Decodable, Equatable {

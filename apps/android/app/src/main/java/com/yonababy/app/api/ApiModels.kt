@@ -303,7 +303,7 @@ data class CoupleSpaceWire(
     val reminders: List<CoupleNoteWire>? = null,
 )
 
-data class ForumRefWire(val id: String? = null, val name: String? = null, val nickname: String? = null)
+data class ForumRefWire(val id: String? = null, val name: String? = null, val nickname: String? = null, val editorial: Boolean? = null)
 
 data class ForumCategoryWire(
     val id: String? = null,
@@ -705,6 +705,7 @@ fun ForumTopicWire.toTopic() = ForumTopic(
     resolved = resolved == true,
     followed = followed == true,
     unread = unread == true,
+    editorial = author?.editorial == true,
 )
 
 fun ForumReplyWire.toReply() = ForumReply(
@@ -721,6 +722,7 @@ fun ForumReplyWire.toReply() = ForumReply(
     replyCount = replyCount ?: 0,
     topicTitle = topicTitle.blankToNull(),
     read = read != false,
+    editorial = author?.editorial == true,
 )
 
 fun ForumLikeWire.toResult() = ForumLikeResult(liked == true, likeCount ?: 0)

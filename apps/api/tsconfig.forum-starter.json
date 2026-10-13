@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "declaration": false,
+    "sourceMap": false,
+    "incremental": false,
+    "noEmit": false
+  },
+  "include": [
+    "src/forum/forum-starter.seed.ts",
+    "src/forum/forum-starter.ts",
+    "src/forum/forum-starter.content.ts",
+    "src/forum/forum-editorial.ts",
+    "src/forum/forum-starter.write.ts"
+  ]
+}

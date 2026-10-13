@@ -364,6 +364,12 @@ private struct TopicRow: View {
                     .font(YonababyFont.caption)
                     .foregroundStyle(YonababyColor.muted)
                     .lineLimit(1)
+                if topic.author.editorial {
+                    Text(CommunityCopy.editorial)
+                        .font(YonababyFont.badge)
+                        .foregroundStyle(YonababyColor.fuchsia)
+                        .lineLimit(1)
+                }
                 Spacer(minLength: 8)
                 Text(CommunityCopy.topicMeta(comments: topic.replyCount, likes: topic.likeCount))
                     .font(YonababyFont.caption)

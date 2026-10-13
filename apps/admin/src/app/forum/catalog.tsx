@@ -11,7 +11,7 @@ type Topic = {
   pinned: boolean;
   resolved: boolean;
   category: { id: string; name: string };
-  author: { nickname: string };
+  author: { nickname: string; editorial?: boolean };
   replyCount: number;
   likeCount: number;
   reportCount: number;
@@ -23,7 +23,7 @@ type Reply = {
   id: string;
   body: string;
   status: string;
-  author: { nickname: string };
+  author: { nickname: string; editorial?: boolean };
   likeCount: number;
   reportCount: number;
   createdAt: string;
@@ -307,7 +307,7 @@ export function ForumCatalog() {
           <tbody>
             {items.map((item) => (
               <tr key={item.id} className="is-clickable" onClick={() => void openTopic(item)}>
-                <td>{item.title}{item.reportCount > 0 ? <span className="badge badge-wait"> {item.reportCount} şikayet</span> : null}</td>
+                <td>{item.title}{item.author.editorial ? <span className="badge"> Editöryal</span> : null}{item.reportCount > 0 ? <span className="badge badge-wait"> {item.reportCount} şikayet</span> : null}</td>
                 <td>{item.category.name}</td>
                 <td>@{item.author.nickname}</td>
                 <td>{item.replyCount}</td>
@@ -364,7 +364,20 @@ export function ForumCatalog() {
             </div>
             <p className="badge">{topic.category.name}</p>
             <h3>{topic.title}</h3>
-            <p>Kullanıcı: @{topic.author.nickname}</p>
+            <p>Kullanıcı: @{topic.author.nickname}{topic.author.editorial ? ' · Editöryal' : ''}</p>
+            {canModerate && topic.author.editorial ? (
+              <EditorialTopicForm
+                key={topic.id}
+                topic={topic}
+                busy={busy}
+                onSave={async (title, body) => {
+                  await adminRequest(`/forum/admin/topics/${topic.id}`, { method: 'PATCH', body: JSON.stringify({ title, body }) });
+                  setTopic({ ...topic, title, body });
+                  setItems((current) => current.map((item) => (item.id === topic.id ? { ...item, title, body } : item)));
+                  setToast({ kind: 'success', text: 'Editoryal konu güncellendi.' });
+                }}
+              />
+            ) : null}
             <p>Tarih: {when(topic.createdAt)}</p>
             <h3>Konu</h3>
             <p>{topic.body}</p>
@@ -403,8 +416,20 @@ export function ForumCatalog() {
         <div className="modal-root">
           <button type="button" className="modal-scrim" aria-label="Kapat" onClick={() => setReplyDetail(null)} />
           <div className="modal" role="dialog" aria-label="Yorum">
-            <h2>@{replyDetail.author.nickname}</h2>
-            <p>{replyDetail.body}</p>
+            <h2>@{replyDetail.author.nickname}{replyDetail.author.editorial ? ' · Editöryal' : ''}</h2>
+            {canModerate && replyDetail.author.editorial ? (
+              <EditorialReplyForm
+                key={replyDetail.id}
+                body={replyDetail.body}
+                busy={busy}
+                onSave={async (body) => {
+                  await adminRequest(`/forum/admin/replies/${replyDetail.id}`, { method: 'PATCH', body: JSON.stringify({ body }) });
+                  setReplies((current) => current.map((item) => (item.id === replyDetail.id ? { ...item, body } : item)));
+                  setReplyDetail({ ...replyDetail, body });
+                  setToast({ kind: 'success', text: 'Editoryal cevap güncellendi.' });
+                }}
+              />
+            ) : <p>{replyDetail.body}</p>}
             <p>{when(replyDetail.createdAt)}</p>
             <button type="button" onClick={() => setReplyDetail(null)}>Kapat</button>
           </div>
@@ -426,6 +451,54 @@ export function ForumCatalog() {
       ) : null}
       {toast ? <div className="toasts"><p className={toast.kind === 'success' ? 'toast toast-success' : 'toast toast-error'}>{toast.text}</p></div> : null}
     </div>
+  );
+}
+
+function EditorialTopicForm({
+  topic,
+  busy,
+  onSave,
+}: {
+  topic: Topic;
+  busy: boolean;
+  onSave: (title: string, body: string) => Promise<void>;
+}) {
+  const [title, setTitle] = useState(topic.title);
+  const [body, setBody] = useState(topic.body);
+  const [error, setError] = useState('');
+  return (
+    <form onSubmit={(event) => {
+      event.preventDefault();
+      setError('');
+      void onSave(title.trim(), body.trim()).catch((reason) => setError(describeAdminError(reason)));
+    }}>
+      <label>Başlık
+        <input value={title} onChange={(event) => setTitle(event.target.value)} />
+      </label>
+      <label>Metin
+        <textarea value={body} onChange={(event) => setBody(event.target.value)} rows={5} />
+      </label>
+      {error ? <p className="status status-error">{error}</p> : null}
+      <button type="submit" disabled={busy}>Metni kaydet</button>
+    </form>
+  );
+}
+
+function EditorialReplyForm({ body: initial, busy, onSave }: { body: string; busy: boolean; onSave: (body: string) => Promise<void> }) {
+  const [body, setBody] = useState(initial);
+  const [error, setError] = useState('');
+  return (
+    <form onSubmit={(event) => {
+      event.preventDefault();
+      setError('');
+      void onSave(body.trim()).catch((reason) => setError(describeAdminError(reason)));
+    }}>
+      <label>Cevap
+        <textarea value={body} onChange={(event) => setBody(event.target.value)} rows={4} />
+      </label>
+      {error ? <p className="status status-error">{error}</p> : null}
+      <button type="submit" disabled={busy}>Cevabı kaydet</button>
+    </form>
   );
 }
 

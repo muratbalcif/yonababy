@@ -75,7 +75,8 @@ internal fun ForumReplyCard(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
             ForumAvatar(reply.nickname, if (nested) 28.dp else 40.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("${reply.nickname} · ${forumWhen(reply.createdAt)}", style = Caption, color = MutedInk)
+                val editorial = if (reply.editorial) " · ${stringResource(R.string.forum_editorial)}" else ""
+                Text("${reply.nickname}$editorial · ${forumWhen(reply.createdAt)}", style = Caption, color = MutedInk)
                 if (deleted) {
                     Text(stringResource(R.string.forum_reply_deleted), style = BodySmall, color = MutedInk)
                 } else {

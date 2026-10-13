@@ -540,6 +540,9 @@ internal fun ForumTopicCard(topic: ForumTopic, onOpen: (String) -> Unit) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
+            if (topic.editorial) {
+                Text(stringResource(R.string.forum_editorial), style = Caption, color = Fuchsia, modifier = Modifier.padding(horizontal = 6.dp))
+            }
             Text(meta, style = Caption, color = Muted, maxLines = 1)
         }
         HorizontalDivider(color = Border, thickness = 1.dp)

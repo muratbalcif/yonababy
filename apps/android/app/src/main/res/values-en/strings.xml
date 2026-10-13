@@ -475,6 +475,7 @@
     <string name="forum_tab_following">Following</string>
     <string name="forum_no_results">No results.</string>
     <string name="forum_pinned">Pinned</string>
+    <string name="forum_editorial">Guide</string>
     <string name="forum_topic_meta">%1$d comments · %2$d likes</string>
     <string name="choose_nickname">Choose a nickname</string>
     <string name="account_needed_follow">An account is needed to follow.</string>

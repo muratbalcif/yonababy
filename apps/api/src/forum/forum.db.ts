@@ -147,7 +147,7 @@ export type AdminCatalogItem = {
   pinned: boolean;
   resolved: boolean;
   category: { id: string; name: string };
-  author: { nickname: string };
+  author: { nickname: string; editorial: boolean };
   replyCount: number;
   likeCount: number;
   reportCount: number;
@@ -160,7 +160,7 @@ export type AdminReplyItem = {
   id: string;
   body: string;
   status: string;
-  author: { nickname: string };
+  author: { nickname: string; editorial: boolean };
   likeCount: number;
   reportCount: number;
   createdAt: string;

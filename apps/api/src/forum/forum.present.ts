@@ -1,3 +1,4 @@
+import { isEditorialUser } from './forum-editorial.js';
 import type { ForumDb, ForumReplyRow, ForumTopicRow } from './forum.db.js';
 
 export async function presentTopics(db: ForumDb, rows: ForumTopicRow[], userId: string, includeBody: boolean) {
@@ -11,7 +12,7 @@ export async function presentTopics(db: ForumDb, rows: ForumTopicRow[], userId: 
     body: includeBody ? row.body : undefined,
     status: row.authorUserId === userId ? row.status : 'visible',
     category: categoryOf(categories, row.categoryId),
-    author: { nickname: names.get(row.authorUserId) ?? 'Üye' },
+    author: { nickname: names.get(row.authorUserId) ?? 'Üye', editorial: isEditorialUser(row.authorUserId) },
     replyCount: row.replyCount,
     likeCount: row.likeCount,
     liked: userId ? await db.hasLike(userId, 'topic', row.id) : false,
@@ -37,7 +38,7 @@ export async function presentReplies(db: ForumDb, rows: ForumReplyRow[], userId:
 export async function presentReply(db: ForumDb, row: ForumReplyRow, userId: string, nickname?: string) {
   const [view] = await presentReplies(db, [row], userId);
   if (nickname && view && row.status !== 'deleted') {
-    return { ...view, author: { nickname } };
+    return { ...view, author: { nickname, editorial: isEditorialUser(row.authorUserId) } };
   }
   return view;
 }
@@ -51,7 +52,7 @@ function toReplyView(row: ForumReplyRow, userId: string, nickname: string, liked
     targetNickname: deleted ? null : row.targetNickname,
     body: deleted ? '' : row.body,
     status: deleted ? 'deleted' : row.authorUserId === userId ? row.status : 'visible',
-    author: { nickname: deleted ? 'Üye' : nickname },
+    author: { nickname: deleted ? 'Üye' : nickname, editorial: deleted ? false : isEditorialUser(row.authorUserId) },
     likeCount: row.likeCount,
     liked,
     replyCount,

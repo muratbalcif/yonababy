@@ -424,6 +424,12 @@ final class CommunityRepositoryTests: XCTestCase {
         let detail = try await repository.topic(id: "t1", page: 1)
         XCTAssertEqual(detail.topic.body, "tam metin")
         XCTAssertEqual(detail.topic.author.nickname, "Üye")
+        XCTAssertFalse(detail.topic.author.editorial)
+        let marked = #"{"id":"t2","title":"Işık","author":{"nickname":"Yonababy Editör","editorial":true},"replyCount":2,"likeCount":0,"liked":false,"pinned":false,"resolved":false,"followed":false}"#
+        let editorial = try JSONDecoder().decode(ForumTopic.self, from: Data(marked.utf8))
+        XCTAssertEqual(editorial.author.nickname, "Yonababy Editör")
+        XCTAssertTrue(editorial.author.editorial)
+        XCTAssertEqual(CommunityCopy.editorial, "Rehber")
         _ = try await repository.createTopic(ForumTopicBody(categoryId: "c1", title: "Başlık", body: "Metin"))
         _ = try await repository.createReply(topicId: "t1", body: ForumReplyBody(body: "Katılıyorum"))
         let liked = try await repository.like(ForumTargetBody(targetType: "topic", targetId: "t1"))

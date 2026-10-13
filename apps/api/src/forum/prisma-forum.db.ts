@@ -17,6 +17,7 @@ import type {
   ForumTopicQuery,
   ForumTopicRow,
 } from './forum.db.js';
+import { isEditorialUser } from './forum-editorial.js';
 
 @Injectable()
 export class PrismaForumDb implements ForumDb {
@@ -108,7 +109,7 @@ export class PrismaForumDb implements ForumDb {
         id: row.id,
         body: row.body,
         status: row.status,
-        author: { nickname: row.author.forumProfile?.nickname ?? 'Üye' },
+        author: { nickname: row.author.forumProfile?.nickname ?? 'Üye', editorial: isEditorialUser(row.authorUserId) },
         likeCount: row.likeCount,
         reportCount: counts.get(row.id) ?? 0,
         createdAt: row.createdAt.toISOString(),
@@ -602,6 +603,7 @@ export class PrismaForumDb implements ForumDb {
   private toAdminTopic(
     row: {
       id: string;
+      authorUserId: string;
       title: string;
       body: string;
       status: string;
@@ -625,7 +627,7 @@ export class PrismaForumDb implements ForumDb {
       pinned: row.pinned,
       resolved: row.resolved,
       category: { id: row.category.id, name: row.category.name },
-      author: { nickname: row.author.forumProfile?.nickname ?? 'Üye' },
+      author: { nickname: row.author.forumProfile?.nickname ?? 'Üye', editorial: isEditorialUser(row.authorUserId) },
       replyCount: row.replyCount,
       likeCount: row.likeCount,
       reportCount,

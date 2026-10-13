@@ -17,6 +17,7 @@ enum CommunityCopy {
     static let noticeDetails = "Ayrıntılı bilgi"
     static let noResults = "Sonuç bulunamadı."
     static let pinned = "Sabit"
+    static let editorial = "Rehber"
 
     static func topicMeta(comments: Int, likes: Int) -> String { "\(comments) yorum · \(likes) beğeni" }
 

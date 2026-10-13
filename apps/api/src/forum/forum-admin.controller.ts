@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Que
 import { AccessTokenGuard } from '../identity/access-token.guard.js';
 import { CurrentAuth } from '../identity/current-auth.decorator.js';
 import type { AccessPrincipal } from '../identity/token.service.js';
-import { AdminCatalogQueryDto, AdminTopicQueryDto, ForumPageDto, ForumTargetDto, ModerationReasonDto, SaveForumCategoryDto } from './dto/forum.dto.js';
+import { AdminCatalogQueryDto, AdminTopicQueryDto, ForumPageDto, ForumTargetDto, ModerationReasonDto, PatchForumTopicDto, SaveForumCategoryDto, SaveForumReplyDto } from './dto/forum.dto.js';
 import { ForumModerationService } from './forum-moderation.service.js';
 
 @Controller('forum/admin')
@@ -97,6 +97,16 @@ export class ForumAdminController {
   @Patch('categories/:id')
   updateCategory(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string, @Body() dto: SaveForumCategoryDto) {
     return this.moderation.updateCategory(principal.userId, id, dto);
+  }
+
+  @Patch('topics/:id')
+  editTopic(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string, @Body() dto: PatchForumTopicDto) {
+    return this.moderation.editTopic(principal.userId, id, dto.title, dto.body);
+  }
+
+  @Patch('replies/:id')
+  editReply(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string, @Body() dto: SaveForumReplyDto) {
+    return this.moderation.editReply(principal.userId, id, dto.body);
   }
 
   @Post('topics/:id/hide')

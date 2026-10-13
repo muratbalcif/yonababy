@@ -115,7 +115,10 @@ struct TopicDetailView: View {
                     .background(YonababyColor.accentWash, in: Circle())
                     .foregroundStyle(YonababyColor.accent)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(topic.author.nickname).font(YonababyFont.button).foregroundStyle(YonababyColor.ink).lineLimit(1)
+                    Text(topic.author.editorial ? "\(topic.author.nickname) · \(CommunityCopy.editorial)" : topic.author.nickname)
+                        .font(YonababyFont.button)
+                        .foregroundStyle(YonababyColor.ink)
+                        .lineLimit(1)
                     Text(String((topic.createdAt ?? "").prefix(10))).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
                 }
                 Spacer(minLength: 8)
@@ -228,6 +231,9 @@ private struct ForumReplyRow: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(reply.author.nickname).font(YonababyFont.cardTitle).foregroundStyle(YonababyColor.ink).lineLimit(1)
+                if reply.author.editorial {
+                    Text(CommunityCopy.editorial).font(YonababyFont.badge).foregroundStyle(YonababyColor.fuchsia).lineLimit(1)
+                }
                 if let target = reply.targetNickname, nested {
                     Text("@\(target)").font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.accent).lineLimit(1)
                 }

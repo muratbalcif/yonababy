@@ -475,6 +475,7 @@
     <string name="forum_tab_following">Takip</string>
     <string name="forum_no_results">Sonuç bulunamadı.</string>
     <string name="forum_pinned">Sabit</string>
+    <string name="forum_editorial">Rehber</string>
     <string name="forum_topic_meta">%1$d yorum · %2$d beğeni</string>
     <string name="choose_nickname">Rumuz belirle</string>
     <string name="account_needed_follow">Takip için hesap gerekir.</string>

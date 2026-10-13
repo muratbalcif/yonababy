@@ -25,6 +25,7 @@ data class ForumTopic(
     val resolved: Boolean = false,
     val followed: Boolean = false,
     val unread: Boolean = false,
+    val editorial: Boolean = false,
 )
 
 data class ForumReply(
@@ -41,6 +42,7 @@ data class ForumReply(
     val replyCount: Int = 0,
     val topicTitle: String? = null,
     val read: Boolean = true,
+    val editorial: Boolean = false,
 )
 
 data class ForumCatalog(

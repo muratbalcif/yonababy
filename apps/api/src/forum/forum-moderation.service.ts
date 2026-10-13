@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { allows } from '@yonababy/shared';
+import { allows, prepareForumBody, prepareForumTitle } from '@yonababy/shared';
 import { ApiError } from '../common/api-error.js';
+import { isEditorialUser } from './forum-editorial.js';
 import { FORUM_DB, type ForumDb, type ForumReportRow } from './forum.db.js';
 
 @Injectable()
@@ -204,6 +205,49 @@ export class ForumModerationService {
       note: resolved ? 'resolved' : 'reopened',
     });
     return { resolved };
+  }
+
+  async editTopic(actorId: string, id: string, title: string | undefined, body: string | undefined) {
+    await this.permit(actorId, 'forum.moderate');
+    const row = await this.openTopic(id);
+    if (!isEditorialUser(row.authorUserId)) {
+      throw new ApiError(403, 'forbidden', 'Yalnız editoryal konu düzenlenebilir.');
+    }
+    if (title === undefined && body === undefined) {
+      throw new ApiError(400, 'forum_title', 'Başlık veya metin gerekli.');
+    }
+    if (title !== undefined) {
+      const prepared = prepareForumTitle(title);
+      if (!prepared.ok) throw new ApiError(400, prepared.code, prepared.message);
+      row.title = prepared.title;
+    }
+    if (body !== undefined) {
+      const prepared = prepareForumBody(body);
+      if (!prepared.ok) throw new ApiError(400, prepared.code, prepared.message);
+      row.body = prepared.body;
+    }
+    row.updatedAt = new Date().toISOString();
+    await this.db.saveTopic(row);
+    await this.db.audit({ actorId, action: 'forum_topic_edited', targetType: 'forum_topic', targetId: id, note: 'editorial' });
+    return { id: row.id, title: row.title, body: row.body };
+  }
+
+  async editReply(actorId: string, id: string, body: string) {
+    await this.permit(actorId, 'forum.moderate');
+    const row = await this.db.findReply(id);
+    if (!row || row.status === 'deleted') {
+      throw new ApiError(404, 'forum_not_found', 'Yanıt bulunamadı.');
+    }
+    if (!isEditorialUser(row.authorUserId)) {
+      throw new ApiError(403, 'forbidden', 'Yalnız editoryal cevap düzenlenebilir.');
+    }
+    const prepared = prepareForumBody(body);
+    if (!prepared.ok) throw new ApiError(400, prepared.code, prepared.message);
+    row.body = prepared.body;
+    row.updatedAt = new Date().toISOString();
+    await this.db.saveReply(row);
+    await this.db.audit({ actorId, action: 'forum_reply_edited', targetType: 'forum_reply', targetId: id, note: 'editorial' });
+    return { id: row.id, body: row.body };
   }
 
   async hideReply(actorId: string, id: string, reason?: string) {

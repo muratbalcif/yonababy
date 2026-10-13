@@ -17,6 +17,7 @@ import {
   type ForumTopicQuery,
   type ForumTopicRow,
 } from './forum.db.js';
+import { isEditorialUser } from './forum-editorial.js';
 
 function page<T>(rows: T[], pageNo: number, limit: number) {
   const start = (pageNo - 1) * limit;
@@ -429,7 +430,10 @@ export class MemoryForumDb implements ForumDb {
       pinned: row.pinned,
       resolved: row.resolved,
       category: { id: row.categoryId, name: category?.name ?? 'Kategori' },
-      author: { nickname: this.profiles.find((item) => item.userId === row.authorUserId)?.nickname ?? 'Üye' },
+      author: {
+        nickname: this.profiles.find((item) => item.userId === row.authorUserId)?.nickname ?? 'Üye',
+        editorial: isEditorialUser(row.authorUserId),
+      },
       replyCount: row.replyCount,
       likeCount: row.likeCount,
       reportCount,
@@ -444,7 +448,7 @@ export class MemoryForumDb implements ForumDb {
       id: row.id,
       body: row.body,
       status: row.status,
-      author: { nickname },
+      author: { nickname, editorial: isEditorialUser(row.authorUserId) },
       likeCount: row.likeCount,
       reportCount: this.openReports().filter((report) => report.targetType === 'reply' && report.targetId === row.id).length,
       createdAt: row.createdAt,
