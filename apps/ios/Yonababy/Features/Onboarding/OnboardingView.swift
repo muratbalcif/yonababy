@@ -262,6 +262,39 @@ struct OnboardingView: View {
             .yonababyField()
     }
 
+    private var pregnancyDateFormatter: DateFormatter {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }
+
+    private var pregnancyDateRange: ClosedRange<Date> {
+        let today = Calendar.current.startOfDay(for: Date())
+        let calendar = Calendar.current
+        if model.dateKind == "due" {
+            let start = calendar.date(byAdding: .day, value: -13, to: today) ?? today
+            let end = calendar.date(byAdding: .day, value: 280, to: today) ?? today
+            return start...end
+        }
+        let start = calendar.date(byAdding: .day, value: -293, to: today) ?? today
+        return start...today
+    }
+
+    private var pregnancyDateBinding: Binding<Date> {
+        Binding(
+            get: {
+                let parsed = pregnancyDateFormatter.date(from: model.dateText) ?? Date()
+                return min(max(parsed, pregnancyDateRange.lowerBound), pregnancyDateRange.upperBound)
+            },
+            set: { selected in
+                model.dateText = pregnancyDateFormatter.string(from: selected)
+            }
+        )
+    }
+
     private var date: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Yolculuğunun başlangıcını belirleyelim.")
@@ -275,10 +308,20 @@ struct OnboardingView: View {
                 Text("Tahmini doğum").tag("due")
             }
             .pickerStyle(.segmented)
-            TextField("2026-01-15", text: $model.dateText)
-                .accessibilityIdentifier("pregnancy.date")
-                .textInputAutocapitalization(.never)
-                .yonababyField()
+            DatePicker(
+                "Gebelik tarihi",
+                selection: pregnancyDateBinding,
+                in: pregnancyDateRange,
+                displayedComponents: .date
+            )
+            .datePickerStyle(.graphical)
+            .environment(\.locale, Locale(identifier: "tr_TR"))
+            .accessibilityIdentifier("pregnancy.date")
+            .onAppear {
+                if model.dateText.isEmpty {
+                    model.dateText = pregnancyDateFormatter.string(from: Date())
+                }
+            }
             PrimaryButton(title: "Tarihi kaydet", enabled: !model.busy) {
                 Task { await model.saveDate() }
             }
