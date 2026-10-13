@@ -171,15 +171,9 @@ class JournalPhotoSession(
             notice = JournalPhotoCopy.adUnavailable
             return PhotoStep.Held
         }
-        val challenge = try {
-            photos.challenge()
-        } catch (_: ApiException) {
-            notice = JournalPhotoCopy.adUnavailable
-            return PhotoStep.Held
-        }
-        challengeId = challenge.customData
-        notice = JournalPhotoCopy.watch
-        return PhotoStep.NeedReward(challenge.customData)
+        // Upload never opens an ad. Rewards are acquired at photo selection time.
+        notice = JournalPhotoCopy.needsAd
+        return PhotoStep.Held
     }
 
     suspend fun finishReward(entryId: String, earned: Boolean): PhotoStep {
