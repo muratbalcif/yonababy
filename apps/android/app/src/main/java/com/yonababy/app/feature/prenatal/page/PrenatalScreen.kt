@@ -1,6 +1,9 @@
 package com.yonababy.app.feature.prenatal.page
 
 import android.net.Uri
+import android.app.DatePickerDialog
+import java.time.LocalDate
+import java.time.ZoneId
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -215,7 +218,10 @@ private fun PrenatalDetail(item: PrenatalItem, english: Boolean, actions: Prenat
                         })
                     }
                 }
-                OutlinedTextField(appointment, { appointment = it.take(40) }, label = { Text(stringResource(R.string.prenatal_appointment)) })
+                TextButton(onClick = { pickPrenatalDate(context, appointment) { appointment = it } }) {
+                    Text(stringResource(R.string.prenatal_appointment) + ": " + appointment.take(10).ifBlank { "Tarih seç" }, color = Fuchsia)
+                }
+                if (appointment.isNotBlank()) TextButton(onClick = { appointment = ""; remind = false }) { Text("Randevuyu temizle") }
                 OutlinedTextField(doctor, { doctor = it.take(120) }, label = { Text(stringResource(R.string.prenatal_doctor)) })
                 OutlinedTextField(hospital, { hospital = it.take(120) }, label = { Text(stringResource(R.string.prenatal_hospital)) })
                 OutlinedTextField(notes, { notes = it.take(500) }, label = { Text(stringResource(R.string.prenatal_note)) })
@@ -223,7 +229,9 @@ private fun PrenatalDetail(item: PrenatalItem, english: Boolean, actions: Prenat
                     Text(if (remind) stringResource(R.string.prenatal_reminder_on) else stringResource(R.string.prenatal_reminder_off))
                 }
                 if (remind) {
-                    OutlinedTextField(reminder, { reminder = it.take(40) }, label = { Text(stringResource(R.string.prenatal_reminder_at)) })
+                    TextButton(onClick = { pickPrenatalDate(context, reminder) { reminder = it } }) {
+                        Text(stringResource(R.string.prenatal_reminder_at) + ": " + reminder.take(10).ifBlank { "Tarih seç" }, color = Fuchsia)
+                    }
                 }
                 Text(stringResource(R.string.prenatal_files, item.attachmentCount), style = BodySmall)
                 if (item.id != null) {
@@ -237,7 +245,7 @@ private fun PrenatalDetail(item: PrenatalItem, english: Boolean, actions: Prenat
             }
         },
         confirmButton = {
-            TextButton(enabled = state.savingKey == null && !awaitingSave, onClick = {
+            TextButton(enabled = state.savingKey == null && !awaitingSave && (!remind || (appointment.isNotBlank() && reminder.isNotBlank())), onClick = {
                 beforeSave = state.board
                 awaitingSave = true
                 actions.save(item, PrenatalWrite(
@@ -262,5 +270,15 @@ private suspend fun readDocument(context: android.content.Context, uri: Uri): Pi
     val mime = context.contentResolver.getType(uri) ?: return@withContext null
     val name = uri.lastPathSegment ?: "belge"
     val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@withContext null
+    if (mime !in setOf("application/pdf", "image/jpeg", "image/png") || bytes.size > 8_388_608) return@withContext null
     PickedFile(bytes, mime, name)
+}
+
+private fun pickPrenatalDate(context: android.content.Context, current: String, onDate: (String) -> Unit) {
+    val today = LocalDate.now(ZoneId.of("Europe/Istanbul"))
+    val initial = runCatching { LocalDate.parse(current.take(10)) }.getOrDefault(today)
+    DatePickerDialog(context, { _, year, month, day ->
+        val date = LocalDate.of(year, month + 1, day)
+        onDate(date.atStartOfDay(ZoneId.of("Europe/Istanbul")).toInstant().toString())
+    }, initial.year, initial.monthValue - 1, initial.dayOfMonth).show()
 }
