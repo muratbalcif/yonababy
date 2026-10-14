@@ -160,6 +160,7 @@ private fun PregnancyCard(
     birthDate: String? = null,
     babyName: String? = null,
     onClick: () -> Unit,
+    onBirth: () -> Unit,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -241,6 +242,13 @@ private fun PregnancyCard(
                     stringResource(R.string.edit_pregnancy_details), style = ButtonLabel,
                     color = DeepRose,
                 )
+                if (week != null) {
+                    SecondaryButton(
+                        stringResource(R.string.birth_record_action),
+                        enabled = enabled,
+                        onClick = onBirth,
+                    )
+                }
             }
         }
     }
@@ -252,6 +260,7 @@ internal fun ProfileSettingsMenus(
     onCouple: () -> Unit,
     onPregnancy: () -> Unit,
     onStory: () -> Unit,
+    onBirth: () -> Unit,
     onHospitalBag: () -> Unit,
     onPrenatal: () -> Unit,
     onBabyName: () -> Unit,
@@ -282,6 +291,7 @@ internal fun ProfileSettingsMenus(
         birthDate = pregnancy?.birthDate,
         babyName = pregnancy?.babyName,
         onClick = if (pregnancy?.status == "born") onStory else onPregnancy,
+        onBirth = onBirth,
     )
     SettingsCard {
         MenuRow(stringResource(R.string.hospital_bag_title), enabled = !state.busy, onClick = onHospitalBag)
