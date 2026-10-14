@@ -12,6 +12,7 @@ import com.yonababy.app.state.UiState
 import com.yonababy.app.ui.*
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -181,19 +182,29 @@ fun CredentialsScreen(
     var showPassword by rememberSaveable { mutableStateOf(false) }
     var showAgain by rememberSaveable { mutableStateOf(false) }
     KeyboardForm(
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (!(login && state.setupComplete && state.userId.isBlank())) {
             QuietLink(copyCommonBack, enabled = !state.busy, onClick = onBack)
         }
+        if (login) {
+            Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.clip(RoundedCornerShape(28.dp)).background(FuchsiaWash).padding(20.dp)) {
+                    Text("♡", style = HeroTitle, color = Fuchsia)
+                }
+            }
+        }
         Text(
-            if (login) "Giriş yap" else "Hesabını oluştur", style = HeroTitle,
-            color = Ink
+            if (login) "Yolculuğuna hoş geldin" else "Hesabını oluştur", style = HeroTitle,
+            color = Ink,
+            modifier = if (login) Modifier.fillMaxWidth() else Modifier,
+            textAlign = if (login) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start,
         )
         Text(
-            if (login) "E-postanla veya Google ile devam edebilirsin." else "Yolculuğunu güvene saklamak için hesabını oluştur.", style = BodyLarge,
+            if (login) "Bebeğinle biriktirdiğin güzel anlara kaldığın yerden devam et." else "Yolculuğunu güvene saklamak için hesabını oluştur.", style = BodyLarge,
             color = MutedInk,
+            textAlign = if (login) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start,
         )
         if (!login && state.role == "guest" && state.userId.isNotBlank()) {
             Text(
@@ -206,13 +217,6 @@ fun CredentialsScreen(
                 copySigningExistingAccountDoesNotMove2, style = BodyLarge,
                 color = MutedInk
             )
-        }
-        if (!state.googlePending) {
-            SecondaryButton(
-                if (login) "Google ile giriş yap" else "Google ile kayıt ol",
-                enabled = !state.busy,
-            ) { onGoogle(given, family) }
-            Text("veya", style = BodySmall, color = MutedInk, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
         if (!login) {
             OutlinedTextField(
@@ -304,12 +308,23 @@ fun CredentialsScreen(
                 )
             }
         }
-        if (login) QuietLink(copyContinueAsGuest10, enabled = !state.busy, onClick = onGuest)
-        QuietLink(
-            if (login) "Hesabın yok mu? Hesap oluştur" else "Zaten hesabın var mı? Giriş yap",
-            enabled = !state.busy,
-            onClick = onSwitch
-        )
+        if (!state.googlePending) {
+            SecondaryButton(
+                if (login) "Google ile giriş yap" else "Google ile kayıt ol",
+                enabled = !state.busy,
+            ) { onGoogle(given, family) }
+            Text("veya", style = BodySmall, color = MutedInk, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            QuietLink(
+                if (login) "Henüz hesabın yok mu? Kayıt ol" else "Zaten hesabın var mı? Giriş yap",
+                enabled = !state.busy,
+                onClick = onSwitch,
+            )
+        }
+        if (login) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            QuietLink(copyContinueAsGuest10, enabled = !state.busy, onClick = onGuest)
+        }
     }
 }
 
