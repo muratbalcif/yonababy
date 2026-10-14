@@ -200,21 +200,33 @@ struct OnboardingView: View {
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
             field("Ad soyad", text: $model.displayName, identifier: "register.name")
-            field("E-posta", text: $model.email, identifier: "register.email")
-            SecureField("Parola", text: $model.password)
-                .accessibilityIdentifier("register.password")
-                .textContentType(.newPassword)
-                .yonababyField()
-            Text("En az 12 karakter; harf ve rakam birlikte.")
-                .font(YonababyFont.bodySmall)
-                .foregroundStyle(YonababyColor.muted)
-            PrimaryButton(title: "Hesap oluştur", enabled: !model.busy) {
-                Task { await model.register() }
+            if !model.googleRegistrationPending {
+                field("E-posta", text: $model.email, identifier: "register.email")
             }
-            SecondaryButton(title: "Google ile kayıt ol", enabled: !model.busy) {
-                Task { await model.google() }
+            if !model.googleRegistrationPending {
+                SecureField("Parola", text: $model.password)
+                    .accessibilityIdentifier("register.password")
+                    .textContentType(.newPassword)
+                    .yonababyField()
+                Text("En az 12 karakter; harf ve rakam birlikte.")
+                    .font(YonababyFont.bodySmall)
+                    .foregroundStyle(YonababyColor.muted)
             }
-            .accessibilityIdentifier("auth.google")
+            PrimaryButton(title: model.googleRegistrationPending ? "Google kaydını tamamla" : "Hesap oluştur", enabled: !model.busy) {
+                Task {
+                    if model.googleRegistrationPending {
+                        await model.completeGoogleRegistration()
+                    } else {
+                        await model.register()
+                    }
+                }
+            }
+            if !model.googleRegistrationPending {
+                SecondaryButton(title: "Google ile kayıt ol", enabled: !model.busy) {
+                    Task { await model.google() }
+                }
+                .accessibilityIdentifier("auth.google")
+            }
             HStack {
                 Spacer()
                 QuietLink(title: "Zaten hesabın var mı? Giriş yap", enabled: !model.busy) { model.step = .login }
