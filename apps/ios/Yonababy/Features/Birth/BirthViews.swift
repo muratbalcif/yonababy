@@ -236,6 +236,9 @@ struct StoryView: View {
                 }
                 #endif
             } else if story.access.configured {
+                SecondaryButton(title: "Kitabımı Ön İzle", enabled: !story.purchaseBusy) {
+                    Task { await story.previewPdf() }
+                }
                 PrimaryButton(title: "Kitabı satın al — \(story.access.priceLabel)", enabled: !story.purchaseBusy) {
                     Task { await story.buy() }
                 }
