@@ -47,9 +47,17 @@ async function verifyApple(config: StoryBookConfig, input: StoryVerifyInput, fet
     return { ok: false, reason: 'product_mismatch' };
   }
   const token = await appleToken(apple);
-  const response = await fetchImpl(`${apple.host}/inApps/v1/transactions/${encodeURIComponent(input.transactionId)}`, {
+  // Production credentials can verify sandbox purchases by retrying against Apple's sandbox API.
+  // Only retry a not-found transaction; never turn authentication failures into a fallback.
+  const transactionPath = `/inApps/v1/transactions/${encodeURIComponent(input.transactionId)}`;
+  let response = await fetchImpl(`${apple.host}${transactionPath}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
+  if (response.status === 404 && apple.host === 'https://api.storekit.itunes.apple.com') {
+    response = await fetchImpl(`https://api.storekit-sandbox.itunes.apple.com${transactionPath}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  }
   if (response.status === 404 || response.status === 401 || response.status === 403) {
     return { ok: false, reason: 'invalid' };
   }
@@ -64,7 +72,7 @@ async function verifyApple(config: StoryBookConfig, input: StoryVerifyInput, fet
   if (payload.bundleId !== apple.bundleId || payload.productId !== config.iosProductId) {
     return { ok: false, reason: 'product_mismatch' };
   }
-  if (typeof payload.transactionId !== 'string' || !payload.transactionId) {
+  if (String(payload.transactionId ?? '') !== input.transactionId) {
     return { ok: false, reason: 'invalid' };
   }
   return { ok: true, transactionId: payload.transactionId, productId: config.iosProductId };

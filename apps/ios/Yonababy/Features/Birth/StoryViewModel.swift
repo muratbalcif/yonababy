@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import StoreKit
 
 struct SharedPdf: Identifiable, Equatable {
     var url: URL
@@ -21,6 +22,7 @@ final class StoryViewModel {
     var access = StoryAccess.locked
     var purchaseBusy = false
     var purchaseNotice: String?
+    var purchaseRecoveryPending = false
     var sharedPdf: SharedPdf?
     var photos: [String: [Data]] = [:]
     private var userId = ""
@@ -94,7 +96,8 @@ final class StoryViewModel {
         do {
             let receipt = try await checkout.purchase(productId: productId)
             access = try await purchases.verify(receipt)
-            purchaseNotice = access.entitled ? nil : "Satın alma doğrulanamadı."
+            purchaseRecoveryPending = !access.entitled
+            purchaseNotice = access.entitled ? nil : "Satın alma doğrulanamadı. İşlem daha sonra yeniden kontrol edilecek."
             if access.entitled {
                 await checkout.finish(transactionId: receipt.transactionId)
             }
@@ -105,13 +108,42 @@ final class StoryViewModel {
         } catch StoryCheckoutError.pending {
             purchaseNotice = "Satın alma bekliyor. Mağaza işlemi bitince yeniden dene."
         } catch let failure as APIFailure {
-            purchaseNotice = failure.message
+            purchaseRecoveryPending = true
+            purchaseNotice = "Ödemeniz işlenmiş olabilir. Satın almayı geri yükleyerek tekrar doğrulayın. " + failure.message
         } catch let failure as StoryCheckoutError {
             if case .failed(let message) = failure {
                 purchaseNotice = message
             }
         } catch {
-            purchaseNotice = "Satın alma doğrulanamadı."
+            purchaseRecoveryPending = true
+            purchaseNotice = "Ödemeniz işlenmiş olabilir. Satın almayı geri yükleyerek tekrar doğrulayın."
+        }
+    }
+
+    // Reconcile purchases that finish while the sheet is pending or after an interrupted verification.
+    func observeTransactionUpdates() async {
+        for await update in Transaction.updates {
+            guard !Task.isCancelled else { return }
+            guard case .verified(let transaction) = update,
+                  transaction.productID == access.productId else { continue }
+            do {
+                let receipt = StoryReceipt(
+                    store: "app_store",
+                    productId: transaction.productID,
+                    transactionId: String(transaction.id),
+                    receipt: update.jwsRepresentation
+                )
+                let verified = try await purchases.verify(receipt)
+                if verified.entitled {
+                    access = verified
+                    purchaseRecoveryPending = false
+                    purchaseNotice = nil
+                    await transaction.finish()
+                }
+            } catch {
+                purchaseRecoveryPending = true
+                purchaseNotice = "Satın alma işleminiz bekliyor. Geri yüklemeyi deneyin."
+            }
         }
     }
 
@@ -131,6 +163,7 @@ final class StoryViewModel {
             }
             access = try await purchases.restore(receipts)
             if access.entitled {
+                purchaseRecoveryPending = false
                 for receipt in receipts {
                     await checkout.finish(transactionId: receipt.transactionId)
                 }
@@ -189,6 +222,7 @@ final class StoryViewModel {
             access = try await purchases.restore(receipts)
             if let storePrice { access.priceLabel = storePrice }
             if access.entitled {
+                purchaseRecoveryPending = false
                 for receipt in receipts {
                     await checkout.finish(transactionId: receipt.transactionId)
                 }

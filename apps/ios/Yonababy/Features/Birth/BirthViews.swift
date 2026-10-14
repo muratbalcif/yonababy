@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import PDFKit
 
 struct BirthSheetView: View {
     @Bindable var form: BirthFormModel
@@ -174,8 +175,23 @@ struct StoryView: View {
             .padding(20)
         }
         .background(YonababyColor.background)
+        .task { await story.observeTransactionUpdates() }
         .sheet(item: $story.sharedPdf) { pdf in
-            StoryShareSheet(url: pdf.url)
+            NavigationStack {
+                StoryPDFViewer(url: pdf.url)
+                    .navigationTitle("Anı Kitabım")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            ShareLink(item: pdf.url) {
+                                Label("Paylaş", systemImage: "square.and.arrow.up")
+                            }
+                        }
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button("Kapat") { story.sharedPdf = nil }
+                        }
+                    }
+            }
         }
         .safeAreaInset(edge: .top) {
             HStack {
@@ -310,4 +326,25 @@ struct StoryShareSheet: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+
+private struct StoryPDFViewer: UIViewRepresentable {
+    let url: URL
+
+    func makeUIView(context: Context) -> PDFView {
+        let view = PDFView()
+        view.autoScales = true
+        view.displayMode = .singlePageContinuous
+        view.displayDirection = .vertical
+        view.backgroundColor = .systemGroupedBackground
+        view.document = PDFDocument(url: url)
+        return view
+    }
+
+    func updateUIView(_ view: PDFView, context: Context) {
+        if view.document?.documentURL != url {
+            view.document = PDFDocument(url: url)
+        }
+    }
 }
