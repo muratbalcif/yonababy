@@ -67,6 +67,10 @@ import com.yonababy.app.BuildConfig
 import com.yonababy.app.feature.ads.page.BannerAd
 import com.yonababy.app.feature.daily.model.dailyCategoryLabel
 import com.yonababy.app.feature.daily.model.dailyUserCategories
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yonababy.app.feature.birth.page.BirthDialog
+import com.yonababy.app.feature.pregnancy.viewmodel.PregnancyViewModel
 import com.yonababy.app.feature.profile.page.ProfileSettingsMenus
 import com.yonababy.app.feature.profile.state.ProfileCommunityTab
 
@@ -91,6 +95,8 @@ fun SettingsHomeScreen(
     onDeletion: () -> Unit,
     onCommunity: (ProfileCommunityTab) -> Unit,
 ) {
+    val pregnancyModel: PregnancyViewModel = hiltViewModel()
+    val birth by pregnancyModel.birth.collectAsStateWithLifecycle()
     Column(
         Modifier
             .fillMaxSize()
@@ -104,6 +110,7 @@ fun SettingsHomeScreen(
             onCouple = onCouple,
             onPregnancy = onPregnancy,
             onStory = onStory,
+            onBirth = { pregnancyModel.openBirth(false) },
             onHospitalBag = onHospitalBag,
             onPrenatal = onPrenatal,
             onBabyName = onBabyName,
@@ -120,6 +127,16 @@ fun SettingsHomeScreen(
             onCommunity = onCommunity,
         )
         if (!isKeyboardVisible()) BannerAd()
+    }
+    if (birth.open) {
+        BirthDialog(
+            birth,
+            state.pregnancy,
+            pregnancyModel::editBirthDate,
+            pregnancyModel::editBirthName,
+            pregnancyModel::submitBirth,
+            pregnancyModel::dismissBirth,
+        )
     }
 }
 
