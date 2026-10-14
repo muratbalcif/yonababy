@@ -10,7 +10,9 @@ import type { StoryPhoto, StorySection } from './story-book-order.js';
 const ink = '#30262E';
 const muted = '#746A71';
 const fuchsia = '#8C306D';
-const wash = '#F5E8F1';
+const wash = '#F7E9F0';
+const blush = '#C99DAF';
+const paper = '#FFFCFD';
 
 export type StoryBookDocument = {
   title: string;
@@ -63,17 +65,26 @@ export async function renderStoryBookPdf(book: StoryBookDocument): Promise<Buffe
 }
 
 function drawCover(doc: PDFKit.PDFDocument, book: StoryBookDocument) {
-  doc.rect(0, 0, doc.page.width, 280).fill(wash);
-  doc.fillColor(fuchsia).fontSize(14).text('yonababy', 56, 72);
-  doc.fillColor(ink).fontSize(32).text(book.title, 56, 120, { width: 480 });
-  let y = doc.y + 16;
-  if (book.babyName) {
-    doc.fillColor(fuchsia).fontSize(20).text(book.babyName, 56, y, { width: 480 });
-    y = doc.y + 8;
-  }
+  const w = doc.page.width;
+  const h = doc.page.height;
+  doc.rect(0, 0, w, h).fill(paper);
+  doc.rect(0, 0, w, 18).fill(fuchsia);
+  doc.circle(w - 48, 130, 145).fill(wash);
+  doc.circle(w - 15, 145, 94).fill('#FBEFF4');
+  doc.circle(65, h - 110, 105).fill(wash);
+  doc.lineWidth(1.2).strokeColor(blush);
+  doc.roundedRect(38, 38, w - 76, h - 76, 12).stroke();
+  doc.fillColor(fuchsia).fontSize(16).text('YONABABY', 65, 84, { characterSpacing: 3 });
+  doc.fillColor(muted).fontSize(10).text('ANILARLA BÜYÜYEN EN GÜZEL YOLCULUK', 65, 115, { width: 400, characterSpacing: 1 });
+  doc.moveTo(65, 165).lineTo(190, 165).strokeColor(blush).stroke();
+  doc.fillColor(ink).fontSize(38).text(book.title, 65, 200, { width: w - 130, lineGap: 12 });
+  const y = Math.max(365, doc.y + 45);
+  doc.fillColor(fuchsia).fontSize(24).text(book.babyName || 'Benim hikâyem', 65, y, { width: w - 130 });
   if (book.birthDate) {
-    doc.fillColor(muted).fontSize(14).text(`Doğum tarihi ${turkishDate(book.birthDate)}`, 56, y, { width: 480 });
+    doc.fillColor(muted).fontSize(13).text(`Doğum tarihi  ·  ${turkishDate(book.birthDate)}`, 65, doc.y + 12, { width: w - 130 });
   }
+  doc.fillColor(fuchsia).fontSize(14).text('Sevgiyle biriktirdiğim anılar...', 65, h - 180, { width: w - 130 });
+  doc.moveTo(65, h - 120).lineTo(w - 65, h - 120).strokeColor(blush).stroke();
 }
 
 function drawEmpty(doc: PDFKit.PDFDocument) {
@@ -84,29 +95,37 @@ function drawEmpty(doc: PDFKit.PDFDocument) {
 
 function drawSections(doc: PDFKit.PDFDocument, sections: StorySection[]): number {
   let skipped = 0;
+  doc.fillColor(fuchsia).fontSize(12).text('YONABABY  /  ANILARIM', { characterSpacing: 2 });
+  doc.moveDown(1.2);
   sections.forEach((section, index) => {
-    if (index > 0) {
-      doc.moveDown(0.8);
-    }
-    keepTogether(doc, 72);
-    doc.fillColor(fuchsia).fontSize(18).text(section.week == null ? 'Haftası yazılmamış' : `${section.week}. hafta`, { width: contentWidth(doc) });
-    doc.moveDown(0.4);
+    if (index > 0) doc.moveDown(1.3);
+    keepTogether(doc, 115);
+    const x = doc.page.margins.left;
+    const y = doc.y;
+    doc.roundedRect(x, y, contentWidth(doc), 48, 10).fill(wash);
+    doc.fillColor(fuchsia).fontSize(21).text(section.week == null ? 'Diğer anılarım' : `${section.week}. Hafta`, x + 16, y + 11, { width: contentWidth(doc) - 32 });
+    doc.y = y + 66;
     for (const entry of section.entries) {
-      keepTogether(doc, 88);
+      keepTogether(doc, 115);
+      const left = doc.page.margins.left + 14;
+      const width = contentWidth(doc) - 28;
+      const top = doc.y;
       const title = entry.title?.trim();
-      if (title) {
-        doc.fillColor(ink).fontSize(15).text(title, { width: contentWidth(doc) });
-        doc.moveDown(0.15);
-      }
-      doc.fillColor(muted).fontSize(11).text(entryLine(entry), { width: contentWidth(doc) });
-      doc.moveDown(0.3);
-      doc.fillColor(ink).fontSize(12).text(entry.body, { width: contentWidth(doc), lineGap: 3 });
+      const heading = title || 'Bir anım';
+      const headingHeight = doc.heightOfString(heading, { width });
+      doc.roundedRect(doc.page.margins.left, top, contentWidth(doc), 8, 4).fill(wash);
+      doc.y = top + 18;
+      doc.fillColor(fuchsia).fontSize(15).text(heading, left, doc.y, { width });
+      doc.moveDown(0.2);
+      doc.fillColor(muted).fontSize(10).text(entryLine(entry), left, doc.y, { width });
+      doc.moveDown(0.55);
+      doc.fillColor(ink).fontSize(12).text(entry.body, left, doc.y, { width, lineGap: 5 });
+      doc.moveDown(0.65);
       for (const photo of entry.photos ?? []) {
-        if (!drawPhoto(doc, photo)) {
-          skipped += 1;
-        }
+        if (!drawPhoto(doc, photo)) skipped += 1;
       }
       doc.moveDown(0.7);
+      void headingHeight;
     }
   });
   return skipped;
@@ -117,15 +136,17 @@ function drawPhoto(doc: PDFKit.PDFDocument, photo: StoryPhoto): boolean {
     return false;
   }
   const maxWidth = contentWidth(doc);
-  const box = fittedPhoto(photo.width, photo.height, maxWidth, 280);
+  const aspect = photo.width > 0 && photo.height > 0 ? photo.width / photo.height : 1;
+  const targetHeight = Math.min(350, maxWidth / Math.max(aspect, 0.1));
+  const box = { width: Math.min(maxWidth, targetHeight * aspect), height: targetHeight };
   const bottom = doc.page.height - doc.page.margins.bottom;
-  if (doc.y + box.height > bottom) {
+  if (doc.y + box.height + 16 > bottom) {
     doc.addPage();
     doc.font('Story');
   }
   const top = doc.y + 8;
   try {
-    doc.image(Buffer.from(photo.bytes), doc.page.margins.left, top, { fit: [box.width, box.height] });
+    doc.image(Buffer.from(photo.bytes), doc.page.margins.left + (maxWidth - box.width) / 2, top, { width: box.width, height: box.height });
     doc.y = top + box.height;
     return true;
   } catch {
@@ -160,11 +181,17 @@ function stampPages(doc: PDFKit.PDFDocument) {
 }
 
 function drawClosing(doc: PDFKit.PDFDocument, title: string) {
-  doc.fillColor(fuchsia).fontSize(14).text(title, { width: contentWidth(doc) });
-  doc.moveDown(0.6);
-  doc.fillColor(ink).fontSize(16).text('Bu kitap burada kapanıyor.', { width: contentWidth(doc) });
-  doc.moveDown(0.4);
-  doc.fillColor(muted).fontSize(13).text('Anılar senin yazdığın metinle durur.', { width: contentWidth(doc) });
+  const w = doc.page.width;
+  const h = doc.page.height;
+  doc.rect(0, 0, w, h).fill(paper);
+  doc.circle(w / 2, 245, 155).fill(wash);
+  doc.circle(w / 2, 245, 120).strokeColor(blush).lineWidth(1.5).stroke();
+  doc.fillColor(fuchsia).fontSize(12).text('YONABABY', 70, 125, { width: w - 140, align: 'center', characterSpacing: 3 });
+  doc.fillColor(fuchsia).fontSize(23).text(title, 75, 225, { width: w - 150, align: 'center' });
+  doc.fillColor(ink).fontSize(19).text('Her anı, sevgiyle yazılmış bir hikâye.', 75, 440, { width: w - 150, align: 'center' });
+  doc.fillColor(muted).fontSize(13).text('Bu sayfalar, birlikte büyüdüğümüz günlerden kalan en güzel hatıramız.', 90, 510, { width: w - 180, align: 'center', lineGap: 6 });
+  doc.moveTo(145, h - 145).lineTo(w - 145, h - 145).strokeColor(blush).stroke();
+  doc.fillColor(fuchsia).fontSize(12).text('Sevgiyle, YonaBaby', 70, h - 120, { width: w - 140, align: 'center' });
 }
 
 function entryLine(entry: StorySection['entries'][number]): string {
