@@ -30,7 +30,7 @@ android {
         applicationId = "com.yonababy.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
+        versionCode = 12
         versionName = "1.1.0"
         val apiBaseUrl = providers.gradleProperty("yonababy.apiBaseUrl").get()
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")

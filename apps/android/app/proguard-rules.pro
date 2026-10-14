@@ -136,6 +136,62 @@
 -keepclassmembers class com.yonababy.app.feature.birth.data.StoryRestoreBody {
     !transient <fields>;
 }
+-keep,allowobfuscation class com.yonababy.app.feature.prenatal.model.** {
+    <init>(...);
+}
+
+-keepclassmembers class com.yonababy.app.feature.prenatal.model.** {
+    !transient <fields>;
+}
+
+# Gson / Retrofit metadata
+-keepattributes Signature,InnerClasses,EnclosingMethod
+-keepattributes RuntimeVisibleAnnotations,RuntimeInvisibleAnnotations
+-keepattributes RuntimeVisibleParameterAnnotations,RuntimeInvisibleParameterAnnotations
+-keepattributes AnnotationDefault
+
+# Root API request/response DTOs
+-keep,allowobfuscation class com.yonababy.app.api.** {
+    <init>(...);
+}
+
+-keepclassmembers class com.yonababy.app.api.** {
+    !transient <fields>;
+}
+
+# Feature model packages (nested package path included)
+-keep,allowobfuscation class com.yonababy.app.feature.**.model.** {
+    <init>(...);
+}
+
+-keepclassmembers class com.yonababy.app.feature.**.model.** {
+    !transient <fields>;
+}
+
+# Feature-specific API DTOs
+-keep,allowobfuscation class com.yonababy.app.feature.**.data.api.** {
+    <init>(...);
+}
+
+-keepclassmembers class com.yonababy.app.feature.**.data.api.** {
+    !transient <fields>;
+}
+
+# Gson generic types
+-keep,allowobfuscation class com.google.gson.reflect.TypeToken
+-keep,allowobfuscation class * extends com.google.gson.reflect.TypeToken
+
+# Kotlin suspend Retrofit response types
+-keep,allowobfuscation,allowoptimization class kotlin.coroutines.Continuation
+
+# Firebase registrar reflection
+-keep class * implements com.google.firebase.components.ComponentRegistrar {
+    public <init>();
+}
+
+# Diagnostics
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
 # Gson generic TypeToken
 # Gson 2.11.0 consumer rules ile de korunur.
