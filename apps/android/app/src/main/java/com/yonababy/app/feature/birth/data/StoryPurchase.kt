@@ -39,6 +39,7 @@ interface StoryBookRepository {
     suspend fun status(): StoryAccess
     suspend fun verify(receipt: StoryReceipt): StoryAccess
     suspend fun restore(receipts: List<StoryReceipt>): StoryAccess
+    suspend fun previewPdf(title: String): File = downloadPdf(title)
     suspend fun downloadPdf(title: String): File
     suspend fun entryPhotos(entryId: String): List<ByteArray> = emptyList()
 }
@@ -57,6 +58,14 @@ class StoryBookRepositoryImpl @Inject constructor(
 
     override suspend fun restore(receipts: List<StoryReceipt>): StoryAccess = networkCall {
         api.restore(StoryRestoreBody("play", receipts.map { it.body() })).access()
+    }
+
+    override suspend fun previewPdf(title: String): File = networkCall {
+        val body = api.preview(title)
+        val directory = File(context.cacheDir, "story-book").apply { mkdirs() }
+        val file = File(directory, "yonababy-on-izleme.pdf")
+        body.byteStream().use { input -> file.outputStream().use { input.copyTo(it) } }
+        file
     }
 
     override suspend fun downloadPdf(title: String): File = networkCall {

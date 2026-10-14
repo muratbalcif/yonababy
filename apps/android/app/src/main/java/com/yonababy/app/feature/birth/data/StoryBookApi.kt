@@ -16,6 +16,9 @@ interface StoryBookApi {
     @POST("/api/v1/story-book/purchase/restore")
     suspend fun restore(@Body body: StoryRestoreBody): StoryAccessWire
 
+    @GET("/api/v1/story-book/preview")
+    suspend fun preview(@Query("title") title: String): ResponseBody
+
     @GET("/api/v1/story-book/pdf")
     suspend fun pdf(@Query("title") title: String): ResponseBody
 }

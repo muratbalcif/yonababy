@@ -8,6 +8,7 @@ enum Endpoint {
     static let storyBookVerify = "/api/v1/story-book/purchase/verify"
     static let storyBookRestore = "/api/v1/story-book/purchase/restore"
     static let storyBookPdf = "/api/v1/story-book/pdf"
+    static let storyBookPreview = "/api/v1/story-book/preview"
     static let preferences = "/api/v1/preferences"
     static let daily = "/api/v1/daily"
     static let journal = "/api/v1/journal"

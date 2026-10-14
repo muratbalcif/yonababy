@@ -172,7 +172,7 @@ fun StoryRoute(state: UiState, onBack: () -> Unit, onOpen: (JournalEntry) -> Uni
     LaunchedEffect(ui.items.map { it.id }) {
         purchaseModel.loadPhotos(ui.items.map { it.id })
     }
-    StoryScreen(title, { title = it }, { pregnancy.saveStoryTitle(title) }, state.pregnancy, ui.items, ui.loading, ui.error, purchase, purchaseModel::buy, purchaseModel::restore, { purchaseModel.createPdf(title, BuildConfig.DEBUG) }, onBack, onOpen, photos)
+    StoryScreen(title, { title = it }, { pregnancy.saveStoryTitle(title) }, state.pregnancy, ui.items, ui.loading, ui.error, purchase, purchaseModel::buy, purchaseModel::restore, { purchaseModel.createPdf(title, BuildConfig.DEBUG) }, { purchaseModel.previewPdf(title) }, onBack, onOpen, photos)
 }
 
 @Composable
@@ -188,6 +188,7 @@ private fun StoryScreen(
     onBuy: () -> Unit,
     onRestore: () -> Unit,
     onPdf: () -> Unit,
+    onPreview: () -> Unit,
     onBack: () -> Unit,
     onOpen: (JournalEntry) -> Unit,
     photos: Map<String, List<ByteArray>> = emptyMap(),
@@ -208,7 +209,7 @@ private fun StoryScreen(
             }
             pregnancy?.birthDate?.let { Text("Doğum tarihi ${formatIsoDateTr(it)}", style = Body, color = TextSecondary) }
             Text("${items.size} anı", style = BodySmall, color = TextSecondary)
-            StoryPurchaseBar(purchase, onBuy, onRestore, onPdf)
+            StoryPurchaseBar(purchase, onBuy, onRestore, onPdf, onPreview)
         }
         if (loading && items.isEmpty()) Text(stringResource(R.string.common_loading), style = Body, color = TextSecondary)
         if (error != null && items.isEmpty()) Text(error, style = Body, color = ErrorRed)
@@ -245,7 +246,7 @@ private fun StoryScreen(
 }
 
 @Composable
-private fun StoryPurchaseBar(purchase: StoryPurchaseUi, onBuy: () -> Unit, onRestore: () -> Unit, onPdf: () -> Unit) {
+private fun StoryPurchaseBar(purchase: StoryPurchaseUi, onBuy: () -> Unit, onRestore: () -> Unit, onPdf: () -> Unit, onPreview: () -> Unit) {
     val copyShareSave = stringResource(R.string.share_save)
     val context = LocalContext.current
     LaunchedEffect(purchase.shareToken) {
@@ -269,6 +270,7 @@ private fun StoryPurchaseBar(purchase: StoryPurchaseUi, onBuy: () -> Unit, onRes
             SecondaryButton(copyShareSave, onClick = { shareStoryPdf(context, it) })
         }
     } else if (purchase.configured) {
+        SecondaryButton("Kitabımı Ön İzle", enabled = !purchase.busy, onClick = onPreview)
         PrimaryButton("Kitabı satın al — ${purchase.priceLabel}", enabled = !purchase.busy, onClick = onBuy)
         SecondaryButton(stringResource(R.string.restore_purchases), enabled = purchase.busy, onClick = onRestore)
     } else if (!trialDownload) {

@@ -28,6 +28,7 @@ protocol StoryPurchaseRepository: Sendable {
     func status() async throws -> StoryAccess
     func verify(_ receipt: StoryReceipt) async throws -> StoryAccess
     func restore(_ receipts: [StoryReceipt]) async throws -> StoryAccess
+    func previewPdf(title: String) async throws -> Data
     func downloadPdf(title: String) async throws -> Data
 }
 
@@ -47,6 +48,7 @@ struct UnavailableStoryPurchaseRepository: StoryPurchaseRepository {
     func status() async throws -> StoryAccess { .locked }
     func verify(_ receipt: StoryReceipt) async throws -> StoryAccess { throw StoryCheckoutError.notConfigured }
     func restore(_ receipts: [StoryReceipt]) async throws -> StoryAccess { throw StoryCheckoutError.notConfigured }
+    func previewPdf(title: String) async throws -> Data { throw StoryCheckoutError.notConfigured }
     func downloadPdf(title: String) async throws -> Data { throw StoryCheckoutError.notConfigured }
 }
 
@@ -72,6 +74,13 @@ struct StoryPurchaseClient: StoryPurchaseRepository {
     func restore(_ receipts: [StoryReceipt]) async throws -> StoryAccess {
         let wire: StoryAccessWire = try await api.post(Endpoint.storyBookRestore, body: StoryRestoreBody(store: "app_store", purchases: receipts))
         return wire.access
+    }
+
+    func previewPdf(title: String) async throws -> Data {
+        var parts = URLComponents()
+        parts.queryItems = [URLQueryItem(name: "title", value: title)]
+        let query = parts.percentEncodedQuery.map { "?\($0)" } ?? ""
+        return try await api.bytes(Endpoint.storyBookPreview + query)
     }
 
     func downloadPdf(title: String) async throws -> Data {

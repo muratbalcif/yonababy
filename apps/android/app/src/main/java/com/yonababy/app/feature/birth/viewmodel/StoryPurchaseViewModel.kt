@@ -121,6 +121,20 @@ class StoryPurchaseViewModel @Inject constructor(
         }
     }
 
+    fun previewPdf(title: String) {
+        viewModelScope.launch {
+            state.update { it.copy(busy = true, notice = null) }
+            try {
+                val file = books.previewPdf(title)
+                state.update { it.copy(pdf = file, shareToken = it.shareToken + 1) }
+            } catch (error: Exception) {
+                state.update { it.copy(notice = storyFailure(error)) }
+            } finally {
+                state.update { it.copy(busy = false) }
+            }
+        }
+    }
+
     fun createPdf(title: String, trial: Boolean = false) {
         if (!trial && !state.value.entitled) return
         viewModelScope.launch {

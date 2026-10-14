@@ -68,6 +68,19 @@ export class StoryBookService {
     return this.status(userId);
   }
 
+  async preview(userId: string, title: string | undefined): Promise<Buffer> {
+    const pregnancy = await this.books.findBookPregnancy(userId);
+    if (!pregnancy) {
+      throw new ApiError(404, 'not_found', 'Gebelik kaydı yok.');
+    }
+    return renderStoryBookPdf({
+      title: storyBookTitle(title),
+      babyName: pregnancy.babyName?.trim() || null,
+      birthDate: pregnancy.birthDate,
+      sections: [],
+    }, true);
+  }
+
   async pdf(userId: string, title: string | undefined): Promise<Buffer> {
     const pregnancy = await this.books.findBookPregnancy(userId);
     if (!pregnancy) {
