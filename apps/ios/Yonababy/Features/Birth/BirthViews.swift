@@ -234,7 +234,35 @@ struct StoryView: View {
     }
 
     private var purchase: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
+            if !story.access.entitled {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "book.closed.fill")
+                            .font(.system(size: 28))
+                            .foregroundStyle(YonababyColor.deepFuchsia)
+                            .frame(width: 52, height: 52)
+                            .background(YonababyColor.fuchsiaWash, in: RoundedRectangle(cornerRadius: 14))
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Anı Kitabım PDF")
+                                .font(YonababyFont.sectionTitle)
+                                .foregroundStyle(YonababyColor.ink)
+                            Text("Gebelik anılarını ve fotoğraflarını tek bir PDF kitapta sakla.")
+                                .font(YonababyFont.bodySmall)
+                                .foregroundStyle(YonababyColor.muted)
+                        }
+                    }
+                    Text("Tek seferlik satın alma · Abonelik yok")
+                        .font(YonababyFont.bodySmall)
+                        .foregroundStyle(YonababyColor.deepFuchsia)
+                    SecondaryButton(title: "Kitabımı Ön İzle", enabled: !story.purchaseBusy) {
+                        Task { await story.previewPdf() }
+                    }
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(YonababyColor.background, in: RoundedRectangle(cornerRadius: 16))
+            }
             if let purchaseNotice = story.purchaseNotice {
                 Text(purchaseNotice)
                     .font(YonababyFont.bodySmall)
@@ -252,10 +280,7 @@ struct StoryView: View {
                 }
                 #endif
             } else if story.access.configured {
-                SecondaryButton(title: "Kitabımı Ön İzle", enabled: !story.purchaseBusy) {
-                    Task { await story.previewPdf() }
-                }
-                PrimaryButton(title: "Kitabı satın al — \(story.access.priceLabel)", enabled: !story.purchaseBusy) {
+                PrimaryButton(title: "Kitabı Satın Al — \\(story.access.priceLabel)", enabled: !story.purchaseBusy) {
                     Task { await story.buy() }
                 }
                 SecondaryButton(title: "Satın almayı geri yükle", enabled: !story.purchaseBusy) {
