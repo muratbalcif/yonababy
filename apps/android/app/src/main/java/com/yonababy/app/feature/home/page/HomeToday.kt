@@ -97,6 +97,7 @@ fun TodayHero(
     daysRemaining: Int?,
     progress: Float,
     onBabyDevelop: () -> Unit,
+    onRecordBirth: () -> Unit,
 ) {
     val art = weekBabyDrawable(week)
     val progressNote = stringResource(R.string.home_progress_note)
@@ -201,6 +202,19 @@ fun TodayHero(
             )
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Fuchsia)
         }
+        Text(
+            "Doğum yaptım",
+            style = ButtonLabel,
+            color = Fuchsia,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .clickable(onClick = onRecordBirth)
+                .semantics { role = Role.Button; contentDescription = "Doğum yaptım" }
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
