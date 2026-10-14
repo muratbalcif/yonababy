@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.prenatal.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yonababy.app.api.ApiException
@@ -24,11 +25,13 @@ class PrenatalViewModel @Inject constructor(
     val state: StateFlow<PrenatalUi> = stateFlow
 
     override fun load() {
+        if (stateFlow.value.loading) return
         viewModelScope.launch {
             stateFlow.update { it.copy(loading = true, error = null) }
             try {
                 stateFlow.update { it.copy(loading = false, board = tests.load()) }
             } catch (error: Exception) {
+                Log.e("PrenatalViewModel", "GET /api/v1/prenatal-tests failed", error)
                 stateFlow.update { it.copy(loading = false, error = message(error)) }
             }
         }
