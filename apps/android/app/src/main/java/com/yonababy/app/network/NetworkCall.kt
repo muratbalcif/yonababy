@@ -8,6 +8,7 @@ import com.yonababy.app.api.parseErrorMessage
 import com.yonababy.app.logging.CrashSignals
 import retrofit2.HttpException
 import java.io.IOException
+import java.net.SocketTimeoutException
 
 suspend fun <T> networkCall(block: suspend () -> T): T = try {
     block()
@@ -15,6 +16,8 @@ suspend fun <T> networkCall(block: suspend () -> T): T = try {
     val body = error.response()?.errorBody()?.string().orEmpty()
     val parsed = parseError(body, "İşlem tamamlanamadı.")
     throw ApiException(error.code(), parsed.first, parsed.second)
+} catch (_: SocketTimeoutException) {
+    throw ApiException(null, "Sunucu yanıt vermedi. Lütfen tekrar deneyin.")
 } catch (_: IOException) {
     throw ApiException(null, "Bağlantı kurulamadı.")
 } catch (_: JsonSyntaxException) {
@@ -27,6 +30,8 @@ suspend fun messageOutcome(block: suspend () -> MessageWire): Pair<Int, String> 
     200 to (body.message?.ifBlank { null } ?: "İşlem tamamlanamadı.")
 } catch (error: HttpException) {
     error.code() to parseErrorMessage(error.response()?.errorBody()?.string().orEmpty(), "İşlem tamamlanamadı.")
+} catch (_: SocketTimeoutException) {
+    0 to "Sunucu yanıt vermedi. Lütfen tekrar deneyin."
 } catch (_: IOException) {
     0 to "Bağlantı kurulamadı."
 } catch (_: JsonSyntaxException) {
