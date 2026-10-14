@@ -16,6 +16,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yonababy.app.R
+import com.yonababy.app.feature.prenatal.model.PrenatalBoard
 import com.yonababy.app.feature.prenatal.model.PrenatalItem
 import com.yonababy.app.feature.prenatal.model.PrenatalWrite
 import com.yonababy.app.feature.prenatal.model.prenatalKindLabel
@@ -100,6 +105,7 @@ fun PrenatalScreen(state: PrenatalUi, actions: PrenatalActions, onBack: () -> Un
                 }
             }
         }
+        if (state.loading && board == null) item { CircularProgressIndicator(color = Fuchsia) }
         state.error?.let { message ->
             item {
                 Column {
@@ -125,7 +131,7 @@ fun PrenatalScreen(state: PrenatalUi, actions: PrenatalActions, onBack: () -> Un
         }
     }
     selected?.let { item ->
-        PrenatalDetail(item, english, actions, onOpenGuide, onClose = { selected = null })
+        PrenatalDetail(item, english, actions, onOpenGuide, state, onClose = { selected = null })
     }
     if (adding) {
         AlertDialog(
@@ -162,10 +168,17 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(
 }
 
 @Composable
-private fun PrenatalDetail(item: PrenatalItem, english: Boolean, actions: PrenatalActions, onOpenGuide: (String) -> Unit, onClose: () -> Unit) {
+private fun PrenatalDetail(item: PrenatalItem, english: Boolean, actions: PrenatalActions, onOpenGuide: (String) -> Unit, state: PrenatalUi, onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var status by remember(item.id, item.status) { mutableStateOf(item.status) }
+    var statusExpanded by remember { mutableStateOf(false) }
+    var awaitingSave by remember(item.id, item.definitionId) { mutableStateOf(false) }
+    var beforeSave by remember(item.id, item.definitionId) { mutableStateOf<PrenatalBoard?>(null) }
+    LaunchedEffect(state.board, state.error, awaitingSave) {
+        if (awaitingSave && state.board != null && state.board !== beforeSave) onClose()
+        if (awaitingSave && state.error != null) awaitingSave = false
+    }
     var appointment by remember(item.id, item.appointmentAt) { mutableStateOf(item.appointmentAt.orEmpty()) }
     var reminder by remember(item.id, item.reminderAt) { mutableStateOf(item.reminderAt.orEmpty()) }
     var doctor by remember(item.id, item.doctorName) { mutableStateOf(item.doctorName.orEmpty()) }
@@ -192,7 +205,16 @@ private fun PrenatalDetail(item: PrenatalItem, english: Boolean, actions: Prenat
                 item.guideSlug?.let { slug ->
                     TextButton(onClick = { onOpenGuide(slug) }) { Text(stringResource(R.string.guide_related), color = Fuchsia) }
                 }
-                OutlinedTextField(status, { status = it.take(40) }, label = { Text(stringResource(R.string.prenatal_status)) })
+                Text(stringResource(R.string.prenatal_status), style = BodySmall)
+                TextButton(onClick = { statusExpanded = true }) { Text(prenatalStatusLabel(status, english), color = Fuchsia) }
+                DropdownMenu(expanded = statusExpanded, onDismissRequest = { statusExpanded = false }) {
+                    listOf("NOT_PLANNED", "DOCTOR_RECOMMENDED", "SCHEDULED", "COMPLETED", "RESULT_PENDING", "NOT_APPLICABLE", "DECLINED").forEach { option ->
+                        DropdownMenuItem(text = { Text(prenatalStatusLabel(option, english)) }, onClick = {
+                            status = option
+                            statusExpanded = false
+                        })
+                    }
+                }
                 OutlinedTextField(appointment, { appointment = it.take(40) }, label = { Text(stringResource(R.string.prenatal_appointment)) })
                 OutlinedTextField(doctor, { doctor = it.take(120) }, label = { Text(stringResource(R.string.prenatal_doctor)) })
                 OutlinedTextField(hospital, { hospital = it.take(120) }, label = { Text(stringResource(R.string.prenatal_hospital)) })
@@ -215,7 +237,9 @@ private fun PrenatalDetail(item: PrenatalItem, english: Boolean, actions: Prenat
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            TextButton(enabled = state.savingKey == null && !awaitingSave, onClick = {
+                beforeSave = state.board
+                awaitingSave = true
                 actions.save(item, PrenatalWrite(
                     status = status,
                     appointmentAt = appointment.ifBlank { null },
@@ -226,7 +250,6 @@ private fun PrenatalDetail(item: PrenatalItem, english: Boolean, actions: Prenat
                     reminderAt = if (remind) reminder.ifBlank { null } else null,
                     completedAt = item.completedAt,
                 ))
-                onClose()
             }) { Text(stringResource(R.string.prenatal_save)) }
         },
         dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.common_back)) } },
