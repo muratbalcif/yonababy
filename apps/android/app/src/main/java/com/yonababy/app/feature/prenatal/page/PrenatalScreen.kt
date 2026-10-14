@@ -72,6 +72,12 @@ fun PrenatalScreen(state: PrenatalUi, actions: PrenatalActions, onBack: () -> Un
     var selected by remember { mutableStateOf<PrenatalItem?>(null) }
     var adding by remember { mutableStateOf(false) }
     var customTitle by remember { mutableStateOf("") }
+    var awaitingCustom by remember { mutableStateOf(false) }
+    var customBefore by remember { mutableStateOf<PrenatalBoard?>(null) }
+    LaunchedEffect(state.board, state.error, awaitingCustom) {
+        if (awaitingCustom && state.board != null && state.board !== customBefore) { adding = false; awaitingCustom = false }
+        if (awaitingCustom && state.error != null) awaitingCustom = false
+    }
     val upcomingTitle = stringResource(R.string.prenatal_upcoming)
     val scheduledTitle = stringResource(R.string.prenatal_scheduled)
     val recommendedTitle = stringResource(R.string.prenatal_recommended)
@@ -142,7 +148,7 @@ fun PrenatalScreen(state: PrenatalUi, actions: PrenatalActions, onBack: () -> Un
             title = { Text(stringResource(R.string.prenatal_add)) },
             text = { OutlinedTextField(customTitle, { customTitle = it.take(120) }, label = { Text(stringResource(R.string.prenatal_name)) }) },
             confirmButton = {
-                TextButton(onClick = { actions.addCustom(customTitle); adding = false }) { Text(stringResource(R.string.prenatal_save)) }
+                TextButton(enabled = customTitle.isNotBlank() && !awaitingCustom && state.savingKey == null, onClick = { customBefore = state.board; awaitingCustom = true; actions.addCustom(customTitle) }) { Text(stringResource(R.string.prenatal_save)) }
             },
             dismissButton = { TextButton(onClick = { adding = false }) { Text(stringResource(R.string.common_back)) } },
         )
@@ -188,11 +194,14 @@ private fun PrenatalDetail(item: PrenatalItem, english: Boolean, actions: Prenat
     var hospital by remember(item.id, item.hospitalName) { mutableStateOf(item.hospitalName.orEmpty()) }
     var notes by remember(item.id, item.notes) { mutableStateOf(item.notes.orEmpty()) }
     var remind by remember(item.id, item.reminderEnabled) { mutableStateOf(item.reminderEnabled) }
+    var fileError by remember { mutableStateOf<String?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val id = item.id
         if (uri == null || id == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val file = readDocument(context, uri) ?: return@launch
+            val file = readDocument(context, uri)
+            if (file == null) { fileError = "PDF, JPEG veya PNG biçiminde, en fazla 8 MB dosya seçin."; return@launch }
+            fileError = null
             actions.attach(item, file.bytes, file.mime, file.name)
         }
     }
@@ -233,6 +242,8 @@ private fun PrenatalDetail(item: PrenatalItem, english: Boolean, actions: Prenat
                         Text(stringResource(R.string.prenatal_reminder_at) + ": " + reminder.take(10).ifBlank { "Tarih seç" }, color = Fuchsia)
                     }
                 }
+                fileError?.let { Text(it, style = BodySmall, color = Fuchsia) }
+                state.error?.let { Text(it, style = BodySmall, color = Fuchsia) }
                 Text(stringResource(R.string.prenatal_files, item.attachmentCount), style = BodySmall)
                 if (item.id != null) {
                     TextButton(onClick = { picker.launch(arrayOf("application/pdf", "image/jpeg", "image/png")) }) {
