@@ -204,7 +204,7 @@ fun TodayHero(
         }
         Text(
             "Doğum yaptım",
-            style = ButtonLabel,
+            style = BadgeLabel,
             color = Fuchsia,
             modifier = Modifier
                 .fillMaxWidth()
