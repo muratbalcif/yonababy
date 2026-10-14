@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.auth.page
 
+import android.annotation.SuppressLint
 import androidx.compose.ui.res.stringResource
 import com.yonababy.core.designsystem.theme.HeroTitle
 import com.yonababy.core.designsystem.theme.SectionTitle
@@ -30,8 +31,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
@@ -89,6 +88,7 @@ internal val introSlides = listOf(
     ),
 )
 
+@SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
 fun IntroScreen(onGuest: () -> Unit, onRegister: () -> Unit) {
     var index by rememberSaveable { mutableIntStateOf(0) }
@@ -252,8 +252,10 @@ fun CredentialsScreen(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             trailingIcon = {
                 IconButton(onClick = { showPassword = !showPassword }) {
-                    Icon(if (showPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, contentDescription = if (showPassword) "Parolayı gizle" else "Parolayı göster")
-                }
+                    Icon(
+                          if (showPassword) painterResource(R.drawable.outline_visibility_24) else painterResource(R.drawable.outline_visibility_off_24),
+                        contentDescription = if (showPassword) "Parolayı gizle" else "Parolayı göster"
+                    )                }
             },
             isError = state.fields.password != null,
             supportingText = { state.fields.password?.let { Text(it) } })
@@ -268,7 +270,10 @@ fun CredentialsScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 trailingIcon = {
                     IconButton(onClick = { showAgain = !showAgain }) {
-                        Icon(if (showAgain) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, contentDescription = if (showAgain) "Parolayı gizle" else "Parolayı göster")
+                        Icon(
+                            if (showAgain) painterResource(R.drawable.outline_visibility_24) else painterResource(R.drawable.outline_visibility_off_24),
+                            contentDescription = if (showAgain) "Parolayı gizle" else "Parolayı göster"
+                        )
                     }
                 },
                 isError = state.fields.passwordAgain != null,
