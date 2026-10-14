@@ -175,6 +175,7 @@ struct StoryView: View {
             .padding(20)
         }
         .background(YonababyColor.background)
+        .task { await story.observeTransactionUpdates() }
         .sheet(item: $story.sharedPdf) { pdf in
             NavigationStack {
                 StoryPDFViewer(url: pdf.url)
