@@ -97,6 +97,10 @@
 -keep,allowobfuscation class com.yonababy.app.feature.guide.model.** {
     <init>(...);
 }
+# Prenatal API response models: preserve constructors and generic signature in R8 full mode.
+-keep,allowobfuscation class com.yonababy.app.feature.prenatal.model.** {
+    <init>(...);
+}
 -keep,allowobfuscation class com.yonababy.app.feature.journal.data.api.** {
     <init>(...);
 }
@@ -119,6 +123,9 @@
     !transient <fields>;
 }
 -keepclassmembers class com.yonababy.app.feature.guide.model.** {
+    !transient <fields>;
+}
+-keepclassmembers class com.yonababy.app.feature.prenatal.model.** {
     !transient <fields>;
 }
 -keepclassmembers class com.yonababy.app.feature.journal.data.api.** {
