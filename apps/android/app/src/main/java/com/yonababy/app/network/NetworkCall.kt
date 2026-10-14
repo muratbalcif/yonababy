@@ -1,6 +1,7 @@
 package com.yonababy.app.network
 
 import com.google.gson.JsonSyntaxException
+import kotlinx.coroutines.CancellationException
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.api.MessageWire
 import com.yonababy.app.api.parseError
@@ -20,6 +21,12 @@ suspend fun <T> networkCall(block: suspend () -> T): T = try {
 } catch (_: JsonSyntaxException) {
     CrashSignals.parse()
     throw ApiException(null, "İşlem tamamlanamadı.")
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (_: ClassCastException) {
+    // A malformed/incorrectly typed response must not terminate the app.
+    CrashSignals.parse()
+    throw ApiException(null, "Sunucudan beklenmeyen yanıt alındı. Lütfen tekrar deneyin.")
 }
 
 suspend fun messageOutcome(block: suspend () -> MessageWire): Pair<Int, String> = try {
