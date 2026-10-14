@@ -32,6 +32,20 @@ export class StoryBookController {
     );
   }
 
+  @Get('preview')
+  async preview(
+    @CurrentAuth() principal: AccessPrincipal,
+    @Query('title') title: string | undefined,
+    @Res() response: Response,
+  ) {
+    const file = await this.books.preview(principal.userId, title);
+    response.setHeader('Content-Type', 'application/pdf');
+    response.setHeader('Content-Disposition', 'inline; filename="yonababy-on-izleme.pdf"');
+    response.setHeader('Cache-Control', 'private, no-store');
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.send(file);
+  }
+
   @Get('pdf')
   async pdf(
     @CurrentAuth() principal: AccessPrincipal,
