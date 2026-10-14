@@ -27,6 +27,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -170,9 +178,11 @@ fun CredentialsScreen(
     }
     var password by rememberSaveable { mutableStateOf("") }
     var again by rememberSaveable { mutableStateOf("") }
+    var showPassword by rememberSaveable { mutableStateOf(false) }
+    var showAgain by rememberSaveable { mutableStateOf(false) }
     KeyboardForm(
-        contentPadding = PaddingValues(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (!(login && state.setupComplete && state.userId.isBlank())) {
             QuietLink(copyCommonBack, enabled = !state.busy, onClick = onBack)
@@ -202,7 +212,7 @@ fun CredentialsScreen(
                 if (login) "Google ile giriş yap" else "Google ile kayıt ol",
                 enabled = !state.busy,
             ) { onGoogle(given, family) }
-            Text("veya", style = BodyLarge, color = MutedInk)
+            Text("veya", style = BodySmall, color = MutedInk, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
         if (!login) {
             OutlinedTextField(
@@ -229,6 +239,7 @@ fun CredentialsScreen(
             label = { Text(copyEmailAddress5) },
             singleLine = true,
             readOnly = state.googlePending,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             isError = state.fields.email != null,
             supportingText = { state.fields.email?.let { Text(it) } })
         if (!state.googlePending) OutlinedTextField(
@@ -237,7 +248,13 @@ fun CredentialsScreen(
             Modifier.fillMaxWidth().aboveKeyboard(),
             label = { Text(copyPassword6) },
             singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
+            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            trailingIcon = {
+                IconButton(onClick = { showPassword = !showPassword }) {
+                    Icon(if (showPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, contentDescription = if (showPassword) "Parolayı gizle" else "Parolayı göster")
+                }
+            },
             isError = state.fields.password != null,
             supportingText = { state.fields.password?.let { Text(it) } })
         if (!login && !state.googlePending) {
@@ -247,12 +264,20 @@ fun CredentialsScreen(
                 Modifier.fillMaxWidth().aboveKeyboard(),
                 label = { Text(copyPasswordAgain7) },
                 singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = if (showAgain) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                trailingIcon = {
+                    IconButton(onClick = { showAgain = !showAgain }) {
+                        Icon(if (showAgain) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, contentDescription = if (showAgain) "Parolayı gizle" else "Parolayı göster")
+                    }
+                },
                 isError = state.fields.passwordAgain != null,
                 supportingText = { state.fields.passwordAgain?.let { Text(it) } })
             Text(copyAtLeast12CharactersUsingBoth8, style = BodySmall, color = MutedInk)
         }
-        if (login) QuietLink(copyForgotMyPassword9, enabled = !state.busy, onClick = onForgot)
+        if (login) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+            QuietLink(copyForgotMyPassword9, enabled = !state.busy, onClick = onForgot)
+        }
         state.error?.let { Text(it, style = BodyLarge, color = ErrorRed) }
         PrimaryButton(
             when {
