@@ -143,6 +143,23 @@ final class StoryViewModel {
         }
     }
 
+    func previewPdf() async {
+        guard !purchaseBusy else { return }
+        purchaseBusy = true
+        defer { purchaseBusy = false }
+        do {
+            let data = try await purchases.previewPdf(title: title)
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("yonababy-on-izleme.pdf")
+            try data.write(to: url, options: .atomic)
+            sharedPdf = SharedPdf(url: url)
+            purchaseNotice = nil
+        } catch let failure as APIFailure {
+            purchaseNotice = failure.message
+        } catch {
+            purchaseNotice = "Ön izleme oluşturulamadı."
+        }
+    }
+
     func createPdf(trial: Bool = false) async {
         guard (trial || access.entitled), !purchaseBusy else { return }
         purchaseBusy = true
