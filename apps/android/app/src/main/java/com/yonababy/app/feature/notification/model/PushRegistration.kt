@@ -18,7 +18,7 @@ fun registerPushToken(
     onSaved: () -> Unit = {},
     onError: (String) -> Unit = {},
 ) {
-    readFcmToken(refresh = true, onError = onError) { token ->
+    readFcmToken(onError = onError) { token ->
         scope.launch {
             try {
                 if (register(token)) {
@@ -36,25 +36,33 @@ fun registerPushToken(
     }
 }
 
-private fun readFcmToken(refresh: Boolean, onError: (String) -> Unit, onToken: (String) -> Unit) {
+private fun readFcmToken(onError: (String) -> Unit, onToken: (String) -> Unit) {
+    val messaging = try {
+        FirebaseMessaging.getInstance()
+    } catch (_: Exception) {
+        onError("Bildirim jetonu alınamadı.")
+        return
+    }
     val pending = try {
-        FirebaseMessaging.getInstance().token
+        messaging.token
     } catch (_: Exception) {
         onError("Bildirim jetonu alınamadı.")
         return
     }
     pending.addOnCompleteListener { task ->
-        val token = task.result?.trim()?.takeIf { task.isSuccessful && isFcmRegistrationToken(it) }
+        // Task.result throws RuntimeExecutionException when FCM is unavailable.
+        // Always check success before accessing the result.
+        val token = if (task.isSuccessful) {
+            task.result?.trim()?.takeIf(::isFcmRegistrationToken)
+        } else {
+            null
+        }
         if (token != null) {
             onToken(token)
             return@addOnCompleteListener
         }
-        if (!refresh) {
-            onError("Bildirim jetonu alınamadı.")
-            return@addOnCompleteListener
-        }
-        FirebaseMessaging.getInstance().deleteToken().addOnCompleteListener {
-            readFcmToken(refresh = false, onError = onError, onToken = onToken)
-        }
+        // Network/Play Services errors are transient. Deleting the cached FCM
+        // token on failure can worsen recovery; allow the next registration to retry.
+        onError("Bildirim jetonu alınamadı. Bağlantı sağlandığında yeniden denenecek.")
     }
 }
