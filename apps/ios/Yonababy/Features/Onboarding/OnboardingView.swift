@@ -1,4 +1,3 @@
-import AuthenticationServices
 import SwiftUI
 
 struct OnboardingView: View {
@@ -134,15 +133,23 @@ struct OnboardingView: View {
     }
 
     private var login: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 12) {
             QuietLink(title: "Geri", enabled: !model.busy) { model.step = .welcome }
-            Text("Giriş yap")
+            Image(systemName: "heart.fill")
+                .font(.system(size: 34))
+                .foregroundStyle(YonababyColor.deepFuchsia)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 12)
+            Text("Yolculuğuna hoş geldin")
                 .font(YonababyFont.heroTitle)
                 .foregroundStyle(YonababyColor.ink)
-            Text("E-postan, Google veya Apple ile devam edebilirsin.")
+                .frame(maxWidth: .infinity)
+                .multilineTextAlignment(.center)
+            Text("Bebeğinle biriktirdiğin güzel anlara kaldığın yerden devam et.")
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
-            AppleEntry(model: model)
+                .frame(maxWidth: .infinity)
+                .multilineTextAlignment(.center)
             TextField("E-posta", text: $model.email)
                 .accessibilityIdentifier("login.email")
                 .textContentType(.username)
@@ -153,20 +160,38 @@ struct OnboardingView: View {
                 .accessibilityIdentifier("login.password")
                 .textContentType(.password)
                 .yonababyField()
-            SecondaryButton(title: "Google ile giriş yap", enabled: !model.busy) {
-                Task { await model.google() }
+            HStack {
+                Spacer()
+                QuietLink(title: "Parolamı unuttum", enabled: !model.busy) { model.step = .reset }
             }
-            Text("veya").font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.muted)
             PrimaryButton(title: "Giriş yap", enabled: !model.busy) {
                 Task { await model.login() }
             }
-            QuietLink(title: "Parolamı unuttum", enabled: !model.busy) { model.step = .reset }
-            QuietLink(title: "Hesabın yok mu? Hesap oluştur", enabled: !model.busy) { model.step = .register }
+            SecondaryButton(title: "Google ile giriş yap", enabled: !model.busy) {
+                Task { await model.google() }
+            }
+            .accessibilityIdentifier("auth.google")
+            Text("veya")
+                .font(YonababyFont.bodySmall)
+                .foregroundStyle(YonababyColor.muted)
+                .frame(maxWidth: .infinity)
+            HStack {
+                Spacer()
+                QuietLink(title: "Henüz hesabın yok mu? Kayıt ol", enabled: !model.busy) { model.step = .register }
+                Spacer()
+            }
+            HStack {
+                Spacer()
+                QuietLink(title: "Misafir olarak devam et", enabled: !model.busy) {
+                    Task { await model.continueAsGuest() }
+                }
+                Spacer()
+            }
         }
     }
 
     private var register: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 12) {
             QuietLink(title: "Geri", enabled: !model.busy) { model.step = .login }
             Text("Hesabını oluştur")
                 .font(YonababyFont.heroTitle)
@@ -175,22 +200,38 @@ struct OnboardingView: View {
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
             field("Ad soyad", text: $model.displayName, identifier: "register.name")
-            field("E-posta", text: $model.email, identifier: "register.email")
-            SecureField("Parola", text: $model.password)
-                .accessibilityIdentifier("register.password")
-                .textContentType(.newPassword)
-                .yonababyField()
-            Text("En az 12 karakter; harf ve rakam birlikte.")
-                .font(YonababyFont.bodySmall)
-                .foregroundStyle(YonababyColor.muted)
-            AppleEntry(model: model)
-            SecondaryButton(title: "Google ile giriş yap", enabled: !model.busy) {
-                Task { await model.google() }
+            if !model.googleRegistrationPending {
+                field("E-posta", text: $model.email, identifier: "register.email")
             }
-            PrimaryButton(title: "Hesap oluştur", enabled: !model.busy) {
-                Task { await model.register() }
+            if !model.googleRegistrationPending {
+                SecureField("Parola", text: $model.password)
+                    .accessibilityIdentifier("register.password")
+                    .textContentType(.newPassword)
+                    .yonababyField()
+                Text("En az 12 karakter; harf ve rakam birlikte.")
+                    .font(YonababyFont.bodySmall)
+                    .foregroundStyle(YonababyColor.muted)
             }
-            QuietLink(title: "Zaten hesabın var mı? Giriş yap", enabled: !model.busy) { model.step = .login }
+            PrimaryButton(title: model.googleRegistrationPending ? "Google kaydını tamamla" : "Hesap oluştur", enabled: !model.busy) {
+                Task {
+                    if model.googleRegistrationPending {
+                        await model.completeGoogleRegistration()
+                    } else {
+                        await model.register()
+                    }
+                }
+            }
+            if !model.googleRegistrationPending {
+                SecondaryButton(title: "Google ile kayıt ol", enabled: !model.busy) {
+                    Task { await model.google() }
+                }
+                .accessibilityIdentifier("auth.google")
+            }
+            HStack {
+                Spacer()
+                QuietLink(title: "Zaten hesabın var mı? Giriş yap", enabled: !model.busy) { model.step = .login }
+                Spacer()
+            }
         }
     }
 
@@ -215,43 +256,6 @@ struct OnboardingView: View {
                 Task { await model.confirmPasswordReset() }
             }
             SecondaryButton(title: "Girişe dön", enabled: !model.busy) { model.step = .login }
-        }
-    }
-
-    private struct AppleEntry: View {
-        @Bindable var model: AppModel
-        @State private var rawNonce = ""
-
-        var body: some View {
-            SignInWithAppleButton(.signIn) { request in
-                let raw = AppleSignInNonce.make()
-                rawNonce = raw
-                request.requestedScopes = [.fullName, .email]
-                request.nonce = AppleSignInNonce.sha256(raw)
-            } onCompletion: { result in
-                switch result {
-                case .failure(let error):
-                    if AppleAuthorization.isCancel(error) { return }
-                    model.notice = "Apple ile giriş tamamlanamadı. Tekrar deneyebilirsin."
-                case .success(let authorization):
-                    guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
-                          let data = credential.identityToken,
-                          let token = String(data: data, encoding: .utf8),
-                          !rawNonce.isEmpty else {
-                        model.notice = "Apple kimliği doğrulanamadı."
-                        return
-                    }
-                    let name = AppleGivenName.resolve(credential.fullName, user: credential.user, typed: model.displayName)
-                    let nonce = rawNonce
-                    rawNonce = ""
-                    Task { await model.apple(identityToken: token, rawNonce: nonce, displayName: name) }
-                }
-            }
-            .signInWithAppleButtonStyle(.black)
-            .frame(maxWidth: .infinity)
-            .frame(height: 48)
-            .disabled(model.busy)
-            .accessibilityIdentifier("auth.apple")
         }
     }
 

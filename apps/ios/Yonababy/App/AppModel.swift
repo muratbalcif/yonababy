@@ -30,6 +30,8 @@ final class AppModel {
     var password = ""
     var displayName = ""
     var resetToken = ""
+    private var pendingGoogleToken: String?
+    var googleRegistrationPending = false
     var foreground = true
     var banner: RemoteNotice?
     var explainNotices = false
@@ -256,7 +258,28 @@ final class AppModel {
         case .failed(let message):
             notice = message
         case .token(let idToken, let name):
-            await finishProvider(idToken: idToken, displayName: name?.nilIfEmpty ?? displayName.nilIfEmpty)
+            let resolvedName = name?.nilIfEmpty ?? displayName.nilIfEmpty
+            if resolvedName == nil {
+                pendingGoogleToken = idToken
+                googleRegistrationPending = true
+                step = .register
+                notice = "Google hesabın doğrulandı. Kaydı tamamlamak için adını yaz."
+                return
+            }
+            await finishProvider(idToken: idToken, displayName: resolvedName)
+        }
+    }
+
+    func completeGoogleRegistration() async {
+        guard let token = pendingGoogleToken else { return }
+        guard let name = displayName.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty else {
+            notice = "Kaydı tamamlamak için adını yaz."
+            return
+        }
+        await finishProvider(idToken: token, displayName: name)
+        if session != nil {
+            pendingGoogleToken = nil
+            googleRegistrationPending = false
         }
     }
 
