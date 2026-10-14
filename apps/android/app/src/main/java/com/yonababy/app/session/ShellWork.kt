@@ -9,6 +9,9 @@ import com.yonababy.app.feature.auth.model.authFailureMessage
 import com.yonababy.app.state.UiState
 import com.yonababy.app.ui.Route
 import com.yonababy.app.ui.mainTab
+import kotlinx.coroutines.CancellationException
+import retrofit2.HttpException
+import java.io.IOException
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -55,6 +58,17 @@ internal fun ViewModel.launchOnShell(
                     it.copy(error = authFailureMessage(error.status, error.message ?: ""))
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: HttpException) {
+            val message = if (error.code() in 500..599) {
+                "Sunucuya şu anda ulaşılamıyor. Lütfen biraz sonra tekrar deneyin."
+            } else {
+                "İşlem tamamlanamadı (HTTP ${error.code()})."
+            }
+            stateFlow.update { it.copy(error = message) }
+        } catch (_: IOException) {
+            stateFlow.update { it.copy(error = "Bağlantı kurulamadı. İnternet bağlantınızı kontrol edin.") }
         } finally {
             stateFlow.update { it.copy(busy = false) }
         }
