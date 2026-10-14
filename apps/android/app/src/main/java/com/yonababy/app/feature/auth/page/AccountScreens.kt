@@ -29,9 +29,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
@@ -252,7 +249,7 @@ fun CredentialsScreen(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             trailingIcon = {
                 IconButton(onClick = { showPassword = !showPassword }) {
-                    Icon(if (showPassword) Icons.Outlined.LockOpen else Icons.Outlined.Lock, contentDescription = if (showPassword) "Parolayı gizle" else "Parolayı göster")
+                    Text(if (showPassword) "Gizle" else "Göster", color = Fuchsia, style = ButtonLabel)
                 }
             },
             isError = state.fields.password != null,
