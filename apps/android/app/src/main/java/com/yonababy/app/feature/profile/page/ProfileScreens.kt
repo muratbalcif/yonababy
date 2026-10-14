@@ -244,7 +244,7 @@ private fun PregnancyCard(
                 )
                 if (week != null) {
                     SecondaryButton(
-                        stringResource(R.string.birth_record_action),
+                        "Doğum yaptım",
                         enabled = enabled,
                         onClick = onBirth,
                     )
