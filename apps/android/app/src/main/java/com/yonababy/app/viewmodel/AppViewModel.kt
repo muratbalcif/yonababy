@@ -396,17 +396,32 @@ class AppViewModel @Inject constructor(
         requestPasswordReset(email)
     }
 
-    fun continueWithGoogle(register: Boolean, given: String, family: String) = launchOnShell(shell, sessions) {
-        val upgrading = register && accountAction(stateFlow.value.role, sessions.hasSession()) == "upgrade"
-        when (val outcome = flows.google(joinProfileName(given, family).ifBlank { null }, upgrading)) {
-            GoogleOutcome.Cancelled -> stateFlow.update { it.copy(error = null) }
-            is GoogleOutcome.Failed -> stateFlow.update { it.copy(error = outcome.message) }
-            is GoogleOutcome.NeedRegistration -> holdGoogle(outcome.idToken, outcome.email)
-            is GoogleOutcome.Session -> acceptSession(outcome.session, setupWhenEmpty = outcome.isNewUser || register)
+    fun continueWithGoogle(register: Boolean, given: String, family: String) {
+        if (stateFlow.value.busy) return
+        stateFlow.update { it.copy(busy = true, error = null) }
+        viewModelScope.launch {
+            try {
+                val upgrading = register && accountAction(stateFlow.value.role, sessions.hasSession()) == "upgrade"
+                when (val outcome = flows.google(joinProfileName(given, family).ifBlank { null }, upgrading)) {
+                    GoogleOutcome.Cancelled -> stateFlow.update { it.copy(error = null) }
+                    is GoogleOutcome.Failed -> stateFlow.update { it.copy(error = outcome.message) }
+                    is GoogleOutcome.NeedRegistration -> holdGoogle(outcome.idToken, outcome.email)
+                    is GoogleOutcome.Session -> acceptSession(outcome.session, setupWhenEmpty = outcome.isNewUser || register)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: ApiException) {
+                stateFlow.update { it.copy(error = error.message ?: "Google ile giriş tamamlanamadı.") }
+            } catch (error: Exception) {
+                stateFlow.update { it.copy(error = "Google ile giriş tamamlanamadı. Tekrar deneyin.") }
+            } finally {
+                stateFlow.update { it.copy(busy = false) }
+            }
         }
     }
 
     fun completeGoogleRegistration(given: String, family: String) {
+        if (stateFlow.value.busy) return
         val nameError = profileNameError(given, family)
         val fields = FieldErrors(
             given = when {
@@ -422,14 +437,25 @@ class AppViewModel @Inject constructor(
         }
         val token = pendingToken
         if (token.isNullOrBlank()) {
-            stateFlow.update { it.copy(error = "Google ile giriş tamamlanamadı.") }
+            stateFlow.update { it.copy(error = "Google oturumu sona erdi. Google ile yeniden giriş yapın.", googlePending = false) }
             return
         }
-        launchOnShell(shell, sessions) {
-            val upgrading = accountAction(stateFlow.value.role, sessions.hasSession()) == "upgrade"
-            val session = flows.complete(token, joinProfileName(given, family), upgrading)
-            pendingToken = null
-            acceptSession(session, setupWhenEmpty = true)
+        stateFlow.update { it.copy(busy = true, error = null, fields = FieldErrors()) }
+        viewModelScope.launch {
+            try {
+                val upgrading = accountAction(stateFlow.value.role, sessions.hasSession()) == "upgrade"
+                val session = flows.complete(token, joinProfileName(given, family), upgrading)
+                pendingToken = null
+                acceptSession(session, setupWhenEmpty = true)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: ApiException) {
+                stateFlow.update { it.copy(error = error.message ?: "Google kaydı tamamlanamadı.") }
+            } catch (error: Exception) {
+                stateFlow.update { it.copy(error = "Google kaydı tamamlanamadı. Tekrar deneyin.") }
+            } finally {
+                stateFlow.update { it.copy(busy = false) }
+            }
         }
     }
 
