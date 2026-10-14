@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import StoreKit
 
 struct SharedPdf: Identifiable, Equatable {
     var url: URL
@@ -116,6 +117,33 @@ final class StoryViewModel {
         } catch {
             purchaseRecoveryPending = true
             purchaseNotice = "Ödemeniz işlenmiş olabilir. Satın almayı geri yükleyerek tekrar doğrulayın."
+        }
+    }
+
+    // Reconcile purchases that finish while the sheet is pending or after an interrupted verification.
+    func observeTransactionUpdates() async {
+        for await update in Transaction.updates {
+            guard !Task.isCancelled else { return }
+            guard case .verified(let transaction) = update,
+                  transaction.productID == access.productId else { continue }
+            do {
+                let receipt = StoryReceipt(
+                    store: "app_store",
+                    productId: transaction.productID,
+                    transactionId: String(transaction.id),
+                    receipt: update.jwsRepresentation
+                )
+                let verified = try await purchases.verify(receipt)
+                if verified.entitled {
+                    access = verified
+                    purchaseRecoveryPending = false
+                    purchaseNotice = nil
+                    await transaction.finish()
+                }
+            } catch {
+                purchaseRecoveryPending = true
+                purchaseNotice = "Satın alma işleminiz bekliyor. Geri yüklemeyi deneyin."
+            }
         }
     }
 
