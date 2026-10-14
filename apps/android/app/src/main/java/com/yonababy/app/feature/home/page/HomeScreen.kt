@@ -108,6 +108,7 @@ fun HomeScreen(
     onReminders: () -> Unit,
     onOpenReading: (String) -> Unit,
     onBabyDevelop: () -> Unit,
+    onRecordBirth: () -> Unit,
     onHospitalBag: () -> Unit,
     onPrenatal: () -> Unit,
     guideCards: List<com.yonababy.app.feature.guide.model.GuideCard> = emptyList(),
@@ -175,6 +176,7 @@ fun HomeScreen(
                         daysRemaining = pregnancy.daysRemaining,
                         progress = homeWeekSpan(week).progress,
                         onBabyDevelop = onBabyDevelop,
+                        onRecordBirth = onRecordBirth,
                     )
                 }
             }
