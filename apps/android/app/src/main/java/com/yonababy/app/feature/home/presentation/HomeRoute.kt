@@ -135,6 +135,7 @@ fun HomeRoute(
         onReminders = onReminders,
         onOpenReading = daily::openListedReading,
         onBabyDevelop = onBabyDevelop,
+        onRecordBirth = { pregnancy.openBirth(false) },
         onHospitalBag = onHospitalBag,
         onPrenatal = onPrenatal,
         guideCards = guideState.suggested,
