@@ -31,7 +31,7 @@ export function fittedPhoto(width: number, height: number, maxWidth: number, max
   };
 }
 
-export async function renderStoryBookPdf(book: StoryBookDocument): Promise<Buffer> {
+export async function renderStoryBookPdf(book: StoryBookDocument, preview = false): Promise<Buffer> {
   const doc = new PDFDocument({
     size: 'A4',
     bufferPages: true,
@@ -44,6 +44,14 @@ export async function renderStoryBookPdf(book: StoryBookDocument): Promise<Buffe
   doc.registerFont('Story', storyFontPath());
   doc.font('Story');
   drawCover(doc, book);
+  if (preview) {
+    doc.rect(0, doc.page.height - 270, doc.page.width, 155).fill('#FFFFFF');
+    doc.fillColor(fuchsia).fontSize(20).text('ÖN İZLEME', 60, doc.page.height - 246, { width: doc.page.width - 120, align: 'center' });
+    doc.fillColor(ink).fontSize(13).text('Bu sayfa kitabının kapak örneğidir. Tüm anıların, fotoğrafların ve haftalık hikâyen satın alma sonrasında PDF olarak sunulur.', 80, doc.page.height - 206, { width: doc.page.width - 160, align: 'center' });
+    doc.end();
+    await done;
+    return Buffer.concat(chunks);
+  }
   doc.addPage();
   doc.font('Story');
   let skipped = 0;
