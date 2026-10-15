@@ -72,7 +72,7 @@ async function verifyApple(config: StoryBookConfig, input: StoryVerifyInput, fet
   if (payload.bundleId !== apple.bundleId || payload.productId !== config.iosProductId) {
     return { ok: false, reason: 'product_mismatch' };
   }
-  if (String(payload.transactionId ?? '') !== input.transactionId) {
+  if (typeof payload.transactionId !== 'string' || payload.transactionId !== input.transactionId) {
     return { ok: false, reason: 'invalid' };
   }
   return { ok: true, transactionId: payload.transactionId, productId: config.iosProductId };
