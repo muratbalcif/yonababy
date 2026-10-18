@@ -68,6 +68,12 @@ services:
     environment:
       NODE_ENV: production
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+      YONABABY_API_INTERNAL_URL: http://api:3200
+      NAMAZ_VAKTI_API_INTERNAL_URL: ${NAMAZ_VAKTI_API_INTERNAL_URL:-http://host.docker.internal:3300}
+      NAMAZ_ADMIN_API_KEY: ${NAMAZ_ADMIN_API_KEY:-}
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
     depends_on:
       - api
