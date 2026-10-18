@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { adminRequest } from '@/features/content/content-api';
+import { adminRequest, readAdminToken } from '@/features/content/content-api';
 
 type Tab = 'overview' | 'articles' | 'questions' | 'experts' | 'sources';
 const tabs: Array<{ id: Tab; label: string }> = [
@@ -43,6 +43,35 @@ const sections: Record<Tab, { title: string; description: string; actions: strin
 export default function NamazVaktiAdminPage() {
   const [authorized, setAuthorized] = useState<boolean | null>(null);
   const [tab, setTab] = useState<Tab>('overview');
+  const [items, setItems] = useState<Array<Record<string, unknown>>>([]);
+  const [error, setError] = useState('');
+  const [title, setTitle] = useState('');
+  const [slug, setSlug] = useState('');
+  const [body, setBody] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function request(path: string, init?: RequestInit) {
+    const response = await fetch('/api/namaz-vakti/' + path, {
+      ...init, headers: { Authorization: 'Bearer ' + readAdminToken(), 'Content-Type': 'application/json' },
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message ?? 'İşlem başarısız');
+    return data;
+  }
+  async function load(next: Tab) {
+    setTab(next); setError(''); setItems([]);
+    if (next === 'overview') return;
+    try { const data = await request(next); setItems(data.items ?? []); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Bağlantı hatası'); }
+  }
+  async function createArticle(event: React.FormEvent) {
+    event.preventDefault(); setBusy(true); setError('');
+    try {
+      await request('articles', { method: 'POST', body: JSON.stringify({ title, slug, content: body, summary: '' }) });
+      setTitle(''); setSlug(''); setBody(''); await load('articles');
+    } catch (e) { setError(e instanceof Error ? e.message : 'Kaydedilemedi'); }
+    finally { setBusy(false); }
+  }
 
   useEffect(() => {
     let active = true;
@@ -67,12 +96,23 @@ export default function NamazVaktiAdminPage() {
             type="button"
             role="tab"
             aria-selected={tab === item.id}
-            onClick={() => setTab(item.id)}
+            onClick={() => void load(item.id)}
           >
             {item.label}
           </button>
         ))}
       </div>
+      {error ? <p className="status status-error">{error}</p> : null}
+      {tab === 'articles' ? (
+        <form className="stack" onSubmit={(event) => void createArticle(event)}>
+          <h2>Yeni blog taslağı</h2>
+          <input required minLength={5} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Başlık" aria-label="Başlık" />
+          <input required pattern="[a-z0-9-]{3,250}" value={slug} onChange={(event) => setSlug(event.target.value)} placeholder="URL kısa adı" aria-label="URL kısa adı" />
+          <textarea required minLength={30} value={body} onChange={(event) => setBody(event.target.value)} placeholder="Makale içeriği" aria-label="Makale içeriği" />
+          <button type="submit" disabled={busy}>{busy ? 'Kaydediliyor…' : 'Taslak kaydet'}</button>
+        </form>
+      ) : null}
+      {tab !== 'overview' ? <ul className="records">{items.map((item) => <li key={String(item.id)}>{String(item.title ?? item.display_name ?? item.reference ?? item.id)} · {String(item.status ?? '')}</li>)}</ul> : null}
       <article>
         <h2>{selected.title}</h2>
         <p>{selected.description}</p>
@@ -80,8 +120,7 @@ export default function NamazVaktiAdminPage() {
           {selected.actions.map((item) => <li key={item}>{item}</li>)}
         </ul>
         <p className="status">
-          Bu bölümün arayüzü hazır. Kayıt oluşturma, düzenleme ve yayımlama işlemleri
-          ayrı Namaz Vakti API yetkilendirmesi ve veri modeli tamamlandıktan sonra açılacak.
+          Listeleme ve blog taslağı oluşturma sunucu üzerinden yapılır. Uzman doğrulama, kaynak ilişkilendirme ve yayın onayı iş akışları henüz tamamlanmadı.
         </p>
       </article>
     </section>
