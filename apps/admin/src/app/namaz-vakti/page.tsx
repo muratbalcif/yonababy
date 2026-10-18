@@ -49,6 +49,12 @@ export default function NamazVaktiAdminPage() {
   const [slug, setSlug] = useState('');
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
+  const [sourceTitle, setSourceTitle] = useState('');
+  const [reference, setReference] = useState('');
+  const [sourceUrl, setSourceUrl] = useState('');
+  const [sources, setSources] = useState<Array<Record<string, unknown>>>([]);
+  const [selectedSources, setSelectedSources] = useState<Record<string, string>>({});
+  const [message, setMessage] = useState('');
 
   async function request(path: string, init?: RequestInit) {
     const response = await fetch('/api/namaz-vakti/' + path, {
@@ -59,9 +65,9 @@ export default function NamazVaktiAdminPage() {
     return data;
   }
   async function load(next: Tab) {
-    setTab(next); setError(''); setItems([]);
+    setTab(next); setError(''); setMessage(''); setItems([]);
     if (next === 'overview') return;
-    try { const data = await request(next); setItems(data.items ?? []); }
+    try { const data = await request(next); setItems(data.items ?? []); if (next === 'articles') { const sourceData = await request('sources'); setSources(sourceData.items ?? []); } }
     catch (e) { setError(e instanceof Error ? e.message : 'Bağlantı hatası'); }
   }
   async function createArticle(event: React.FormEvent) {
@@ -71,6 +77,21 @@ export default function NamazVaktiAdminPage() {
       setTitle(''); setSlug(''); setBody(''); await load('articles');
     } catch (e) { setError(e instanceof Error ? e.message : 'Kaydedilemedi'); }
     finally { setBusy(false); }
+  }
+
+  async function perform(path: string, method: 'POST' | 'PATCH', payload: Record<string, unknown>, refresh: Tab) {
+    setBusy(true); setError(''); setMessage('');
+    try {
+      await request(path, { method, body: JSON.stringify(payload) });
+      await load(refresh);
+      setMessage('İşlem başarıyla kaydedildi.');
+    } catch (e) { setError(e instanceof Error ? e.message : 'İşlem başarısız'); }
+    finally { setBusy(false); }
+  }
+  async function createSource(event: React.FormEvent) {
+    event.preventDefault();
+    await perform('sources', 'POST', { title: sourceTitle, reference, url: sourceUrl || null }, 'sources');
+    setSourceTitle(''); setReference(''); setSourceUrl('');
   }
 
   useEffect(() => {
@@ -103,6 +124,7 @@ export default function NamazVaktiAdminPage() {
         ))}
       </div>
       {error ? <p className="status status-error">{error}</p> : null}
+      {message ? <p className="status">{message}</p> : null}
       {tab === 'articles' ? (
         <form className="stack" onSubmit={(event) => void createArticle(event)}>
           <h2>Yeni blog taslağı</h2>
@@ -112,7 +134,39 @@ export default function NamazVaktiAdminPage() {
           <button type="submit" disabled={busy}>{busy ? 'Kaydediliyor…' : 'Taslak kaydet'}</button>
         </form>
       ) : null}
-      {tab !== 'overview' ? <ul className="records">{items.map((item) => <li key={String(item.id)}>{String(item.title ?? item.display_name ?? item.reference ?? item.id)} · {String(item.status ?? '')}</li>)}</ul> : null}
+      {tab === 'sources' ? <form className="stack" onSubmit={(event) => void createSource(event)}>
+        <h2>Yeni kaynak</h2>
+        <input required minLength={3} placeholder="Kaynak adı" aria-label="Kaynak adı" value={sourceTitle} onChange={e => setSourceTitle(e.target.value)} />
+        <input required minLength={3} placeholder="Referans / eser / ayet" aria-label="Referans" value={reference} onChange={e => setReference(e.target.value)} />
+        <input type="url" placeholder="https://..." aria-label="Kaynak URL" value={sourceUrl} onChange={e => setSourceUrl(e.target.value)} />
+        <button disabled={busy} type="submit">Kaynak ekle</button>
+      </form> : null}
+      {tab !== 'overview' ? <ul className="records">{items.map((item) => {
+        const id = String(item.id);
+        return <li key={id}>
+          <strong>{String(item.title ?? item.display_name ?? item.reference ?? id)}</strong> {item.status ? ' · ' + String(item.status) : ''}
+          {tab === 'sources' ? <div>
+            <span>{String(item.reference ?? '')} · {item.verified_at ? 'Doğrulanmış' : 'Doğrulanmamış'}</span>{' '}
+            <button type="button" disabled={busy} onClick={() => void perform('sources/' + id + '/verify', 'PATCH', { verified: !item.verified_at }, 'sources')}>
+              {item.verified_at ? 'Doğrulamayı kaldır' : 'Kaynağı doğrula'}
+            </button>
+          </div> : null}
+          {tab === 'articles' ? <div className="stack">
+            <label>Kaynak seç
+              <select value={selectedSources[id] ?? ''} onChange={e => setSelectedSources(prev => ({ ...prev, [id]: e.target.value }))}>
+                <option value="">Kaynak seçiniz</option>
+                {sources.filter(source => source.verified_at).map(source => <option key={String(source.id)} value={String(source.id)}>{String(source.title)} — {String(source.reference)}</option>)}
+              </select>
+            </label>
+            <button type="button" disabled={busy || !selectedSources[id]} onClick={() => void perform('articles/' + id + '/sources', 'POST', { sourceId: selectedSources[id] }, 'articles')}>Kaynağı bağla</button>
+            <label>Yayın durumu
+              <select value={String(item.status ?? 'DRAFT')} onChange={e => void perform('articles/' + id + '/status', 'PATCH', { status: e.target.value }, 'articles')} disabled={busy}>
+                {['DRAFT', 'REVIEW', 'PUBLISHED', 'ARCHIVED'].map(status => <option key={status} value={status}>{status}</option>)}
+              </select>
+            </label>
+          </div> : null}
+        </li>;
+      })}</ul> : null}
       <article>
         <h2>{selected.title}</h2>
         <p>{selected.description}</p>
