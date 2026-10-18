@@ -4,7 +4,7 @@ const allowed: Record<string, string[]> = {
  'articles': ['GET', 'POST'],
  'questions': ['GET'],
  'experts': ['GET'],
- 'sources': ['GET'],
+ 'sources': ['GET', 'POST'],
 };
 export async function GET(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) { return forward(req, ctx, 'GET'); }
 export async function POST(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) { return forward(req, ctx, 'POST'); }
@@ -13,7 +13,7 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ path: str
 async function forward(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }, method: string) {
  const { path } = await ctx.params;
  const key = path.join('/');
- if (!(allowed[key]?.includes(method) || (method === 'PATCH' && /^articles\/[0-9a-f-]{36}\/status$/i.test(key)))) {
+ if (!(allowed[key]?.includes(method) || (method === 'POST' && /^articles\/[0-9a-f-]{36}\/sources$/i.test(key)) || (method === 'PATCH' && /^sources\/[0-9a-f-]{36}\/verify$/i.test(key)) || (method === 'PATCH' && /^articles\/[0-9a-f-]{36}\/status$/i.test(key)))) {
   return NextResponse.json({ message: 'Unsupported operation' }, { status: 404 });
  }
  const bearer = req.headers.get('authorization');
