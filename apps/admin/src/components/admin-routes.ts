@@ -25,6 +25,7 @@ export function navigation(session: AdminSession): NavItem[] {
     { group: 'İçerik', href: '/content/pregnancy-guide', label: 'Gebelik Rehberi', show: session.superAdmin || can('content.view') || can('content.edit') },
     { group: 'İçerik', href: '/content/prenatal-tests', label: 'Tahlil tanımları', show: session.superAdmin || can('content.view') || can('content.edit') },
     { group: 'Topluluk', href: '/forum', label: 'Forum', show: can('forum.view') },
+    { group: 'Namaz Vakti', href: '/namaz-vakti', label: 'İçerik ve sorular', show: session.superAdmin },
     { group: 'Bildirimler', href: '/notifications', label: 'Genel bakış', show: notes },
     { group: 'Bildirimler', href: '/notifications?tab=devices', label: 'Cihazlar', show: can('notifications.devices.view') },
     { group: 'Bildirimler', href: '/notifications?tab=send', label: 'Gönder', show: can('notifications.send') || can('content.publish') },
@@ -93,6 +94,7 @@ export function crumbs(pathname: string, search: string): Array<{ href: string; 
     '/ads': 'Reklamlar',
     '/analytics': 'Analitik',
     '/forum': 'Forum',
+    '/namaz-vakti': 'Namaz Vakti',
     '/deletion-requests': 'Silme talepleri',
     '/access': 'Roller ve yetkiler',
   };
