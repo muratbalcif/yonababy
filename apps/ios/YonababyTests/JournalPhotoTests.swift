@@ -3,6 +3,18 @@ import XCTest
 
 @MainActor
 final class JournalPhotoTests: XCTestCase {
+    func testSavingSelectedPhotosDoesNotLaunchAnAdAgain() async {
+        let repository = PhotoJournal()
+        repository.allowance.rewardRequired = true
+        let rewards = PhotoReward()
+        let model = JournalPhotoModel(journal: repository, rewards: rewards)
+        model.stage(Data([1]))
+        model.stage(Data([2]))
+        await model.submit(entryId: "entry")
+        XCTAssertEqual(rewards.calls, 0)
+        XCTAssertEqual(repository.uploads, 2)
+    }
+
     func testFreePhotoUploadsWithoutAReward() async {
         let repository = PhotoJournal()
         let rewards = PhotoReward()
