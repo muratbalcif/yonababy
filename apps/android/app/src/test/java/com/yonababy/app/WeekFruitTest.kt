@@ -5,8 +5,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class WeekFruitTest {
-    @Test fun usesTheProvidedWeeksWithoutFillingGaps() {
-        assertEquals(listOf(4,5,6,7,8,9,10,11,12,13,14,15,16,17,19,20,22,23,24,35,36,40),
+    @Test fun coversEveryWeekFromTheFirstComparison() {
+        assertEquals((4..41).toList(),
             (0..41).filter { WeekFruit.forWeek(it) != null })
     }
     @Test fun usesTheFirstNamedAlternativeAndDistinctAssets() {
@@ -17,11 +17,15 @@ class WeekFruitTest {
         val fruit = (0..41).mapNotNull { WeekFruit.forWeek(it) }
         assertEquals(22, fruit.map { it.assetName }.toSet().size)
     }
-    @Test fun selectionNeverReusesAnotherWeeksFruit() {
+    @Test fun missingWeeksKeepTheLastFruitUntilTheNextMapping() {
         assertEquals("Avokado", WeekFruit.forWeek(16)?.name)
-        assertNull(WeekFruit.forWeek(18))
+        assertEquals("Nar", WeekFruit.forWeek(18)?.name)
         assertEquals("Mango", WeekFruit.forWeek(19)?.name)
         assertEquals("Karpuz", WeekFruit.forWeek(40)?.name)
+        for ((week, name) in listOf(21 to "Muz", 25 to "Kavun", 34 to "Kavun", 35 to "Ananas", 37 to "Papaya", 39 to "Papaya", 41 to "Karpuz")) {
+            assertEquals(name, WeekFruit.forWeek(week)?.name)
+        }
+        assertNull(WeekFruit.forWeek(3))
         assertNull(WeekFruit.forWeek(-1))
         assertNull(WeekFruit.forWeek(42))
     }

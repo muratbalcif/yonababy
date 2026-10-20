@@ -20,15 +20,15 @@ struct WeekFruit: Equatable {
         case 14: return WeekFruit(name: "Şeftali", assetName: "week_fruit_peach")
         case 15: return WeekFruit(name: "Elma", assetName: "week_fruit_apple")
         case 16: return WeekFruit(name: "Avokado", assetName: "week_fruit_avocado")
-        case 17: return WeekFruit(name: "Nar", assetName: "week_fruit_pomegranate")
+        case 17...18: return WeekFruit(name: "Nar", assetName: "week_fruit_pomegranate")
         case 19: return WeekFruit(name: "Mango", assetName: "week_fruit_mango")
-        case 20: return WeekFruit(name: "Muz", assetName: "week_fruit_banana")
+        case 20...21: return WeekFruit(name: "Muz", assetName: "week_fruit_banana")
         case 22: return WeekFruit(name: "Hindistan cevizi", assetName: "week_fruit_coconut")
         case 23: return WeekFruit(name: "Greyfurt", assetName: "week_fruit_grapefruit")
-        case 24: return WeekFruit(name: "Kavun", assetName: "week_fruit_melon")
+        case 24...34: return WeekFruit(name: "Kavun", assetName: "week_fruit_melon")
         case 35: return WeekFruit(name: "Ananas", assetName: "week_fruit_pineapple")
-        case 36: return WeekFruit(name: "Papaya", assetName: "week_fruit_papaya")
-        case 40: return WeekFruit(name: "Karpuz", assetName: "week_fruit_watermelon")
+        case 36...39: return WeekFruit(name: "Papaya", assetName: "week_fruit_papaya")
+        case 40...41: return WeekFruit(name: "Karpuz", assetName: "week_fruit_watermelon")
         default: return nil
         }
     }

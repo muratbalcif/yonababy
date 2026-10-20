@@ -20,7 +20,7 @@ Android Kotlin + Jetpack Compose; iOS ayrı native istemci (yonababy-MB-001). Ne
 Temel kullanım ücretsiz, premium ana gelir. 129 TL aylık, 999 TL yıllık ve 7 gün deneme test hipotezidir. Dijital/basılı anı ürünleri sonraki fazdadır.
 
 ## Mevcut durum
-20 Ekim 2026 meyve/tohum kartı: Kullanıcının verdiği 22 haftalık tablo Android ve iOS haftalık gelişim ekranına aynı yerel vektör çizimleriyle bağlandı. Alternatiflerde ilk ad kullanılır; listede olmayan haftalar doldurulmaz. Klinik ölçü ve yayın verisi değiştirilmedi; boy/ağırlık API’den gelir. Kart gerçek ölçekte değildir açıklaması içerir. Sonraki adım: PR #53 CI sonuçları, ardından iki platformda hafta geçişi ve büyük yazı görsel doğrulaması.
+20 Ekim 2026 meyve/tohum kartı: Kullanıcının verdiği 22 haftalık tablo Android ve iOS haftalık gelişim ekranına aynı yerel vektör çizimleriyle bağlandı. Alternatiflerde ilk ad kullanılır; listede olmayan haftalarda son tanımlı meyve gösterilir (ör. 18: Nar, 21: Muz); 0–3 boş kalır. Klinik ölçü ve yayın verisi değiştirilmedi; boy/ağırlık API’den gelir. Kart gerçek ölçekte değildir açıklaması içerir. Sonraki adım: PR #53 CI sonuçları, ardından iki platformda hafta geçişi ve büyük yazı görsel doğrulaması.
 
 20 Ekim 2026 fotoğraf reklam onayı: Android ve iOS ikinci/sonraki fotoğraf seçimi için önce açık onay penceresi gösterir. Buton reklam gerektiğinde “Reklam izle, fotoğraf ekle” olur. Vazgeç reklamı başlatmaz; tamamlanan reklam bir seçim hakkı verir ve seçici iptalinde hak korunur. iOS kaydetme sırasında reklam açma kaldırıldı; medya yükleme mevcut API gibi SSV’den bağımsızdır. Üç görsel sınırı ve özel medya korunur. Test ve cihaz doğrulaması PR #52 içinde takip edilir. Sonraki adım: CI sonuçları ve gerçek cihazda onay/reklam/seçici akışını doğrulamak.
 
