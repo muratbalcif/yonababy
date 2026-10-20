@@ -36,6 +36,8 @@ class JournalViewModel @Inject constructor(
     private val photoSession = JournalPhotoSession(photoRepository)
     private val covers = linkedMapOf<String, ByteArray>()
     private val stateFlow = MutableStateFlow(JournalUi())
+    private var photoAdStarted = false
+    private var photoAdGeneration = 0
     private var ownerId: String? = null
     private var generation = 0
     private var listWeek: Int? = null
@@ -46,6 +48,8 @@ class JournalViewModel @Inject constructor(
         if (ownerId == userId) return
         val switched = ownerId != null
         ownerId = userId
+        photoAdStarted = false
+        photoAdGeneration += 1
         if (!switched) return
         generation += 1
         listWeek = null
@@ -69,6 +73,15 @@ class JournalViewModel @Inject constructor(
             is JournalEvent.StagePhoto -> stagePhoto(event.bytes)
             JournalEvent.AddPhoto -> addPhoto()
             JournalEvent.ChoosePhoto -> choosePhoto()
+            JournalEvent.ConfirmPhotoReward -> {
+                if (stateFlow.value.photoChallenge != null) {
+                    stateFlow.update { it.copy(photoRewardApproved = true) }
+                }
+            }
+            JournalEvent.CancelPhotoReward -> {
+                photoSession.cancelReward()
+                publishPhoto()
+            }
             JournalEvent.PickerOpened -> stateFlow.update { it.copy(photoPickerRequest = 0) }
             is JournalEvent.RewardClosed -> rewardClosed(event.earned)
         }
@@ -126,9 +139,11 @@ class JournalViewModel @Inject constructor(
     }
 
     fun startCreate() {
+        photoAdStarted = false
+        photoAdGeneration += 1
         photoSession.clear()
         publishPhoto()
-        stateFlow.update { it.copy(selected = null, editing = true, error = null, confirmDelete = false, photos = emptyList()) }
+        stateFlow.update { it.copy(selected = null, editing = true, error = null, confirmDelete = false, photos = emptyList(), savingPhoto = false, photoPickerRequest = 0) }
     }
 
     fun startEdit() {
@@ -145,9 +160,11 @@ class JournalViewModel @Inject constructor(
     }
 
     fun closeEditor() {
+        photoAdStarted = false
+        photoAdGeneration += 1
         photoSession.clear()
         publishPhoto()
-        stateFlow.update { it.copy(editing = false, error = null) }
+        stateFlow.update { it.copy(editing = false, error = null, savingPhoto = false, photoPickerRequest = 0) }
     }
 
     fun backToList() = stateFlow.update { it.copy(selected = null, editing = false, confirmDelete = false, error = null) }
@@ -197,18 +214,34 @@ class JournalViewModel @Inject constructor(
 
     }
 
+    fun claimPhotoAd(): Int? {
+        val current = stateFlow.value
+        if (photoAdStarted || !current.photoRewardApproved || current.photoChallenge == null) return null
+        photoAdStarted = true
+        return ++photoAdGeneration
+    }
+
+    fun completePhotoAd(ticket: Int, earned: Boolean) {
+        if (ticket != photoAdGeneration || !photoAdStarted) return
+        onEvent(JournalEvent.RewardClosed(earned))
+    }
+
     private fun choosePhoto() {
+        if (photoAdStarted || stateFlow.value.photoChallenge != null || stateFlow.value.savingPhoto || stateFlow.value.loading) return
+        val ticket = photoAdGeneration
         val entryId = stateFlow.value.selected?.id
         if (entryId == null) {
             viewModelScope.launch {
                 stateFlow.update { it.copy(savingPhoto = true, error = null) }
                 try {
-                    if (photoSession.requestDraftPickerReward()) {
+                    val openPicker = photoSession.requestDraftPickerReward()
+                    if (ticket != photoAdGeneration) return@launch
+                    if (openPicker) {
                         stateFlow.update { it.copy(photoPickerRequest = it.photoPickerRequest + 1) }
                     }
                     publishPhoto()
                 } finally {
-                    stateFlow.update { it.copy(savingPhoto = false) }
+                    if (ticket == photoAdGeneration) stateFlow.update { it.copy(savingPhoto = false) }
                 }
             }
             return
@@ -216,14 +249,16 @@ class JournalViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(savingPhoto = true, error = null) }
             try {
-                if (photoSession.requestPickerReward(entryId)) {
+                val openPicker = photoSession.requestPickerReward(entryId)
+                if (ticket != photoAdGeneration) return@launch
+                if (openPicker) {
                     stateFlow.update { it.copy(photoPickerRequest = it.photoPickerRequest + 1) }
                 }
                 publishPhoto()
             } catch (error: ApiException) {
-                stateFlow.update { it.copy(error = journalErrorCopy(error.status, error.message)) }
+                if (ticket == photoAdGeneration) stateFlow.update { it.copy(error = journalErrorCopy(error.status, error.message)) }
             } finally {
-                stateFlow.update { it.copy(savingPhoto = false) }
+                if (ticket == photoAdGeneration) stateFlow.update { it.copy(savingPhoto = false) }
             }
         }
     }
@@ -237,6 +272,8 @@ class JournalViewModel @Inject constructor(
     }
 
     private fun rewardClosed(earned: Boolean) {
+        photoAdStarted = false
+        stateFlow.update { it.copy(photoRewardApproved = false) }
         val entryId = stateFlow.value.selected?.id
         if (entryId == null && photoSession.isPickerRewardPending()) {
             if (photoSession.completeDraftPickerReward(earned)) {
@@ -303,6 +340,8 @@ class JournalViewModel @Inject constructor(
                 rewardRequired = photoSession.allowance?.rewardRequired == true,
                 hasStagedPhoto = photoSession.pending != null,
                 photoChallenge = photoSession.challengeId,
+                photoRewardApproved = it.photoRewardApproved && photoSession.challengeId != null,
+                photoPickerNeedsReward = photoSession.pickerNeedsReward(it.selected?.id),
                 stagedPreviews = photoSession.previews(),
             )
         }

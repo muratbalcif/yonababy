@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="journal_photo_watch_add">Reklam izle, fotoğraf ekle</string>
+    <string name="journal_photo_ad_title">Bir fotoğraf daha ekle</string>
+    <string name="journal_photo_ad_message">Bu anıya ikinci ve sonraki fotoğrafları eklemek için bir ödüllü reklam izlemen gerekir. Reklamı tamamladıktan sonra bir fotoğraf seçebilirsin. Devam etmek ister misin?</string>
+</resources>

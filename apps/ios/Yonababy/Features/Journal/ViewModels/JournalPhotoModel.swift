@@ -35,46 +35,121 @@ final class JournalPhotoModel {
     private(set) var sent: [Data] = []
     var notice: String?
     var busy = false
-    private var rewardOpen = false
+    var confirmPhotoReward = false
+    var pickerPresented = false
+    private var rewardOffered = false
+    private var pickerCredits = 0
+    private var generation = 0
     private(set) var uploads = 0
 
     var pending: Data? { queued.first }
+    var selectionGeneration: Int { generation }
+
+    func beginPreparingSelection() -> Int {
+        busy = true
+        return generation
+    }
+
+    func finishPreparingSelection(_ ticket: Int) {
+        guard ticket == generation else { return }
+        busy = false
+    }
+
 
     init(journal: any JournalRepositoryProtocol, rewards: any JournalRewardPlaying) {
         self.journal = journal
         self.rewards = rewards
     }
 
-    var summary: String {
-        guard let allowance else { return "" }
-        if allowance.entryPhotoRemaining == 0 { return JournalCopy.photoLimit }
-        if allowance.freeAvailable { return JournalCopy.photoFree }
-        if allowance.rewardRequired { return JournalCopy.photoNeedsAd }
-        return JournalCopy.photoUsed
+    private var photoCount: Int {
+        max(allowance?.entryPhotoCount ?? 0, sent.count) + queued.count
     }
 
-    func stage(_ data: Data) {
+    var pickerNeedsReward: Bool { photoCount > 0 && pickerCredits == 0 }
+
+    var summary: String {
+        if photoCount >= 3 { return JournalCopy.photoLimit }
+        if pickerCredits > 0 { return "Reklam tamamlandı. Bir fotoğraf seçebilirsin." }
+        return photoCount == 0
+            ? "Bu anının ilk fotoğrafını reklamsız ekleyebilirsin."
+            : "Yeni bir fotoğraf eklemeden önce reklam onayın istenir."
+    }
+
+    func requestPicker(entryId: String?) async {
+        guard !busy, !pickerPresented, !rewardOffered else { return }
+        let ticket = generation
+        busy = true
+        defer { if ticket == generation { busy = false } }
+        if let entryId {
+            allowance = nil
+            await refresh(entryId: entryId)
+            guard ticket == generation, allowance != nil else { return }
+        }
+        guard photoCount < 3 else { notice = JournalCopy.photoLimit; return }
+        notice = nil
+        if pickerNeedsReward { rewardOffered = true; confirmPhotoReward = true }
+        else { pickerPresented = true }
+    }
+
+    func cancelPhotoReward() {
+        rewardOffered = false
+        confirmPhotoReward = false
+    }
+
+    func approvePhotoReward() async {
+        guard rewardOffered, !busy else { return }
+        rewardOffered = false
+        confirmPhotoReward = false
+        busy = true
+        let ticket = generation
+        defer { if ticket == generation { busy = false } }
+        let result = await rewards.watch(customData: "local-photo-reward")
+        guard ticket == generation else { return }
+        guard result == .earned else {
+            notice = JournalCopy.photoAdUnavailable
+            return
+        }
+        pickerCredits += 1
+        notice = nil
+        pickerPresented = true
+    }
+
+    func stage(_ data: Data, selection ticket: Int? = nil) {
+        if let ticket, ticket != generation { return }
         let slots = allowance?.entryPhotoRemaining ?? 3
         guard queued.count < slots else {
             notice = JournalCopy.photoLimit
             return
         }
         queued.append(data)
+        if pickerCredits > 0 { pickerCredits -= 1 }
         notice = nil
     }
 
     func clear() {
+        generation += 1
         queued = []
         sent = []
+        allowance = nil
+        pickerCredits = 0
+        rewardOffered = false
+        confirmPhotoReward = false
+        pickerPresented = false
+        busy = false
         notice = nil
     }
 
     func refresh(entryId: String) async {
+        let ticket = generation
         do {
-            allowance = try await journal.photoAllowance(entryId: entryId)
+            let latest = try await journal.photoAllowance(entryId: entryId)
+            guard ticket == generation else { return }
+            allowance = latest
         } catch let failure as APIFailure {
+            guard ticket == generation else { return }
             notice = failure.message
         } catch {
+            guard ticket == generation else { return }
             notice = JournalCopy.photoKept
         }
     }
@@ -99,33 +174,7 @@ final class JournalPhotoModel {
             notice = JournalCopy.photoLimit
             return false
         }
-        if allowance.rewardRequired {
-            guard allowance.rewardVerification else {
-                notice = JournalCopy.photoAdUnavailable
-                return false
-            }
-            let before = allowance.rewardAvailable
-            let challenge: PhotoChallenge
-            do {
-                challenge = try await journal.photoChallenge()
-            } catch {
-                notice = JournalCopy.photoAdUnavailable
-                return false
-            }
-            guard !rewardOpen else { return false }
-            rewardOpen = true
-            let watched = await rewards.watch(customData: challenge.customData)
-            rewardOpen = false
-            guard watched == .earned else {
-                notice = JournalCopy.photoAdUnavailable
-                return false
-            }
-            await refresh(entryId: entryId)
-            if (self.allowance?.rewardAvailable ?? 0) <= before {
-                notice = JournalCopy.photoAdUnavailable
-                return false
-            }
-        }
+        // Ads gate picker selection after explicit consent; saving never starts another ad.
         return await upload(entryId, pending)
     }
 

@@ -28,6 +28,8 @@ data class JournalUi(
     val rewardRequired: Boolean = false,
     val hasStagedPhoto: Boolean = false,
     val photoChallenge: String? = null,
+    val photoPickerNeedsReward: Boolean = false,
+    val photoRewardApproved: Boolean = false,
     val photoPickerRequest: Int = 0,
     val stagedPreviews: List<ByteArray> = emptyList(),
     val photos: List<ByteArray> = emptyList(),

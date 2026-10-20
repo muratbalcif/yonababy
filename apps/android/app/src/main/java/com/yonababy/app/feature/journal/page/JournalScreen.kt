@@ -280,7 +280,7 @@ private fun JournalEditor(
                 state.stagedPreviews.forEach { JournalPhotoThumb(it, 64.dp, JournalPhotoCopy.chosen) }
             }
         }
-        SecondaryButton(stringResource(R.string.choose_photo_ultrasound), enabled = state.photoRemaining > 0 && !preparing) {
+        SecondaryButton(stringResource(if (state.photoPickerNeedsReward) R.string.journal_photo_watch_add else R.string.choose_photo_ultrasound), enabled = state.photoRemaining > 0 && !busy) {
             focusManager.clearFocus(force = true)
             keyboardController?.hide()
             onEvent(JournalEvent.ChoosePhoto)
