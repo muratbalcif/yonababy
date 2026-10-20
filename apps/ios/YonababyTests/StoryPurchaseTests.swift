@@ -97,6 +97,7 @@ private final class LockedStoryPurchases: StoryPurchaseRepository, @unchecked Se
     func status() async throws -> StoryAccess { .locked }
     func verify(_ receipt: StoryReceipt) async throws -> StoryAccess { throw StoryCheckoutError.notConfigured }
     func restore(_ receipts: [StoryReceipt]) async throws -> StoryAccess { throw StoryCheckoutError.notConfigured }
+    func previewPdf(title: String) async throws -> Data { Data("preview".utf8) }
     func downloadPdf(title: String) async throws -> Data { throw StoryCheckoutError.notConfigured }
 }
 
@@ -114,6 +115,7 @@ private final class ScriptedPurchases: StoryPurchaseRepository, @unchecked Senda
         return verified
     }
     func restore(_ receipts: [StoryReceipt]) async throws -> StoryAccess { access }
+    func previewPdf(title: String) async throws -> Data { Data("preview".utf8) }
     func downloadPdf(title: String) async throws -> Data {
         if let pdfError { throw pdfError }
         return pdf
