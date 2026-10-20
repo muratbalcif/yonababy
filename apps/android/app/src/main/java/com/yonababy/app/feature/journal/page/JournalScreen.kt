@@ -266,6 +266,7 @@ private fun JournalEditor(
             placeholder = { Text(hint, color = JournalMuted) },
             minLines = 8,
         )
+        JournalInspirationCard(body = body, busy = busy, onBodyChange = { body = it })
         SecondaryButton(stringResource(R.string.choose_date)) {
             val date = runCatching { LocalDate.parse(entryDate) }.getOrElse { LocalDate.parse(istanbulTodayIso()) }
             DatePickerDialog(context, { _, year, month, day ->
