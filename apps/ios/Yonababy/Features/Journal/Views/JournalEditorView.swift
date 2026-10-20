@@ -53,14 +53,17 @@ struct JournalEditorView: View {
         .background(YonababyColor.background)
         .onChange(of: photoItems) { _, items in
             guard !items.isEmpty else { return }
+            let ticket = photos.beginPreparingSelection()
             Task {
+                defer { photos.finishPreparingSelection(ticket) }
                 for item in items {
-                    guard let data = try? await item.loadTransferable(type: Data.self),
-                          let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.9) else {
+                    let data = try? await item.loadTransferable(type: Data.self)
+                    guard ticket == photos.selectionGeneration else { return }
+                    guard let data, let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.9) else {
                         photos.notice = JournalCopy.photoKept
                         continue
                     }
-                    photos.stage(jpeg)
+                    photos.stage(jpeg, selection: ticket)
                 }
                 photoItems = []
             }

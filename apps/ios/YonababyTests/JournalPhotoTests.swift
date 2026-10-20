@@ -3,6 +3,22 @@ import XCTest
 
 @MainActor
 final class JournalPhotoTests: XCTestCase {
+    func testPhotoPreparationBlocksSaveAndCannotStageIntoAnotherEditor() {
+        let model = JournalPhotoModel(journal: PhotoJournal(), rewards: PhotoReward())
+        let ticket = model.beginPreparingSelection()
+        XCTAssertTrue(model.busy)
+        model.clear()
+        let current = model.beginPreparingSelection()
+        model.stage(Data([1]), selection: ticket)
+        model.finishPreparingSelection(ticket)
+        XCTAssertTrue(model.queued.isEmpty)
+        XCTAssertTrue(model.busy)
+        model.stage(Data([2]), selection: current)
+        model.finishPreparingSelection(current)
+        XCTAssertEqual(model.queued, [Data([2])])
+        XCTAssertFalse(model.busy)
+    }
+
     func testFirstPhotoOpensThePickerWithoutAnAd() async {
         let repository = PhotoJournal()
         let rewards = PhotoReward()

@@ -43,6 +43,18 @@ final class JournalPhotoModel {
     private(set) var uploads = 0
 
     var pending: Data? { queued.first }
+    var selectionGeneration: Int { generation }
+
+    func beginPreparingSelection() -> Int {
+        busy = true
+        return generation
+    }
+
+    func finishPreparingSelection(_ ticket: Int) {
+        guard ticket == generation else { return }
+        busy = false
+    }
+
 
     init(journal: any JournalRepositoryProtocol, rewards: any JournalRewardPlaying) {
         self.journal = journal
@@ -102,7 +114,8 @@ final class JournalPhotoModel {
         pickerPresented = true
     }
 
-    func stage(_ data: Data) {
+    func stage(_ data: Data, selection ticket: Int? = nil) {
+        if let ticket, ticket != generation { return }
         let slots = allowance?.entryPhotoRemaining ?? 3
         guard queued.count < slots else {
             notice = JournalCopy.photoLimit

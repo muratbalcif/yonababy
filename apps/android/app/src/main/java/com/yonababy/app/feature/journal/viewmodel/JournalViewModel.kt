@@ -143,7 +143,7 @@ class JournalViewModel @Inject constructor(
         photoAdGeneration += 1
         photoSession.clear()
         publishPhoto()
-        stateFlow.update { it.copy(selected = null, editing = true, error = null, confirmDelete = false, photos = emptyList()) }
+        stateFlow.update { it.copy(selected = null, editing = true, error = null, confirmDelete = false, photos = emptyList(), savingPhoto = false, photoPickerRequest = 0) }
     }
 
     fun startEdit() {
@@ -164,7 +164,7 @@ class JournalViewModel @Inject constructor(
         photoAdGeneration += 1
         photoSession.clear()
         publishPhoto()
-        stateFlow.update { it.copy(editing = false, error = null) }
+        stateFlow.update { it.copy(editing = false, error = null, savingPhoto = false, photoPickerRequest = 0) }
     }
 
     fun backToList() = stateFlow.update { it.copy(selected = null, editing = false, confirmDelete = false, error = null) }
@@ -228,17 +228,20 @@ class JournalViewModel @Inject constructor(
 
     private fun choosePhoto() {
         if (photoAdStarted || stateFlow.value.photoChallenge != null || stateFlow.value.savingPhoto || stateFlow.value.loading) return
+        val ticket = photoAdGeneration
         val entryId = stateFlow.value.selected?.id
         if (entryId == null) {
             viewModelScope.launch {
                 stateFlow.update { it.copy(savingPhoto = true, error = null) }
                 try {
-                    if (photoSession.requestDraftPickerReward()) {
+                    val openPicker = photoSession.requestDraftPickerReward()
+                    if (ticket != photoAdGeneration) return@launch
+                    if (openPicker) {
                         stateFlow.update { it.copy(photoPickerRequest = it.photoPickerRequest + 1) }
                     }
                     publishPhoto()
                 } finally {
-                    stateFlow.update { it.copy(savingPhoto = false) }
+                    if (ticket == photoAdGeneration) stateFlow.update { it.copy(savingPhoto = false) }
                 }
             }
             return
@@ -246,14 +249,16 @@ class JournalViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(savingPhoto = true, error = null) }
             try {
-                if (photoSession.requestPickerReward(entryId)) {
+                val openPicker = photoSession.requestPickerReward(entryId)
+                if (ticket != photoAdGeneration) return@launch
+                if (openPicker) {
                     stateFlow.update { it.copy(photoPickerRequest = it.photoPickerRequest + 1) }
                 }
                 publishPhoto()
             } catch (error: ApiException) {
-                stateFlow.update { it.copy(error = journalErrorCopy(error.status, error.message)) }
+                if (ticket == photoAdGeneration) stateFlow.update { it.copy(error = journalErrorCopy(error.status, error.message)) }
             } finally {
-                stateFlow.update { it.copy(savingPhoto = false) }
+                if (ticket == photoAdGeneration) stateFlow.update { it.copy(savingPhoto = false) }
             }
         }
     }

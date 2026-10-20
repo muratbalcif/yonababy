@@ -5,10 +5,25 @@ import com.yonababy.app.feature.journal.model.PhotoAllowance
 import com.yonababy.app.feature.journal.model.PhotoChallenge
 import com.yonababy.app.feature.journal.viewmodel.JournalPhotoSession
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.async
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.*
 import org.junit.Test
 
 class JournalPhotoConsentTest {
+    @Test fun lateAllowanceCannotReopenAClearedPhotoSession() = runBlocking {
+        val photos = ConsentPhotos(count = 1, pause = true)
+        val session = JournalPhotoSession(photos)
+        val request = async { session.requestPickerReward("old-entry") }
+        photos.started.await()
+        session.clear()
+        photos.release.complete(Unit)
+        assertFalse(request.await())
+        assertNull(session.allowance)
+        assertNull(session.challengeId)
+        assertFalse(session.isPickerRewardPending())
+    }
+
     @Test fun firstDraftPhotoDoesNotRequireAReward() = runBlocking {
         val session = JournalPhotoSession(ConsentPhotos())
         assertFalse(session.pickerNeedsReward(null))
@@ -70,10 +85,14 @@ class JournalPhotoConsentTest {
     }
 }
 
-private class ConsentPhotos(private val count: Int = 0) : JournalPhotoRepository {
-    override suspend fun allowance(entryId: String) = PhotoAllowance(
-        "2026-10-20", "2026-10-21", true, false, 0, false, count, 3 - count, 3, false,
-    )
+private class ConsentPhotos(private val count: Int = 0, private val pause: Boolean = false) : JournalPhotoRepository {
+    val started = CompletableDeferred<Unit>()
+    val release = CompletableDeferred<Unit>()
+    override suspend fun allowance(entryId: String): PhotoAllowance {
+        started.complete(Unit)
+        if (pause) release.await()
+        return PhotoAllowance("2026-10-20", "2026-10-21", true, false, 0, false, count, 3 - count, 3, false)
+    }
     override suspend fun challenge() = PhotoChallenge("unused", "unused")
     override suspend fun upload(entryId: String, jpeg: ByteArray) = Unit
 }

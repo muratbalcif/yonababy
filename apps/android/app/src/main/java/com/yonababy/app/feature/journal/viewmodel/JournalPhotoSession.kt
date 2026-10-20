@@ -30,6 +30,7 @@ class JournalPhotoSession(
     var challengeId: String? = null
         private set
     private var busy = false
+    private var generation = 0
     private var pickerRewardPending = false
     private var pickerCredits = 0
     private var draftRewardCredits = 0
@@ -49,6 +50,7 @@ class JournalPhotoSession(
     }
 
     fun clear() {
+        generation += 1
         queued.clear()
         sent.clear()
         notice = null
@@ -83,8 +85,13 @@ class JournalPhotoSession(
     }
 
     suspend fun requestPickerReward(entryId: String): Boolean {
-        refresh(entryId)
+        val ticket = generation
+        if (!refresh(entryId) || ticket != generation) return false
         val slot = allowance ?: return false
+        if (slot.entryPhotoRemaining <= queued.size) {
+            notice = JournalPhotoCopy.limit
+            return false
+        }
         // A completed ad grants one local picker opening, even when SSV is disabled.
         if (pickerCredits > 0) return true
         // The first photo in an entry is free, subsequent selections require an ad.
@@ -136,8 +143,12 @@ class JournalPhotoSession(
         return false
     }
 
-    suspend fun refresh(entryId: String) {
-        allowance = photos.allowance(entryId)
+    suspend fun refresh(entryId: String): Boolean {
+        val ticket = generation
+        val latest = photos.allowance(entryId)
+        if (ticket != generation) return false
+        allowance = latest
+        return true
     }
 
     suspend fun begin(entryId: String?): PhotoStep {
