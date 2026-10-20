@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="week_fruit_heading">Bu haftanın benzetmesi</string>
+    <string name="week_fruit_comparison">Bebeğin bu hafta yaklaşık bu büyüklükte.</string>
+    <string name="week_fruit_disclaimer">Çizim temsilidir ve gerçek boyutta değildir. Benzetme tıbbi ölçüm veya gelişim değerlendirmesi değildir.</string>
+</resources>
