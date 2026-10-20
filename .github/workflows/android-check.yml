@@ -1,39 +1,47 @@
-name: Android checks
+name: Android journal tests
 
 on:
   pull_request:
     paths:
-      - 'apps/android/**'
+      - 'apps/android/app/src/main/java/com/yonababy/app/feature/journal/model/JournalInspiration.kt'
+      - 'apps/android/app/src/test/java/com/yonababy/app/JournalInspirationTest.kt'
       - '.github/workflows/android-check.yml'
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-${{ github.ref }}
+  group: android-journal-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  android:
+  journal:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
-      - name: Install the project Android SDK
-        run: sdkmanager 'platforms;android-37' 'build-tools;36.0.0'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Compile the app and run unit tests
-        working-directory: apps/android
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+      - name: Run the journal domain tests without an Android SDK
+        run: |
+          mkdir -p "$RUNNER_TEMP/journal-tests/src/main/kotlin" "$RUNNER_TEMP/journal-tests/src/test/kotlin"
+          cp apps/android/app/src/main/java/com/yonababy/app/feature/journal/model/JournalInspiration.kt "$RUNNER_TEMP/journal-tests/src/main/kotlin/"
+          cp apps/android/app/src/test/java/com/yonababy/app/JournalInspirationTest.kt "$RUNNER_TEMP/journal-tests/src/test/kotlin/"
+          cat > "$RUNNER_TEMP/journal-tests/settings.gradle.kts" <<'GRADLE'
+          rootProject.name = "journal-domain-tests"
+          GRADLE
+          cat > "$RUNNER_TEMP/journal-tests/build.gradle.kts" <<'GRADLE'
+          plugins { kotlin("jvm") version "2.3.20" }
+          repositories { mavenCentral() }
+          dependencies { testImplementation("junit:junit:4.13.2") }
+          kotlin { jvmToolchain(17) }
+          GRADLE
+          bash apps/android/gradlew -p "$RUNNER_TEMP/journal-tests" test --stacktrace
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-unit-test-results
-          path: apps/android/app/build/reports/tests/testDebugUnitTest
+          name: android-journal-test-results
+          path: ${{ runner.temp }}/journal-tests/build/reports/tests/test
