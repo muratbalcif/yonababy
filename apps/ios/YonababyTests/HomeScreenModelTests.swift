@@ -88,7 +88,7 @@ final class HomeScreenModelTests: XCTestCase {
 
         repository.failure = APIFailure(status: 503, message: "alınamadı")
         await baby.openWeek(5)
-        XCTAssertEqual(baby.weekNotice, "alınamadı")
+        XCTAssertEqual(baby.weekNotice, "Gelişim notu alınamadı.")
         XCTAssertEqual(screen.board?.development, "Güncel")
 
         repository.failure = URLError(.notConnectedToInternet)

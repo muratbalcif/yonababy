@@ -28,6 +28,7 @@ struct JournalEditorView: View {
                     .lineLimit(4...8)
                     .yonababyField()
                     .accessibilityIdentifier("journal.body")
+                JournalInspirationView(text: $editor.body, busy: editor.busy || photos.busy)
                 TextField("2026-01-15", text: $editor.entryDate)
                     .textInputAutocapitalization(.never)
                     .yonababyField()

@@ -47,3 +47,6 @@ Apple Watch ve Wear OS ana ekranı koyu zemindedir. Marka, 280 güne bölünen i
 
 ## Kalite
 Erişilebilirlik, dinamik yazı boyutu, ekran okuyucu, ağ kesintisi ve sınırlı önbellek davranışı dikkate alınır.
+
+## Anı yazma önerileri
+Android ve iOS anı düzenleyicisinde metin alanının altında isteğe bağlı “Yazmaya ilham al” kartı bulunur. Bebeğime not, Bugünkü duygularım ve Fotoğrafın hikâyesi kategorilerinde aynı 15’er Türkçe başlangıç metni yerel olarak saklanır; internet, yeni API veya yapay zekâ servisi gerekmez. Kategori seçimi ve Başka öneri yalnız önizlemeyi değiştirir. Metne ekle, mevcut metni aynen koruyup iki satır sonu ile öneriyi sona ekler. Başlık, tür, tarih, duygu ve görseller değişmez; kaydetme yalnız Kaydet düğmesiyle yapılır. 4000 UTF-16 birimlik API sınırı aşılırsa metin kesilmez veya değiştirilmez, açıklama gösterilir. Kayıt/yükleme sürerken öneri kontrolleri kapalıdır. Metinler tıbbi sonuç veya gerçekleştiği bilinmeyen bir olayı olmuş gibi anlatmaz; duygu seçmeye veya olumlu hissetmeye zorlamaz.
