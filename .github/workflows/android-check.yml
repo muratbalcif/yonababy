@@ -3,7 +3,8 @@ name: Android journal tests
 on:
   pull_request:
     paths:
-      - 'apps/android/app/src/main/java/com/yonababy/app/feature/journal/model/JournalInspiration.kt'
+      - 'apps/android/app/src/main/java/com/yonababy/app/feature/journal/**'
+      - 'apps/android/app/src/test/java/com/yonababy/app/JournalPhotoConsentTest.kt'
       - 'apps/android/app/src/test/java/com/yonababy/app/JournalInspirationTest.kt'
       - '.github/workflows/android-check.yml'
 
@@ -30,13 +31,23 @@ jobs:
           mkdir -p "$RUNNER_TEMP/journal-tests/src/main/kotlin" "$RUNNER_TEMP/journal-tests/src/test/kotlin"
           cp apps/android/app/src/main/java/com/yonababy/app/feature/journal/model/JournalInspiration.kt "$RUNNER_TEMP/journal-tests/src/main/kotlin/"
           cp apps/android/app/src/test/java/com/yonababy/app/JournalInspirationTest.kt "$RUNNER_TEMP/journal-tests/src/test/kotlin/"
+          cp apps/android/app/src/main/java/com/yonababy/app/feature/journal/viewmodel/JournalPhotoSession.kt "$RUNNER_TEMP/journal-tests/src/main/kotlin/"
+          cp apps/android/app/src/main/java/com/yonababy/app/feature/journal/model/JournalPhoto.kt "$RUNNER_TEMP/journal-tests/src/main/kotlin/"
+          cp apps/android/app/src/main/java/com/yonababy/app/feature/journal/domain/repository/JournalPhotoRepository.kt "$RUNNER_TEMP/journal-tests/src/main/kotlin/"
+          cp apps/android/app/src/test/java/com/yonababy/app/JournalPhotoConsentTest.kt "$RUNNER_TEMP/journal-tests/src/test/kotlin/"
+          # Compile the unchanged exception declaration used by the photo session.
+          { echo 'package com.yonababy.app.api'; sed -n '/^class ApiException(/p' apps/android/app/src/main/java/com/yonababy/app/api/ApiJson.kt; } > "$RUNNER_TEMP/journal-tests/src/main/kotlin/ApiException.kt"
           cat > "$RUNNER_TEMP/journal-tests/settings.gradle.kts" <<'GRADLE'
           rootProject.name = "journal-domain-tests"
           GRADLE
           cat > "$RUNNER_TEMP/journal-tests/build.gradle.kts" <<'GRADLE'
           plugins { kotlin("jvm") version "2.3.20" }
           repositories { mavenCentral() }
-          dependencies { testImplementation("junit:junit:4.13.2") }
+          dependencies {
+              implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")
+              testImplementation("junit:junit:4.13.2")
+          }
+          tasks.test { testLogging { events("passed", "skipped", "failed") } }
           kotlin { jvmToolchain(17) }
           GRADLE
           bash apps/android/gradlew -p "$RUNNER_TEMP/journal-tests" test --stacktrace

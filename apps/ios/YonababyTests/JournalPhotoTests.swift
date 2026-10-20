@@ -3,6 +3,102 @@ import XCTest
 
 @MainActor
 final class JournalPhotoTests: XCTestCase {
+    func testFirstPhotoOpensThePickerWithoutAnAd() async {
+        let repository = PhotoJournal()
+        let rewards = PhotoReward()
+        let model = JournalPhotoModel(journal: repository, rewards: rewards)
+        await model.requestPicker(entryId: nil)
+        XCTAssertTrue(model.pickerPresented)
+        XCTAssertFalse(model.confirmPhotoReward)
+        XCTAssertEqual(rewards.calls, 0)
+    }
+
+    func testSecondPhotoWaitsForExplicitConfirmation() async {
+        let rewards = PhotoReward()
+        let model = JournalPhotoModel(journal: PhotoJournal(), rewards: rewards)
+        model.stage(Data([1]))
+        await model.requestPicker(entryId: nil)
+        XCTAssertTrue(model.confirmPhotoReward)
+        XCTAssertFalse(model.pickerPresented)
+        XCTAssertEqual(rewards.calls, 0)
+        XCTAssertTrue(model.pickerNeedsReward)
+    }
+
+    func testCancellingConfirmationPreservesTheDraftAndDoesNotPlayAnAd() async {
+        let rewards = PhotoReward()
+        let model = JournalPhotoModel(journal: PhotoJournal(), rewards: rewards)
+        model.stage(Data([1]))
+        await model.requestPicker(entryId: nil)
+        model.cancelPhotoReward()
+        XCTAssertFalse(model.confirmPhotoReward)
+        XCTAssertFalse(model.pickerPresented)
+        XCTAssertEqual(model.queued, [Data([1])])
+        XCTAssertEqual(rewards.calls, 0)
+        XCTAssertNil(model.notice)
+    }
+
+    func testCompletedAdOpensOnePhotoPickerAndSaveDoesNotReplayIt() async {
+        let repository = PhotoJournal()
+        let rewards = PhotoReward()
+        let model = JournalPhotoModel(journal: repository, rewards: rewards)
+        model.stage(Data([1]))
+        await model.requestPicker(entryId: nil)
+        // SwiftUI dismisses the alert binding before its async action executes.
+        model.confirmPhotoReward = false
+        await model.approvePhotoReward()
+        XCTAssertEqual(rewards.calls, 1)
+        XCTAssertTrue(model.pickerPresented)
+        XCTAssertFalse(model.confirmPhotoReward)
+        model.pickerPresented = false
+        model.stage(Data([2]))
+        await model.submit(entryId: "entry")
+        XCTAssertEqual(repository.uploads, 2)
+        XCTAssertEqual(rewards.calls, 1)
+        XCTAssertNil(model.pending)
+        await model.requestPicker(entryId: "entry")
+        XCTAssertTrue(model.confirmPhotoReward)
+        XCTAssertEqual(rewards.calls, 1)
+    }
+
+    func testClosingPickerKeepsTheEarnedSelectionCredit() async {
+        let rewards = PhotoReward()
+        let model = JournalPhotoModel(journal: PhotoJournal(), rewards: rewards)
+        model.stage(Data([1]))
+        await model.requestPicker(entryId: nil)
+        await model.approvePhotoReward()
+        model.pickerPresented = false
+        await model.requestPicker(entryId: nil)
+        XCTAssertTrue(model.pickerPresented)
+        XCTAssertFalse(model.confirmPhotoReward)
+        XCTAssertFalse(model.pickerNeedsReward)
+        XCTAssertEqual(rewards.calls, 1)
+    }
+
+    func testUnavailableAdDoesNotOpenThePickerOrDiscardPhotos() async {
+        let rewards = PhotoReward()
+        rewards.result = .unavailable
+        let model = JournalPhotoModel(journal: PhotoJournal(), rewards: rewards)
+        model.stage(Data([1]))
+        await model.requestPicker(entryId: nil)
+        await model.approvePhotoReward()
+        XCTAssertFalse(model.pickerPresented)
+        XCTAssertEqual(model.queued, [Data([1])])
+        XCTAssertEqual(model.notice, JournalCopy.photoAdUnavailable)
+    }
+
+    func testRewardCannotReopenAnEditorThatWasCleared() async {
+        let rewards = PhotoReward()
+        let model = JournalPhotoModel(journal: PhotoJournal(), rewards: rewards)
+        model.stage(Data([1]))
+        await model.requestPicker(entryId: nil)
+        rewards.onWatch = { model.clear() }
+        await model.approvePhotoReward()
+        XCTAssertFalse(model.pickerPresented)
+        XCTAssertFalse(model.confirmPhotoReward)
+        XCTAssertTrue(model.queued.isEmpty)
+        XCTAssertFalse(model.busy)
+    }
+
     func testSavingSelectedPhotosDoesNotLaunchAnAdAgain() async {
         let repository = PhotoJournal()
         repository.allowance.rewardRequired = true
@@ -15,50 +111,7 @@ final class JournalPhotoTests: XCTestCase {
         XCTAssertEqual(repository.uploads, 2)
     }
 
-    func testFreePhotoUploadsWithoutAReward() async {
-        let repository = PhotoJournal()
-        let rewards = PhotoReward()
-        let model = JournalPhotoModel(journal: repository, rewards: rewards)
-        model.stage(Data([1, 2, 3]))
-        await model.submit(entryId: "entry")
-        XCTAssertEqual(repository.uploads, 1)
-        XCTAssertEqual(rewards.calls, 0)
-        XCTAssertNil(model.pending)
-    }
-
-    func testSpentFreePhotoAsksForARewardAndKeepsTheSelection() async {
-        let repository = PhotoJournal()
-        repository.allowance.freeAvailable = false
-        repository.allowance.freeUsed = true
-        repository.allowance.rewardRequired = true
-        let rewards = PhotoReward()
-        rewards.result = .unavailable
-        let model = JournalPhotoModel(journal: repository, rewards: rewards)
-        model.stage(Data([9]))
-        await model.submit(entryId: "entry")
-        XCTAssertEqual(repository.uploads, 0)
-        XCTAssertEqual(model.pending, Data([9]))
-        XCTAssertEqual(model.notice, JournalCopy.photoAdUnavailable)
-    }
-
-    func testUploadStartsOnlyAfterTheRewardIsVerified() async {
-        let repository = PhotoJournal()
-        repository.allowance.freeAvailable = false
-        repository.allowance.freeUsed = true
-        repository.allowance.rewardRequired = true
-        repository.allowance.rewardAvailable = 0
-        let rewards = PhotoReward()
-        rewards.result = .earned
-        rewards.onWatch = { repository.allowance.rewardAvailable = 1 }
-        let model = JournalPhotoModel(journal: repository, rewards: rewards)
-        model.stage(Data([4]))
-        await model.submit(entryId: "entry")
-        XCTAssertEqual(rewards.calls, 1)
-        XCTAssertEqual(repository.uploads, 1)
-        XCTAssertNil(model.pending)
-    }
-
-    func testAFailedUploadKeepsThePhotoAndReportsTheRight() async {
+    func testFailedUploadKeepsThePhotoAndExplainsStorageFailure() async {
         let repository = PhotoJournal()
         repository.uploadError = APIFailure(status: 503, message: "disk", code: "storage_not_configured")
         let model = JournalPhotoModel(journal: repository, rewards: PhotoReward())
@@ -68,68 +121,30 @@ final class JournalPhotoTests: XCTestCase {
         XCTAssertEqual(model.notice, "Fotoğraf yükleme hizmeti henüz hazır değil. Lütfen daha sonra tekrar deneyin.")
     }
 
-    func testASecondRewardCallbackDoesNotUploadTwice() async {
-        let repository = PhotoJournal()
-        repository.allowance.freeAvailable = false
-        repository.allowance.freeUsed = true
-        repository.allowance.rewardRequired = true
-        let rewards = PhotoReward()
-        rewards.result = .earned
-        rewards.onWatch = { repository.allowance.rewardAvailable = 1 }
-        let model = JournalPhotoModel(journal: repository, rewards: rewards)
-        model.stage(Data([8]))
-        await model.submit(entryId: "entry")
-        await model.submit(entryId: "entry")
-        XCTAssertEqual(repository.uploads, 1)
-        XCTAssertEqual(rewards.calls, 1)
-    }
-
-    func testThreePhotosDisableAnotherAdd() async {
+    func testThreePhotosDisableAnotherSelection() async {
         let repository = PhotoJournal()
         repository.allowance.entryPhotoCount = 3
         repository.allowance.entryPhotoRemaining = 0
-        repository.allowance.freeAvailable = false
-        repository.allowance.rewardRequired = false
-        let model = JournalPhotoModel(journal: repository, rewards: PhotoReward())
-        model.stage(Data([1]))
-        await model.refresh(entryId: "entry")
-        await model.submit(entryId: "entry")
-        XCTAssertEqual(repository.uploads, 0)
+        let rewards = PhotoReward()
+        let model = JournalPhotoModel(journal: repository, rewards: rewards)
+        await model.requestPicker(entryId: "entry")
+        XCTAssertFalse(model.pickerPresented)
+        XCTAssertFalse(model.confirmPhotoReward)
+        XCTAssertEqual(rewards.calls, 0)
         XCTAssertEqual(model.notice, JournalCopy.photoLimit)
-        XCTAssertEqual(model.summary, JournalCopy.photoLimit)
     }
 
-    func testExtraPhotosStayBehindAReward() async {
+    func testExistingPhotosRequireConfirmationBeforeAnotherSelection() async {
         let repository = PhotoJournal()
+        repository.allowance.entryPhotoCount = 1
+        repository.allowance.entryPhotoRemaining = 2
         let rewards = PhotoReward()
-        rewards.result = .unavailable
         let model = JournalPhotoModel(journal: repository, rewards: rewards)
-        model.stage(Data([1]))
-        model.stage(Data([2]))
-        model.stage(Data([3]))
-        model.stage(Data([4]))
-        XCTAssertEqual(model.queued.count, 3)
-        await model.submit(entryId: "entry")
-        XCTAssertEqual(repository.uploads, 1)
-        XCTAssertEqual(rewards.calls, 1)
-        XCTAssertEqual(model.pending, Data([2]))
-        XCTAssertEqual(model.notice, JournalCopy.photoAdUnavailable)
-    }
-
-    func testEachExtraPhotoUploadsAfterItsOwnReward() async {
-        let repository = PhotoJournal()
-        let rewards = PhotoReward()
-        rewards.result = .earned
-        rewards.onWatch = { repository.allowance.rewardAvailable = 1 }
-        let model = JournalPhotoModel(journal: repository, rewards: rewards)
-        model.stage(Data([1]))
-        model.stage(Data([2]))
-        model.stage(Data([3]))
-        await model.submit(entryId: "entry")
-        XCTAssertEqual(rewards.calls, 2)
-        XCTAssertEqual(repository.uploads, 3)
-        XCTAssertNil(model.pending)
-        XCTAssertEqual(model.sent, [Data([1]), Data([2]), Data([3])])
+        await model.requestPicker(entryId: "entry")
+        XCTAssertTrue(model.confirmPhotoReward)
+        XCTAssertTrue(model.pickerNeedsReward)
+        XCTAssertFalse(model.pickerPresented)
+        XCTAssertEqual(rewards.calls, 0)
     }
 }
 

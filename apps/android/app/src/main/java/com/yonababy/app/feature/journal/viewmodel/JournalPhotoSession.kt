@@ -95,6 +95,18 @@ class JournalPhotoSession(
         return false
     }
 
+    fun pickerNeedsReward(entryId: String?): Boolean = if (entryId == null) {
+        queued.size + sent.size > draftRewardCredits
+    } else {
+        pickerCredits == 0 && (allowance?.entryPhotoCount ?: sent.size) + queued.size > 0
+    }
+
+    fun cancelReward() {
+        pickerRewardPending = false
+        challengeId = null
+        notice = null
+    }
+
     fun isPickerRewardPending() = pickerRewardPending
 
     suspend fun completePickerReward(entryId: String, earned: Boolean): Boolean {

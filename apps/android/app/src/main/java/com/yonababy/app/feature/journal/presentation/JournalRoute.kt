@@ -1,5 +1,10 @@
 package com.yonababy.app.feature.journal.presentation
 
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,10 +43,27 @@ fun JournalRoute(
             model.open(entry)
         }
     }
-    LaunchedEffect(state.photoChallenge) {
-        val challenge = state.photoChallenge ?: return@LaunchedEffect
+    if (state.photoChallenge != null && !state.photoRewardApproved) {
+        AlertDialog(
+            onDismissRequest = { model.onEvent(JournalEvent.CancelPhotoReward) },
+            title = { Text(stringResource(R.string.journal_photo_ad_title)) },
+            text = { Text(stringResource(R.string.journal_photo_ad_message)) },
+            confirmButton = {
+                TextButton(onClick = { model.onEvent(JournalEvent.ConfirmPhotoReward) }) {
+                    Text(stringResource(R.string.journal_photo_watch_add))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { model.onEvent(JournalEvent.CancelPhotoReward) }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
+    }
+    LaunchedEffect(state.photoChallenge, state.photoRewardApproved) {
+        val ticket = model.claimPhotoAd() ?: return@LaunchedEffect
         playPhoto("") { earned ->
-            model.onEvent(JournalEvent.RewardClosed(earned))
+            model.completePhotoAd(ticket, earned)
         }
     }
     JournalScreen(state, guest, babyName, userId, onBack, model::onEvent)

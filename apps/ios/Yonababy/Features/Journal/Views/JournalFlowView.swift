@@ -17,7 +17,7 @@ struct JournalFlowView: View {
             if editor.editing {
                 editorScreen
             } else if detail.entry != nil {
-                JournalDetailView(detail: detail, babyName: babyName, onEdit: { if let entry = detail.entry { editor.beginEdit(entry) } }, onBack: { detail.reset() })
+                JournalDetailView(detail: detail, babyName: babyName, onEdit: { if let entry = detail.entry { photos.clear(); editor.beginEdit(entry) } }, onBack: { detail.reset() })
             } else {
                 JournalListView(list: list, guest: guest, onOpen: { detail.open($0) }, onCreate: beginCreate, onClose: onClose)
             }

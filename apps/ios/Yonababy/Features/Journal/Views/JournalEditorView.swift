@@ -44,7 +44,7 @@ struct JournalEditorView: View {
                 if editor.busy {
                     ProgressView("Kaydediliyor")
                 }
-                PrimaryButton(title: "Kaydet", enabled: editor.canSave() && !editor.busy, action: onSave)
+                PrimaryButton(title: "Kaydet", enabled: editor.canSave() && !editor.busy && !photos.busy && !photos.confirmPhotoReward && !photos.pickerPresented, action: onSave)
                 SecondaryButton(title: "Vazgeç", enabled: !editor.busy, action: onClose)
             }
             .padding(20)
@@ -97,14 +97,25 @@ struct JournalEditorView: View {
                 }
             }
         }
-        PhotosPicker(selection: $photoItems, maxSelectionCount: max(photoRoom, 1), matching: .images) {
-            Text("Fotoğraf veya ultrason seç")
+        Button {
+            Task { await photos.requestPicker(entryId: editor.existing?.id) }
+        } label: {
+            Text(photos.pickerNeedsReward ? "Reklam izle, fotoğraf ekle" : "Fotoğraf veya ultrason seç")
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(.bordered)
-        .disabled(photoRoom == 0)
+        .disabled(photoRoom == 0 || photos.busy || editor.busy)
+        .photosPicker(isPresented: $photos.pickerPresented, selection: $photoItems, maxSelectionCount: 1, matching: .images)
+        .alert("Bir fotoğraf daha ekle", isPresented: $photos.confirmPhotoReward) {
+            Button("Reklam izle, fotoğraf ekle") {
+                Task { await photos.approvePhotoReward() }
+            }
+            Button("Vazgeç", role: .cancel) { photos.cancelPhotoReward() }
+        } message: {
+            Text("Bu anıya ikinci ve sonraki fotoğrafları eklemek için bir ödüllü reklam izlemen gerekir. Reklamı tamamladıktan sonra bir fotoğraf seçebilirsin. Devam etmek ister misin?")
+        }
         if photos.pending != nil {
-            Text(photos.allowance?.rewardRequired == true ? JournalCopy.photoWatch : "Seçilen görseller Kaydet ile yüklenir. Ücretsiz haktan sonraki her görsel reklam ister.")
+            Text("Seçilen görseller Kaydet ile yüklenir. Kaydederken yeniden reklam açılmaz.")
                 .font(YonababyFont.bodySmall)
                 .foregroundStyle(YonababyColor.muted)
         }

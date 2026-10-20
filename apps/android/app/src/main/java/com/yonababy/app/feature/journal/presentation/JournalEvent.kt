@@ -22,6 +22,8 @@ sealed interface JournalEvent {
     data class StagePhoto(val bytes: ByteArray) : JournalEvent
     data object AddPhoto : JournalEvent
     data object ChoosePhoto : JournalEvent
+    data object CancelPhotoReward : JournalEvent
+    data object ConfirmPhotoReward : JournalEvent
     data object PickerOpened : JournalEvent
     data class RewardClosed(val earned: Boolean) : JournalEvent
 }
