@@ -139,6 +139,7 @@ fun WeekDetail(
         state.future?.let { Text(it, style = BodyLarge, color = MutedInk) }
         WeekHeading(state.week, trimester)
         BabyIllustration(state.week)
+        com.yonababy.app.feature.pregnancy.model.WeekFruit.forWeek(state.week)?.let { WeekFruitCard(it) }
         state.size?.let { Measurements(it) }
         var section by remember(state.week) { mutableStateOf("bebek") }
         SectionTabs(section) { section = it }
@@ -194,7 +195,7 @@ private fun WeekHeading(week: Int, trimester: Int?) {
 
 @Composable
 private fun weekLine(state: PregnancyUiState): String {
-    val name = state.size?.comparisonName
+    val name = com.yonababy.app.feature.pregnancy.model.WeekFruit.forWeek(state.week)?.name ?: state.size?.comparisonName
     return if (name.isNullOrBlank()) {
         stringResource(R.string.week_number, state.week)
     } else {

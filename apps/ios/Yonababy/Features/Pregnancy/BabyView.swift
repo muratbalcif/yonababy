@@ -98,7 +98,7 @@ struct BabyView: View {
 
     private var shareText: String {
         let week = shownWeek ?? 0
-        let name = page?.size?.comparisonName.nilIfEmpty
+        let name = WeekFruit.forWeek(week)?.name ?? page?.size?.comparisonName.nilIfEmpty
         var lines = [name == nil ? "\(week). hafta" : "\(week). hafta · \(name ?? "")"]
         if let size = page?.size, page?.timing != "unknown" {
             lines.append("Yaklaşık boy: \(baby.lengthAmount(size.length))")
@@ -205,6 +205,7 @@ struct BabyView: View {
         }
         titleBlock(week)
         illustration(week)
+        if let fruit = WeekFruit.forWeek(week) { WeekFruitCard(fruit: fruit) }
         if let size = page?.size, page?.timing != "unknown" {
             measurements(size)
         }
