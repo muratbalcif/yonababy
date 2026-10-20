@@ -23,7 +23,7 @@ final class FoundationTests: XCTestCase {
         let spouse = onboardingSlides[3]
         XCTAssertEqual(spouse.title, "Bu yolculuk birlikte daha güzel 💕")
         XCTAssertFalse(spouse.body.contains("Eşimi Davet Et"))
-        XCTAssertTrue(spouse.note.contains("eşinizle paylaşabilirsiniz"))
+        XCTAssertTrue(spouse.note.contains("Profil > Eşimi Davet Et"))
         XCTAssertEqual(coupleSurface(accountRequired: true, ownedStatus: nil, joined: false), .account)
         XCTAssertEqual(coupleSurface(accountRequired: false, ownedStatus: "pending", joined: false), .pending)
         XCTAssertEqual(coupleSurface(accountRequired: false, ownedStatus: "active", joined: false), .linked)

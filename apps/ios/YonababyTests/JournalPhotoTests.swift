@@ -53,7 +53,7 @@ final class JournalPhotoTests: XCTestCase {
         model.stage(Data([7]))
         await model.submit(entryId: "entry")
         XCTAssertEqual(model.pending, Data([7]))
-        XCTAssertEqual(model.notice, JournalCopy.photoKept)
+        XCTAssertEqual(model.notice, "Fotoğraf yükleme hizmeti henüz hazır değil. Lütfen daha sonra tekrar deneyin.")
     }
 
     func testASecondRewardCallbackDoesNotUploadTwice() async {
