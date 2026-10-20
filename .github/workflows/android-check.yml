@@ -6,6 +6,8 @@ on:
       - 'apps/android/app/src/main/java/com/yonababy/app/feature/journal/**'
       - 'apps/android/app/src/test/java/com/yonababy/app/JournalPhotoConsentTest.kt'
       - 'apps/android/app/src/test/java/com/yonababy/app/JournalInspirationTest.kt'
+      - 'apps/android/app/src/main/java/com/yonababy/app/feature/pregnancy/**'
+      - 'apps/android/app/src/test/java/com/yonababy/app/WeekFruitTest.kt'
       - '.github/workflows/android-check.yml'
 
 permissions:
@@ -37,6 +39,8 @@ jobs:
           cp apps/android/app/src/test/java/com/yonababy/app/JournalPhotoConsentTest.kt "$RUNNER_TEMP/journal-tests/src/test/kotlin/"
           # Compile the unchanged exception declaration used by the photo session.
           { echo 'package com.yonababy.app.api'; sed -n '/^class ApiException(/p' apps/android/app/src/main/java/com/yonababy/app/api/ApiJson.kt; } > "$RUNNER_TEMP/journal-tests/src/main/kotlin/ApiException.kt"
+          cp apps/android/app/src/main/java/com/yonababy/app/feature/pregnancy/model/WeekFruit.kt "$RUNNER_TEMP/journal-tests/src/main/kotlin/"
+          cp apps/android/app/src/test/java/com/yonababy/app/WeekFruitTest.kt "$RUNNER_TEMP/journal-tests/src/test/kotlin/"
           cat > "$RUNNER_TEMP/journal-tests/settings.gradle.kts" <<'GRADLE'
           rootProject.name = "journal-domain-tests"
           GRADLE
