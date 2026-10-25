@@ -35,6 +35,7 @@ class JournalPhotoSession(
     private var pickerCredits = 0
     private var draftRewardCredits = 0
     private var draftRewardPendingVerification = 0
+    private var rewardCountBeforeAd = 0
 
     fun previews(): List<ByteArray> = sent + queued
 
@@ -66,16 +67,18 @@ class JournalPhotoSession(
         refresh("")
         val free = allowance?.freePhotoRemaining ?: 0
         if (queued.size + sent.size < free + draftRewardCredits) return true
+        rewardCountBeforeAd = allowance?.rewardAvailable ?: 0
+        val challenge = photos.challenge()
         pickerRewardPending = true
-        challengeId = "local-photo-reward"
+        challengeId = challenge.customData
         notice = JournalPhotoCopy.watch
         return false
     }
 
-    fun completeDraftPickerReward(earned: Boolean): Boolean {
+    suspend fun completeDraftPickerReward(earned: Boolean): Boolean {
         pickerRewardPending = false
         challengeId = null
-        if (!earned) {
+        if (!earned || !awaitVerifiedCredit()) {
             notice = JournalPhotoCopy.adUnavailable
             return false
         }
@@ -95,8 +98,10 @@ class JournalPhotoSession(
         // A completed ad grants one local picker opening, even when SSV is disabled.
         if (pickerCredits > 0) return true
         if (queued.size < slot.freePhotoRemaining) return true
+        rewardCountBeforeAd = allowance?.rewardAvailable ?: 0
+        val challenge = photos.challenge()
         pickerRewardPending = true
-        challengeId = "local-photo-reward"
+        challengeId = challenge.customData
         notice = JournalPhotoCopy.watch
         return false
     }
@@ -122,10 +127,23 @@ class JournalPhotoSession(
             notice = JournalPhotoCopy.adUnavailable
             return false
         }
-        // The ad SDK has already reported the reward. Do not poll server SSV.
+        if (!awaitVerifiedCredit()) {
+            notice = "Reklam doğrulaması henüz alınamadı. Daha sonra tekrar dene."
+            return false
+        }
         pickerCredits += 1
         notice = null
         return true
+    }
+
+    private suspend fun awaitVerifiedCredit(): Boolean {
+        val baseline = rewardCountBeforeAd
+        repeat(12) {
+            kotlinx.coroutines.delay(1000)
+            refresh("")
+            if ((allowance?.rewardAvailable ?: 0) > baseline) return true
+        }
+        return false
     }
 
     suspend fun awaitDraftRewards(entryId: String): Boolean {
