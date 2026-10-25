@@ -35,6 +35,7 @@ class JournalPhotoSession(
     private var pickerCredits = 0
     private var draftRewardCredits = 0
     private var draftRewardPendingVerification = 0
+    private var rewardCountBeforeAd = 0
 
     fun previews(): List<ByteArray> = sent + queued
 
@@ -66,6 +67,7 @@ class JournalPhotoSession(
         refresh("")
         val free = allowance?.freePhotoRemaining ?: 0
         if (queued.size + sent.size < free + draftRewardCredits) return true
+        rewardCountBeforeAd = allowance?.rewardAvailable ?: 0
         val challenge = photos.challenge()
         pickerRewardPending = true
         challengeId = challenge.customData
@@ -96,6 +98,7 @@ class JournalPhotoSession(
         // A completed ad grants one local picker opening, even when SSV is disabled.
         if (pickerCredits > 0) return true
         if (queued.size < slot.freePhotoRemaining) return true
+        rewardCountBeforeAd = allowance?.rewardAvailable ?: 0
         val challenge = photos.challenge()
         pickerRewardPending = true
         challengeId = challenge.customData
@@ -134,7 +137,7 @@ class JournalPhotoSession(
     }
 
     private suspend fun awaitVerifiedCredit(): Boolean {
-        val baseline = allowance?.rewardAvailable ?: 0
+        val baseline = rewardCountBeforeAd
         repeat(12) {
             kotlinx.coroutines.delay(1000)
             refresh("")
