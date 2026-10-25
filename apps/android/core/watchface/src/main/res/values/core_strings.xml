@@ -1,0 +1,29 @@
+<resources>
+    <string name="loc_watchface_doguma_gun_kaldi">"Doğuma %1$s gün kaldı"</string>
+    <string name="loc_watchface_tahmini_dogum_gunu">"Tahmini doğum günü"</string>
+    <string name="loc_watchface_tahmini_dogum_tarihi_gecti">"Tahmini doğum tarihi geçti"</string>
+    <string name="loc_watchface_hamilelik_anilarin_duruyor">"Hamilelik anıların duruyor."</string>
+    <string name="loc_watchface_bu_haftaya_ait_gelisim_bilgisi_su_anda_bulunmuyor">"Bu haftaya ait gelişim bilgisi şu anda bulunmuyor."</string>
+    <string name="loc_watchface_hafta">"%1$s. Hafta"</string>
+    <string name="loc_watchface_hafta_gun">"%1$s hafta %2$s gün"</string>
+    <string name="loc_watchface_">"%1$s+%2$s"</string>
+    <string name="loc_watchface_oca">"Oca"</string>
+    <string name="loc_watchface_sub">"Şub"</string>
+    <string name="loc_watchface_mar">"Mar"</string>
+    <string name="loc_watchface_nis">"Nis"</string>
+    <string name="loc_watchface_may">"May"</string>
+    <string name="loc_watchface_haz">"Haz"</string>
+    <string name="loc_watchface_tem">"Tem"</string>
+    <string name="loc_watchface_agu">"Ağu"</string>
+    <string name="loc_watchface_eyl">"Eyl"</string>
+    <string name="loc_watchface_eki">"Eki"</string>
+    <string name="loc_watchface_kas">"Kas"</string>
+    <string name="loc_watchface_ara">"Ara"</string>
+    <string name="loc_watchface_son_guncelleme">"Son güncelleme %1$s %2$s %3$s:%4$s"</string>
+    <string name="loc_dhikr_name_subhanallah">Subhanallah</string>
+    <string name="loc_dhikr_name_elhamdulillah">Elhamdulillah</string>
+    <string name="loc_dhikr_name_allahu_ekber">Allahu Ekber</string>
+    <string name="loc_dhikr_name_la_ilahe_illallah">La ilahe illallah</string>
+    <string name="loc_dhikr_name_salavat">Salavat</string>
+    <string name="loc_dhikr_name_estagfirullah">Estağfirullah</string>
+</resources>

@@ -1,0 +1,17 @@
+{
+  "sourceLanguage": "tr",
+  "strings": {
+    "CFBundleDisplayName": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YonaBaby"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
