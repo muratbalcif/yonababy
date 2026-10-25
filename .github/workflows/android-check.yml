@@ -1,0 +1,62 @@
+name: Android journal tests
+
+on:
+  pull_request:
+    paths:
+      - 'apps/android/app/src/main/java/com/yonababy/app/feature/journal/**'
+      - 'apps/android/app/src/test/java/com/yonababy/app/JournalPhotoConsentTest.kt'
+      - 'apps/android/app/src/test/java/com/yonababy/app/JournalInspirationTest.kt'
+      - 'apps/android/app/src/main/java/com/yonababy/app/feature/pregnancy/**'
+      - 'apps/android/app/src/test/java/com/yonababy/app/WeekFruitTest.kt'
+      - '.github/workflows/android-check.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-journal-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  journal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run the journal domain tests without an Android SDK
+        run: |
+          mkdir -p "$RUNNER_TEMP/journal-tests/src/main/kotlin" "$RUNNER_TEMP/journal-tests/src/test/kotlin"
+          cp apps/android/app/src/main/java/com/yonababy/app/feature/journal/model/JournalInspiration.kt "$RUNNER_TEMP/journal-tests/src/main/kotlin/"
+          cp apps/android/app/src/test/java/com/yonababy/app/JournalInspirationTest.kt "$RUNNER_TEMP/journal-tests/src/test/kotlin/"
+          cp apps/android/app/src/main/java/com/yonababy/app/feature/journal/viewmodel/JournalPhotoSession.kt "$RUNNER_TEMP/journal-tests/src/main/kotlin/"
+          cp apps/android/app/src/main/java/com/yonababy/app/feature/journal/model/JournalPhoto.kt "$RUNNER_TEMP/journal-tests/src/main/kotlin/"
+          cp apps/android/app/src/main/java/com/yonababy/app/feature/journal/domain/repository/JournalPhotoRepository.kt "$RUNNER_TEMP/journal-tests/src/main/kotlin/"
+          cp apps/android/app/src/test/java/com/yonababy/app/JournalPhotoConsentTest.kt "$RUNNER_TEMP/journal-tests/src/test/kotlin/"
+          # Compile the unchanged exception declaration used by the photo session.
+          { echo 'package com.yonababy.app.api'; sed -n '/^class ApiException(/p' apps/android/app/src/main/java/com/yonababy/app/api/ApiJson.kt; } > "$RUNNER_TEMP/journal-tests/src/main/kotlin/ApiException.kt"
+          cp apps/android/app/src/main/java/com/yonababy/app/feature/pregnancy/model/WeekFruit.kt "$RUNNER_TEMP/journal-tests/src/main/kotlin/"
+          cp apps/android/app/src/test/java/com/yonababy/app/WeekFruitTest.kt "$RUNNER_TEMP/journal-tests/src/test/kotlin/"
+          cat > "$RUNNER_TEMP/journal-tests/settings.gradle.kts" <<'GRADLE'
+          rootProject.name = "journal-domain-tests"
+          GRADLE
+          cat > "$RUNNER_TEMP/journal-tests/build.gradle.kts" <<'GRADLE'
+          plugins { kotlin("jvm") version "2.3.20" }
+          repositories { mavenCentral() }
+          dependencies {
+              implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")
+              testImplementation("junit:junit:4.13.2")
+          }
+          tasks.test { testLogging { events("passed", "skipped", "failed") } }
+          kotlin { jvmToolchain(17) }
+          GRADLE
+          bash apps/android/gradlew -p "$RUNNER_TEMP/journal-tests" test --stacktrace
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-journal-test-results
+          path: ${{ runner.temp }}/journal-tests/build/reports/tests/test

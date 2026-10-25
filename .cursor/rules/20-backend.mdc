@@ -1,0 +1,69 @@
+---
+
+description: NestJS API, PostgreSQL ve Prisma geliştirme kuralları
+globs: **/api/**, **/backend/**, **/prisma/**, **/*.service.ts, **/*.controller.ts
+alwaysApply: false
+------------------
+
+# yonababy Backend Rules
+
+## Teknoloji
+
+* Backend geliştirmelerinde NestJS ve TypeScript kullan.
+* Veritabanı işlemlerinde PostgreSQL ve Prisma tercihlerini takip et.
+* Projede mevcut modül ve klasör yapısını koru.
+* Yeni bağımlılık eklemeden önce mevcut kütüphaneleri incele.
+
+## Katman Yapısı
+
+* Controller katmanı HTTP isteklerini karşılar ve yanıtları yönetir.
+* Service katmanı iş kurallarını yürütür.
+* DTO katmanı istek ve yanıt veri yapılarını tanımlar.
+* Prisma erişimini ilgili servis veya repository sorumluluğunda tut.
+* Controller içine iş kuralı yerleştirme.
+
+## Validasyon ve Hata Yönetimi
+
+* İstek verilerini DTO ve doğrulama katmanında kontrol et.
+* İstemciden gelen verilere güvenme.
+* Hataları standart bir yapıda döndür.
+* Hata yanıtlarında token, kişisel veri veya iç sistem ayrıntısı sızdırma.
+* Beklenmeyen hataları kontrollü şekilde ele al.
+
+## Kimlik ve Yetkilendirme
+
+* Kimlik doğrulama ile kaynak bazlı yetkilendirmeyi ayrı kontrol et.
+* Kullanıcıya ait her kayıtta sahiplik kontrolü yap.
+* Yalnızca kayıt ID'sini bilmek erişim hakkı sağlamamalı.
+* Admin işlemlerinde rol ve izin kontrolü uygula.
+* IDOR riskini özellikle incele ve test et.
+
+## Veritabanı
+
+* Prisma sorgularında yalnızca gerekli alanları getir.
+* Liste uçlarında sayfalama kullan.
+* Sorgu performansını ve indeks ihtiyacını değerlendir.
+* Şema değişikliklerinde migration üret.
+* Uygulanmış migration geçmişini değiştirme.
+* Veri bütünlüğünü veritabanı kısıtlarıyla destekle.
+
+## Ödeme ve Abonelik
+
+* Abonelik durumunu istemciden gelen değerle kesinleştirme.
+* Satın alımları sunucu tarafında doğrula.
+* Webhook olaylarının tekrar gelebileceğini varsay.
+* Ödeme ve abonelik işlemlerini idempotent tasarla.
+* Ücretli özellik erişimini sunucu tarafında kontrol et.
+
+## Test
+
+* Servisler için birim testleri yaz.
+* Kritik API uçları için entegrasyon testleri ekle.
+* Yetkisiz erişim, geçersiz girdi ve sınır durumlarını kapsa.
+* Ödeme, kullanıcı verisi ve gebelik tarihi hesaplarını özellikle test et.
+
+## İlgili Dokümanlar
+
+* `docs/06-api/API_CONTRACT.md`
+* `docs/05-data/DATABASE_MODEL.md`
+* `docs/10-security/SECURITY_PRIVACY.md`

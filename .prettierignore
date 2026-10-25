@@ -1,0 +1,12 @@
+node_modules
+dist
+.next
+.expo
+coverage
+pnpm-lock.yaml
+apps/api/src/generated
+apps/mobile/assets
+docs
+.cursor
+AGENTS.md
+apps/admin/next-env.d.ts

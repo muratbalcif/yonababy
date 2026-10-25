@@ -1,0 +1,418 @@
+{"tr": "+  Yeni anı ekle", "key": "add_new_memory", "en": "+  Add a new memory"}
+{"tr": "Ad", "key": "common_given_name", "en": "First name"}
+{"tr": "Adım 3 / 3", "key": "step", "en": "Step 3 of 3"}
+{"tr": "Aklında bir soru mu var?", "key": "there_question_mind", "en": "Is there a question on your mind?"}
+{"tr": "Ana sayfaya geç", "key": "go_home_page", "en": "Go to the home page"}
+{"tr": "Anne Günlüğüm", "key": "my_journal", "en": "My journal"}
+{"tr": "Anne ve bebeği", "key": "mother_baby", "en": "Mother and baby"}
+{"tr": "Anı defteri", "key": "memory_book", "en": "Memory book"}
+{"tr": "Anı fotoğrafı", "key": "memory_photo", "en": "Memory photo"}
+{"tr": "Anılar bu misafir hesabında durur. Hesabını oluşturursan aynı kayıtlar kalır. Başka bir hesapla giriş bu anıları taşımaz.", "key": "memories_stay_guest_account_if_create", "en": "Memories stay on this guest account. If you create your account, the same records remain. Signing in with another account does not bring these memories along."}
+{"tr": "Anıyı aç", "key": "open_memory", "en": "Open the memory"}
+{"tr": "Ara", "key": "common_search", "en": "Search"}
+{"tr": "Aramayı temizle", "key": "clear_search", "en": "Clear search"}
+{"tr": "Arttır", "key": "increase", "en": "Increase"}
+{"tr": "Ayarlar", "key": "settings", "en": "Settings"}
+{"tr": "Ayarları Aç", "key": "open_settings", "en": "Open Settings"}
+{"tr": "Ayarları aç", "key": "open_settings_lower", "en": "Open settings"}
+{"tr": "Ayet ve dualarda Arapça yazıyı göster", "key": "show_arabic_script_verses_prayers", "en": "Show the Arabic script in verses and prayers"}
+{"tr": "Ayeti oku", "key": "read_verse", "en": "Read the verse"}
+{"tr": "Ayrıl", "key": "leave", "en": "Leave"}
+{"tr": "Aç", "key": "open", "en": "Open"}
+{"tr": "Açık", "key": "common_on", "en": "On"}
+{"tr": "Açık kategori yok.", "key": "there_no_open_category", "en": "There is no open category."}
+{"tr": "Açıklama", "key": "description", "en": "Description"}
+{"tr": "BENİM YOLCULUĞUM", "key": "my_journey", "en": "MY JOURNEY"}
+{"tr": "BU HAFTA", "key": "week", "en": "THIS WEEK"}
+{"tr": "Bağlama, hesap ekranındaki Google düğmesiyle ve doğrulanmış e-postayla yapılır.", "key": "linking_done_google_button_account_screen", "en": "Linking is done from the Google button on the account screen, with a verified email."}
+{"tr": "Başka bir filtre seçebilir veya tüm kayıtlarına dönebilirsin.", "key": "spirit_favorites_filtered_empty", "en": "Choose another filter, or go back to everything you saved."}
+{"tr": "Başlık", "key": "title", "en": "Title"}
+{"tr": "Başlık ve metinde aranır. Gizli ve silinmiş konular listelenmez.", "key": "title_text_searched_hidden_deleted_topics", "en": "The title and text are searched. Hidden and deleted topics are not listed."}
+{"tr": "Bebek gelişimi", "key": "baby_development", "en": "Baby development"}
+{"tr": "Bebekte bu hafta", "key": "baby_week", "en": "For the baby this week"}
+{"tr": "Bebeğim", "key": "my_baby", "en": "My baby"}
+{"tr": "Bebeğime Not", "key": "note_my_baby", "en": "A note for my baby"}
+{"tr": "Bebeğin adı", "key": "babys_name", "en": "Baby's name"}
+{"tr": "Bebeğin bu hafta", "key": "baby_this_week", "en": "Your baby this week"}
+{"tr": "Bebeğin gelişimi", "key": "babys_development", "en": "Your baby's development"}
+{"tr": "Bebeğine bir isim vermek ister misin?", "key": "would_like_give_baby_name", "en": "Would you like to give your baby a name?"}
+{"tr": "Bebeğini nasıl hayal ediyorsun?", "key": "how_do_picture_baby", "en": "How do you picture your baby?"}
+{"tr": "Bebeğinin gelişimini doğru haftada takip edebilmen için bir tarih seç. Haftayı sunucu hesaplar.", "key": "choose_date_so_can_follow_babys", "en": "Choose a date so you can follow your baby's development in the right week. The week is calculated on the server."}
+{"tr": "Benim Zikirlerim", "key": "my_dhikr", "en": "My dhikr"}
+{"tr": "Beğendiğin dua, ayet ve yazıları daha sonra kolayca bulmak için kaydedebilirsin.", "key": "save_prayers_verses_writings_love_so", "en": "Save the prayers, verses, and writings you love so you can find them again."}
+{"tr": "Bildirim ayarları", "key": "notification_settings", "en": "Notification settings"}
+{"tr": "Bildirim izni kapalı. Hatırlatmalar kaydedilir, telefon bildirimi gösterilmez.", "key": "notification_permission_off_reminders_saved_but", "en": "Notification permission is off. Reminders are saved, but the phone does not show a notification."}
+{"tr": "Bildirim izni kapalı. NUR'dan bildirim alabilmek için cihaz ayarlarından bildirimleri açmalısın.", "key": "notification_permission_off_hear_nur_turn", "en": "Notification permission is off. To hear from NUR, turn on notifications in your device settings."}
+{"tr": "Bildirim işlemleri", "key": "notification_actions", "en": "Notification actions"}
+{"tr": "Bildirim saatini kaydet", "key": "save_notification_time", "en": "Save the notification time"}
+{"tr": "Bildirimi sil?", "key": "delete_notification", "en": "Delete the notification?"}
+{"tr": "Bildirimler", "key": "notifications", "en": "Notifications"}
+{"tr": "Bildirimler yüklenemedi", "key": "notifications_could_not_loaded", "en": "Notifications could not be loaded"}
+{"tr": "Bildirimler yükleniyor", "key": "loading_notifications", "en": "Loading notifications"}
+{"tr": "Bildirimleri Aç", "key": "turn_notifications", "en": "Turn on notifications"}
+{"tr": "Bildirimlerle yolculuğunu takip et", "key": "follow_journey_notifications", "en": "Follow your journey with notifications"}
+{"tr": "Bir Ayet", "key": "verse", "en": "A verse"}
+{"tr": "Bir tarihi seç. Diğeri ve hafta, kayıtlı gebelik hesabıyla güncellenir.", "key": "choose_one_date_other_date_week", "en": "Choose one date. The other date and the week are updated from the saved pregnancy calculation."}
+{"tr": "Bitiş tarihi", "key": "end_date", "en": "End date"}
+{"tr": "Bu anı misafir hesabına bağlıdır.", "key": "memory_belongs_guest_account", "en": "This memory belongs to the guest account."}
+{"tr": "Bu anı silinsin mi?", "key": "delete_memory", "en": "Delete this memory?"}
+{"tr": "Bu anıyı silmek istediğine emin misin?", "key": "sure_want_delete_memory", "en": "Are you sure you want to delete this memory?"}
+{"tr": "Bu ayarlar yalnız bu alandaki okuma düzenini değiştirir. İçerik metni eklemez.", "key": "these_settings_only_change_how_read", "en": "These settings only change how you read in this area. They do not add to the text."}
+{"tr": "Bu başlık teşhis, tedavi veya dinî hüküm değildir.", "key": "title_not_diagnosis_treatment_religious_ruling", "en": "This title is not a diagnosis, a treatment, or a religious ruling."}
+{"tr": "Bu bildirimi silmek istediğine emin misin?", "key": "sure_want_delete_notification", "en": "Are you sure you want to delete this notification?"}
+{"tr": "Bu cümle anı defterine yazıldı.", "key": "sentence_was_saved_memory_book", "en": "This sentence was saved in the memory book."}
+{"tr": "Bu durak tıbbi tavsiye, psikolojik tedavi veya dinî hüküm değildir.", "key": "stop_not_medical_advice_psychological_treatment", "en": "This stop is not medical advice, psychological treatment, or a religious ruling."}
+{"tr": "Bu hafta için anne notu yok.", "key": "there_no_note_mother_week", "en": "There is no note for the mother this week."}
+{"tr": "Bu hafta için bebek notu yok.", "key": "there_no_note_baby_week", "en": "There is no note for the baby this week."}
+{"tr": "Bu hafta için gelişim çizimi yok.", "key": "there_no_development_illustration_week", "en": "There is no development illustration for this week."}
+{"tr": "Bu haftanın görevleri", "key": "weeks_tasks", "en": "This week's tasks"}
+{"tr": "Bu haftanın yayımlanmış ölçüsü yok.", "key": "there_no_published_measurement_week", "en": "There is no published measurement for this week."}
+{"tr": "Bu haftanın ölçüsü", "key": "weeks_measurement", "en": "This week's measurement"}
+{"tr": "Bu hatırlatma artık yok.", "key": "reminder_no_longer_here", "en": "This reminder is no longer here."}
+{"tr": "Bu hatırlatma silinsin mi?", "key": "delete_reminder", "en": "Delete this reminder?"}
+{"tr": "Bu hatırlatma tıbbi bir talimat değildir.", "key": "reminder_not_medical_instruction", "en": "This reminder is not a medical instruction."}
+{"tr": "Bu hesapta parola yok.", "key": "account_has_no_password", "en": "This account has no password."}
+{"tr": "Bu işlem hesabı silmez. Talep kaydedilir ve operasyonel süreçle tamamlanır.", "key": "does_not_delete_account_request_saved", "en": "This does not delete the account. The request is saved and finished through the operational process."}
+{"tr": "Bu işlem zikir listesinden kaldırır. Geçmiş zikir kayıtların silinmez.", "key": "removes_dhikr_list_past_dhikr_records", "en": "This removes it from the dhikr list. Your past dhikr records stay."}
+{"tr": "Bu işlemi tamamlamak için kısa bir reklam izleyebilirsiniz.", "key": "can_watch_short_ad_complete_step", "en": "You can watch a short ad to complete this step."}
+{"tr": "Bu kategoride konu aç", "key": "start_topic_category", "en": "Start a topic in this category"}
+{"tr": "Bu kayıt tıbbi takip değildir.", "key": "record_not_medical_follow_up", "en": "This record is not medical follow-up."}
+{"tr": "Bu kayıt tıbbi takip değildir. Hafta, gebelik tarihin varsa kayıt sırasında hesaplanır.", "key": "record_not_medical_follow_up_if", "en": "This record is not medical follow-up. If you have a pregnancy date, the week is calculated when you save."}
+{"tr": "Bu konu artık yok.", "key": "topic_no_longer_here", "en": "This topic is no longer here."}
+{"tr": "Bu konu silinsin mi?", "key": "delete_topic", "en": "Delete this topic?"}
+{"tr": "Bu konu yayından alındı.", "key": "topic_was_withdrawn", "en": "This topic was withdrawn."}
+{"tr": "Bu metin teşhis, tedavi veya dinî hüküm değildir.", "key": "text_not_diagnosis_treatment_religious_ruling", "en": "This text is not a diagnosis, a treatment, or a religious ruling."}
+{"tr": "Bu seçime uygun yayındaki isim yok.", "key": "no_published_name_matches_choice", "en": "No published name matches this choice."}
+{"tr": "Bu yanıt silinsin mi?", "key": "delete_reply", "en": "Delete this reply?"}
+{"tr": "Bu yanıt yayından alındı.", "key": "reply_was_withdrawn", "en": "This reply was withdrawn."}
+{"tr": "Bu yolculukta yalnız değilsin. Deneyimlerini paylaş, birbirine destek ol.", "key": "not_alone_journey_share_what_living", "en": "You are not alone on this journey. Share what you are living and support one another."}
+{"tr": "Bu yolculuğun güzel anları burada.", "key": "gentle_moments_journey_live_here", "en": "The gentle moments of this journey live here."}
+{"tr": "Bu zikri silmek istiyor musun?", "key": "do_want_delete_dhikr", "en": "Do you want to delete this dhikr?"}
+{"tr": "Bu özel ana yaklaşırken kendine sakin bir an ayır.", "key": "special_moment_comes_closer_take_quiet", "en": "As this special moment comes closer, take a quiet pause for yourself."}
+{"tr": "Bugün", "key": "common_today", "en": "Today"}
+{"tr": "Bugün bebeğine bir cümle bırak.", "key": "leave_baby_sentence_today", "en": "Leave your baby a sentence today."}
+{"tr": "Bugün için sana ayrılmış bir manevi içerik bulunmuyor.", "key": "there_no_spiritual_reading_set_aside", "en": "There is no spiritual reading set aside for you today."}
+{"tr": "Bugün için yayımlanmış bir günlük içerik yok.", "key": "there_no_published_daily_reading_today", "en": "There is no published daily reading for today."}
+{"tr": "Bugün için yayımlanmış bir yazı yok.", "key": "there_no_published_writing_today", "en": "There is no published writing for today."}
+{"tr": "Bugün kendine ayırdığın birkaç dakika senin ve bebeğin için güzel bir mola olabilir.", "key": "few_quiet_minutes_yourself_today_can", "en": "A few quiet minutes for yourself today can be a gentle pause for you and your baby."}
+{"tr": "Bugün kendine ve bebeğine biraz zaman ayır.", "key": "take_little_time_yourself_baby_today", "en": "Take a little time for yourself and your baby today."}
+{"tr": "Bugün nasıl hissediyorsun?", "key": "how_feeling_today", "en": "How are you feeling today?"}
+{"tr": "Bugün sana söylemek istediğim...", "key": "what_want_tell_today", "en": "What I want to tell you today..."}
+{"tr": "Bugünkü manevi yolculuğunu tamamladın.", "key": "completed_todays_spiritual_journey", "en": "You completed today's spiritual journey."}
+{"tr": "Bugünkü not anı defterine yazılır.", "key": "todays_note_written_memory_book", "en": "Today's note is written in the memory book."}
+{"tr": "Bugünkü ritüellerin", "key": "rituals_today", "en": "Your rituals today"}
+{"tr": "Bugünkü toplam silinmez.", "key": "todays_total_not_deleted", "en": "Today's total is not deleted."}
+{"tr": "Bugünkü yolculuğu tamamla", "key": "complete_todays_journey", "en": "Complete today's journey"}
+{"tr": "Bugünkü yolculuğunu tamamladın.", "key": "have_completed_todays_journey", "en": "You have completed today's journey."}
+{"tr": "Bugünkü zikir", "key": "todays_dhikr", "en": "Today's dhikr"}
+{"tr": "Bugünün\nmanevi yolculuğu", "key": "todays_spiritual_journey", "en": "Today's\nspiritual journey"}
+{"tr": "Bugünün Manevi Yolculuğu", "key": "todays_spiritual_journey_title", "en": "Today's Spiritual Journey"}
+{"tr": "Bugünün içeriği hazır.", "key": "todays_reading_ready", "en": "Today's reading is ready."}
+{"tr": "Bugünün manevi yolculuğu", "key": "todays_spiritual_journey_phrase", "en": "Today's spiritual journey"}
+{"tr": "Bugünün niyeti", "key": "todays_intention", "en": "Today's intention"}
+{"tr": "Bugünün yayımlanmış manevi ataması yok.", "key": "there_no_published_spiritual_assignment_today", "en": "There is no published spiritual assignment for today."}
+{"tr": "Bugünün yolculuğuna başla", "key": "begin_todays_journey", "en": "Begin today's journey"}
+{"tr": "Bugününü yaz", "key": "write_about_day", "en": "Write about your day"}
+{"tr": "Bugününü yazmaya ne dersin?", "key": "would_like_write_about_day", "en": "Would you like to write about your day?"}
+{"tr": "BİRLİKTE BÜYÜYEN BİR YOLCULUK", "key": "journey_grows_together", "en": "A JOURNEY THAT GROWS TOGETHER"}
+{"tr": "Cinsiyet", "key": "gender", "en": "Gender"}
+{"tr": "Daha fazla", "key": "see_more", "en": "See more"}
+{"tr": "Daha fazla isim", "key": "more_names", "en": "More names"}
+{"tr": "Davet e-postası gönderildi.", "key": "invitation_email_was_sent", "en": "The invitation email was sent."}
+{"tr": "Davet kodu", "key": "invitation_code", "en": "Invitation code"}
+{"tr": "Davet oluştur", "key": "create_invitation", "en": "Create an invitation"}
+{"tr": "Davet ve ortak alan bu hesapta durur.", "key": "invitation_shared_space_stay_account", "en": "The invitation and the shared space stay on this account."}
+{"tr": "Daveti gör", "key": "view_invitation", "en": "View the invitation"}
+{"tr": "Daveti iptal et", "key": "cancel_invitation", "en": "Cancel the invitation"}
+{"tr": "Daveti kabul eden eşin gebelik haftasını, günlük içeriği, anıları ve ortak hatırlatmaları görür. E-posta, parola ve hesap ayarları paylaşılmaz.", "key": "partner_who_accepts_invitation_can_see", "en": "The partner who accepts the invitation can see the pregnancy week, the daily reading, memories, and shared reminders. Email, password, and account settings are not shared."}
+{"tr": "Devam", "key": "common_continue", "en": "Continue"}
+{"tr": "Devam et", "key": "common_continue_on", "en": "Continue on"}
+{"tr": "Devamını oku", "key": "read", "en": "Read on"}
+{"tr": "Değişiklikler kaydedilmedi", "key": "changes_were_not_saved", "en": "Changes were not saved"}
+{"tr": "Diğer anne adaylarına sor, deneyimlerini paylaş.", "key": "ask_other_expectant_mothers_share_what", "en": "Ask other expectant mothers and share what you are living."}
+{"tr": "Diğer cihazlardaki oturumlar kapanır. Bu cihazdaki oturum yenilenir.", "key": "sessions_other_devices_will_close_session", "en": "Sessions on your other devices will close. The session on this device will refresh."}
+{"tr": "Diğer yanıtlar", "key": "other_replies", "en": "Other replies"}
+{"tr": "Doğrulama e-postasını yeniden gönder", "key": "send_verification_email_again", "en": "Send the verification email again"}
+{"tr": "Doğum kaydı geri alınsın mı?", "key": "undo_birth_record", "en": "Undo the birth record?"}
+{"tr": "Doğum tarihi", "key": "birth_date", "en": "Birth date"}
+{"tr": "Doğum tarihini düzelt", "key": "correct_birth_date", "en": "Correct the birth date"}
+{"tr": "Doğum tarihini kaydetmeden gebelik durumu değişmez.", "key": "pregnancy_status_does_not_change_until", "en": "The pregnancy status does not change until the birth date is saved."}
+{"tr": "Doğum yaptım", "key": "have_given_birth", "en": "I have given birth"}
+{"tr": "Doğuma Hazırlık", "key": "birth_preparation", "en": "Birth preparation"}
+{"tr": "Doğuma hazırlanırken", "key": "while_prepare_birth", "en": "While you prepare for birth"}
+{"tr": "Doğuma yaklaşırken", "key": "birth_draws_near", "en": "As birth draws near"}
+{"tr": "Durdurulan", "key": "paused", "en": "Paused"}
+{"tr": "Düzenle", "key": "common_edit", "en": "Edit"}
+{"tr": "E-posta adresi", "key": "email_address", "en": "Email address"}
+{"tr": "E-posta gönderilemedi. Bu kodu yalnızca eşine ilet. Ekrandan çıkınca yeniden gösterilmez.", "key": "email_could_not_sent_share_code", "en": "The email could not be sent. Share this code only with your partner. It will not be shown again after you leave this screen."}
+{"tr": "E-posta kayıtlı değil", "key": "email_not_registered", "en": "This email is not registered"}
+{"tr": "Editoryal not", "key": "editorial_note", "en": "Editorial note"}
+{"tr": "Ekle", "key": "common_add", "en": "Add"}
+{"tr": "En az 12 karakter; harf ve rakam birlikte.", "key": "at_least_12_characters_using_both", "en": "At least 12 characters, using both letters and numbers."}
+{"tr": "Eşini davet et", "key": "invite_partner", "en": "Invite your partner"}
+{"tr": "Eşini davet etmek için hesabını oluşturman gerekir. Uygulamanın diğer bölümleri hesapsız kullanılabilir.", "key": "create_account_invite_partner_rest_app", "en": "Create your account to invite your partner. The rest of the app can be used without an account."}
+{"tr": "Eşinin e-posta adresi", "key": "partners_email_address", "en": "Your partner's email address"}
+{"tr": "Eşinin erişimi hemen kesilir. Gebelik kayıtların silinmez.", "key": "partners_access_ends_right_away_pregnancy", "en": "Your partner's access ends right away. Your pregnancy records are not deleted."}
+{"tr": "Favoriler", "key": "favorites", "en": "Favorites"}
+{"tr": "Favoriye ekle", "key": "save_favorites", "en": "Save to favorites"}
+{"tr": "Forum rumuzu", "key": "forum_nickname", "en": "Forum nickname"}
+{"tr": "Fotoğraf", "key": "photo", "en": "Photo"}
+{"tr": "Fotoğraf ve ultrason aynı hakka girer. Bir anıda en fazla 3 görsel durur.", "key": "photos_ultrasound_images_use_same_allowance", "en": "Photos and ultrasound images use the same allowance. One memory can hold up to 3 images."}
+{"tr": "Fotoğraf veya ultrason seç", "key": "choose_photo_ultrasound", "en": "Choose a photo or an ultrasound"}
+{"tr": "Gebelik bilgilerini düzenle  ›", "key": "edit_pregnancy_details", "en": "Edit pregnancy details  ›"}
+{"tr": "Gebelik gelişimi kapalı.", "key": "pregnancy_development_turned_off", "en": "Pregnancy development is turned off."}
+{"tr": "Gebelik tarihi ekle", "key": "add_pregnancy_date", "en": "Add a pregnancy date"}
+{"tr": "Gebelik tarihi eklendiğinde yayımlanmış ölçü burada görünür.", "key": "when_pregnancy_date_added_published_measurement", "en": "When a pregnancy date is added, the published measurement appears here."}
+{"tr": "Gebelik tarihi telefonda eklendiğinde hafta burada görünür.", "key": "when_pregnancy_date_added_phone_week", "en": "When the pregnancy date is added on the phone, the week appears here."}
+{"tr": "Gebelik tarihini değiştir", "key": "change_pregnancy_date", "en": "Change the pregnancy date"}
+{"tr": "Gebelik tarihini ekleyerek haftanı ve tahmini doğum tarihini görebilirsin.", "key": "add_pregnancy_date_see_week_estimated", "en": "Add your pregnancy date to see your week and your estimated due date."}
+{"tr": "Gebelik yeniden açılır. Anıların silinmez.", "key": "pregnancy_opens_again_memories_not_deleted", "en": "The pregnancy opens again. Your memories are not deleted."}
+{"tr": "Gebelik yolculuğu", "key": "pregnancy_journey", "en": "Pregnancy journey"}
+{"tr": "Gebelik yolculuğum", "key": "my_pregnancy_journey", "en": "My pregnancy journey"}
+{"tr": "Gebelik yolculuğuna hazır", "key": "ready_pregnancy_journey", "en": "Ready for your pregnancy journey"}
+{"tr": "Gebelik yolculuğunu eşinle paylaş.", "key": "share_pregnancy_journey_partner", "en": "Share your pregnancy journey with your partner."}
+{"tr": "Gebelik özeti", "key": "pregnancy_summary", "en": "Pregnancy summary"}
+{"tr": "Gelişim kişiden kişiye değişebilir. Bu not teşhis veya tedavi önerisi değildir.", "key": "development_differs_person_person_note_not", "en": "Development differs from person to person. This note is not a diagnosis or a treatment suggestion."}
+{"tr": "Gelişim notu yükleniyor.", "key": "development_note_loading", "en": "The development note is loading."}
+{"tr": "Gelişim notunu oku", "key": "read_development_note", "en": "Read the development note"}
+{"tr": "Gelişim çizimidir. Tıbbi görüntü veya ölçü değildir.", "key": "illustration_development_not_medical_image_measurement", "en": "This is an illustration of development. It is not a medical image or a measurement."}
+{"tr": "Geri", "key": "common_back", "en": "Back"}
+{"tr": "Geri al", "key": "common_undo", "en": "Undo"}
+{"tr": "Geçmiş", "key": "history", "en": "History"}
+{"tr": "Giriş yap", "key": "common_sign_in", "en": "Sign in"}
+{"tr": "Girişe dön", "key": "back_sign", "en": "Back to sign-in"}
+{"tr": "Gizlilik", "key": "privacy", "en": "Privacy"}
+{"tr": "Gizlilik politikası", "key": "privacy_policy", "en": "Privacy policy"}
+{"tr": "Google hesabı yalnızca bu oturumun doğrulanmış e-postasıyla eşleşirse bağlanır. E-posta eşleşmesi tek başına hesap birleştirmez.", "key": "google_account_linked_only_when_matches", "en": "A Google account is linked only when it matches the verified email of this session. A matching email alone does not merge accounts."}
+{"tr": "Google hesabını bağla", "key": "link_google_account", "en": "Link your Google account"}
+{"tr": "Google ile giriş bu hesapta kayıtlı. Ayırma işlemi yok.", "key": "google_sign_already_saved_account_cannot", "en": "Google sign-in is already saved for this account. It cannot be separated here."}
+{"tr": "Gönder", "key": "common_send", "en": "Send"}
+{"tr": "Gönderiliyor.", "key": "sending", "en": "Sending."}
+{"tr": "Güncel haftaya dön", "key": "back_current_week", "en": "Back to the current week"}
+{"tr": "Günlük bildirimi profilde değiştir", "key": "change_daily_notification_profile", "en": "Change the daily notification in your profile"}
+{"tr": "Günlük içerik", "key": "daily_reading", "en": "Daily reading"}
+{"tr": "Günlük içerikler", "key": "daily_readings", "en": "Daily readings"}
+{"tr": "Günlük okumalar", "key": "daily_reading_list", "en": "Daily reading list"}
+{"tr": "Günün içerikleri", "key": "todays_readings", "en": "Today's readings"}
+{"tr": "Günün içeriği", "key": "todays_reading", "en": "Today's reading"}
+{"tr": "Günün zikri", "key": "dhikr_day", "en": "Dhikr of the day"}
+{"tr": "Günün İçerikleri", "key": "readings_today", "en": "Readings for today"}
+{"tr": "Güvenlik ve hesap bildirimleri açık kalır.", "key": "safety_account_notifications_stay", "en": "Safety and account notifications stay on."}
+{"tr": "Hafta", "key": "common_week", "en": "Week"}
+{"tr": "Hafta hafta", "key": "week_by_week", "en": "Week by week"}
+{"tr": "Haftalık gelişim", "key": "weekly_development", "en": "Weekly development"}
+{"tr": "Haftanın yeri", "key": "where_week", "en": "Where you are this week"}
+{"tr": "Haftayı sunucu hesaplar. Seçilmeyen tarih 280 günle türetilir.", "key": "server_calculates_week_date_leave_empty", "en": "The server calculates the week. A date you leave empty is derived from 280 days."}
+{"tr": "Hakkında", "key": "about", "en": "About"}
+{"tr": "Hamilelik hikâyen, yazdığın anılarla burada toplanacak.", "key": "pregnancy_story_will_gather_here_memories", "en": "Your pregnancy story will gather here, in the memories you write."}
+{"tr": "Hamilelik hikâyesi  ›", "key": "pregnancy_story", "en": "Pregnancy story  ›"}
+{"tr": "Hatırlatmalar", "key": "reminders", "en": "Reminders"}
+{"tr": "Hatırlatmalar bu misafir hesabında durur. Hesabını oluşturursan aynı kayıtlar kalır.", "key": "reminders_stay_guest_account_if_create", "en": "Reminders stay on this guest account. If you create your account, the same records remain."}
+{"tr": "Hazır türler", "key": "ready_made_types", "en": "Ready-made types"}
+{"tr": "Hazırlanıyor", "key": "getting_ready", "en": "Getting ready"}
+{"tr": "Hazırsın", "key": "ready", "en": "You are ready"}
+{"tr": "Henüz anı yok.", "key": "no_memories_yet", "en": "No memories yet."}
+{"tr": "Henüz açılmış bir içerik yok.", "key": "nothing_has_been_opened_yet", "en": "Nothing has been opened yet."}
+{"tr": "Henüz bir anın yok.", "key": "do_not_have_memory_yet", "en": "You do not have a memory yet."}
+{"tr": "Henüz kategori bulunmuyor.", "key": "no_categories_yet", "en": "No categories yet."}
+{"tr": "Henüz kaydettiğin bir içerik yok", "key": "spirit_favorites_empty_title", "en": "You have not saved anything yet"}
+{"tr": "Henüz kendi zikrini eklemedin.", "key": "have_not_added_own_dhikr_yet", "en": "You have not added your own dhikr yet."}
+{"tr": "Henüz kişisel hatırlatman yok. İstersen bir saat seçebilirsin.", "key": "do_not_have_personal_reminder_yet", "en": "You do not have a personal reminder yet. You can choose a time if you wish."}
+{"tr": "Henüz senkron olmadı", "key": "not_synced_yet", "en": "Not synced yet"}
+{"tr": "Henüz yorum yok.", "key": "no_replies_yet", "en": "No replies yet."}
+{"tr": "Hesap gerekli", "key": "account_needed", "en": "Account needed"}
+{"tr": "Hesap oluştur", "key": "create_account", "en": "Create an account"}
+{"tr": "Hesap silme bir taleptir; hesap bu ekrandan silinmez.", "key": "deleting_account_request_account_not_deleted", "en": "Deleting an account is a request. The account is not deleted on this screen."}
+{"tr": "Hesap silme talebi", "key": "account_deletion_request", "en": "Account deletion request"}
+{"tr": "Hesap ve güvenlik", "key": "account_security", "en": "Account and security"}
+{"tr": "Hoş geldin", "key": "welcome", "en": "Welcome"}
+{"tr": "Kalbine dokunan içerikler, hep yanında.", "key": "spirit_favorites_subtitle", "en": "Pieces that touch your heart, kept close."}
+{"tr": "Kalbine iyi gelen birkaç dakikayı kendine ayır.", "key": "set_aside_few_minutes_feel_good", "en": "Set aside a few minutes that feel good to your heart."}
+{"tr": "Kapalı başlar. Açılınca ekran ve işlem adları ölçülür. Ad, e-posta, gebelik tarihi ve yazdığın metin gönderilmez.", "key": "stays_off_until_turn_then_screen", "en": "It stays off until you turn it on. Then screen and action names are measured. Your name, email, pregnancy date, and the words you write are not sent."}
+{"tr": "Kapat", "key": "common_close", "en": "Close"}
+{"tr": "Kategori", "key": "category", "en": "Category"}
+{"tr": "Kategori ara", "key": "search_categories", "en": "Search categories"}
+{"tr": "Kategori bulunamadı.", "key": "category_not_found", "en": "Category not found."}
+{"tr": "Kategori seç", "key": "choose_category", "en": "Choose a category"}
+{"tr": "Kategoriler yüklenemedi.", "key": "categories_could_not_loaded", "en": "Categories could not be loaded."}
+{"tr": "Kategorilerin hepsi kapalı olsa da genel karşılama ana sayfada kalır.", "key": "welcome_home_page_stays_even_if", "en": "The welcome on the home page stays even if every category is off."}
+{"tr": "Katılıyorum", "key": "agree", "en": "I agree"}
+{"tr": "Kaydet", "key": "common_save", "en": "Save"}
+{"tr": "Kaydettiklerim", "key": "spirit_favorites_title", "en": "Saved"}
+{"tr": "Kaydettiklerinden çıkar", "key": "spirit_favorites_remove", "en": "Remove from saved"}
+{"tr": "Kaydettiklerinden çıkarıldı", "key": "spirit_favorites_removed", "en": "Removed from your saves"}
+{"tr": "Kayıtlı gebelik tarihi yok.", "key": "there_no_saved_pregnancy_date", "en": "There is no saved pregnancy date."}
+{"tr": "Kayıtlı oturum bulundu", "key": "saved_session_was_found", "en": "A saved session was found"}
+{"tr": "Kayıtlı oturumu bırak", "key": "leave_saved_session", "en": "Leave the saved session"}
+{"tr": "Kendi zikrimi ekle", "key": "add_my_own_dhikr", "en": "Add my own dhikr"}
+{"tr": "Keşfet", "key": "explore", "en": "Explore"}
+{"tr": "Kilit ekranında başlığı göster", "key": "show_title_lock_screen", "en": "Show the title on the lock screen"}
+{"tr": "Kişisel hatırlatmalar", "key": "personal_reminders", "en": "Personal reminders"}
+{"tr": "Konu ara", "key": "search_topics", "en": "Search topics"}
+{"tr": "Konu oluştur", "key": "create_topic", "en": "Create a topic"}
+{"tr": "Konu takibi kayıtlı hesapla açılır. Okuma misafir oturumuyla sürer.", "key": "following_topic_opens_saved_account_reading", "en": "Following a topic opens with a saved account. Reading continues in the guest session."}
+{"tr": "Konuları keşfet", "key": "explore_topics", "en": "Explore topics"}
+{"tr": "Konunu burada anlat...", "key": "tell_here", "en": "Tell it here..."}
+{"tr": "Konunun başlığı", "key": "topic_title", "en": "Topic title"}
+{"tr": "Kullanım ölçümü", "key": "usage_measurement", "en": "Usage measurement"}
+{"tr": "Kısa bir reklam", "key": "short_ad", "en": "A short ad"}
+{"tr": "Kısa not, isteğe bağlı", "key": "short_note_optional", "en": "A short note, optional"}
+{"tr": "Listeye dön", "key": "back_list", "en": "Back to the list"}
+{"tr": "Manevi Yolculuk", "key": "spiritual_journey", "en": "Spiritual Journey"}
+{"tr": "Manevi içerikler", "key": "spiritual_readings", "en": "Spiritual readings"}
+{"tr": "Manevi içerikler kapalı.", "key": "spiritual_readings_off", "en": "Spiritual readings are off."}
+{"tr": "Manevi yolculuk", "key": "spiritual_journey_label", "en": "Spiritual journey"}
+{"tr": "Manevi yolculuk illüstrasyonu", "key": "illustration_spiritual_journey", "en": "Illustration of the spiritual journey"}
+{"tr": "Maşallah", "key": "mashallah", "en": "Mashallah"}
+{"tr": "Metin boyutu", "key": "text_size", "en": "Text size"}
+{"tr": "Mevcut parola", "key": "current_password", "en": "Current password"}
+{"tr": "Misafir kaydın bu hesaba bağlanır. Veriler aynı kullanıcıda kalır.", "key": "guest_record_linked_account_data_stays", "en": "Your guest record is linked to this account. The data stays with the same person."}
+{"tr": "Misafir olarak\ndevam et", "key": "continue_guest", "en": "Continue\nas a guest"}
+{"tr": "Misafir olarak devam et", "key": "continue_as_guest", "en": "Continue as a guest"}
+{"tr": "Misafir oturumu", "key": "guest_session", "en": "Guest session"}
+{"tr": "Misafir oturumu açık. E-posta, parola ve Google kaydı bu oturumda yok.", "key": "guest_session_open_session_has_no", "en": "The guest session is open. This session has no email, password, or Google record."}
+{"tr": "NUR sana bebeğinin haftalık gelişimini, günlük manevi içerikleri, forumdaki cevapları ve günlük gebelik içeriklerini zamanında hatırlatabilir.", "key": "nur_can_remind_time_babys_weekly", "en": "NUR can remind you, in time, of your baby's weekly development, daily spiritual readings, replies in the community, and daily pregnancy readings."}
+{"tr": "Nasıl hissediyorsun?", "key": "how_feeling", "en": "How are you feeling?"}
+{"tr": "Not, isteğe bağlı", "key": "note_optional", "en": "A note, optional"}
+{"tr": "Okuma ayarları", "key": "reading_settings", "en": "Reading settings"}
+{"tr": "Okuma misafir oturumuyla sürer. Yazmak, beğenmek, şikâyet ve konu takibi için hesabını oluştur veya giriş yap.", "key": "reading_continues_guest_session_create_account", "en": "Reading continues in the guest session. Create an account or sign in to write, appreciate, report, or follow topics."}
+{"tr": "Okuma sırasında ekranın kapanmasını engelle", "key": "keep_screen_awake_while_read", "en": "Keep the screen awake while you read"}
+{"tr": "Okunmamış", "key": "unread", "en": "Unread"}
+{"tr": "Ortak alan yüklenemedi.", "key": "shared_space_could_not_loaded", "en": "The shared space could not be loaded."}
+{"tr": "Ortak alandan ayrılırsın. Kendi hesabın silinmez.", "key": "leave_shared_space_own_account_not", "en": "You leave the shared space. Your own account is not deleted."}
+{"tr": "Ortak anı", "key": "shared_memory", "en": "Shared memory"}
+{"tr": "Ortak anı ekle", "key": "add_shared_memory", "en": "Add a shared memory"}
+{"tr": "Ortak anı yok.", "key": "no_shared_memory_yet", "en": "No shared memory yet."}
+{"tr": "Ortak anılar", "key": "shared_memories", "en": "Shared memories"}
+{"tr": "Ortak hatırlatma ekle", "key": "add_shared_reminder", "en": "Add a shared reminder"}
+{"tr": "Ortak hatırlatma yok.", "key": "no_shared_reminder_yet", "en": "No shared reminder yet."}
+{"tr": "Ortak hatırlatmalar", "key": "shared_reminders", "en": "Shared reminders"}
+{"tr": "Ortalama benzetmedir. Tıbbi ölçüm değildir.", "key": "average_likeness_not_medical_measurement", "en": "This is an average likeness. It is not a medical measurement."}
+{"tr": "Oturumu bırak", "key": "leave_session", "en": "Leave this session"}
+{"tr": "Parola", "key": "password", "en": "Password"}
+{"tr": "Parola değiştir", "key": "change_password", "en": "Change password"}
+{"tr": "Parola sıfırlama", "key": "password_reset", "en": "Password reset"}
+{"tr": "Parola, yeniden", "key": "password_again", "en": "Password again"}
+{"tr": "Parolamı unuttum", "key": "forgot_my_password", "en": "I forgot my password"}
+{"tr": "Paylaş", "key": "common_share", "en": "Share"}
+{"tr": "Paylaş veya kaydet", "key": "share_save", "en": "Share or save"}
+{"tr": "Paylaşımdan ayrıl", "key": "leave_share", "en": "Leave the share"}
+{"tr": "Paylaşımı sonlandır", "key": "end_sharing", "en": "End sharing"}
+{"tr": "Pil koruması bildirimi birkaç dakika kaydırabilir. Kaçırılan günler topluca gönderilmez.", "key": "battery_protection_can_shift_notification_by", "en": "Battery protection can shift a notification by a few minutes. Missed days are not sent all at once."}
+{"tr": "Planlı bir zaman yok", "key": "nothing_planned", "en": "Nothing is planned"}
+{"tr": "Profil bilgilerin", "key": "profile", "en": "Your profile"}
+{"tr": "Profil görseli yüklenmez. Varsayılan görsel kullanılır.", "key": "profile_photo_not_uploaded_default_image", "en": "The profile photo is not uploaded. The default image is used."}
+{"tr": "Profile dön", "key": "back_profile", "en": "Back to profile"}
+{"tr": "Profili düzenle", "key": "edit_profile", "en": "Edit profile"}
+{"tr": "Profilim", "key": "my_profile", "en": "My profile"}
+{"tr": "Reklam", "key": "ads_attribution", "en": "Ad"}
+{"tr": "Reklam gizlilik seçenekleri", "key": "ad_privacy_choices", "en": "Ad privacy choices"}
+{"tr": "Reklamı İzle ve Devam Et", "key": "watch_ad_continue", "en": "Watch the ad and continue"}
+{"tr": "Rumuz 3 ile 24 karakterdir. Harf ile başlar; ardından harf ve rakam gelebilir. Görünen adın rumuz olarak kullanılmaz.", "key": "nickname_24_characters_starts_letter_then", "en": "A nickname is 3 to 24 characters. It starts with a letter, then letters and digits. Your display name is not used as the nickname."}
+{"tr": "Rumuz belirle", "key": "choose_nickname", "en": "Choose a nickname"}
+{"tr": "Rumuzlu forum. Okuma misafir oturumuyla açılır.", "key": "forum_nicknames_reading_opens_guest_session", "en": "A forum with nicknames. Reading opens in the guest session."}
+{"tr": "Saat (SS:dd)", "key": "time_hh_mm", "en": "Time (HH:mm)"}
+{"tr": "Sakin bir anne çizimi", "key": "calm_drawing_mother", "en": "A calm drawing of a mother"}
+{"tr": "Sana en yakın gelen özellikleri seç. Buna göre isimler önereceğiz.", "key": "choose_qualities_feel_closest_names_will", "en": "Choose the qualities that feel closest to you. Names will be suggested from them."}
+{"tr": "Sana gelen bir kod varsa", "key": "if_received_code", "en": "If you received a code"}
+{"tr": "Sana neler eşlik etsin?", "key": "what_should_keep_company", "en": "What should keep you company?"}
+{"tr": "Sana özel yazılar", "key": "writings_chosen", "en": "Writings chosen for you"}
+{"tr": "Satın alma henüz yapılandırılmadı.", "key": "purchasing_not_set_up_yet", "en": "Purchasing is not set up yet."}
+{"tr": "Satın almayı geri yükle", "key": "restore_purchases", "en": "Restore purchases"}
+{"tr": "Sayacı sıfırlamak istiyor musun?", "key": "do_want_reset_counter", "en": "Do you want to reset the counter?"}
+{"tr": "Sağlık hizmeti veya dinî otorite değildir.", "key": "not_health_service_religious_authority", "en": "This is not a health service or a religious authority."}
+{"tr": "Sende bu hafta", "key": "in_you_this_week", "en": "In you this week"}
+{"tr": "Seni ve gebelik yolculuğunu doğru şekilde karşılamak için bilgilerini güncel tutabilirsin.", "key": "keep_details_current_so_pregnancy_journey", "en": "Keep your details current so you and your pregnancy journey can be welcomed as they are."}
+{"tr": "Senin için seçtik 💗", "key": "chosen", "en": "Chosen for you 💗"}
+{"tr": "Seçili", "key": "selected", "en": "Selected"}
+{"tr": "Seçimin bir sonraki günden itibaren eşlik eder.", "key": "choice_stays_next_day", "en": "Your choice stays with you from the next day."}
+{"tr": "Seçtiğin tema bir sonraki günden itibaren eşlik eder.", "key": "theme_choose_stays_next_day", "en": "The theme you choose stays with you from the next day."}
+{"tr": "Seçtiğin özelliklere uygun isimler.", "key": "names_fit_qualities_chose", "en": "Names that fit the qualities you chose."}
+{"tr": "Sil", "key": "common_delete", "en": "Delete"}
+{"tr": "Silinen hatırlatmanın bildirimi de kalkar.", "key": "notification_deleted_reminder_removed_well", "en": "The notification for a deleted reminder is removed as well."}
+{"tr": "Silinen konu toplulukta görünmez.", "key": "deleted_topic_no_longer_shown_community", "en": "A deleted topic is no longer shown in the community."}
+{"tr": "Silinen yanıt konuda görünmez.", "key": "deleted_reply_no_longer_shown_topic", "en": "A deleted reply is no longer shown on the topic."}
+{"tr": "Silme talebi oluştur", "key": "create_deletion_request", "en": "Create a deletion request"}
+{"tr": "Son 7 gün", "key": "last_days", "en": "Last 7 days"}
+{"tr": "Son anın", "key": "latest_memory", "en": "Your latest memory"}
+{"tr": "Son senkron tamamlanamadı.", "key": "last_sync_did_not_finish", "en": "The last sync did not finish."}
+{"tr": "Soyad", "key": "common_family_name", "en": "Last name"}
+{"tr": "Su, yürüyüş veya bakım hatırlatması yok.", "key": "there_no_reminder_water_walk_care", "en": "There is no reminder for water, a walk, or care."}
+{"tr": "Su, yürüyüş veya randevu metni tıbbi talimat değildir. İstediğin cümleyi yazabilirsin.", "key": "note_about_water_walk_appointment_not", "en": "A note about water, a walk, or an appointment is not a medical instruction. You can write the sentence you want."}
+{"tr": "Sıfırla", "key": "reset", "en": "Reset"}
+{"tr": "Sıfırlama bağlantısı e-posta ile gönderilir. Eski parola hesabı henüz bağlı değilse önce mevcut parolanla bir kez giriş yap.", "key": "reset_link_sent_by_email_if", "en": "A reset link is sent by email. If the previous password is not linked to the account yet, sign in once with your current password first."}
+{"tr": "Sıfırlama iste", "key": "request_reset", "en": "Request a reset"}
+{"tr": "Sık kullandığın zikirleri buraya ekleyebilirsin.", "key": "can_add_dhikr_repeat_often", "en": "You can add the dhikr you repeat often."}
+{"tr": "Sıkça sorulan sorular", "key": "frequently_asked_questions", "en": "Frequently asked questions"}
+{"tr": "Takip için hesap gerekir.", "key": "account_needed_follow", "en": "An account is needed to follow."}
+{"tr": "Talebi iptal et", "key": "cancel_request", "en": "Cancel the request"}
+{"tr": "Tarih YYYY-AA-GG", "key": "date_yyyy_mm_dd", "en": "Date YYYY-MM-DD"}
+{"tr": "Tarih seç", "key": "choose_date", "en": "Choose a date"}
+{"tr": "Tekrar Dene", "key": "common_retry_label", "en": "Try Again"}
+{"tr": "Tekrar dene", "key": "common_retry", "en": "Try again"}
+{"tr": "Telefon bağlı değil", "key": "phone_not_connected", "en": "The phone is not connected"}
+{"tr": "Telefonda aç", "key": "open_phone", "en": "Open on the phone"}
+{"tr": "Titreşim", "key": "vibration", "en": "Vibration"}
+{"tr": "Topluluk", "key": "community", "en": "Community"}
+{"tr": "Tüm bildirimler silinsin mi?", "key": "delete_all_notifications", "en": "Delete all notifications?"}
+{"tr": "Tümü", "key": "common_all", "en": "All"}
+{"tr": "Tümünü okundu işaretle", "key": "mark_all_read", "en": "Mark all as read"}
+{"tr": "Tümünü temizle", "key": "clear_all", "en": "Clear all"}
+{"tr": "Uygulama dili Türkçedir. Aydınlık tema kullanılır. Ayrı dil veya tema seçeneği yoktur.", "key": "app_language_turkish_light_theme_used", "en": "The app language is Turkish. The light theme is used. There is no separate language or theme choice."}
+{"tr": "Uygulama izni ile kayıtlı tercih ayrıdır. Sessiz saat 22:00–08:00 arasındadır.", "key": "app_permission_saved_preference_separate_quiet", "en": "App permission and the saved preference are separate. Quiet hours are 22:00–08:00."}
+{"tr": "Uygulama tercihleri", "key": "app_preferences", "en": "App preferences"}
+{"tr": "Var olan bir hesaba giriş, misafir verisini o hesaba taşımaz.", "key": "signing_existing_account_does_not_move", "en": "Signing in to an existing account does not move guest data into that account."}
+{"tr": "Vazgeç", "key": "common_cancel", "en": "Cancel"}
+{"tr": "Yaklaşan", "key": "upcoming", "en": "Upcoming"}
+{"tr": "Yanlışlıkla işaretledim", "key": "marked_by_mistake", "en": "I marked this by mistake"}
+{"tr": "Yardım", "key": "help", "en": "Help"}
+{"tr": "Yardım ve destek", "key": "help_support", "en": "Help and support"}
+{"tr": "Yayımlanmış gelişim notu yok.", "key": "there_no_published_development_note", "en": "There is no published development note."}
+{"tr": "Yayımlanmış kategori yok.", "key": "there_no_published_category", "en": "There is no published category."}
+{"tr": "Yeni görev ekle", "key": "add_new_task", "en": "Add a new task"}
+{"tr": "Yeni hatırlatma", "key": "new_reminder", "en": "New reminder"}
+{"tr": "Yeni isimler geliyor...", "key": "new_names_coming", "en": "New names are coming..."}
+{"tr": "Yeni parola", "key": "new_password", "en": "New password"}
+{"tr": "Yeni parola, yeniden", "key": "new_password_again", "en": "New password again"}
+{"tr": "Yeni zikre başla", "key": "start_new_dhikr", "en": "Start a new dhikr"}
+{"tr": "Yolculuğa başla", "key": "begin_journey", "en": "Begin the journey"}
+{"tr": "Yolculuğunun başlangıcını belirleyelim.", "key": "let_us_mark_where_journey_begins", "en": "Let us mark where your journey begins."}
+{"tr": "Yorumu gönder", "key": "send_reply", "en": "Send the reply"}
+{"tr": "Yükleniyor", "key": "common_loading", "en": "Loading"}
+{"tr": "Yükleniyor.", "key": "common_loading_done", "en": "Loading."}
+{"tr": "Yükleniyor...", "key": "common_loading_ellipsis", "en": "Loading..."}
+{"tr": "Zaten hesabım var — Giriş yap", "key": "already_have_account_sign", "en": "I already have an account — Sign in"}
+{"tr": "Zikir adı", "key": "dhikr_name", "en": "Dhikr name"}
+{"tr": "Zikir işlemleri", "key": "dhikr_actions", "en": "Dhikr actions"}
+{"tr": "Zikirmatik", "key": "dhikr_counter", "en": "Dhikr counter"}
+{"tr": "Zikri kaydet", "key": "save_dhikr", "en": "Save the dhikr"}
+{"tr": "Zikri kullan", "key": "use_dhikr", "en": "Use this dhikr"}
+{"tr": "Zikri seç", "key": "choose_dhikr", "en": "Choose a dhikr"}
+{"tr": "yonababy", "key": "common_brand", "en": "yonababy"}
+{"tr": "yonababy kullanımı ve gebelik yolculuğunla ilgili sık sorulan soruların cevapları.", "key": "answers_common_questions_about_yonababy_pregnancy", "en": "Answers to common questions about yonababy and your pregnancy journey."}
+{"tr": "Çubuklar haftayı gösterir. Boy ölçüsü veya normal aralık değildir.", "key": "bars_show_week_they_not_length", "en": "The bars show the week. They are not a length or a normal range."}
+{"tr": "Çık", "key": "common_leave", "en": "Leave"}
+{"tr": "Çıkmak istiyor musun?", "key": "do_want_leave", "en": "Do you want to leave?"}
+{"tr": "Çıkış Yap", "key": "sign_out", "en": "Sign out"}
+{"tr": "Önemli bildirimler", "key": "important_notifications", "en": "Important notifications"}
+{"tr": "Önerilenler", "key": "suggestions", "en": "Suggestions"}
+{"tr": "Önümüzdeki yedi günde görev yok.", "key": "no_tasks_next_seven_days", "en": "No tasks in the next seven days."}
+{"tr": "Örn. Hasbünallah", "key": "example_hasbunallah", "en": "For example, Hasbunallah"}
+{"tr": "İlgili Hadisler", "key": "related_hadith", "en": "Related hadith"}
+{"tr": "İsim", "key": "name", "en": "Name"}
+{"tr": "İsim keşfet", "key": "explore_names", "en": "Explore names"}
+{"tr": "İsim keşfi", "key": "discovering_names", "en": "Discovering names"}
+{"tr": "İsimleri gör", "key": "see_names", "en": "See the names"}
+{"tr": "İsmi değiştir", "key": "change_name", "en": "Change the name"}
+{"tr": "İstatistik", "key": "statistics", "en": "Statistics"}
+{"tr": "İstediğini kapatabilirsin. Bildirim izni istenmez.", "key": "can_turn_off_anything_like_notification", "en": "You can turn off anything you like. Notification permission is not requested."}
+{"tr": "İstek, kayıtlı adres için aynı genel yanıtı verir. E-posta göndericisi yoksa bağlantı iletilmez.", "key": "request_gives_same_general_reply_saved", "en": "The request gives the same general reply for the saved address. If no email sender is set up, the link is not delivered."}
+{"tr": "İçerik", "key": "content", "en": "Content"}
+{"tr": "İçerik yükleniyor.", "key": "reading_loading", "en": "The reading is loading."}
+{"tr": "İçeriklere dön", "key": "back_readings", "en": "Back to the readings"}
+{"tr": "İçindeki mucizeyle tanışmaya hazır mısın?", "key": "ready_meet_miracle_carry", "en": "Are you ready to meet the miracle you carry?"}
+{"tr": "Şikâyet", "key": "report", "en": "Report"}
+{"tr": "Şimdilik Değil", "key": "not_now", "en": "Not now"}
+{"tr": "Şimdilik tüm önerileri gördün.", "key": "have_seen_every_suggestion_now", "en": "You have seen every suggestion for now."}
+{"tr": "Şu anda yüklenemiyor.", "key": "cannot_loaded_right_now", "en": "This cannot be loaded right now."}
+{"tr": "＋ Kendi zikrimi ekle", "key": "add_my_own_dhikr_plus", "en": "＋ Add my own dhikr"}
