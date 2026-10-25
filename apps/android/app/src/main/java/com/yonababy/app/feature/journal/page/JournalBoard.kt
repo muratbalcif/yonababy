@@ -69,7 +69,7 @@ import com.yonababy.core.designsystem.theme.BodySmall
 import com.yonababy.core.designsystem.theme.BadgeLabel
 
 @Composable
-internal fun JournalBoard(state: JournalUi, guest: Boolean, onEvent: (JournalEvent) -> Unit, onBack: () -> Unit) {
+internal fun JournalBoard(state: JournalUi, guest: Boolean, onEvent: (JournalEvent) -> Unit, onBack: () -> Unit, onBookPreview: () -> Unit = {}) {
     val copyCommonRetry = stringResource(R.string.common_retry)
     val empty = !state.loading && state.error == null && state.items.isEmpty()
     Column(Modifier.fillMaxSize().background(Page)) {
@@ -84,6 +84,22 @@ internal fun JournalBoard(state: JournalUi, guest: Boolean, onEvent: (JournalEve
                     stringResource(R.string.gentle_moments_journey_live_here), style = BodyLarge,
                     color = TextSecondary,
                 )
+            }
+            item {
+                Surface(
+                    onClick = onBookPreview,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    color = FuchsiaWash,
+                    border = BorderStroke(1.dp, Fuchsia.copy(alpha = 0.35f)),
+                ) {
+                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text("📖  Bebeğimin Hatıra Kitabı", style = SectionTitle, color = TextPrimary)
+                        Text("Hamilelik boyunca biriken sayfalarını canlı önizle.",
+                            style = Body, color = TextSecondary)
+                        Text("Kitabımı görüntüle  →", style = BodySmall, color = Fuchsia)
+                    }
+                }
             }
             item {
                 PrimaryButton(stringResource(R.string.add_new_memory), enabled = !state.loading) { onEvent(JournalEvent.StartCreate) }

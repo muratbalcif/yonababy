@@ -88,9 +88,11 @@ fun JournalScreen(
     BackHandler(enabled = !state.editing) {
         if (state.selected != null) onEvent(JournalEvent.BackToList) else onBack()
     }
+    var bookPreview by rememberSaveable(userId) { mutableStateOf(false) }
     val pages = rememberSaveableStateHolder()
     val pageKey = "$userId:" + when {
         state.editing -> "editor:${state.selected?.id ?: "new"}"
+        bookPreview -> "book"
         state.selected != null -> "detail:${state.selected.id}"
         else -> "list"
     }
@@ -107,7 +109,12 @@ fun JournalScreen(
                 )
             }
             state.selected != null -> JournalDetail(state, guest, babyName, onEvent, onBack)
-            else -> JournalBoard(state, guest, onEvent, onBack)
+            bookPreview -> JournalBookPreview(state, babyName,
+                onClose = { bookPreview = false },
+                onLoadMore = { onEvent(JournalEvent.Load(false)) },
+                onOpen = { onEvent(JournalEvent.Open(it)) },
+                onCreate = { bookPreview = false; onEvent(JournalEvent.StartCreate) })
+            else -> JournalBoard(state, guest, onEvent, onBack, onBookPreview = { bookPreview = true })
         }
     }
 }
