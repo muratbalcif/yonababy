@@ -289,3 +289,28 @@ describe('SSV URL verification callbacks', () => {
     }
   });
 });
+
+describe('AdMob fixed URL validation probe', () => {
+  const callback = (adUnit: string, transaction: string) =>
+    `ad_network=5450213213286189855&ad_unit=${adUnit}&reward_amount=1&reward_item=Reward&timestamp=${Date.now()}&transaction_id=${transaction}&signature=sample&key_id=7`;
+
+  it('acknowledges a verified AdMob URL probe without issuing photo credit', async () => {
+    const { photos, store } = harness(async () => true);
+    const before = store.book.rewards.length;
+    await expect(photos.acceptSsv(callback('1234567890', '123456789'))).resolves.toBeUndefined();
+    expect(store.book.rewards).toHaveLength(before);
+  });
+
+  it('rejects a forged URL probe', async () => {
+    const { photos } = harness(async () => false);
+    await expect(photos.acceptSsv(callback('1234567890', '123456789'))).rejects.toMatchObject({
+      status: 400,
+      response: { code: 'reward_not_verified' },
+    });
+  });
+
+  it('rejects an unknown ad unit even with the test transaction id', async () => {
+    const { photos } = harness(async () => true);
+    await expect(photos.acceptSsv(callback('9876543210', '123456789'))).rejects.toMatchObject({ status: 400 });
+  });
+});
