@@ -90,13 +90,21 @@ fun JournalScreen(
     }
     val pages = rememberSaveableStateHolder()
     val pageKey = "$userId:" + when {
-        state.editing -> "editor:${state.selected?.id ?: "new"}"
+        state.editing -> "editor:${state.selected?.id ?: "new"}:${state.editorRevision}"
         state.selected != null -> "detail:${state.selected.id}"
         else -> "list"
     }
+    (state.error ?: state.photoNotice)?.takeIf { it.isNotBlank() }?.let { message ->
+        AlertDialog(
+            onDismissRequest = { onEvent(JournalEvent.DismissError) },
+            title = { Text("Anı Defteri") },
+            text = { Text(message) },
+            confirmButton = { TextButton(onClick = { onEvent(JournalEvent.DismissError) }) { Text("Tamam") } },
+        )
+    }
     pages.SaveableStateProvider(pageKey) {
         when {
-            state.editing -> key("$userId:${state.selected?.id ?: "new"}") {
+            state.editing -> key("$userId:${state.selected?.id ?: "new"}:${state.editorRevision}") {
                 JournalEditor(
                     state.selected,
                     state,
@@ -155,7 +163,7 @@ private fun JournalDetail(state: JournalUi, guest: Boolean, babyName: String?, o
         if (guest) {
             Text(stringResource(R.string.memory_belongs_guest_account), style = BodySmall, color = JournalMuted)
         }
-        state.error?.let { Text(it, style = BodyLarge, color = ErrorRed) }
+
         if (state.loading) {
             CircularProgressIndicator(color = JournalClay)
         }
@@ -301,8 +309,8 @@ private fun JournalEditor(
             Text(stringResource(R.string.journal_text_saved), style = Body, color = JournalInk)
         }
         photoSelectionError?.let { Text(it, style = Body, color = ErrorRed) }
-        state.photoNotice?.let { Text(it, style = Body, color = ErrorRed) }
-        state.error?.takeIf { it != state.photoNotice }?.let { Text(it, style = Body, color = ErrorRed) }
+
+
         if (preparing) {
             Text(stringResource(R.string.journal_photo_preparing), style = BodySmall, color = JournalMuted)
         }

@@ -15,7 +15,7 @@ export class JournalPhotoController {
 
   @Get('photo-allowance')
   allowance(@CurrentAuth() principal: AccessPrincipal, @Query('entryId') entryId = '') {
-    if (!uuid.test(entryId)) {
+    if (entryId && !uuid.test(entryId)) {
       throw new ApiError(404, 'journal_not_found', 'Anı bulunamadı.');
     }
     return this.photos.allowance(principal.userId, entryId);

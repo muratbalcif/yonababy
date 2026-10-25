@@ -18,6 +18,7 @@ sealed interface JournalEvent {
     ) : JournalEvent
     data object AskDelete : JournalEvent
     data object CancelDelete : JournalEvent
+    data object DismissError : JournalEvent
     data object ConfirmDelete : JournalEvent
     data class StagePhoto(val bytes: ByteArray) : JournalEvent
     data object AddPhoto : JournalEvent

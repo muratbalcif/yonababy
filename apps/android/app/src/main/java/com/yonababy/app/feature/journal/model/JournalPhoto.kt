@@ -11,6 +11,8 @@ data class PhotoAllowance(
     val entryPhotoRemaining: Int,
     val entryPhotoLimit: Int,
     val rewardVerification: Boolean,
+    val userTotalPhotoCount: Int = 0,
+    val freePhotoRemaining: Int = 3,
 )
 
 data class PhotoChallenge(
@@ -19,8 +21,8 @@ data class PhotoChallenge(
 )
 
 object JournalPhotoCopy {
-    const val free = "Bugünün ücretsiz fotoğraf hakkı kullanılabilir."
-    const val used = "Günlük ücretsiz fotoğraf hakkını kullandın."
+    const val free = "Toplam 3 ücretsiz fotoğraf hakkın var."
+    const val used = "3 ücretsiz fotoğraf hakkını kullandın."
     const val needsAd = "Bu fotoğrafı eklemek için bir ödüllü reklam izle."
     const val watch = "Reklamı tamamla, 1 fotoğraf ekleme hakkı kazan."
     const val limit = "Bu anıya en fazla 3 fotoğraf ekleyebilirsin."
@@ -28,7 +30,7 @@ object JournalPhotoCopy {
     const val kept = "Fotoğraf eklenemedi. Fotoğraf hakkın korunuyor."
     const val storageUnavailable = "Fotoğraf yükleme hizmeti henüz hazır değil. Lütfen daha sonra tekrar deneyin."
     const val withSave = "Seçtiğin fotoğraf Kaydet ile yüklenir."
-    const val laterNeedsAd = "Ücretsiz haktan sonraki her görsel reklam ister."
+    const val laterNeedsAd = "İlk 3 fotoğraf ücretsiz. Sonraki her fotoğraf için reklam gerekir."
     const val photoLabel = "Anı fotoğrafı"
     const val chosen = "Seçilen fotoğraf"
     const val saveFirst = "Fotoğraf eklemek için önce anıyı kaydet."

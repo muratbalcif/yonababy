@@ -45,7 +45,7 @@ class JournalPhotoSession(
             return
         }
         queued.addLast(bytes)
-        if (pickerCredits > 0) pickerCredits -= 1
+        if (pickerCredits > 0 && queued.size >= (allowance?.freePhotoRemaining ?: 0)) pickerCredits -= 1
         notice = null
     }
 
@@ -63,9 +63,9 @@ class JournalPhotoSession(
     }
 
     suspend fun requestDraftPickerReward(): Boolean {
-        // The first image in a new entry is free. Each additional image
-        // requires a rewarded ad before opening the photo picker.
-        if (queued.size + sent.size <= draftRewardCredits) return true
+        refresh("")
+        val free = allowance?.freePhotoRemaining ?: 0
+        if (queued.size + sent.size < free + draftRewardCredits) return true
         pickerRewardPending = true
         challengeId = "local-photo-reward"
         notice = JournalPhotoCopy.watch
@@ -94,8 +94,7 @@ class JournalPhotoSession(
         }
         // A completed ad grants one local picker opening, even when SSV is disabled.
         if (pickerCredits > 0) return true
-        // The first photo in an entry is free, subsequent selections require an ad.
-        if (slot.entryPhotoCount + queued.size == 0) return true
+        if (queued.size < slot.freePhotoRemaining) return true
         pickerRewardPending = true
         challengeId = "local-photo-reward"
         notice = JournalPhotoCopy.watch
@@ -103,9 +102,9 @@ class JournalPhotoSession(
     }
 
     fun pickerNeedsReward(entryId: String?): Boolean = if (entryId == null) {
-        queued.size + sent.size > draftRewardCredits
+        queued.size + sent.size >= (allowance?.freePhotoRemaining ?: 0) + draftRewardCredits
     } else {
-        pickerCredits == 0 && (allowance?.entryPhotoCount ?: sent.size) + queued.size > 0
+        pickerCredits == 0 && queued.size >= (allowance?.freePhotoRemaining ?: 0)
     }
 
     fun cancelReward() {
