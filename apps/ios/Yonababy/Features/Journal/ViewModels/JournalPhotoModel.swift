@@ -40,6 +40,7 @@ final class JournalPhotoModel {
     private var rewardOffered = false
     private var pickerCredits = 0
     private var generation = 0
+    private var rewardCountBeforeAd = 0
     private(set) var uploads = 0
 
     var pending: Data? { queued.first }
@@ -65,14 +66,16 @@ final class JournalPhotoModel {
         max(allowance?.entryPhotoCount ?? 0, sent.count) + queued.count
     }
 
-    var pickerNeedsReward: Bool { photoCount > 0 && pickerCredits == 0 }
+    var pickerNeedsReward: Bool {
+        queued.count >= (allowance?.freePhotoRemaining ?? 0) && pickerCredits == 0
+    }
 
     var summary: String {
         if photoCount >= 3 { return JournalCopy.photoLimit }
         if pickerCredits > 0 { return "Reklam tamamlandı. Bir fotoğraf seçebilirsin." }
-        return photoCount == 0
-            ? "Bu anının ilk fotoğrafını reklamsız ekleyebilirsin."
-            : "Yeni bir fotoğraf eklemeden önce reklam onayın istenir."
+        return (allowance?.freePhotoRemaining ?? 0) > queued.count
+            ? "İlk 3 fotoğrafın ücretsizdir."
+            : "Sonraki her fotoğraf için ödüllü reklam gerekir."
     }
 
     func requestPicker(entryId: String?) async {
@@ -80,11 +83,9 @@ final class JournalPhotoModel {
         let ticket = generation
         busy = true
         defer { if ticket == generation { busy = false } }
-        if let entryId {
-            allowance = nil
-            await refresh(entryId: entryId)
-            guard ticket == generation, allowance != nil else { return }
-        }
+        allowance = nil
+        await refresh(entryId: entryId ?? "")
+        guard ticket == generation, allowance != nil else { return }
         guard photoCount < 3 else { notice = JournalCopy.photoLimit; return }
         notice = nil
         if pickerNeedsReward { rewardOffered = true; confirmPhotoReward = true }
@@ -103,10 +104,31 @@ final class JournalPhotoModel {
         busy = true
         let ticket = generation
         defer { if ticket == generation { busy = false } }
-        let result = await rewards.watch(customData: "local-photo-reward")
+        let challenge: PhotoChallenge
+        do {
+            challenge = try await journal.photoChallenge()
+        } catch {
+            notice = "Reklam doğrulaması şu anda kullanılamıyor."
+            return
+        }
+        rewardCountBeforeAd = allowance?.rewardAvailable ?? 0
+        let result = await rewards.watch(customData: challenge.customData)
         guard ticket == generation else { return }
         guard result == .earned else {
             notice = JournalCopy.photoAdUnavailable
+            return
+        }
+        var verified = false
+        for _ in 0..<12 {
+            try? await Task.sleep(for: .seconds(1))
+            await refresh(entryId: "")
+            if (allowance?.rewardAvailable ?? 0) > rewardCountBeforeAd {
+                verified = true
+                break
+            }
+        }
+        guard verified else {
+            notice = "Reklam doğrulaması gecikti. Daha sonra tekrar dene."
             return
         }
         pickerCredits += 1

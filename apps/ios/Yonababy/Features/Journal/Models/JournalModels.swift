@@ -33,6 +33,8 @@ struct PhotoAllowance: Decodable, Equatable {
     var entryPhotoRemaining: Int
     var entryPhotoLimit: Int
     var rewardVerification: Bool
+    var userTotalPhotoCount: Int? = nil
+    var freePhotoRemaining: Int? = nil
 }
 
 struct PhotoChallenge: Decodable, Equatable {
@@ -80,8 +82,8 @@ enum JournalCopy {
     static let emptyNote = "Bugününü yazmaya ne dersin?"
     static let failed = "Anılar alınamadı."
     static let saveFailed = "Anı kaydedilemedi."
-    static let photoFree = "Bugünün ücretsiz fotoğraf hakkı kullanılabilir."
-    static let photoUsed = "Günlük ücretsiz fotoğraf hakkını kullandın."
+    static let photoFree = "İlk 3 fotoğraf ücretsiz."
+    static let photoUsed = "3 ücretsiz fotoğraf hakkını kullandın."
     static let photoNeedsAd = "Bu fotoğrafı eklemek için bir ödüllü reklam izle."
     static let photoWatch = "Reklamı tamamla, 1 fotoğraf ekleme hakkı kazan."
     static let photoLimit = "Bu anıya en fazla 3 fotoğraf ekleyebilirsin."
