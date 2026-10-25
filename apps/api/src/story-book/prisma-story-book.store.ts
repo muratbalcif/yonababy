@@ -40,6 +40,7 @@ export class PrismaStoryBookStore implements StoryBookStore {
       pregnancyWeek: row.pregnancyWeek,
       pregnancyDay: row.pregnancyDay,
       mood: row.mood as JournalMood | null,
+      entryType: row.entryType,
     }));
   }
 
