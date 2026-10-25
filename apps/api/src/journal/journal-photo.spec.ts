@@ -277,8 +277,15 @@ describe('SSV URL verification callbacks', () => {
     const before = store.book.rewards.length;
     // The fake verifier stands in for Google's verified signature.
     // The production verifier remains mandatory.
-    const payload = 'ad_unit=123&timestamp=1780000000000&transaction_id=test-no-user';
-    await expect(photos.acceptSsv(`${payload}&signature=signature&key_id=7`)).resolves.toBeUndefined();
-    expect(store.book.rewards).toHaveLength(before);
+    const previous = process.env.ADMOB_JOURNAL_REWARDED_AD_UNIT_ID;
+    process.env.ADMOB_JOURNAL_REWARDED_AD_UNIT_ID = '123';
+    try {
+      const payload = `ad_unit=123&timestamp=${Date.now()}&transaction_id=test-no-user`;
+      await expect(photos.acceptSsv(`${payload}&signature=signature&key_id=7`)).resolves.toBeUndefined();
+      expect(store.book.rewards).toHaveLength(before);
+    } finally {
+      if (previous === undefined) delete process.env.ADMOB_JOURNAL_REWARDED_AD_UNIT_ID;
+      else process.env.ADMOB_JOURNAL_REWARDED_AD_UNIT_ID = previous;
+    }
   });
 });
