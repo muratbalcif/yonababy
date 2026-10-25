@@ -35,6 +35,12 @@ export class JournalPhotoService {
     if (!parsed || !trusted) {
       throw new ApiError(400, 'reward_not_verified', 'Reklam ödülü doğrulanamadı.');
     }
+    // AdMob's URL verification sends a signed callback without optional user_id
+    // and custom_data. Acknowledge it, but never issue a reward credit.
+    if (!parsed.userId && !parsed.customData) return;
+    if (!parsed.userId || !parsed.customData) {
+      throw new ApiError(400, 'reward_not_verified', 'Reklam ödülü doğrulanamadı.');
+    }
     const result = await this.directory.grantVerified(parsed.userId, parsed.customData, parsed.transactionId);
     if (result === 'rejected') {
       throw new ApiError(400, 'reward_not_verified', 'Reklam ödülü doğrulanamadı.');

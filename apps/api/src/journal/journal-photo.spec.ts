@@ -257,3 +257,28 @@ describe('admob reward signature', () => {
 function query(userId: string, challengeId: string, transactionId: string): string {
   return `custom_data=${challengeId}&transaction_id=${transactionId}&user_id=${userId}&signature=test&key_id=1`;
 }
+
+
+// AdMob UI URL validation deliberately omits optional user_id / custom_data.
+// The callback is acknowledged only after the cryptographic verifier succeeds.
+describe('SSV URL verification callbacks', () => {
+  it('parses the signed test payload without user_id and custom_data', () => {
+    const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+    const payload = 'ad_unit=123&timestamp=1780000000000&transaction_id=test-no-user';
+    const signature = createSign('SHA256').update(payload).end().sign(privateKey).toString('base64url');
+    const parsed = readSsvQuery(`${payload}&signature=${signature}&key_id=7`);
+    expect(parsed?.userId).toBeNull();
+    expect(parsed?.customData).toBeNull();
+    expect(verifyAdmobSignature(parsed!.payload, parsed!.signature, publicKey)).toBe(true);
+  });
+
+  it('does not issue a credit for a signed callback without user fields', async () => {
+    const { photos, store } = harness();
+    const before = store.book.rewards.length;
+    // The fake verifier stands in for Google's verified signature.
+    // The production verifier remains mandatory.
+    const payload = 'ad_unit=123&timestamp=1780000000000&transaction_id=test-no-user';
+    await expect(photos.acceptSsv(`${payload}&signature=signature&key_id=7`)).resolves.toBeUndefined();
+    expect(store.book.rewards).toHaveLength(before);
+  });
+});
