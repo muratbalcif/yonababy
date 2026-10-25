@@ -62,7 +62,7 @@ fun JournalRoute(
     }
     LaunchedEffect(state.photoChallenge, state.photoRewardApproved) {
         val ticket = model.claimPhotoAd() ?: return@LaunchedEffect
-        playPhoto("") { earned ->
+        playPhoto(state.photoChallenge ?: return@LaunchedEffect) { earned ->
             model.completePhotoAd(ticket, earned)
         }
     }
