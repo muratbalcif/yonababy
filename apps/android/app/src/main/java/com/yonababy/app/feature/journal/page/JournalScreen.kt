@@ -149,7 +149,7 @@ private fun JournalDetail(state: JournalUi, guest: Boolean, babyName: String?, o
                     Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 28.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Text("♡  BEBEĞİMİN HİKÂYESİ", style = BodySmall, color = JournalClay)
+                    Text("♡  Bebeğimin Hikayesi", style = BodySmall, color = JournalClay)
                     Text(journalDateLabel(entry.entryDate, true), style = BodySmall, color = JournalMuted)
                     journalWeekLabel(entry.pregnancyWeek, entry.pregnancyDay, true)?.let { week ->
                         Surface(shape = RoundedCornerShape(16.dp), color = JournalWash) {
