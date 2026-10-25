@@ -18,6 +18,7 @@ export type StoryMemory = {
   pregnancyWeek: number | null;
   pregnancyDay: number | null;
   mood: string | null;
+  entryType?: string;
   photos?: StoryPhoto[];
 };
 

@@ -126,7 +126,11 @@ function drawSections(doc: PDFKit.PDFDocument, sections: StorySection[]): number
     for (const entry of section.entries) {
       doc.addPage();
       doc.font('Story');
-      drawMemoryPage(doc, entry);
+      if (entry.entryType === 'letter') {
+        drawLetterPage(doc, entry);
+      } else {
+        drawMemoryPage(doc, entry);
+      }
       for (const photo of entry.photos ?? []) {
         if (!drawPhoto(doc, photo)) skipped += 1;
         doc.moveDown(0.7);
@@ -181,6 +185,38 @@ function drawMemoryPage(doc: PDFKit.PDFDocument, entry: StorySection['entries'][
     doc.text('Bu anı bir fotoğrafla saklandı.', x + 5, doc.y, { width: w - 10 });
   }
   doc.moveDown(1.2);
+}
+
+function drawLetterPage(doc: PDFKit.PDFDocument, entry: StorySection['entries'][number]) {
+  const pageWidth = doc.page.width;
+  const pageHeight = doc.page.height;
+  const x = doc.page.margins.left + 17;
+  const width = contentWidth(doc) - 34;
+  doc.rect(0, 0, pageWidth, pageHeight).fill('#FFFCF8');
+  doc.roundedRect(35, 38, pageWidth - 70, pageHeight - 76, 14)
+    .lineWidth(1).strokeColor('#E7C5CE').stroke();
+  doc.fillColor(fuchsia).fontSize(12).text('BEBEĞİME MEKTUP', x, 87,
+    { width, align: 'center', characterSpacing: 2 });
+  doc.fillColor(muted).fontSize(10).text(entryLine(entry), x, 120,
+    { width, align: 'center' });
+  const heading = entry.title?.trim() || 'Canım bebeğim…';
+  doc.fillColor(ink).fontSize(23).text(heading, x, 170,
+    { width, align: 'center', height: 100, ellipsis: true });
+  doc.moveTo(x + 75, 286).lineTo(x + width - 75, 286)
+    .strokeColor(blush).lineWidth(1).stroke();
+  doc.fillColor(ink).fontSize(13);
+  doc.y = 315;
+  if (entry.body.trim()) {
+    // PDFKit automatically continues exceptionally long letters on additional pages.
+    doc.text(entry.body, x, doc.y, { width, lineGap: 9, align: 'left' });
+  } else {
+    doc.text('Sevgili bebeğim…', x, doc.y, { width });
+  }
+  doc.moveDown(1.5);
+  if (doc.y < doc.page.height - 160) {
+    doc.fillColor(fuchsia).fontSize(12)
+      .text('Sevgiyle, annen ♡', x, doc.y + 12, { width, align: 'right' });
+  }
 }
 
 function drawPhoto(doc: PDFKit.PDFDocument, photo: StoryPhoto): boolean {
