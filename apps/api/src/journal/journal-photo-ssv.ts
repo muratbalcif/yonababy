@@ -4,8 +4,8 @@ export type SsvQuery = {
   payload: string;
   signature: string;
   keyId: string;
-  customData: string;
-  userId: string;
+  customData: string | null;
+  userId: string | null;
   transactionId: string;
   adUnit: string | null;
   timestamp: number | null;
@@ -28,7 +28,7 @@ export function readSsvQuery(query: string): SsvQuery | null {
   const adUnit = fields.get('ad_unit');
   const timestamp = Number(fields.get('timestamp'));
 
-  if (!signature || !keyId || !customData || !userId || !transactionId) {
+  if (!signature || !keyId || !transactionId) {
     return null;
   }
   return { payload, signature, keyId, customData, userId, transactionId, adUnit, timestamp: Number.isFinite(timestamp) ? timestamp : null };
