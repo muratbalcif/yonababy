@@ -1,5 +1,7 @@
 package com.yonababy.app.api
 
+import com.yonababy.core.watchface.localization.localized
+
 import com.yonababy.app.feature.babyname.model.BabyNameCard
 import com.yonababy.app.feature.babyname.model.BabyNamePage
 import com.yonababy.app.feature.babyname.model.BabyTrait
@@ -399,7 +401,7 @@ data class ForumSelfWire(
 data class MessageWire(val message: String? = null)
 data class MessageListWire(val message: List<String>? = null)
 
-private fun missing(): Nothing = throw ApiException(null, "İşlem tamamlanamadı.")
+private fun missing(): Nothing = throw ApiException(null, localized("loc_networkcall_islem_tamamlanamadi"))
 
 private fun String?.blankToNull(): String? = this?.ifBlank { null }
 
@@ -458,12 +460,12 @@ fun PregnancyWire.toSnapshot(): PregnancySnapshot {
 fun WeekWire.toPayload(requestedWeek: Int): WeekPayload {
     val number = week ?: missing()
     if (number != requestedWeek) {
-        throw ApiException(null, "Gelişim notu alınamadı.")
+        throw ApiException(null, localized("loc_apimodels_gelisim_notu_alinamadi"))
     }
     val note = content?.let { item ->
         val noteWeek = item.week ?: requestedWeek
         if (noteWeek != requestedWeek) {
-            throw ApiException(200, "Gelişim notu alınamadı.")
+            throw ApiException(200, localized("loc_apimodels_gelisim_notu_alinamadi"))
         }
         sourcedNote(
             title = item.title.orEmpty(),
@@ -537,7 +539,7 @@ fun SpiritCatalogWire.toCatalog() = SpiritCatalog(items.orEmpty().mapNotNull { i
 fun SpiritRefreshWire.toRefreshedItem(): SpiritItem? = item?.toItem()
 
 fun SpiritJourneyWire.toJourney(): SpiritJourney {
-    val prompt = babyPrompt?.toItem()?.body?.ifBlank { null } ?: "Bugün sana söylemek istediğim..."
+    val prompt = babyPrompt?.toItem()?.body?.ifBlank { null } ?: localized("what_want_tell_today")
     return SpiritJourney(
         date.orEmpty(),
         week,
@@ -727,7 +729,7 @@ fun ForumTopicWire.toTopic() = ForumTopic(
     status = status.blankToNull() ?: "visible",
     categoryId = category?.id.orEmpty(),
     categoryName = category?.name.orEmpty(),
-    nickname = author?.nickname.blankToNull() ?: "Üye",
+    nickname = author?.nickname.blankToNull() ?: localized("loc_apimodels_uye"),
     replyCount = replyCount ?: 0,
     likeCount = likeCount ?: 0,
     liked = liked == true,
@@ -745,7 +747,7 @@ fun ForumReplyWire.toReply() = ForumReply(
     topicId = topicId.orEmpty(),
     body = body.orEmpty(),
     status = status.blankToNull() ?: "visible",
-    nickname = author?.nickname.blankToNull() ?: "Üye",
+    nickname = author?.nickname.blankToNull() ?: localized("loc_apimodels_uye"),
     likeCount = likeCount ?: 0,
     liked = liked == true,
     createdAt = createdAt.orEmpty(),

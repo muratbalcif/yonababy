@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.birth.data
 
+import com.yonababy.core.watchface.localization.localized
+
 import android.app.Activity
 import android.content.Context
 import com.yonababy.app.api.ApiException
@@ -16,7 +18,7 @@ data class StoryAccess(
     val entitled: Boolean = true,
     val configured: Boolean = true,
     val productId: String = "memoir",
-    val priceLabel: String = "19,90 TL",
+    val priceLabel: String = localized("loc_storypurchaseviewmodel_19_90_tl"),
 )
 
 sealed interface CheckoutResult {
@@ -91,12 +93,12 @@ private fun StoryAccessWire.access() = StoryAccess(
     entitled = entitled,
     configured = stores.play && !androidProductId.isNullOrBlank(),
     productId = androidProductId.orEmpty(),
-    priceLabel = priceLabel.ifBlank { "19,90 TL" },
+    priceLabel = priceLabel.ifBlank { localized("loc_storypurchaseviewmodel_19_90_tl") },
 )
 
 private fun StoryReceipt.body() = StoryReceiptBody("play", productId, transactionId, token)
 
 fun storyFailure(error: Throwable): String = when (error) {
-    is ApiException -> error.message ?: "Satın alma doğrulanamadı."
-    else -> "Satın alma doğrulanamadı."
+    is ApiException -> error.message ?: localized("loc_playstorycheckout_satin_alma_dogrulanamadi")
+    else -> localized("loc_playstorycheckout_satin_alma_dogrulanamadi")
 }

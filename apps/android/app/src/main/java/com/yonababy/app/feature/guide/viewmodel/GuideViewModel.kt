@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.guide.viewmodel
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yonababy.app.feature.guide.domain.repository.GuideRepository
@@ -108,7 +110,7 @@ class GuideViewModel @Inject constructor(
                 val article = guides.detail(slug)
                 stateFlow.update { it.copy(loading = false, article = article, offline = false) }
             } catch (error: Exception) {
-                stateFlow.update { it.copy(loading = false, error = error.message ?: "Yazı açılamadı.") }
+                stateFlow.update { it.copy(loading = false, error = error.message ?: localized("loc_guideviewmodel_yazi_acilamadi")) }
             }
         }
     }
@@ -129,7 +131,7 @@ class GuideViewModel @Inject constructor(
                     )
                 }
             } catch (error: Exception) {
-                stateFlow.update { it.copy(error = error.message ?: "Kayıt güncellenemedi.") }
+                stateFlow.update { it.copy(error = error.message ?: localized("loc_guideviewmodel_kayit_guncellenemedi")) }
             }
         }
     }
@@ -154,7 +156,7 @@ class GuideViewModel @Inject constructor(
                     )
                 }
             } catch (error: Exception) {
-                stateFlow.update { it.copy(loading = false, error = error.message ?: "Liste açılamadı.") }
+                stateFlow.update { it.copy(loading = false, error = error.message ?: localized("loc_guideviewmodel_liste_acilamadi")) }
             }
         }
     }

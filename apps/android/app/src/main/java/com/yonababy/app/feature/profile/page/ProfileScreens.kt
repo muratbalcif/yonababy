@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.profile.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.HeroTitle
@@ -186,9 +188,9 @@ private fun PregnancyCard(
                     )
                     Text(
                         when {
-                            born -> babyName?.takeIf { it.isNotBlank() } ?: "Doğum kaydı"
-                            week != null && day != null -> "${week}. hafta, ${day}. gün"
-                            else -> "Gebelik bilgilerin"
+                            born -> babyName?.takeIf { it.isNotBlank() } ?: localized("loc_weekpresentation_dogum_kaydi")
+                            week != null && day != null -> localized("loc_pregnancysessionviewmodel_hafta_gun", week, day)
+                            else -> localized("loc_profilescreens_gebelik_bilgilerin")
                         },
                         style = ScreenTitle,
                         color = Ink,
@@ -202,13 +204,13 @@ private fun PregnancyCard(
                         .background(White),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("🤰", fontSize = 25.sp)
+                    Text(stringResource(R.string.loc_profilescreens_), fontSize = 25.sp)
                 }
             }
 
             if (born) {
                 birthDate?.let {
-                    Text("Doğum tarihi ${formatIsoDateTr(it)}", style = BodySmall, color = MutedInk)
+                    Text(stringResource(R.string.loc_birthscreens_dogum_tarihi, formatIsoDateTr(it)), style = BodySmall, color = MutedInk)
                 }
                 Text(stringResource(R.string.pregnancy_story), style = ButtonLabel, color = DeepRose)
             } else if (week != null) {
@@ -225,7 +227,7 @@ private fun PregnancyCard(
 
                 dueDate?.let {
                     Text(
-                        "Tahmini doğum ${formatIsoDateTr(it)}", style = BodySmall,
+                        localized("loc_homesections_tahmini_dogum", formatIsoDateTr(it)), style = BodySmall,
                         color = MutedInk,
                     )
                 }
@@ -244,7 +246,7 @@ private fun PregnancyCard(
                 )
                 if (week != null) {
                     SecondaryButton(
-                        "Doğum yaptım",
+                        localized("have_given_birth"),
                         enabled = enabled,
                         onClick = onBirth,
                     )
@@ -343,13 +345,13 @@ private fun CoupleCard(enabled: Boolean, onClick: () -> Unit) {
                     .background(HeartWash),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("♥", color = DeepRose, fontSize = 22.sp)
+                Text(stringResource(R.string.loc_babynamescreen_), color = DeepRose, fontSize = 22.sp)
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.invite_partner), style = CardTitle, color = Ink)
                 Text(stringResource(R.string.share_pregnancy_journey_partner), style = BodySmall, color = MutedInk)
             }
-            Text("›", color = MutedInk, fontSize = 24.sp)
+            Text(stringResource(R.string.loc_hospitalbagscreen__5), color = MutedInk, fontSize = 24.sp)
         }
     }
 }
@@ -371,7 +373,7 @@ private fun AccountCard(
                 QuietLink(stringResource(R.string.already_have_account_sign), onClick = onLogin)
             } else {
                 Text(
-                    if (state.hasGoogle) "Google hesabı bağlı" else "Hesabın aktif", style = BodySmall,
+                    if (state.hasGoogle) localized("loc_profilescreens_google_hesabi_bagli") else localized("loc_profilescreens_hesabin_aktif"), style = BodySmall,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
                     color = MutedInk,
                 )
@@ -440,7 +442,7 @@ fun ProfileEditScreen(state: UiState, onSave: (String, String) -> Unit) {
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (state.busy) Text("Kaydediliyor.", style = BodyLarge, color = MutedInk)
+        if (state.busy) Text(stringResource(R.string.loc_settingsscreens_kaydediliyor), style = BodyLarge, color = MutedInk)
 
         Text(stringResource(R.string.profile), style = ScreenTitle, color = Ink)
         Text(

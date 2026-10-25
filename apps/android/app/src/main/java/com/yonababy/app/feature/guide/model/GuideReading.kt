@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.guide.model
 
+import com.yonababy.core.watchface.localization.localized
+
 import com.yonababy.app.feature.pregnancy.model.formatIsoDateTr
 
 sealed class GuideBlock {
@@ -17,7 +19,7 @@ data class GuidePiece(
     val url: String? = null,
 )
 
-private const val calloutTitle = "Bilmen gerekenler"
+private val calloutTitle get() = localized("loc_guidereading_bilmen_gerekenler")
 private val numberLine = Regex("^\\d+[.)]\\s+(.*)$")
 private val headingLine = Regex("^(#{1,6})\\s+(.*)$")
 

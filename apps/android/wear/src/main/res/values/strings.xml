@@ -30,4 +30,9 @@
     <string name="watch_prayer">Günün duası</string>
     <string name="watch_verse">Günün ayeti</string>
     <string name="watch_thought">Kısa günlük düşünce</string>
+    <string name="loc_watchdhikrscreen_">"%1$s / %2$s"</string>
+    <string name="loc_watchscreens_">"%1$s%%"</string>
+    <string name="loc_watchdhikrscreen__2">"%1$s"</string>
+    <string name="loc_watchdhikrscreen_33">"33"</string>
+    <string name="loc_watchdhikrscreen_99">"99"</string>
 </resources>

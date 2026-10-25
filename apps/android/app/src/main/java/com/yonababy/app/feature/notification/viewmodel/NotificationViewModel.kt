@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.notification.viewmodel
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yonababy.app.api.ApiException
@@ -113,7 +115,7 @@ class NotificationViewModel @Inject constructor(
                 error = null,
             )
         }
-        val message = if (removed.size == 1) inboxDeletedMessage else "${removed.size} bildirim silindi"
+        val message = if (removed.size == 1) inboxDeletedMessage else localized("loc_notificationviewmodel_bildirim_silindi", removed.size)
         effects.tryEmit(NotificationEffect.ShowMessage(message))
         unread.forEach { acknowledge(it) }
     }
@@ -182,7 +184,7 @@ class NotificationViewModel @Inject constructor(
             viewModelScope,
             notices::registerStoredPushToken,
             onSaved = {
-                stateFlow.update { it.copy(savingToken = false, error = null, tokenNote = "Cihaz kaydedildi.") }
+                stateFlow.update { it.copy(savingToken = false, error = null, tokenNote = localized("loc_notificationviewmodel_cihaz_kaydedildi")) }
             },
             onError = { message ->
                 stateFlow.update { it.copy(savingToken = false, tokenNote = null, error = message) }

@@ -16,9 +16,9 @@ struct HospitalBagListsSection: View {
             if let detail = model.openList {
                 detailView(detail)
             } else if model.busy && model.lists.isEmpty {
-                Text("Yükleniyor…").font(YonababyFont.body).foregroundStyle(YonababyColor.muted)
+                Text(L10n.hospitalbaglibraryviewYukleniyor).font(YonababyFont.body).foregroundStyle(YonababyColor.muted)
             } else if model.lists.isEmpty && model.listsError == nil {
-                Text("Hazır liste yok.").font(YonababyFont.body).foregroundStyle(YonababyColor.muted)
+                Text(L10n.hospitalbaglibraryviewHazirListeYok).font(YonababyFont.body).foregroundStyle(YonababyColor.muted)
             } else {
                 ForEach(model.lists) { list in
                     listCard(list)
@@ -33,10 +33,10 @@ struct HospitalBagListsSection: View {
             if let note = english ? list.descriptionEn : list.descriptionTr, !note.isEmpty {
                 Text(note).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
             }
-            Text("\(list.itemCount) ürün").font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
+            Text(L10n.hospitalbaglibraryviewUrun(String(describing: list.itemCount))).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
             HStack {
-                Button("Önizleme") { Task { await model.openList(code: list.code) } }
-                Button("Çantama ekle") { Task { await model.applyList(code: list.code, itemIds: nil) } }
+                Button(L10n.hospitalbaglibraryviewOnizleme) { Task { await model.openList(code: list.code) } }
+                Button(L10n.hospitalbaglibraryviewCantamaEkle) { Task { await model.applyList(code: list.code, itemIds: nil) } }
             }
             .font(YonababyFont.button)
             .foregroundStyle(YonababyColor.fuchsia)
@@ -50,7 +50,7 @@ struct HospitalBagListsSection: View {
 
     private func detailView(_ detail: HospitalBagListDetail) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Button("Geri") { model.openList = nil }
+            Button(L10n.hospitalbaglibraryviewGeri) { model.openList = nil }
                 .frame(minHeight: 48)
             Text(english ? detail.titleEn : detail.titleTr).font(YonababyFont.cardTitle)
             ForEach(detail.items) { item in
@@ -62,7 +62,7 @@ struct HospitalBagListsSection: View {
                             .foregroundStyle(YonababyColor.fuchsia)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(english ? item.nameEn : item.nameTr).font(YonababyFont.body).foregroundStyle(YonababyColor.ink)
-                            Text("\(english ? item.quantityLabelEn : item.quantityLabelTr) · \(HospitalBagText.priority(item.priority, english: english))")
+                            Text(L10n.hospitalbaglibraryviewFormattedValue(String(describing: english ? item.quantityLabelEn : item.quantityLabelTr), String(describing: HospitalBagText.priority(item.priority, english: english))))
                                 .font(YonababyFont.bodySmall)
                                 .foregroundStyle(YonababyColor.muted)
                         }
@@ -70,7 +70,7 @@ struct HospitalBagListsSection: View {
                 }
                 .frame(minHeight: 48)
             }
-            Button("Seçilenleri ekle") {
+            Button(L10n.hospitalbaglibraryviewSecilenleriEkle) {
                 Task { await model.applyList(code: detail.code, itemIds: Array(selected)) }
             }
             .disabled(selected.isEmpty)
@@ -92,9 +92,9 @@ struct HospitalBagGuidesSection: View {
                 Text(error).font(YonababyFont.body).foregroundStyle(YonababyColor.error)
             }
             if model.busy && model.guides.isEmpty {
-                Text("Yükleniyor…").font(YonababyFont.body).foregroundStyle(YonababyColor.muted)
+                Text(L10n.hospitalbaglibraryviewYukleniyor).font(YonababyFont.body).foregroundStyle(YonababyColor.muted)
             } else if model.guides.isEmpty && model.guidesError == nil {
-                Text("Öneri yok.").font(YonababyFont.body).foregroundStyle(YonababyColor.muted)
+                Text(L10n.hospitalbaglibraryviewOneriYok).font(YonababyFont.body).foregroundStyle(YonababyColor.muted)
             } else {
                 ForEach(model.guides) { guide in
                     VStack(alignment: .leading, spacing: 6) {

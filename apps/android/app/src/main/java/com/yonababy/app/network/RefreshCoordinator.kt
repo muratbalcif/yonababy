@@ -21,20 +21,21 @@ class RefreshCoordinator @Inject constructor(
 ) {
     private val mutex = Mutex()
 
-    suspend fun refresh(staleAccess: String?): String? = mutex.withLock {
+    suspend fun refresh(staleAccess: String?, sessionId: String? = tokens.read()?.sessionId): String? = mutex.withLock {
         val current = tokens.read() ?: return@withLock null
+        if (current.sessionId != sessionId) return@withLock null
         val latest = current.accessToken
         if (!latest.isNullOrBlank() && latest != staleAccess) {
             return@withLock latest
         }
         try {
             val session = refreshApi.refresh(RefreshBody(current.refreshToken)).toSession()
-            tokens.save(session.accessToken, session.refreshToken)
-            session.accessToken
+            if (tokens.rotate(current, session.accessToken, session.refreshToken)) session.accessToken else null
         } catch (error: HttpException) {
-            if (error.code() == 401) {
-                tokens.clear()
-                events.expired()
+            synchronized(tokens) {
+                if (error.code() == 401 && tokens.clearIfSession(current.sessionId)) {
+                    events.expired()
+                }
             }
             null
         } catch (_: IOException) {

@@ -35,7 +35,7 @@ export class FirebaseAdminTokenVerifier implements FirebaseIdTokenVerifier {
       throw identityErrors.identityNotConfigured();
     }
     try {
-      const decoded = await getAuth(this.app()).verifyIdToken(idToken);
+      const decoded = await getAuth(this.app()).verifyIdToken(idToken, true);
       if (!decoded.uid) {
         throw identityErrors.invalidFirebaseToken();
       }

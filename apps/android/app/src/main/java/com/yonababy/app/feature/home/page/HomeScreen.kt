@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.home.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.SectionTitle
@@ -283,7 +285,7 @@ private fun HomeVisitCard(visit: com.yonababy.app.feature.home.model.HomeVisit, 
             .background(White)
             .border(1.dp, Border, RoundedCornerShape(20.dp))
             .clickable(onClick = onOpen)
-            .semantics { role = Role.Button; contentDescription = "$title. ${visit.plan.title}. $remain" }
+            .semantics { role = Role.Button; contentDescription = localized("loc_guidescreen_", title, visit.plan.title, remain) }
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {

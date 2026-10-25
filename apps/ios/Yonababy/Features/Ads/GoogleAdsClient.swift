@@ -249,7 +249,7 @@ final class NativeAdChrome: NativeAdView {
         isHidden = true
         backgroundColor = UIColor(red: 1, green: 1, blue: 1, alpha: 1)
         layer.cornerRadius = 16
-        attribution.text = "Reklam"
+        attribution.text = L10n.googleadsclientReklam
         attribution.font = .preferredFont(forTextStyle: .caption1)
         attribution.textColor = UIColor(red: 113 / 255, green: 99 / 255, blue: 95 / 255, alpha: 1)
         headline.font = .preferredFont(forTextStyle: .headline)

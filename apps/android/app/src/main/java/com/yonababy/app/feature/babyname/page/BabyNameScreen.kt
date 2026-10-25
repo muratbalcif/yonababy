@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.babyname.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.ScreenTitle
@@ -49,7 +51,7 @@ import com.yonababy.app.ui.TextSecondary
 import com.yonababy.app.ui.White
 
 private val cardShape = RoundedCornerShape(20.dp)
-private val genders = listOf("female" to "Kız", "male" to "Erkek", "unisex" to "Unisex", "unknown" to "Henüz bilmiyorum")
+private val genders get() = listOf("female" to localized("loc_babynamescreen_kiz"), "male" to localized("loc_babynamescreen_erkek"), "unisex" to localized("loc_babynamescreen_unisex"), "unknown" to localized("loc_babynamescreen_henuz_bilmiyorum"))
 
 @Composable
 fun BabyNameScreen(
@@ -69,7 +71,7 @@ fun BabyNameScreen(
         ) {
             if (state.step != "chosen") {
                 state.currentName?.let { name ->
-                    Text("Bebeğin adı: $name", style = SectionTitle, color = TextPrimary)
+                    Text(stringResource(R.string.loc_babynamescreen_bebegin_adi, name), style = SectionTitle, color = TextPrimary)
                 }
             }
             when (state.step) {
@@ -87,14 +89,14 @@ fun BabyNameScreen(
 @Composable
 private fun IntroStep(state: BabyNameUi, actions: BabyNameActions) {
     Text(
-        if (state.currentName.isNullOrBlank()) "Bebeğine bir isim ver 💗" else "İsmi değiştir", style = ScreenTitle,
+        if (state.currentName.isNullOrBlank()) localized("loc_babynamescreen_bebegine_bir_isim_ver") else localized("change_name"), style = ScreenTitle,
         color = TextPrimary,
     )
     Text(
         if (state.currentName.isNullOrBlank()) {
-            "Henüz bir isim belirlemediysen sana uygun isimleri birlikte keşfedelim."
+            localized("loc_babynamescreen_henuz_bir_isim_belirlemediysen_sana_uygun_isimleri_birlikte_kesfe")
         } else {
-            "Yeni bir isim yazabilir veya aşağıdan keşfedebilirsin."
+            localized("loc_babynamescreen_yeni_bir_isim_yazabilir_veya_asagidan_kesfedebilirsin")
         }, style = BodyLarge,
         color = TextSecondary,
     )
@@ -106,7 +108,7 @@ private fun IntroStep(state: BabyNameUi, actions: BabyNameActions) {
         singleLine = true,
     )
     PrimaryButton(
-        if (state.currentName.isNullOrBlank()) "Bu ismi kaydet" else "İsmi değiştir",
+        if (state.currentName.isNullOrBlank()) localized("loc_babynamescreen_bu_ismi_kaydet") else localized("change_name"),
         enabled = state.typed.trim().length >= 2 && !state.loading,
         onClick = actions::saveTyped,
     )
@@ -122,7 +124,7 @@ private fun TraitStep(state: BabyNameUi, actions: BabyNameActions) {
         state.traits.forEach { trait ->
             val selected = state.selected.contains(trait.key)
             Text(
-                "${babyTraitEmoji(trait.key)} ${trait.name}", style = Body,
+                localized("loc_homelayout_", babyTraitEmoji(trait.key), trait.name), style = Body,
                 color = if (selected) Fuchsia else TextPrimary,
                 modifier = Modifier
                     .background(if (selected) FuchsiaWash else White, RoundedCornerShape(20.dp))
@@ -183,12 +185,12 @@ private fun NameCard(card: BabyNameCard, currentName: String?, actions: BabyName
         }
         card.callout?.let { Text(it, style = Body, color = TextPrimary) }
         Text(
-            if (card.favorited) "♥" else "♡", style = ScreenTitle,
+            if (card.favorited) localized("loc_babynamescreen_") else localized("loc_accountscreens__2"), style = ScreenTitle,
             color = Fuchsia,
             modifier = Modifier.clickable { actions.favorite(card.id, !card.favorited) },
         )
         SecondaryButton(
-            if (currentName.isNullOrBlank()) "Bu ismi seç" else "Bu isimle değiştir",
+            if (currentName.isNullOrBlank()) localized("loc_babynamescreen_bu_ismi_sec") else localized("loc_babynamescreen_bu_isimle_degistir"),
             onClick = { actions.choose(card.name) },
         )
     }
@@ -196,6 +198,6 @@ private fun NameCard(card: BabyNameCard, currentName: String?, actions: BabyName
 
 @Composable
 private fun ChosenStep(name: String, onDone: () -> Unit) {
-    Text("$name bebeğin için seçildi 💗", style = ScreenTitle, color = TextPrimary)
-    PrimaryButton(if (name.isBlank()) "Bebeğim" else "Bebeğim $name", onClick = onDone)
+    Text(stringResource(R.string.loc_babynamescreen_bebegin_icin_secildi, name), style = ScreenTitle, color = TextPrimary)
+    PrimaryButton(if (name.isBlank()) localized("my_baby") else localized("loc_babynamescreen_bebegim", name), onClick = onDone)
 }

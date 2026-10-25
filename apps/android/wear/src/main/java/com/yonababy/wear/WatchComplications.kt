@@ -1,5 +1,7 @@
 package com.yonababy.wear
 
+import com.yonababy.core.watchface.localization.localized
+
 import android.app.PendingIntent
 import android.content.Context
 import androidx.wear.watchface.complications.data.ComplicationData
@@ -76,7 +78,7 @@ private fun ranged(context: Context, percent: Int, label: String): ComplicationD
         min = 0f,
         max = 100f,
         contentDescription = PlainComplicationText.Builder(label).build(),
-    ).setText(PlainComplicationText.Builder("$percent%").build())
+    ).setText(PlainComplicationText.Builder(localized("loc_watchscreens_", percent)).build())
         .setTapAction(open(context))
         .build()
 }

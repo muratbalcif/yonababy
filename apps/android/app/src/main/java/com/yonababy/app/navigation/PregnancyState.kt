@@ -1,5 +1,7 @@
 package com.yonababy.app.navigation
 
+import com.yonababy.core.watchface.localization.localized
+
 import com.yonababy.app.state.UiState
 import com.yonababy.app.ui.Route
 import com.yonababy.app.feature.pregnancy.model.failureNote
@@ -24,7 +26,7 @@ fun pregnancyState(state: UiState): PregnancyUiState? {
     val input = PregnancyInput(
         week = route.week,
         loading = loading,
-        title = content?.title ?: "Gelişim notu",
+        title = content?.title ?: localized("loc_pregnancystate_gelisim_notu"),
         size = card?.let {
             PregnancySizeUi(
                 it.comparisonLine,

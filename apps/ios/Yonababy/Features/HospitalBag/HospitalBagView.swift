@@ -20,13 +20,13 @@ struct HospitalBagView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Picker("Bölüm", selection: $model.page) {
-                        Text("Çantam").tag("mine")
-                        Text("Hazır Listeler").tag("lists")
-                        Text("Öneriler").tag("guides")
+                    Picker(L10n.hospitalbagviewBolum, selection: $model.page) {
+                        Text(L10n.hospitalbagviewCantam).tag("mine")
+                        Text(L10n.hospitalbagviewHazirListeler).tag("lists")
+                        Text(L10n.hospitalbagviewOneriler).tag("guides")
                     }
                     .pickerStyle(.segmented)
-                    Button("Doğuma hazırlık yazıları") { guideOpen = true }
+                    Button(L10n.hospitalbagviewDogumaHazirlikYazilari) { guideOpen = true }
                         .font(YonababyFont.cardTitle)
                         .foregroundStyle(YonababyColor.fuchsia)
                         .frame(minHeight: 48)
@@ -42,10 +42,10 @@ struct HospitalBagView: View {
                     ForEach(model.bag?.categories ?? []) { category in
                         categoryBlock(category)
                     }
-                    Button("Ürün ekle") { adding = true }
+                    Button(L10n.hospitalbagviewUrunEkle) { adding = true }
                         .font(YonababyFont.button)
                         .frame(minHeight: 48)
-                    Button("Listeyi sıfırla") { model.confirmReset = true }
+                    Button(L10n.hospitalbagviewListeyiSifirla) { model.confirmReset = true }
                         .font(YonababyFont.button)
                         .foregroundStyle(YonababyColor.muted)
                         .frame(minHeight: 48)
@@ -54,11 +54,11 @@ struct HospitalBagView: View {
                 .padding(20)
             }
             .background(YonababyColor.background)
-            .navigationTitle("Doğum Çantam")
+            .navigationTitle(L10n.hospitalbagviewDogumCantam)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Geri", action: onClose)
+                    Button(L10n.hospitalbaglibraryviewGeri, action: onClose)
                 }
             }
         }
@@ -66,17 +66,17 @@ struct HospitalBagView: View {
         .fullScreenCover(isPresented: $guideOpen) {
             GuideView(model: guide, slug: "dogum-oncesi-hekim-gorusmesi", onClose: { guideOpen = false })
         }
-        .alert("Listeyi sıfırla", isPresented: $model.confirmReset) {
-            Button("Vazgeç", role: .cancel) {}
-            Button("Listeyi sıfırla", role: .destructive) { Task { await model.reset() } }
+        .alert(L10n.hospitalbagviewListeyiSifirla, isPresented: $model.confirmReset) {
+            Button(L10n.yonababyappVazgec, role: .cancel) {}
+            Button(L10n.hospitalbagviewListeyiSifirla, role: .destructive) { Task { await model.reset() } }
         } message: {
-            Text("İşaretler ve eklediğin ürünler silinir. Hazır liste yeniden görünür.")
+            Text(L10n.hospitalbagviewIsaretlerVeEklediginUrunlerSilinirHazirListeYeniden)
         }
-        .alert("Ürün ekle", isPresented: $adding) {
-            TextField("Ürün adı", text: $draftName)
-            TextField("Miktar", text: $draftQuantity)
-            Button("Vazgeç", role: .cancel) {}
-            Button("Kaydet") {
+        .alert(L10n.hospitalbagviewUrunEkle, isPresented: $adding) {
+            TextField(L10n.hospitalbagviewUrunAdi, text: $draftName)
+            TextField(L10n.hospitalbagviewMiktar, text: $draftQuantity)
+            Button(L10n.yonababyappVazgec, role: .cancel) {}
+            Button(L10n.hospitalbagviewKaydet) {
                 let category = draftCategory.isEmpty ? model.bag?.categories.first?.id ?? "" : draftCategory
                 Task { await model.addCustom(categoryId: category, name: draftName, quantity: Int(draftQuantity) ?? 1) }
             }
@@ -90,7 +90,7 @@ struct HospitalBagView: View {
         let packed = model.bag?.packedCount ?? 0
         let total = model.bag?.totalCount ?? 0
         return VStack(alignment: .leading, spacing: 8) {
-            Text("\(packed) / \(total) çantaya kondu")
+            Text(L10n.hospitalbagviewCantayaKondu(String(describing: packed), String(describing: total)))
                 .font(YonababyFont.cardTitle)
                 .foregroundStyle(YonababyColor.fuchsia)
             ProgressView(value: total == 0 ? 0 : Double(packed) / Double(total))
@@ -133,7 +133,7 @@ struct HospitalBagView: View {
                         Text(HospitalBagText.name(item, english: english))
                             .font(YonababyFont.cardTitle)
                             .foregroundStyle(YonababyColor.ink)
-                        Text("\(english ? item.quantityLabelEn : item.quantityLabelTr) · \(HospitalBagText.priority(item.priority, english: english))")
+                        Text(L10n.hospitalbaglibraryviewFormattedValue(String(describing: english ? item.quantityLabelEn : item.quantityLabelTr), String(describing: HospitalBagText.priority(item.priority, english: english))))
                             .font(YonababyFont.bodySmall)
                             .foregroundStyle(YonababyColor.muted)
                     }
@@ -159,12 +159,12 @@ struct HospitalBagView: View {
                 }
             }
             HStack {
-                Button("Not ve miktar") {
+                Button(L10n.hospitalbagviewNotVeMiktar) {
                     draftQuantity = String(item.quantity)
                     draftNote = item.note ?? ""
                     editor = item
                 }
-                Button("Listeden kaldır") { Task { await model.remove(item) } }
+                Button(L10n.hospitalbagviewListedenKaldir) { Task { await model.remove(item) } }
             }
             .font(YonababyFont.bodySmall)
         }
@@ -177,15 +177,15 @@ struct HospitalBagView: View {
     private func detail(_ item: HospitalBagItem) -> some View {
         NavigationStack {
             Form {
-                TextField("Miktar", text: $draftQuantity)
+                TextField(L10n.hospitalbagviewMiktar, text: $draftQuantity)
                     .keyboardType(.numberPad)
-                TextField("Not", text: $draftNote, axis: .vertical)
+                TextField(L10n.hospitalbagviewNot, text: $draftNote, axis: .vertical)
             }
             .navigationTitle(HospitalBagText.name(item, english: english))
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Geri") { editor = nil } }
+                ToolbarItem(placement: .cancellationAction) { Button(L10n.hospitalbaglibraryviewGeri) { editor = nil } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Kaydet") {
+                    Button(L10n.hospitalbagviewKaydet) {
                         Task { await model.saveDetails(item, quantity: Int(draftQuantity) ?? 0, note: draftNote) }
                         editor = nil
                     }

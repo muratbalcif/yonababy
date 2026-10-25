@@ -10,11 +10,11 @@ struct TopicDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if detail.busy && detail.topic == nil {
-                    ProgressView("Yükleniyor")
+                    ProgressView(L10n.homeviewYukleniyor)
                         .frame(maxWidth: .infinity)
                 } else if let notice = detail.notice, detail.topic == nil {
                     Text(notice).foregroundStyle(YonababyColor.ink)
-                    Button("Yeniden dene") { Task { await detail.load(id: topicId, guest: guest) } }
+                    Button(L10n.journallistviewYenidenDene) { Task { await detail.load(id: topicId, guest: guest) } }
                         .foregroundStyle(YonababyColor.accent)
                 } else if let topic = detail.topic {
                     topicCard(topic)
@@ -22,7 +22,7 @@ struct TopicDetailView: View {
                         .font(YonababyFont.sectionTitle)
                         .foregroundStyle(YonababyColor.ink)
                     if detail.replies.isEmpty {
-                        Text("Henüz yorum yok.")
+                        Text(L10n.topicdetailviewHenuzYorumYok)
                             .font(YonababyFont.body)
                             .foregroundStyle(YonababyColor.muted)
                     } else {
@@ -32,7 +32,7 @@ struct TopicDetailView: View {
                         }
                     }
                     if detail.hasMore {
-                        Button(detail.busy ? "Yükleniyor" : "Daha fazla yanıt") {
+                        Button(detail.busy ? L10n.homeviewYukleniyor : L10n.topicdetailviewDahaFazlaYanit) {
                             Task { await detail.more() }
                         }
                         .disabled(detail.busy)
@@ -56,14 +56,14 @@ struct TopicDetailView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         if detail.ownsTopic {
-                            Button("Düzenle") { detail.beginEditTopic() }
-                            Button("Sil", role: .destructive) { detail.confirmDeleteTopic = true }
+                            Button(L10n.babyworldviewDuzenle) { detail.beginEditTopic() }
+                            Button(L10n.journalflowviewSil, role: .destructive) { detail.confirmDeleteTopic = true }
                         } else {
-                            Button("Şikâyet") { detail.beginReport(type: "topic", id: topic.id) }
+                            Button(L10n.topicdetailviewSikayet) { detail.beginReport(type: "topic", id: topic.id) }
                         }
                     } label: {
                         Image(systemName: "ellipsis")
-                            .accessibilityLabel("İşlemler")
+                            .accessibilityLabel(L10n.topicdetailviewIslemler)
                     }
                 }
             }
@@ -78,12 +78,12 @@ struct TopicDetailView: View {
             TopicEditorView(detail: detail)
         }
         .confirmationDialog(CommunityCopy.deleteTopic, isPresented: $detail.confirmDeleteTopic, titleVisibility: .visible) {
-            Button("Sil", role: .destructive) { Task { await detail.deleteTopic() } }
-            Button("Vazgeç", role: .cancel) {}
+            Button(L10n.journalflowviewSil, role: .destructive) { Task { await detail.deleteTopic() } }
+            Button(L10n.yonababyappVazgec, role: .cancel) {}
         }
         .confirmationDialog(CommunityCopy.deleteReply, isPresented: $detail.confirmDeleteReply, titleVisibility: .visible) {
-            Button("Sil", role: .destructive) { Task { await detail.deleteReply() } }
-            Button("Vazgeç", role: .cancel) {}
+            Button(L10n.journalflowviewSil, role: .destructive) { Task { await detail.deleteReply() } }
+            Button(L10n.yonababyappVazgec, role: .cancel) {}
         }
         .task { await detail.load(id: topicId, guest: guest) }
         .onChange(of: detail.focusToken) { _, _ in
@@ -115,7 +115,7 @@ struct TopicDetailView: View {
                     .background(YonababyColor.accentWash, in: Circle())
                     .foregroundStyle(YonababyColor.accent)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(topic.author.editorial ? "\(topic.author.nickname) · \(CommunityCopy.editorial)" : topic.author.nickname)
+                    Text(topic.author.editorial ? L10n.hospitalbaglibraryviewFormattedValue(String(describing: topic.author.nickname), String(describing: CommunityCopy.editorial)) : topic.author.nickname)
                         .font(YonababyFont.button)
                         .foregroundStyle(YonababyColor.ink)
                         .lineLimit(1)
@@ -123,7 +123,7 @@ struct TopicDetailView: View {
                 }
                 Spacer(minLength: 8)
                 if topic.status == "visible" {
-                    Button(topic.followed ? "Takibi bırak" : "Takip et") {
+                    Button(topic.followed ? L10n.profileactivityviewTakibiBirak : L10n.topicdetailviewTakipEt) {
                         Task { await detail.toggleFollow() }
                     }
                     .disabled(detail.followingBusy)
@@ -143,7 +143,7 @@ struct TopicDetailView: View {
                     .background(YonababyColor.accentWash, in: RoundedRectangle(cornerRadius: 16))
             }
             HStack(spacing: 12) {
-                Button(topic.liked ? "Beğenildi \(topic.likeCount)" : "Beğen \(topic.likeCount)") {
+                Button(topic.liked ? L10n.topicdetailviewBegenildi(String(describing: topic.likeCount)) : L10n.topicdetailviewBegen(String(describing: topic.likeCount))) {
                     Task { await detail.toggleLike(type: "topic", id: topic.id) }
                 }
                 .disabled(detail.liking)
@@ -165,7 +165,7 @@ struct TopicDetailView: View {
                         .font(YonababyFont.cardTitle)
                         .foregroundStyle(YonababyColor.accent)
                     Spacer()
-                    Button("Vazgeç") { detail.clearReplyTarget() }
+                    Button(L10n.yonababyappVazgec) { detail.clearReplyTarget() }
                         .font(YonababyFont.button)
                 }
             }
@@ -173,18 +173,18 @@ struct TopicDetailView: View {
                 TextField(CommunityCopy.writeComment, text: $detail.replyText, axis: .vertical)
                     .lineLimit(1...4)
                     .textFieldStyle(.roundedBorder)
-                    .accessibilityLabel("Yorum")
-                Button(detail.replying ? "Gönderiliyor" : "Gönder") {
+                    .accessibilityLabel(L10n.topicdetailviewYorum)
+                Button(detail.replying ? L10n.topiccomposerviewGonderiliyor : L10n.topicdetailviewGonder) {
                     Task { await detail.sendReply() }
                 }
                 .disabled(detail.replying || detail.replyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .foregroundStyle(YonababyColor.accent)
             }
-            .confirmationDialog("Kısa bir reklam", isPresented: $detail.rewardPrompt, titleVisibility: .visible) {
-                Button("Reklamı İzle ve Devam Et") { Task { await detail.confirmReward() } }
-                Button("Vazgeç", role: .cancel) { detail.cancelReward() }
+            .confirmationDialog(L10n.topiccomposerviewKisaBirReklam, isPresented: $detail.rewardPrompt, titleVisibility: .visible) {
+                Button(L10n.topiccomposerviewReklamiIzleVeDevamEt) { Task { await detail.confirmReward() } }
+                Button(L10n.yonababyappVazgec, role: .cancel) { detail.cancelReward() }
             } message: {
-                Text("Bu işlemi tamamlamak için kısa bir reklam izleyebilirsiniz.")
+                Text(L10n.topiccomposerviewBuIslemiTamamlamakIcinKisaBirReklamIzleyebilirsiniz)
             }
         }
         .padding(12)
@@ -194,27 +194,27 @@ struct TopicDetailView: View {
     private var reportSheet: some View {
         NavigationStack {
             Form {
-                Picker("Neden", selection: $detail.reason) {
+                Picker(L10n.topicdetailviewNeden, selection: $detail.reason) {
                     ForEach(CommunityCopy.reasons, id: \.self) { code in
                         Text(CommunityCopy.reasonLabel(code)).tag(code)
                     }
                 }
-                TextField("Not", text: $detail.note, axis: .vertical)
+                TextField(L10n.hospitalbagviewNot, text: $detail.note, axis: .vertical)
                     .lineLimit(2...5)
-                    .accessibilityLabel("Şikâyet notu")
+                    .accessibilityLabel(L10n.topicdetailviewSikayetNotu)
                 if let notice = detail.notice {
                     Text(notice).foregroundStyle(YonababyColor.ink)
                 }
-                Button(detail.reporting ? "Gönderiliyor" : "Şikâyeti gönder") {
+                Button(detail.reporting ? L10n.topiccomposerviewGonderiliyor : L10n.topicdetailviewSikayetiGonder) {
                     Task { await detail.sendReport() }
                 }
                 .disabled(detail.reporting)
             }
-            .navigationTitle("Şikâyet")
+            .navigationTitle(L10n.topicdetailviewSikayet)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Kapat") { detail.reportOpen = false }
+                    Button(L10n.guideviewKapat) { detail.reportOpen = false }
                 }
             }
         }
@@ -235,29 +235,29 @@ private struct ForumReplyRow: View {
                     Text(CommunityCopy.editorial).font(YonababyFont.badge).foregroundStyle(YonababyColor.fuchsia).lineLimit(1)
                 }
                 if let target = reply.targetNickname, nested {
-                    Text("@\(target)").font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.accent).lineLimit(1)
+                    Text(L10n.topicdetailviewFormattedValue(String(describing: target))).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.accent).lineLimit(1)
                 }
                 Spacer(minLength: 8)
                 Menu {
                     if detail.ownsReply(reply.id) {
-                        Button("Düzenle") { detail.beginEditReply(reply.id) }
-                        Button("Sil", role: .destructive) { detail.askDeleteReply(reply.id) }
+                        Button(L10n.babyworldviewDuzenle) { detail.beginEditReply(reply.id) }
+                        Button(L10n.journalflowviewSil, role: .destructive) { detail.askDeleteReply(reply.id) }
                     } else {
-                        Button("Şikâyet") { detail.beginReport(type: "reply", id: reply.id) }
+                        Button(L10n.topicdetailviewSikayet) { detail.beginReport(type: "reply", id: reply.id) }
                     }
                 } label: {
-                    Image(systemName: "ellipsis").accessibilityLabel("İşlemler")
+                    Image(systemName: "ellipsis").accessibilityLabel(L10n.topicdetailviewIslemler)
                 }
             }
             if detail.editingReplyId == reply.id {
-                TextField("Yanıt", text: $detail.editReplyText, axis: .vertical)
+                TextField(L10n.topicdetailviewYanit, text: $detail.editReplyText, axis: .vertical)
                     .lineLimit(3...8)
                     .textFieldStyle(.roundedBorder)
-                    .accessibilityLabel("Yanıtı düzenle")
+                    .accessibilityLabel(L10n.topicdetailviewYanitiDuzenle)
                 HStack {
-                    Button(detail.savingReply ? "Kaydediliyor" : "Kaydet") { Task { await detail.saveReply() } }
+                    Button(detail.savingReply ? L10n.journaldetailviewKaydediliyor : L10n.hospitalbagviewKaydet) { Task { await detail.saveReply() } }
                         .disabled(detail.savingReply)
-                    Button("Vazgeç") { detail.cancelEditReply() }
+                    Button(L10n.yonababyappVazgec) { detail.cancelEditReply() }
                         .disabled(detail.savingReply)
                 }
                 .font(YonababyFont.button)
@@ -266,12 +266,12 @@ private struct ForumReplyRow: View {
                 Text(reply.body).font(YonababyFont.body).lineSpacing(6).foregroundStyle(YonababyColor.ink)
             }
             HStack(spacing: 12) {
-                Button(reply.liked ? "Beğenildi \(reply.likeCount)" : "Beğen \(reply.likeCount)") {
+                Button(reply.liked ? L10n.topicdetailviewBegenildi(String(describing: reply.likeCount)) : L10n.topicdetailviewBegen(String(describing: reply.likeCount))) {
                     Task { await detail.toggleLike(type: "reply", id: reply.id) }
                 }
                 .disabled(detail.liking)
                 .lineLimit(1)
-                Button("Yanıtla") { detail.reply(to: reply) }.lineLimit(1)
+                Button(L10n.topicdetailviewYanitla) { detail.reply(to: reply) }.lineLimit(1)
             }
             .font(YonababyFont.button)
             .foregroundStyle(YonababyColor.accent)

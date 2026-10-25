@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.notification.model
 
+import com.yonababy.core.watchface.localization.localized
+
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -25,17 +27,17 @@ fun noticeOpensLink(deepLink: String): Boolean =
     deepLink.isNotBlank() && parseNotificationLink(deepLink) != null
 
 fun noticeKindLabel(type: String): String = when (type) {
-    "DAILY_CONTENT" -> "Günlük"
-    "WEEKLY_PREGNANCY" -> "Gebelik"
-    "SPIRITUAL" -> "Manevi"
-    "CARE" -> "Bakım"
-    "FORUM_REPLY", "FORUM_MENTION", "FORUM_FOLLOWING", "FORUM_LIKE" -> "Forum"
-    "SUBSCRIPTION" -> "Abonelik"
-    "SYSTEM" -> "Sistem"
-    "SECURITY" -> "Güvenlik"
-    "ACCOUNT" -> "Hesap"
-    "SPOUSE_INVITE_REMINDER" -> "Eş"
-    else -> "Bildirim"
+    "DAILY_CONTENT" -> localized("loc_inboxboard_gunluk")
+    "WEEKLY_PREGNANCY" -> localized("loc_screenchrome_gebelik")
+    "SPIRITUAL" -> localized("loc_topleveldestination_manevi")
+    "CARE" -> localized("loc_settingsscreens_bakim")
+    "FORUM_REPLY", "FORUM_MENTION", "FORUM_FOLLOWING", "FORUM_LIKE" -> localized("loc_inboxboard_forum")
+    "SUBSCRIPTION" -> localized("loc_inboxboard_abonelik")
+    "SYSTEM" -> localized("loc_spiritpages_sistem")
+    "SECURITY" -> localized("loc_inboxboard_guvenlik")
+    "ACCOUNT" -> localized("loc_inboxboard_hesap")
+    "SPOUSE_INVITE_REMINDER" -> localized("loc_notificationlink_es")
+    else -> localized("loc_yonababymessagingservice_bildirim")
 }
 
 fun noticeClock(iso: String): String {
@@ -56,9 +58,9 @@ fun noticeDay(iso: String, now: Instant = Instant.now(), zone: ZoneId = ZoneId.o
 }
 
 fun noticeDayLabel(day: NoticeDay): String = when (day) {
-    NoticeDay.Today -> "Bugün"
-    NoticeDay.Yesterday -> "Dün"
-    NoticeDay.Earlier -> "Daha önce"
+    NoticeDay.Today -> localized("common_today")
+    NoticeDay.Yesterday -> localized("loc_notificationlink_dun")
+    NoticeDay.Earlier -> localized("loc_notificationlink_daha_once")
 }
 
 fun inboxMatchesType(type: String, filter: String?): Boolean {
@@ -110,11 +112,11 @@ fun parseNotificationLink(value: String): NotificationTarget? {
 
 fun guestCanOpen(target: NotificationTarget): Boolean = target !is NotificationTarget.Security
 
-const val inboxDeletedMessage = "Bildirim silindi"
+val inboxDeletedMessage get() = localized("loc_notificationlink_bildirim_silindi")
 
-const val inboxDeleteFailed = "Bildirim silinemedi."
+val inboxDeleteFailed get() = localized("loc_notificationlink_bildirim_silinemedi")
 
-fun inboxClearPrompt(count: Int): String = "$count bildirim silinecek."
+fun inboxClearPrompt(count: Int): String = localized("loc_notificationlink_bildirim_silinecek", count)
 
 fun inboxRemovedIds(requested: Collection<String>, hiddenAfter: Set<String>): List<String> =
     requested.filter { it.isNotBlank() && it in hiddenAfter }

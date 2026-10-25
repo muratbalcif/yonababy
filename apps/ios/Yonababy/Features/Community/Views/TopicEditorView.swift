@@ -9,29 +9,29 @@ struct TopicEditorView: View {
                 if let name = detail.topic?.category?.name, !name.isEmpty {
                     Text(name)
                         .foregroundStyle(YonababyColor.ink)
-                        .accessibilityLabel("Kategori \(name)")
+                        .accessibilityLabel(L10n.topiceditorviewKategori(String(describing: name)))
                     Text(CommunityCopy.categoryFixed)
                         .font(YonababyFont.bodySmall)
                         .foregroundStyle(YonababyColor.muted)
                 }
-                TextField("Başlık", text: $detail.editTitle)
-                    .accessibilityLabel("Başlık")
-                TextField("İçerik", text: $detail.editBody, axis: .vertical)
+                TextField(L10n.journaleditorviewBaslik, text: $detail.editTitle)
+                    .accessibilityLabel(L10n.journaleditorviewBaslik)
+                TextField(L10n.spiritfavoritescopyIcerik, text: $detail.editBody, axis: .vertical)
                     .lineLimit(5...12)
-                    .accessibilityLabel("İçerik")
+                    .accessibilityLabel(L10n.spiritfavoritescopyIcerik)
                 if let notice = detail.notice {
                     Text(notice).foregroundStyle(YonababyColor.ink)
                 }
             }
-            .navigationTitle("Konuyu düzenle")
+            .navigationTitle(L10n.topiceditorviewKonuyuDuzenle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Vazgeç") { detail.editingTopic = false }
+                    Button(L10n.yonababyappVazgec) { detail.editingTopic = false }
                         .disabled(detail.savingTopic)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(detail.savingTopic ? "Kaydediliyor" : "Kaydet") {
+                    Button(detail.savingTopic ? L10n.journaldetailviewKaydediliyor : L10n.hospitalbagviewKaydet) {
                         Task { await detail.saveTopic() }
                     }
                     .disabled(detail.savingTopic)

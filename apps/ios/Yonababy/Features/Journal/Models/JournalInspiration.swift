@@ -6,9 +6,9 @@ enum JournalInspirationCategory: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .letter: return "Bebeğime not"
-        case .feelings: return "Bugünkü duygularım"
-        case .photo: return "Fotoğrafın hikâyesi"
+        case .letter: return L10n.journalinspirationBebegimeNot
+        case .feelings: return L10n.journalinspirationBugunkuDuygularim
+        case .photo: return L10n.journalinspirationFotografinHikayesi
         }
     }
 }
@@ -29,55 +29,55 @@ enum JournalInspiration {
     private static func suggestions(_ category: JournalInspirationCategory) -> [String] {
         switch category {
         case .letter: return [
-            "Bugün sana anlatmak istediğim…",
-            "Seni düşününce aklıma gelen ilk şey…",
-            "Bir gün bu satırları okuduğunda bilmeni istediğim…",
-            "Seninle paylaşmayı hayal ettiğim küçük bir an…",
-            "Sana kendimle ilgili anlatmak istediğim…",
-            "Birlikte keşfetmek istediğim yer…",
-            "Sana söylemek istediğim birkaç kelime…",
-            "Bugünden geleceğe sana bırakmak istediğim not…",
-            "Sana tanıtmak istediğim bir insan…",
-            "Bir gün birlikte dinlemek istediğim şarkı…",
-            "Sana aktarmak istediğim bir aile hikâyesi…",
-            "Senin için saklamak istediğim küçük bir hatıra…",
-            "Sana anlatmak istediğim bir çocukluk anım…",
-            "Seni beklerken kendimle ilgili fark ettiğim…",
-            "Bu mektuba bugün eklemek istediğim son cümle…",
+            L10n.journalinspirationBugunSanaAnlatmakIstedigim,
+            L10n.journalinspirationSeniDusununceAklimaGelenIlkSey,
+            L10n.journalinspirationBirGunBuSatirlariOkudugundaBilmeniIstedigim,
+            L10n.journalinspirationSeninlePaylasmayiHayalEttigimKucukBirAn,
+            L10n.journalinspirationSanaKendimleIlgiliAnlatmakIstedigim,
+            L10n.journalinspirationBirlikteKesfetmekIstedigimYer,
+            L10n.journalinspirationSanaSoylemekIstedigimBirkacKelime,
+            L10n.journalinspirationBugundenGelecegeSanaBirakmakIstedigimNot,
+            L10n.journalinspirationSanaTanitmakIstedigimBirInsan,
+            L10n.journalinspirationBirGunBirlikteDinlemekIstedigimSarki,
+            L10n.journalinspirationSanaAktarmakIstedigimBirAileHikayesi,
+            L10n.journalinspirationSeninIcinSaklamakIstedigimKucukBirHatira,
+            L10n.journalinspirationSanaAnlatmakIstedigimBirCocuklukAnim,
+            L10n.journalinspirationSeniBeklerkenKendimleIlgiliFarkEttigim,
+            L10n.journalinspirationBuMektubaBugunEklemekIstedigimSonCumle,
         ]
         case .feelings: return [
-            "Bugün kendimi … hissediyorum. Bunun hakkında yazmak istediğim…",
-            "Bugün aklımda en çok yer eden düşünce…",
-            "Şu anda ihtiyaç duyduğum şey…",
-            "Bugünü tek kelimeyle anlatacak olsam…",
-            "Kendime bugün söylemek istediğim…",
-            "İçimden geçenleri yargılamadan yazacak olsam…",
-            "Bugün bana iyi gelen ya da gelmesini istediğim şey…",
-            "Bugünün en çok hatırlamak istediğim ayrıntısı…",
-            "Şu sıralar beni düşündüren konu…",
-            "Bugün kendime ayırmak istediğim küçük alan…",
-            "Birinden duymaya ihtiyaç duyduğum cümle…",
-            "Bugün içimde bir arada duran duygular…",
-            "Kendime karşı daha anlayışlı olabilmek için…",
-            "Bugünden geriye bir düşünce bırakacak olsam…",
-            "Şu an anlatmakta zorlandığım ama yazmak istediğim…",
+            L10n.journalinspirationBugunKendimiHissediyorumBununHakkindaYazmakIstedigim,
+            L10n.journalinspirationBugunAklimdaEnCokYerEdenDusunce,
+            L10n.journalinspirationSuAndaIhtiyacDuydugumSey,
+            L10n.journalinspirationBugunuTekKelimeyleAnlatacakOlsam,
+            L10n.journalinspirationKendimeBugunSoylemekIstedigim,
+            L10n.journalinspirationIcimdenGecenleriYargilamadanYazacakOlsam,
+            L10n.journalinspirationBugunBanaIyiGelenYaDaGelmesiniIstedigim,
+            L10n.journalinspirationBugununEnCokHatirlamakIstedigimAyrintisi,
+            L10n.journalinspirationSuSiralarBeniDusundurenKonu,
+            L10n.journalinspirationBugunKendimeAyirmakIstedigimKucukAlan,
+            L10n.journalinspirationBirindenDuymayaIhtiyacDuydugumCumle,
+            L10n.journalinspirationBugunIcimdeBirAradaDuranDuygular,
+            L10n.journalinspirationKendimeKarsiDahaAnlayisliOlabilmekIcin,
+            L10n.journalinspirationBugundenGeriyeBirDusunceBirakacakOlsam,
+            L10n.journalinspirationSuAnAnlatmaktaZorlandigimAmaYazmakIstedigim,
         ]
         case .photo: return [
-            "Bu fotoğrafı anılarıma eklemek istememin nedeni…",
-            "Bu kareye baktığımda aklıma gelen…",
-            "Fotoğrafta görünmeyen ama hatırlamak istediğim ayrıntı…",
-            "Bu fotoğrafa bir başlık koyacak olsam…",
-            "Bu karenin bende uyandırdığı duygu…",
-            "Yıllar sonra bu fotoğrafa bakınca hatırlamak istediğim…",
-            "Bu fotoğrafın hikâyesine nereden başlasam…",
-            "Bu kareyle birlikte saklamak istediğim birkaç kelime…",
-            "Bu görüntünün benim için anlamı…",
-            "Bu fotoğrafta dikkatimi en çok çeken ayrıntı…",
-            "Bu kareyi bebeğime anlatacak olsam…",
-            "Bu fotoğrafın yanına not düşmek istediğim…",
-            "Bu anı hatırlatacak bir renk, ses ya da koku…",
-            "Bu kare bana … düşündürüyor.",
-            "Bu fotoğrafın hikâyesini kendi kelimelerimle anlatırsam…",
+            L10n.journalinspirationBuFotografiAnilarimaEklemekIstememinNedeni,
+            L10n.journalinspirationBuKareyeBaktigimdaAklimaGelen,
+            L10n.journalinspirationFotograftaGorunmeyenAmaHatirlamakIstedigimAyrinti,
+            L10n.journalinspirationBuFotografaBirBaslikKoyacakOlsam,
+            L10n.journalinspirationBuKareninBendeUyandirdigiDuygu,
+            L10n.journalinspirationYillarSonraBuFotografaBakincaHatirlamakIstedigim,
+            L10n.journalinspirationBuFotografinHikayesineNeredenBaslasam,
+            L10n.journalinspirationBuKareyleBirlikteSaklamakIstedigimBirkacKelime,
+            L10n.journalinspirationBuGoruntununBenimIcinAnlami,
+            L10n.journalinspirationBuFotograftaDikkatimiEnCokCekenAyrinti,
+            L10n.journalinspirationBuKareyiBebegimeAnlatacakOlsam,
+            L10n.journalinspirationBuFotografinYaninaNotDusmekIstedigim,
+            L10n.journalinspirationBuAniHatirlatacakBirRenkSesYaDa,
+            L10n.journalinspirationBuKareBanaDusunduruyor,
+            L10n.journalinspirationBuFotografinHikayesiniKendiKelimelerimleAnlatirsam,
         ]
         }
     }

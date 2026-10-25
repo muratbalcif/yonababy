@@ -11,16 +11,16 @@ struct BirthSheetView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("Doğum tarihini kaydetmeden gebelik durumu değişmez.")
+                    Text(L10n.birthviewsDogumTarihiniKaydetmedenGebelikDurumuDegismez)
                         .font(YonababyFont.body)
                         .foregroundStyle(YonababyColor.muted)
                     summary
-                    Text("Doğum tarihi")
+                    Text(L10n.birthviewsDogumTarihi)
                         .font(YonababyFont.button)
                         .foregroundStyle(YonababyColor.ink)
                     if let range = BirthRules.selectableRange(startDate: form.startDate, today: form.today()) {
                         DatePicker(
-                            "Doğum tarihi",
+                            L10n.birthviewsDogumTarihi,
                             selection: Binding(
                                 get: { BirthRules.date(iso: form.birthDate) ?? range.upperBound },
                                 set: {
@@ -33,14 +33,14 @@ struct BirthSheetView: View {
                         )
                         .datePickerStyle(.graphical)
                         .labelsHidden()
-                        .environment(\.locale, Locale(identifier: "tr_TR"))
+                        .environment(\.locale, L10n.locale)
                         .environment(\.timeZone, TimeZone(identifier: "Europe/Istanbul") ?? .gmt)
                         .accessibilityIdentifier("birth.date")
                     }
-                    Text("Bebeğin adı")
+                    Text(L10n.birthviewsBebeginAdi)
                         .font(YonababyFont.button)
                         .foregroundStyle(YonababyColor.ink)
-                    TextField("İsteğe bağlı", text: $form.babyName)
+                    TextField(L10n.hospitalbagmodelsIstegeBagli, text: $form.babyName)
                         .yonababyField()
                         .accessibilityIdentifier("birth.name")
                     if let notice = form.notice {
@@ -48,7 +48,7 @@ struct BirthSheetView: View {
                             .font(YonababyFont.body)
                             .foregroundStyle(YonababyColor.error)
                     }
-                    PrimaryButton(title: "Devam et", enabled: !form.busy) {
+                    PrimaryButton(title: L10n.birthviewsDevamEt, enabled: !form.busy) {
                         Task {
                             await form.submit()
                             if let saved = form.saved {
@@ -56,12 +56,12 @@ struct BirthSheetView: View {
                             }
                         }
                     }
-                    SecondaryButton(title: "Vazgeç", enabled: !form.busy, action: onClose)
+                    SecondaryButton(title: L10n.yonababyappVazgec, enabled: !form.busy, action: onClose)
                 }
                 .padding(20)
             }
             .background(YonababyColor.background)
-            .navigationTitle(form.correcting ? "Doğum tarihini düzelt" : "Doğum yaptım")
+            .navigationTitle(form.correcting ? L10n.birthviewsDogumTarihiniDuzelt : L10n.birthviewsDogumYaptim)
             .navigationBarTitleDisplayMode(.inline)
         }
     }
@@ -69,16 +69,16 @@ struct BirthSheetView: View {
     private var summary: some View {
         YonababyCard {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Gebelik özeti")
+                Text(L10n.birthviewsGebelikOzeti)
                     .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.ink)
                 if let start = form.startDate?.nilIfEmpty {
-                    Text("Başlangıç \(JournalCopy.dateLabel(start))")
+                    Text(L10n.birthviewsBaslangic(String(describing: JournalCopy.dateLabel(start))))
                         .font(YonababyFont.body)
                         .foregroundStyle(YonababyColor.muted)
                 }
                 if let due = form.dueDate?.nilIfEmpty {
-                    Text("Tahmini doğum \(JournalCopy.dateLabel(due))")
+                    Text(L10n.homemodelsTahminiDogum(String(describing: JournalCopy.dateLabel(due))))
                         .font(YonababyFont.body)
                         .foregroundStyle(YonababyColor.muted)
                 }
@@ -101,20 +101,20 @@ struct PostpartumCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Hoş geldin")
+            Text(L10n.birthviewsHosGeldin)
                 .font(YonababyFont.heroTitle)
                 .foregroundStyle(YonababyColor.ink)
             Text(greeting)
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
             if let birthDate, !birthDate.isEmpty {
-                Text("Doğum tarihi \(JournalCopy.dateLabel(birthDate))")
+                Text(L10n.birthviewsDogumTarihi1ed103(String(describing: JournalCopy.dateLabel(birthDate))))
                     .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.ink)
             }
             PrimaryButton(title: BirthRules.defaultTitle, action: onStory)
-            SecondaryButton(title: "Doğum tarihini düzelt", action: onCorrect)
-            Button("Yanlışlıkla işaretledim", action: onUndo)
+            SecondaryButton(title: L10n.birthviewsDogumTarihiniDuzelt, action: onCorrect)
+            Button(L10n.birthviewsYanlisliklaIsaretledim, action: onUndo)
                 .font(YonababyFont.button)
                 .foregroundStyle(YonababyColor.muted)
                 .frame(minHeight: 44)
@@ -127,9 +127,9 @@ struct PostpartumCard: View {
 
     private var greeting: String {
         if let babyName, !babyName.isEmpty {
-            return "\(babyName) ile bu yolculuk burada duruyor. Hamilelik anıların duruyor."
+            return L10n.birthviewsIleBuYolculukBuradaDuruyorHamilelikAnilarinDuruyor(String(describing: babyName))
         }
-        return "Hamilelik anıların duruyor. Bebek takibi bu ekranda yok."
+        return L10n.birthviewsHamilelikAnilarinDuruyorBebekTakibiBuEkrandaYok
     }
 }
 
@@ -145,7 +145,7 @@ struct StoryView: View {
             VStack(alignment: .leading, spacing: 16) {
                 cover
                 if story.busy && story.items.isEmpty {
-                    ProgressView("Yükleniyor")
+                    ProgressView(L10n.homeviewYukleniyor)
                 }
                 if let notice = story.notice, story.items.isEmpty {
                     Text(notice).foregroundStyle(YonababyColor.error)
@@ -153,10 +153,10 @@ struct StoryView: View {
                 if !story.busy && story.items.isEmpty && story.notice == nil {
                     YonababyCard {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Henüz bir anın yok.")
+                            Text(L10n.birthviewsHenuzBirAninYok)
                                 .font(YonababyFont.sectionTitle)
                                 .foregroundStyle(YonababyColor.ink)
-                            Text("Hamilelik hikâyen, yazdığın anılarla burada toplanacak.")
+                            Text(L10n.birthviewsHamilelikHikayenYazdiginAnilarlaBuradaToplanacak)
                                 .font(YonababyFont.body)
                                 .foregroundStyle(YonababyColor.muted)
                         }
@@ -179,23 +179,23 @@ struct StoryView: View {
         .sheet(item: $story.sharedPdf) { pdf in
             NavigationStack {
                 StoryPDFViewer(url: pdf.url)
-                    .navigationTitle("Anı Kitabım")
+                    .navigationTitle(L10n.birthviewsAniKitabim)
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) {
                             ShareLink(item: pdf.url) {
-                                Label("Paylaş", systemImage: "square.and.arrow.up")
+                                Label(L10n.guideviewPaylas, systemImage: "square.and.arrow.up")
                             }
                         }
                         ToolbarItem(placement: .topBarLeading) {
-                            Button("Kapat") { story.sharedPdf = nil }
+                            Button(L10n.guideviewKapat) { story.sharedPdf = nil }
                         }
                     }
             }
         }
         .safeAreaInset(edge: .top) {
             HStack {
-                Button("Kapat", action: onClose)
+                Button(L10n.guideviewKapat, action: onClose)
                     .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.deepFuchsia)
                 Spacer()
@@ -218,11 +218,11 @@ struct StoryView: View {
                     .foregroundStyle(YonababyColor.fuchsia)
             }
             if let birthDate, !birthDate.isEmpty {
-                Text("Doğum tarihi \(JournalCopy.dateLabel(birthDate))")
+                Text(L10n.birthviewsDogumTarihi1ed103(String(describing: JournalCopy.dateLabel(birthDate))))
                     .font(YonababyFont.body)
                     .foregroundStyle(YonababyColor.muted)
             }
-            Text("\(story.items.count) anı")
+            Text(L10n.birthviewsAni(String(describing: story.items.count)))
                 .font(YonababyFont.bodySmall)
                 .foregroundStyle(YonababyColor.muted)
             purchase
@@ -241,29 +241,29 @@ struct StoryView: View {
                     .foregroundStyle(YonababyColor.error)
             }
             #if DEBUG
-            PrimaryButton(title: story.purchaseBusy ? "Hazırlanıyor" : "Kitabı indir", enabled: !story.purchaseBusy) {
+            PrimaryButton(title: story.purchaseBusy ? L10n.birthviewsHazirlaniyor : L10n.birthviewsKitabiIndir, enabled: !story.purchaseBusy) {
                 Task { await story.createPdf(trial: true) }
             }
             #endif
             if story.access.entitled {
                 #if !DEBUG
-                PrimaryButton(title: story.purchaseBusy ? "Hazırlanıyor" : "PDF oluştur", enabled: !story.purchaseBusy) {
+                PrimaryButton(title: story.purchaseBusy ? L10n.birthviewsHazirlaniyor : L10n.birthviewsPdfOlustur, enabled: !story.purchaseBusy) {
                     Task { await story.createPdf() }
                 }
                 #endif
             } else if story.access.configured {
-                SecondaryButton(title: "Kitabımı Ön İzle", enabled: !story.purchaseBusy) {
+                SecondaryButton(title: L10n.birthviewsKitabimiOnIzle, enabled: !story.purchaseBusy) {
                     Task { await story.previewPdf() }
                 }
-                PrimaryButton(title: "Kitabı satın al — \(story.access.priceLabel)", enabled: !story.purchaseBusy) {
+                PrimaryButton(title: L10n.birthviewsKitabiSatinAl(String(describing: story.access.priceLabel)), enabled: !story.purchaseBusy) {
                     Task { await story.buy() }
                 }
-                SecondaryButton(title: "Satın almayı geri yükle", enabled: !story.purchaseBusy) {
+                SecondaryButton(title: L10n.birthviewsSatinAlmayiGeriYukle, enabled: !story.purchaseBusy) {
                     Task { await story.restorePurchases() }
                 }
             } else {
                 #if !DEBUG
-                Text("Satın alma henüz yapılandırılmadı.")
+                Text(L10n.storyviewmodelSatinAlmaHenuzYapilandirilmadi)
                     .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.muted)
                 #endif
@@ -298,7 +298,7 @@ struct StoryView: View {
                 if let images = story.photos[entry.id] {
                     ForEach(Array(images.enumerated()), id: \.offset) { _, data in
                         if let image = UIImage(data: data) {
-                            Text("Fotoğraf")
+                            Text(L10n.birthviewsFotograf)
                                 .font(YonababyFont.badge)
                                 .foregroundStyle(YonababyColor.fuchsia)
                             Image(uiImage: image)
@@ -313,8 +313,8 @@ struct StoryView: View {
     }
 
     private func sectionTitle(_ week: Int?) -> String {
-        guard let week else { return "Haftası yazılmamış" }
-        return "\(week). hafta"
+        guard let week else { return L10n.birthviewsHaftasiYazilmamis }
+        return L10n.homeviewHaftad56d40(String(describing: week))
     }
 }
 

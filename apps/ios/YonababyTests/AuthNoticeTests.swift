@@ -104,6 +104,116 @@ final class AuthNoticeTests: XCTestCase {
         XCTAssertTrue(model.entered)
     }
 
+    func testFailedGuestGoogleCompletionKeepsTheIdentityForRetry() async {
+        let transport = NoticeTransport()
+        transport.script["POST /api/v1/auth/upgrade-guest"] = [(Data(#"{"code":"upgrade_rejected","message":"retry"}"#.utf8), 409)]
+        let identity = ScriptedIdentity()
+        identity.googleResult = .token("firebase-id-token-value-long-enough", nil)
+        let model = guestModel(transport: transport, identity: identity)
+        await model.google()
+        XCTAssertTrue(model.googleRegistrationPending)
+        model.displayName = "Ada"
+        await model.completeGoogleRegistration()
+        XCTAssertEqual(model.session?.status, "guest")
+        XCTAssertTrue(model.googleRegistrationPending)
+        transport.script["POST /api/v1/auth/upgrade-guest"] = [(authBody(id: "guest-1", status: "active"), 200)]
+        transport.script["GET /api/v1/pregnancy"] = [(Data(), 204)]
+        await model.completeGoogleRegistration()
+        XCTAssertEqual(model.session?.status, "active")
+        XCTAssertFalse(model.googleRegistrationPending)
+    }
+
+    func testLeavingGoogleCompletionClearsThePendingIdentity() async {
+        let identity = ScriptedIdentity()
+        identity.googleResult = .token("firebase-id-token-value-long-enough", nil)
+        let model = AppModel(tokens: MemoryTokenStore(), transport: NoticeTransport(), identity: identity, push: QuietPush())
+        await model.google()
+        XCTAssertTrue(model.googleRegistrationPending)
+        model.step = .login
+        XCTAssertFalse(model.googleRegistrationPending)
+        model.step = .register
+        XCTAssertFalse(model.googleRegistrationPending)
+    }
+
+    func testGooglePickerIsSerializedAndLogoutDiscardsItsLateResult() async {
+        let identity = PausedGoogleIdentity()
+        let model = AppModel(tokens: MemoryTokenStore(), transport: NoticeTransport(), identity: identity, push: QuietPush())
+        let first = Task { await model.google() }
+        await identity.waitUntilStarted()
+        XCTAssertTrue(model.busy)
+        await model.google()
+        let calls = await identity.calls
+        XCTAssertEqual(calls, 1)
+        model.signOut()
+        await identity.finish()
+        await first.value
+        XCTAssertNil(model.session)
+        XCTAssertFalse(model.googleRegistrationPending)
+        XCTAssertEqual(model.step, .welcome)
+        XCTAssertFalse(model.busy)
+    }
+
+    func testLogoutClearsPrivateScreensAndQueuedPhotos() async {
+        let model = AppModel(tokens: MemoryTokenStore(), transport: NoticeTransport(), push: QuietPush())
+        seedPrivateScreens(model)
+        model.signOut()
+        assertPrivateScreensCleared(model)
+    }
+
+    func testAccountSwitchClearsPrivateScreensEvenWhenTheNewAccountIsOffline() async {
+        let transport = NoticeTransport()
+        transport.script["POST /api/v1/auth/login"] = [(authBody(id: "account-b", status: "active"), 200)]
+        transport.faults.insert("GET /api/v1/pregnancy")
+        let model = AppModel(tokens: MemoryTokenStore(), transport: transport, push: QuietPush())
+        model.session = Session(userId: "account-a", displayName: "A", status: "active", accessToken: "a", refreshToken: "a")
+        seedPrivateScreens(model)
+        await model.login()
+        XCTAssertEqual(model.session?.userId, "account-b")
+        assertPrivateScreensCleared(model)
+    }
+
+    func testLatePrenatalLoadCannotRestoreThePreviousAccountsBoard() async {
+        let transport = PausedPrivateTransport(path: "/api/v1/prenatal-tests", reply: Data(#"{"pregnancyId":"account-a","gestationalDay":20,"week":2,"day":6,"disclaimerTr":"","disclaimerEn":"","upcoming":[],"scheduled":[],"completed":[],"resultPending":[],"doctorRecommended":[],"calendar":[]}"#.utf8))
+        let model = AppModel(tokens: MemoryTokenStore(), transport: transport, push: QuietPush())
+        let loading = Task { await model.prenatalScreen.load() }
+        await transport.waitUntilStarted()
+        model.signOut()
+        await transport.finish()
+        await loading.value
+        XCTAssertNil(model.prenatalScreen.board)
+        XCTAssertNil(model.prenatalScreen.error)
+    }
+
+    func testLateBagLoadCannotRestoreThePreviousAccountsBag() async {
+        let transport = PausedPrivateTransport(path: "/api/v1/hospital-bag", reply: Data(#"{"pregnancyId":"account-a","disclaimerTr":"","disclaimerEn":"","packedCount":1,"totalCount":1,"categories":[]}"#.utf8))
+        let model = AppModel(tokens: MemoryTokenStore(), transport: transport, push: QuietPush())
+        let loading = Task { await model.bagScreen.load() }
+        await transport.waitUntilStarted()
+        model.signOut()
+        await transport.finish()
+        await loading.value
+        XCTAssertNil(model.bagScreen.bag)
+        XCTAssertNil(model.bagScreen.error)
+    }
+
+    private func seedPrivateScreens(_ model: AppModel) {
+        model.prenatalScreen.board = PrenatalBoard(pregnancyId: "a", gestationalDay: 20, week: 2, day: 6, disclaimerTr: "", disclaimerEn: "", upcoming: [], scheduled: [], completed: [], resultPending: [], doctorRecommended: [], calendar: [])
+        model.bagScreen.bag = HospitalBag(pregnancyId: "a", disclaimerTr: "", disclaimerEn: "", packedCount: 1, totalCount: 1, categories: [])
+        model.storyScreen.title = "A private story"
+        model.storyScreen.photos = ["a": [Data([1])]]
+        model.journalPhotos.stage(Data([2]))
+        model.journalEditor.body = "A private draft"
+    }
+
+    private func assertPrivateScreensCleared(_ model: AppModel, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertNil(model.prenatalScreen.board, file: file, line: line)
+        XCTAssertNil(model.bagScreen.bag, file: file, line: line)
+        XCTAssertEqual(model.storyScreen.title, BirthRules.defaultTitle, file: file, line: line)
+        XCTAssertTrue(model.storyScreen.photos.isEmpty, file: file, line: line)
+        XCTAssertTrue(model.journalPhotos.queued.isEmpty, file: file, line: line)
+        XCTAssertTrue(model.journalEditor.body.isEmpty, file: file, line: line)
+    }
+
     func testGoogleWithoutConfigurationDoesNotCreateASession() async {
         let model = AppModel(
             tokens: MemoryTokenStore(),
@@ -470,3 +580,49 @@ private func authBody() -> Data {
     Data(#"{"user":{"id":"user-1","displayName":"Ada","status":"active"},"tokens":{"accessToken":"access-1","refreshToken":"refresh-1"}}"#.utf8)
 }
 
+
+private actor PausedGoogleIdentity: IdentityGateway {
+    private(set) var calls = 0
+    private var waiter: CheckedContinuation<Void, Never>?
+    private var completion: CheckedContinuation<GoogleAttempt, Never>?
+    func waitUntilStarted() async {
+        if calls > 0 { return }
+        await withCheckedContinuation { waiter = $0 }
+    }
+    func google() async -> GoogleAttempt {
+        calls += 1
+        if calls > 1 { return .cancelled }
+        waiter?.resume()
+        waiter = nil
+        return await withCheckedContinuation { completion = $0 }
+    }
+    func finish() {
+        completion?.resume(returning: .token("firebase-id-token-value-long-enough", nil))
+        completion = nil
+    }
+    func apple(identityToken: String, rawNonce: String, displayName: String?) async -> AppleAttempt { .failed(appleUnconfigured) }
+}
+
+private actor PausedPrivateTransport: HTTPTransport {
+    let path: String
+    let reply: Data
+    private var started = false
+    private var waiter: CheckedContinuation<Void, Never>?
+    private var completion: CheckedContinuation<Void, Never>?
+    init(path: String, reply: Data) { self.path = path; self.reply = reply }
+    func waitUntilStarted() async {
+        if started { return }
+        await withCheckedContinuation { waiter = $0 }
+    }
+    func finish() { completion?.resume(); completion = nil }
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        guard request.url?.path == path else {
+            return (Data(), HTTPURLResponse(url: request.url!, statusCode: 204, httpVersion: nil, headerFields: nil)!)
+        }
+        started = true
+        waiter?.resume()
+        waiter = nil
+        await withCheckedContinuation { completion = $0 }
+        return (reply, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+    }
+}

@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.home.components
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.HeroTitle
@@ -82,9 +84,9 @@ private val CardShape = RoundedCornerShape(24.dp)
 fun HomeHeader(name: String, greeting: String, onNotifications: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("$greeting,", style = BodySmall, color = MutedInk)
+            Text(stringResource(R.string.loc_homesections_, greeting), style = BodySmall, color = MutedInk)
             Text(
-                "$name, nasılsın?",
+                localized("loc_homesections_nasilsin", name),
                 style = HeroTitle,
                 color = TextPrimary,
             )
@@ -120,8 +122,8 @@ fun HomeHero(
     ) {
         if (week == null || day == null) {
             Text(
-                if (pregnancy == null) "Gebelik tarihin eklendiğinde haftan burada görünür." else (pregnancy.message
-                    ?: "Bu tarih aralığın dışında."), style = BodyLarge,
+                if (pregnancy == null) localized("loc_homesections_gebelik_tarihin_eklendiginde_haftan_burada_gorunur") else (pregnancy.message
+                    ?: localized("loc_homesections_bu_tarih_araligin_disinda")), style = BodyLarge,
                 color = Color.White,
             )
             Text(
@@ -150,17 +152,17 @@ fun HomeHero(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        "$week", style = HeroTitle,
+                        localized("loc_hometoday__2", week), style = HeroTitle,
                         color = Color.White
                     )
-                    Text("hafta", style = BodySmall, color = Color.White.copy(alpha = 0.85f))
-                    Text("$day. gün", style = Caption, color = FuchsiaWash)
+                    Text(stringResource(R.string.home_week_unit), style = BodySmall, color = Color.White.copy(alpha = 0.85f))
+                    Text(stringResource(R.string.loc_homesections_gun, day), style = Caption, color = FuchsiaWash)
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 pregnancy.trimester?.let {
                     Text(
-                        "$it. trimester", style = BadgeLabel,
+                        localized("loc_homesections_trimester", it), style = BadgeLabel,
                         color = DeepFuchsia,
                         modifier = Modifier
                             .clip(RoundedCornerShape(20.dp))
@@ -169,16 +171,16 @@ fun HomeHero(
                     )
                 }
                 Text(
-                    if (comparison != null) "Bebeğin $comparison kadar büyüdü" else "Bu haftanın ölçüsü henüz yok", style = SectionTitle,
+                    if (comparison != null) localized("loc_homesections_bebegin_kadar_buyudu", comparison) else localized("loc_homesections_bu_haftanin_olcusu_henuz_yok"), style = SectionTitle,
                     color = Color.White,
                 )
                 Text(
-                    "Tahmini doğum ${formatIsoDateTr(pregnancy.dueDate)}", style = BodySmall,
+                    localized("loc_homesections_tahmini_dogum", formatIsoDateTr(pregnancy.dueDate)), style = BodySmall,
                     color = Color.White.copy(alpha = 0.86f)
                 )
                 pregnancy.daysRemaining?.let { days ->
                     Text(
-                        if (days >= 0) "$days gün kaldı" else "Tahmini doğum tarihi geçti", style = BodySmall,
+                        if (days >= 0) localized("loc_homesections_gun_kaldi", days) else localized("loc_homesections_tahmini_dogum_tarihi_gecti"), style = BodySmall,
                         color = FuchsiaWash,
                     )
                 }
@@ -210,7 +212,7 @@ fun HomeHero(
                         )
                         if (index == month || index == month - 1 || index == month + 1) {
                             Text(
-                                "$index. ay", style = Caption,
+                                localized("loc_homesections_ay", index), style = Caption,
                                 color = Color.White.copy(alpha = 0.8f)
                             )
                         }
@@ -252,7 +254,7 @@ fun HomeDevelopment(
             if (art != null) {
                 Image(
                     painterResource(art),
-                    contentDescription = "$week. hafta gelişim çizimi",
+                    contentDescription = localized("loc_homelayout_hafta_gelisim_cizimi", week),
                     modifier = Modifier.size(72.dp).clip(CircleShape),
                     contentScale = ContentScale.Crop,
                 )
@@ -400,7 +402,7 @@ fun HomeFeeling(
             dash.note,
             onNote,
             Modifier.fillMaxWidth().aboveKeyboard(),
-            label = { Text("Not") },
+            label = { Text(stringResource(R.string.hospital_bag_note)) },
             minLines = 2,
         )
         dash.saved?.let { Text(it, style = BodySmall, color = Ink) }
@@ -455,7 +457,7 @@ fun HomeVisitCard(
                     }
                     remaining?.let {
                         Text(
-                            if (it == 0) "Bugün" else "$it gün kaldı", style = BodySmall,
+                            if (it == 0) localized("common_today") else localized("loc_homesections_gun_kaldi", it), style = BodySmall,
                             color = Fuchsia
                         )
                     }
@@ -535,9 +537,9 @@ fun HomeArticles(
         }
         if (spiritOpen) {
             ArticleRow(
-                "Manevi yolculuk",
-                "İsteğe bağlı okuma",
-                "Kütüphane, hafta önerisiyle açılır.",
+                localized("spiritual_journey_label"),
+                localized("loc_homesections_istege_bagli_okuma"),
+                localized("loc_homesections_kutuphane_hafta_onerisiyle_acilir"),
                 onSpirit
             )
         }
@@ -611,7 +613,7 @@ private fun SectionTitle(title: String, action: String, onAction: () -> Unit) {
                 .clickable(onClick = onAction)
                 .semantics {
                     role = Role.Button
-                    contentDescription = "$title, $action"
+                    contentDescription = localized("loc_homesections__2", title, action)
                 },
         )
     }

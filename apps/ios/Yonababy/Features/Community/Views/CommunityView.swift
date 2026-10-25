@@ -40,7 +40,7 @@ struct CommunityView: View {
                             .lineLimit(2)
                     }
                     if let name = list.categoryName {
-                        Button("Kategori: \(name). Tümünü göster") {
+                        Button(L10n.communityviewKategoriTumunuGoster(String(describing: name))) {
                             Task { await list.clearCategory(guest: guest) }
                         }
                         .font(YonababyFont.badge)
@@ -100,7 +100,7 @@ struct CommunityView: View {
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
-                            Button("Kapat") { noticeOpen = false }
+                            Button(L10n.guideviewKapat) { noticeOpen = false }
                         }
                     }
                 }
@@ -130,8 +130,8 @@ struct CommunityView: View {
                 composer.begin(categories: list.categories, selected: prompt.categoryId, title: prompt.question)
             }
             .alert(CommunityCopy.accountTitle, isPresented: $list.accountPrompt) {
-                Button("Giriş") { onAccount() }
-                Button("Vazgeç", role: .cancel) {
+                Button(L10n.communityviewGiris) { onAccount() }
+                Button(L10n.yonababyappVazgec, role: .cancel) {
                     list.pendingPrompt = nil
                 }
             } message: {
@@ -148,7 +148,7 @@ struct CommunityView: View {
 
     private var header: some View {
         HStack(spacing: 0) {
-            Text("Topluluk")
+            Text(L10n.yonababyappTopluluk)
                 .font(YonababyFont.sectionTitle)
                 .foregroundStyle(YonababyColor.ink)
                 .lineLimit(1)
@@ -162,13 +162,13 @@ struct CommunityView: View {
                 Image(systemName: "magnifyingglass")
                     .frame(width: 44, height: 44)
             }
-            .accessibilityLabel("Ara")
+            .accessibilityLabel(L10n.guideviewAra)
             Button(action: onNotifications) {
                 Image(systemName: "bell")
                     .frame(width: 44, height: 44)
                     .overlay(alignment: .topTrailing) {
                         if unread > 0 {
-                            Text(unread > 9 ? "9+" : "\(unread)")
+                            Text(unread > 9 ? L10n.communityUnreadOverflow : L10n.commonNumber(String(describing: unread)))
                                 .font(YonababyFont.notificationBadge)
                                 .foregroundStyle(YonababyColor.white)
                                 .padding(.horizontal, 4)
@@ -179,7 +179,7 @@ struct CommunityView: View {
                         }
                     }
             }
-            .accessibilityLabel(unread > 0 ? "Bildirimler, \(unread) okunmamış" : "Bildirimler")
+            .accessibilityLabel(unread > 0 ? L10n.communityviewBildirimlerOkunmamis(String(describing: unread)) : L10n.yonababyappBildirimler)
         }
         .frame(height: 56)
         .foregroundStyle(YonababyColor.ink)
@@ -203,20 +203,20 @@ struct CommunityView: View {
             }
         }
         .padding(.bottom, 4)
-        .accessibilityLabel("Topluluk sekmeleri")
+        .accessibilityLabel(L10n.communityviewToplulukSekmeleri)
     }
 
     private var searchField: some View {
         VStack(alignment: .leading, spacing: 6) {
-            TextField("Konu ara", text: Binding(
+            TextField(L10n.communityviewKonuAra, text: Binding(
                 get: { list.query },
                 set: { list.scheduleSearch($0, guest: guest) }
             ))
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .yonababyField()
-            .accessibilityLabel("Konu ara")
-            Text("Başlık ve metinde aranır. Gizli ve silinmiş konular listelenmez.")
+            .accessibilityLabel(L10n.communityviewKonuAra)
+            Text(L10n.communityviewBaslikVeMetindeAranirGizliVeSilinmisKonular)
                 .font(YonababyFont.caption)
                 .foregroundStyle(YonababyColor.muted)
             if let searchNotice = list.searchNotice {
@@ -232,10 +232,10 @@ struct CommunityView: View {
     private var content: some View {
         if list.tab == .following, guest {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Takip için hesap gerekir.")
+                Text(L10n.communityviewTakipIcinHesapGerekir)
                     .font(YonababyFont.sectionTitle)
                     .foregroundStyle(YonababyColor.ink)
-                Text("Konu takibi kayıtlı hesapla açılır. Okuma misafir oturumuyla sürer.")
+                Text(L10n.communityviewKonuTakibiKayitliHesaplaAcilirOkumaMisafirOturumuyla)
                     .font(YonababyFont.body)
                     .foregroundStyle(YonababyColor.muted)
             }
@@ -247,7 +247,7 @@ struct CommunityView: View {
         } else if let notice = list.notice, list.items.isEmpty, list.tab != .categories {
             VStack(alignment: .leading, spacing: 12) {
                 Text(notice).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.error)
-                SecondaryButton(title: "Tekrar dene", enabled: !list.busy) { Task { await list.load(guest: guest) } }
+                SecondaryButton(title: L10n.homeviewTekrarDene, enabled: !list.busy) { Task { await list.load(guest: guest) } }
             }
         } else if list.tab == .categories {
             if list.busy && list.categories.isEmpty {
@@ -266,7 +266,7 @@ struct CommunityView: View {
                     Text(hint).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
                 }
                 if list.tab == .following, !list.isSearching {
-                    Button("Konuları keşfet") { Task { await list.select(.latest, guest: guest) } }
+                    Button(L10n.communityviewKonulariKesfet) { Task { await list.select(.latest, guest: guest) } }
                         .font(YonababyFont.button)
                         .foregroundStyle(YonababyColor.deepFuchsia)
                         .frame(minHeight: 44, alignment: .leading)
@@ -278,7 +278,7 @@ struct CommunityView: View {
                 ForEach(Array(list.items.enumerated()), id: \.element.id) { index, topic in
                     Button { list.open(topic.id) } label: { TopicRow(topic: topic) }
                         .buttonStyle(.plain)
-                        .accessibilityHint("Konuyu aç")
+                        .accessibilityHint(L10n.communityviewKonuyuAc)
                         .onAppear {
                             if list.hasMore, index >= list.items.count - 4 {
                                 Task { await list.more(guest: guest) }
@@ -290,7 +290,7 @@ struct CommunityView: View {
                 }
                 if let notice = list.notice, !list.items.isEmpty {
                     Text(notice).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.error)
-                    SecondaryButton(title: "Tekrar dene", enabled: !list.busy) {
+                    SecondaryButton(title: L10n.homeviewTekrarDene, enabled: !list.busy) {
                         Task { await list.more(guest: guest) }
                     }
                 }
@@ -301,7 +301,7 @@ struct CommunityView: View {
     @ViewBuilder
     private var categoryList: some View {
         if list.categories.isEmpty {
-            Text(list.notice ?? "Açık kategori yok.")
+            Text(list.notice ?? L10n.communityviewAcikKategoriYok)
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
         } else {
@@ -312,7 +312,7 @@ struct CommunityView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(category.name).font(YonababyFont.cardTitle).foregroundStyle(YonababyColor.ink)
-                            Text("\(category.topicCount) konu").font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
+                            Text(L10n.communityviewKonu(String(describing: category.topicCount))).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
                             if let description = category.description, !description.isEmpty {
                                 Text(description).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted).lineLimit(3)
                             }
@@ -324,7 +324,7 @@ struct CommunityView: View {
                         .overlay(RoundedRectangle(cornerRadius: 18).stroke(YonababyColor.border, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("\(category.name), \(category.topicCount) konu")
+                    .accessibilityLabel(L10n.communityviewKonua0fc89(String(describing: category.name), String(describing: category.topicCount)))
                 }
             }
         }
@@ -378,13 +378,13 @@ private struct TopicRow: View {
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
             if topic.status == "hidden" {
-                Text("Bu konu yayından kaldırıldı.")
+                Text(L10n.communityviewBuKonuYayindanKaldirildi)
                     .font(YonababyFont.caption)
                     .foregroundStyle(YonababyColor.muted)
                     .lineLimit(1)
             }
             HStack(spacing: 8) {
-                Text(topic.author.nickname.hasPrefix("@") ? topic.author.nickname : "@\(topic.author.nickname)")
+                Text(topic.author.nickname.hasPrefix("@") ? topic.author.nickname : L10n.topicdetailviewFormattedValue(String(describing: topic.author.nickname)))
                     .font(YonababyFont.caption)
                     .foregroundStyle(YonababyColor.muted)
                     .lineLimit(1)

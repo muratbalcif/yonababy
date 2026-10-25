@@ -11,7 +11,7 @@ struct BabyWorldCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Bebeğimin Dünyası")
+            Text(L10n.babyworldviewBebegiminDunyasi)
                 .font(YonababyFont.button)
                 .foregroundStyle(YonababyColor.watchInk)
                 .lineLimit(2)
@@ -23,16 +23,16 @@ struct BabyWorldCard: View {
     private var nameCard: some View {
         let name = babyName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return VStack(alignment: .leading, spacing: 6) {
-            Text("Bebeğimin ismi")
+            Text(L10n.babyworldviewBebegiminIsmi)
                 .font(YonababyFont.bodySmall)
                 .foregroundStyle(YonababyColor.watchMuted)
                 .lineLimit(1)
             if name.isEmpty {
-                Text("Henüz belirlenmedi")
+                Text(L10n.babyworldviewHenuzBelirlenmedi)
                     .font(YonababyFont.button)
                     .foregroundStyle(YonababyColor.watchInk)
                     .lineLimit(2)
-                Button("Bebeğime isim seç", action: onChooseName)
+                Button(L10n.babyworldviewBebegimeIsimSec, action: onChooseName)
                     .buttonStyle(.plain)
                     .font(YonababyFont.button)
                     .foregroundStyle(YonababyColor.fuchsia)
@@ -51,7 +51,7 @@ struct BabyWorldCard: View {
                             .frame(width: 44, height: 44)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Düzenle")
+                    .accessibilityLabel(L10n.babyworldviewDuzenle)
                 }
             }
         }
@@ -66,20 +66,20 @@ struct BabyWorldCard: View {
     private var memoryCard: some View {
         let latest = memories.memoryItems.first
         return VStack(alignment: .leading, spacing: 8) {
-            Text("Bu haftayı hatırla")
+            Text(L10n.babyworldviewBuHaftayiHatirla)
                 .font(YonababyFont.button)
                 .foregroundStyle(YonababyColor.watchInk)
                 .lineLimit(2)
             if memories.memoryBusy && latest == nil {
-                Text("Gelişim notu yükleniyor.")
+                Text(L10n.babyviewGelisimNotuYukleniyor)
                     .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.watchMuted)
             } else if memories.memoryFailed && latest == nil {
-                Text("Şu anda yüklenemiyor.")
+                Text(L10n.homeviewSuAndaYuklenemiyor)
                     .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.watchMuted)
                     .lineLimit(3)
-                Button("Tekrar dene", action: onRetryMemories)
+                Button(L10n.homeviewTekrarDene, action: onRetryMemories)
                     .buttonStyle(.plain)
                     .font(YonababyFont.button)
                     .foregroundStyle(YonababyColor.fuchsia)
@@ -120,18 +120,18 @@ struct BabyWorldCard: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(latest.displayTitle)
                 if memories.memoryItems.count > 1 || memories.memoryHasMore {
-                    Button("Tüm anıları gör", action: onOpenMemories)
+                    Button(L10n.babyworldviewTumAnilariGor, action: onOpenMemories)
                         .buttonStyle(.plain)
                         .font(YonababyFont.button)
                         .foregroundStyle(YonababyColor.fuchsia)
                         .frame(minHeight: 48, alignment: .leading)
                 }
             } else {
-                Text("Bu hafta yaşadığın güzel bir anı bebeğine bırakmak ister misin?")
+                Text(L10n.babyworldviewBuHaftaYasadiginGuzelBirAniBebegineBirakmak)
                     .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.watchMuted)
                     .lineLimit(4)
-                Button("Anı ekle", action: onAddMemory)
+                Button(L10n.babyworldviewAniEkle, action: onAddMemory)
                     .buttonStyle(.plain)
                     .font(YonababyFont.button)
                     .foregroundStyle(YonababyColor.fuchsia)

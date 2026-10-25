@@ -166,7 +166,7 @@ struct AuthRepository: Sendable {
     func guest() async throws -> Session {
         let body: AuthBody = try await api.post(Endpoint.guest, body: EmptyJSON())
         guard let session = Session.make(body) else {
-            throw APIFailure(status: nil, message: "Oturum okunamadı.")
+            throw APIFailure(status: nil, message: L10n.homerepositoryOturumOkunamadi)
         }
         return session
     }
@@ -177,7 +177,7 @@ struct AuthRepository: Sendable {
             body: LoginBody(email: email, password: password)
         )
         guard let session = Session.make(body) else {
-            throw APIFailure(status: nil, message: "Oturum okunamadı.")
+            throw APIFailure(status: nil, message: L10n.homerepositoryOturumOkunamadi)
         }
         return session
     }
@@ -203,7 +203,7 @@ struct AuthRepository: Sendable {
 
     func requestPasswordReset(email: String) async throws -> String {
         let body: MessageBody = try await api.post(Endpoint.passwordResetRequest, body: EmailBody(email: email))
-        return body.message?.nilIfEmpty ?? "E-posta adresin kayıtlıysa sıfırlama kodu gönderilir."
+        return body.message?.nilIfEmpty ?? L10n.homerepositoryEPostaAdresinKayitliysaSifirlamaKoduGonderilir
     }
 
     func confirmPasswordReset(token: String, password: String) async throws {
@@ -225,7 +225,7 @@ struct AuthRepository: Sendable {
     private func session(_ path: String, _ body: some Encodable) async throws -> Session {
         let response: AuthBody = try await api.post(path, body: body)
         guard let session = Session.make(response) else {
-            throw APIFailure(status: nil, message: "Oturum okunamadı.")
+            throw APIFailure(status: nil, message: L10n.homerepositoryOturumOkunamadi)
         }
         return session
     }

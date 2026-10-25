@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.forum.model
 
+import com.yonababy.core.watchface.localization.localized
+
 import com.yonababy.app.feature.forum.state.ForumTab
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -10,44 +12,44 @@ private val nicknamePattern = Regex("""^[\p{L}][\p{L}\p{N}]{2,23}$""")
 
 fun forumTitleError(value: String): String? {
     val title = value.trim()
-    if (title.isEmpty()) return "Başlık gerekli."
-    if (title.length > 120) return "Başlık en fazla 120 karakter olabilir."
+    if (title.isEmpty()) return localized("loc_forumtext_baslik_gerekli")
+    if (title.length > 120) return localized("loc_forumtext_baslik_en_fazla_120_karakter_olabilir")
     return null
 }
 
 fun forumBodyError(value: String): String? {
     val body = value.trim()
-    if (body.isEmpty()) return "Metin boş bırakılamaz."
-    if (body.length > 4000) return "Metin en fazla 4000 karakter olabilir."
+    if (body.isEmpty()) return localized("loc_forumtext_metin_bos_birakilamaz")
+    if (body.length > 4000) return localized("loc_forumtext_metin_en_fazla_4000_karakter_olabilir")
     return null
 }
 
 fun forumNicknameError(value: String): String? {
     val nickname = value.trim()
     if (!nicknamePattern.matches(nickname)) {
-        return "Rumuz 3 ile 24 karakter olmalı ve harf ile rakamdan oluşmalıdır."
+        return localized("loc_forumtext_rumuz_3_ile_24_karakter_olmali_ve_harf_ile_rakamdan_olusmalidir")
     }
     return null
 }
 
 fun forumNoteError(value: String): String? {
-    if (value.trim().length > 280) return "Not en fazla 280 karakter olabilir."
+    if (value.trim().length > 280) return localized("loc_forumtext_not_en_fazla_280_karakter_olabilir")
     return null
 }
 
-const val forumFollowEmpty = "Henüz takip ettiğin bir konu yok."
-const val forumFollowHint = "İlgini çeken konuları takip ederek son gelişmeleri burada görebilirsin."
-const val forumLatestEmpty = "Henüz bir konu yok."
-const val forumLatestHint = "İlk sohbeti sen başlat."
-const val forumPopularEmpty = "Şu anda popüler bir konu bulunmuyor."
-const val forumCategoryEmpty = "Bu kategoride henüz konu yok."
-const val forumLoadError = "Bir sorun oluştu."
+val forumFollowEmpty get() = localized("loc_forumtext_henuz_takip_ettigin_bir_konu_yok")
+val forumFollowHint get() = localized("loc_forumtext_ilgini_ceken_konulari_takip_ederek_son_gelismeleri_burada_gorebil")
+val forumLatestEmpty get() = localized("loc_forumtext_henuz_bir_konu_yok")
+val forumLatestHint get() = localized("loc_forumtext_ilk_sohbeti_sen_baslat")
+val forumPopularEmpty get() = localized("loc_forumtext_su_anda_populer_bir_konu_bulunmuyor")
+val forumCategoryEmpty get() = localized("loc_forumtext_bu_kategoride_henuz_konu_yok")
+val forumLoadError get() = localized("loc_forumtext_bir_sorun_olustu")
 
-fun forumFollowLabel(followed: Boolean) = if (followed) "Takibi bırak" else "Takip et"
+fun forumFollowLabel(followed: Boolean) = if (followed) localized("profile_unfollow") else localized("loc_forumtext_takip_et")
 
 fun forumPublicError(status: Int?, message: String?): String {
     if (status == null) {
-        return "Bağlantı kurulamadı."
+        return localized("loc_networkcall_baglanti_kurulamadi")
     }
     val text = message?.trim().orEmpty()
     if (text.isEmpty()) {
@@ -69,10 +71,10 @@ fun forumAgo(iso: String, now: java.time.Instant): String {
     return try {
         val minutes = java.time.Duration.between(OffsetDateTime.parse(iso).toInstant(), now).toMinutes()
         when {
-            minutes < 1 -> "Az önce"
-            minutes < 60 -> "$minutes dakika önce"
-            minutes < 60 * 24 -> "${minutes / 60} saat önce"
-            minutes < 60 * 24 * 7 -> "${minutes / (60 * 24)} gün önce"
+            minutes < 1 -> localized("loc_forumtext_az_once")
+            minutes < 60 -> localized("loc_forumtext_dakika_once", minutes)
+            minutes < 60 * 24 -> localized("loc_forumtext_saat_once", minutes / 60)
+            minutes < 60 * 24 * 7 -> localized("loc_forumtext_gun_once", minutes / (60 * 24))
             else -> forumWhen(iso)
         }
     } catch (_: Exception) {
@@ -85,9 +87,9 @@ fun forumAgoShort(iso: String, now: java.time.Instant): String {
     return try {
         val minutes = java.time.Duration.between(OffsetDateTime.parse(iso).toInstant(), now).toMinutes()
         when {
-            minutes < 1 -> "Az önce"
-            minutes < 60 -> "$minutes dk"
-            minutes < 60 * 24 -> "${minutes / 60} sa"
+            minutes < 1 -> localized("loc_forumtext_az_once")
+            minutes < 60 -> localized("loc_forumtext_dk", minutes)
+            minutes < 60 * 24 -> localized("loc_forumtext_sa", minutes / 60)
             minutes < 60 * 24 * 7 -> "${minutes / (60 * 24)} g"
             else -> forumWhen(iso)
         }
@@ -121,11 +123,11 @@ fun forumWhen(iso: String): String {
 }
 
 fun forumReasonLabel(code: String): String = when (code) {
-    "spam" -> "Spam"
-    "personal" -> "Kişisel bilgi"
-    "insult" -> "Hakaret"
-    "health" -> "Sağlık riski"
-    "other" -> "Diğer"
+    "spam" -> localized("loc_forumtext_spam")
+    "personal" -> localized("loc_forumtext_kisisel_bilgi")
+    "insult" -> localized("loc_forumtext_hakaret")
+    "health" -> localized("loc_forumtext_saglik_riski")
+    "other" -> localized("loc_forumtext_diger")
     else -> code
 }
 

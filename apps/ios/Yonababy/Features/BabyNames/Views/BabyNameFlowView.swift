@@ -10,7 +10,7 @@ struct BabyNameFlowView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     if names.step != "chosen", let current = names.currentName?.nilIfEmpty {
-                        Text("Bebeğin adı: \(current)")
+                        Text(L10n.babynameflowviewBebeginAdi(String(describing: current)))
                             .font(YonababyFont.cardTitle)
                             .foregroundStyle(YonababyColor.ink)
                     }
@@ -29,7 +29,7 @@ struct BabyNameFlowView: View {
                     }
                     if let error = names.error {
                         Text(error).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.error)
-                        SecondaryButton(title: "Yeniden dene", enabled: !names.loading) {
+                        SecondaryButton(title: L10n.journallistviewYenidenDene, enabled: !names.loading) {
                             Task { await names.retry() }
                         }
                     }
@@ -37,11 +37,11 @@ struct BabyNameFlowView: View {
                 .padding(20)
             }
             .background(YonababyColor.background)
-            .navigationTitle("İsim keşfi")
+            .navigationTitle(L10n.babynameflowviewIsimKesfi)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Kapat") {
+                    Button(L10n.guideviewKapat) {
                         if !names.back() { onClose() }
                     }
                     .frame(minHeight: 44)
@@ -63,29 +63,29 @@ struct BabyNameFlowView: View {
 
     private var introStep: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(names.currentName?.nilIfEmpty == nil ? "Bebeğine bir isim ver 💗" : "İsmi değiştir")
+            Text(names.currentName?.nilIfEmpty == nil ? L10n.babynameflowviewBebegineBirIsimVer : L10n.babyviewIsmiDegistir)
                 .font(YonababyFont.screenTitle)
                 .foregroundStyle(YonababyColor.ink)
                 .accessibilityAddTraits(.isHeader)
             Text(names.currentName?.nilIfEmpty == nil
-                 ? "Henüz bir isim belirlemediysen sana uygun isimleri birlikte keşfedelim."
-                 : "Yeni bir isim yazabilir veya aşağıdan keşfedebilirsin.")
+                 ? L10n.babynameflowviewHenuzBirIsimBelirlemediysenSanaUygunIsimleriBirlikte
+                 : L10n.babynameflowviewYeniBirIsimYazabilirVeyaAsagidanKesfedebilirsin)
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
-            TextField("İsim", text: Binding(get: { names.typed }, set: { names.type($0) }))
+            TextField(L10n.babynameflowviewIsim, text: Binding(get: { names.typed }, set: { names.type($0) }))
                 .textInputAutocapitalization(.words)
                 .yonababyField()
-                .accessibilityLabel("İsim")
+                .accessibilityLabel(L10n.babynameflowviewIsim)
             if names.loading && names.traits.isEmpty {
-                ProgressView("Yükleniyor")
+                ProgressView(L10n.homeviewYukleniyor)
             }
             PrimaryButton(
-                title: names.currentName?.nilIfEmpty == nil ? "Bu ismi kaydet" : "İsmi değiştir",
+                title: names.currentName?.nilIfEmpty == nil ? L10n.babynameflowviewBuIsmiKaydet : L10n.babyviewIsmiDegistir,
                 enabled: names.typed.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 && !names.loading
             ) {
                 Task { _ = await names.saveTyped() }
             }
-            SecondaryButton(title: "İsim keşfet", enabled: !names.loading) {
+            SecondaryButton(title: L10n.babyviewIsimKesfet, enabled: !names.loading) {
                 names.traitsStep()
             }
         }
@@ -93,11 +93,11 @@ struct BabyNameFlowView: View {
 
     private var traitStep: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Bebeğini nasıl hayal ediyorsun?")
+            Text(L10n.babynameflowviewBebeginiNasilHayalEdiyorsun)
                 .font(YonababyFont.screenTitle)
                 .foregroundStyle(YonababyColor.ink)
                 .accessibilityAddTraits(.isHeader)
-            Text("Sana en yakın gelen özellikleri seç. Buna göre isimler önereceğiz.")
+            Text(L10n.babynameflowviewSanaEnYakinGelenOzellikleriSecBunaGore)
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
             if names.loading && names.traits.isEmpty {
@@ -106,7 +106,7 @@ struct BabyNameFlowView: View {
             BabyNameChipFlow(spacing: 8) {
                 ForEach(names.traits) { trait in
                     let selected = names.selected.contains(trait.key)
-                    Button("\(BabyNameRules.emoji(trait.key)) \(trait.name)") {
+                    Button(L10n.homeviewFormattedValue8d677d(String(describing: BabyNameRules.emoji(trait.key)), String(describing: trait.name))) {
                         names.toggle(trait.key)
                     }
                     .buttonStyle(BabyNameChipStyle(selected: selected))
@@ -114,7 +114,7 @@ struct BabyNameFlowView: View {
                     .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
-            Text("Cinsiyet")
+            Text(L10n.babynameflowviewCinsiyet)
                 .font(YonababyFont.cardTitle)
                 .foregroundStyle(YonababyColor.ink)
             BabyNameChipFlow(spacing: 8) {
@@ -126,7 +126,7 @@ struct BabyNameFlowView: View {
                     .accessibilityAddTraits(names.gender == key ? .isSelected : [])
                 }
             }
-            PrimaryButton(title: "İsimleri gör", enabled: !names.selected.isEmpty && !names.loading) {
+            PrimaryButton(title: L10n.babynameflowviewIsimleriGor, enabled: !names.selected.isEmpty && !names.loading) {
                 Task { await names.discover() }
             }
         }
@@ -134,12 +134,12 @@ struct BabyNameFlowView: View {
 
     private var chosenStep: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("\(names.chosen ?? "") bebeğin için seçildi 💗")
+            Text(L10n.babynameflowviewBebeginIcinSecildi(String(describing: names.chosen ?? "")))
                 .font(YonababyFont.screenTitle)
                 .foregroundStyle(YonababyColor.ink)
                 .accessibilityAddTraits(.isHeader)
             if let saved = names.saved {
-                PrimaryButton(title: saved.babyName?.nilIfEmpty == nil ? "Bebeğim" : "Bebeğim \(saved.babyName ?? "")") {
+                PrimaryButton(title: saved.babyName?.nilIfEmpty == nil ? L10n.yonababyappBebegim : L10n.babynameflowviewBebegim(String(describing: saved.babyName ?? ""))) {
                     onSaved(saved)
                 }
             }

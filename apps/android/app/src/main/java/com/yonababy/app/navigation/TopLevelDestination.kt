@@ -1,13 +1,17 @@
 package com.yonababy.app.navigation
 
+import com.yonababy.core.watchface.localization.localized
+
 import com.yonababy.app.ui.Route
 
-enum class TopLevelDestination(val label: String) {
-    Home("Ana Sayfa"),
-    Pregnancy("Bebeğim"),
-    Content("Manevi"),
-    Community("Topluluk"),
-    Profile("Profil"),
+enum class TopLevelDestination(private val labelKey: String) {
+    Home("loc_topleveldestination_ana_sayfa"),
+    Pregnancy("my_baby"),
+    Content("loc_topleveldestination_manevi"),
+    Community("community"),
+    Profile("loc_screenchrome_profil");
+
+    val label: String get() = localized(labelKey)
 }
 
 fun Route.mainTab(): TopLevelDestination? = when (this) {

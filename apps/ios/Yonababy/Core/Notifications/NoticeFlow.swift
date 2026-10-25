@@ -74,7 +74,7 @@ func remoteNotice(payload: [String: String]) -> RemoteNotice? {
     let noticeId = (id?.isEmpty == false ? id! : link)
     return RemoteNotice(
         id: noticeId,
-        title: payload["title"]?.nilIfEmpty ?? "Bildirim",
+        title: payload["title"]?.nilIfEmpty ?? L10n.noticeflowBildirim,
         body: payload["body"] ?? "",
         link: link
     )

@@ -128,6 +128,66 @@ class RefreshCoordinatorTest {
         harness.server.shutdown()
     }
 
+    @Test
+    fun oldRequestIsNeverRetriedWithAnotherAccountsToken() = runBlocking {
+        val harness = Harness()
+        harness.store.save("account-a", "refresh-a")
+        harness.respond { request ->
+            if (request.getHeader("Authorization") == "Bearer account-a") {
+                harness.store.save("account-b", "refresh-b")
+                MockResponse().setResponseCode(401)
+            } else MockResponse().setResponseCode(200).setBody("""{"id":"account-b","status":"active"}""")
+        }
+        assertTrue(runCatching { harness.api.me() }.isFailure)
+        assertEquals(1, harness.server.requestCount)
+        assertEquals("account-b", harness.store.read()?.accessToken)
+        harness.server.shutdown()
+    }
+
+    @Test
+    fun oldRefreshCannotOverwriteAnotherAccountsSession() = runBlocking {
+        val harness = Harness()
+        harness.store.save("account-a", "refresh-a")
+        harness.respond(handleRefresh = false) { request ->
+            if (request.path == "/api/v1/auth/refresh") {
+                harness.store.save("account-b", "refresh-b")
+                MockResponse().setResponseCode(200).setBody(sessionBody("renewed-a", "renewed-refresh-a"))
+            } else MockResponse().setResponseCode(401)
+        }
+        runCatching { harness.api.me() }
+        assertEquals("account-b", harness.store.read()?.accessToken)
+        assertEquals(2, harness.server.requestCount)
+        harness.server.shutdown()
+    }
+
+    @Test
+    fun oldRejectedRefreshCannotClearAnotherAccountsSession() = runBlocking {
+        val harness = Harness()
+        harness.store.save("account-a", "refresh-a")
+        var expired = false
+        harness.events.onExpired = { expired = true }
+        harness.respond(handleRefresh = false) { request ->
+            if (request.path == "/api/v1/auth/refresh") harness.store.save("account-b", "refresh-b")
+            MockResponse().setResponseCode(401)
+        }
+        runCatching { harness.api.me() }
+        assertEquals("account-b", harness.store.read()?.accessToken)
+        assertTrue(!expired)
+        harness.server.shutdown()
+    }
+
+    @Test
+    fun successfulOldResponseIsDiscardedAfterLogout() = runBlocking {
+        val harness = Harness()
+        harness.store.save("account-a", "refresh-a")
+        harness.respond {
+            harness.store.clear()
+            MockResponse().setResponseCode(200).setBody("""{"id":"account-a","status":"active"}""")
+        }
+        assertTrue(runCatching { harness.api.me() }.isFailure)
+        harness.server.shutdown()
+    }
+
     private fun refreshThenSuccess(): (RecordedRequest) -> MockResponse = { request ->
         if (request.path == "/api/v1/auth/refresh") {
             error("refresh counter is owned by the harness")
@@ -177,6 +237,12 @@ class RefreshCoordinatorTest {
         override fun read(): StoredTokens? = stored
         override fun save(accessToken: String, refreshToken: String) {
             stored = StoredTokens(accessToken, refreshToken)
+        }
+        override fun rotate(expected: StoredTokens, accessToken: String, refreshToken: String): Boolean = synchronized(this) {
+            if (stored != expected) false else {
+                stored = expected.copy(accessToken = accessToken, refreshToken = refreshToken)
+                true
+            }
         }
         override fun clear() {
             stored = null

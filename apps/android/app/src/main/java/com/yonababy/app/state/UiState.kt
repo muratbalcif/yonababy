@@ -1,5 +1,7 @@
 package com.yonababy.app.state
 
+import com.yonababy.core.watchface.localization.localized
+
 import com.yonababy.app.api.DeletionGlance
 import com.yonababy.app.feature.auth.model.FieldErrors
 import com.yonababy.app.feature.daily.model.DailyItem
@@ -16,7 +18,7 @@ data class UiState(
     val userId: String = "",
     val role: String = "guest",
     val email: String? = null,
-    val name: String = "Misafir",
+    val name: String = localized("loc_uistate_misafir"),
     val displayName: String? = null,
     val emailVerified: Boolean? = null,
     val hasPassword: Boolean = false,

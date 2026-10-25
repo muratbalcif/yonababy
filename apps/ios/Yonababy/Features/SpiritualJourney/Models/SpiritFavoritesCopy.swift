@@ -2,11 +2,11 @@ import Foundation
 
 enum SpiritFavoritesCopy {
     static let filters: [(key: String, label: String)] = [
-        ("", "Tümü"),
-        ("dua", "Dualar"),
-        ("ayet", "Ayetler"),
-        ("editorial", "Yazılar"),
-        ("zikir", "Zikirler"),
+        ("", L10n.inboxviewTumu),
+        ("dua", L10n.spiritfavoritescopyDualar),
+        ("ayet", L10n.spiritfavoritescopyAyetler),
+        ("editorial", L10n.guideviewYazilar),
+        ("zikir", L10n.spiritfavoritescopyZikirler),
     ]
 
     static func filterKey(_ value: String) -> String {
@@ -21,12 +21,12 @@ enum SpiritFavoritesCopy {
 
     static func kind(_ type: String?) -> String {
         switch type {
-        case "dua": "Dua"
-        case "ayet": "Ayet"
-        case "editorial": "Yazı"
-        case "zikir": "Zikir"
-        case "hadis": "Hadis"
-        default: "İçerik"
+        case "dua": L10n.spiritualjourneymodelsDua
+        case "ayet": L10n.spiritualjourneymodelsAyet
+        case "editorial": L10n.spiritfavoritescopyYazi
+        case "zikir": L10n.spiritualjourneymodelsZikir
+        case "hadis": L10n.spiritfavoritescopyHadis
+        default: L10n.spiritfavoritescopyIcerik
         }
     }
 
@@ -41,21 +41,21 @@ enum SpiritFavoritesCopy {
 
     static func emptyTitle(_ filter: String) -> String {
         switch filterKey(filter) {
-        case "dua": "Henüz kaydettiğin bir dua yok"
-        case "ayet": "Henüz kaydettiğin bir ayet yok"
-        case "editorial": "Henüz kaydettiğin bir yazı yok"
-        case "zikir": "Henüz kaydettiğin bir zikir yok"
-        default: "Henüz kaydettiğin bir içerik yok"
+        case "dua": L10n.spiritfavoritescopyHenuzKaydettiginBirDuaYok
+        case "ayet": L10n.spiritfavoritescopyHenuzKaydettiginBirAyetYok
+        case "editorial": L10n.spiritfavoritescopyHenuzKaydettiginBirYaziYok
+        case "zikir": L10n.spiritfavoritescopyHenuzKaydettiginBirZikirYok
+        default: L10n.spiritfavoritescopyHenuzKaydettiginBirIcerikYok
         }
     }
 
     static func emptyBody(_ filter: String) -> String {
         switch filterKey(filter) {
-        case "dua": "Beğendiğin duaları kalp simgesine dokunarak buraya ekleyebilirsin."
-        case "ayet": "Beğendiğin ayetleri kalp simgesine dokunarak buraya ekleyebilirsin."
-        case "editorial": "Beğendiğin yazıları kalp simgesine dokunarak buraya ekleyebilirsin."
-        case "zikir": "Beğendiğin zikirleri kalp simgesine dokunarak buraya ekleyebilirsin."
-        default: "Beğendiğin içerikleri kalp simgesine dokunarak buraya ekleyebilirsin."
+        case "dua": L10n.spiritfavoritescopyBegendiginDualariKalpSimgesineDokunarakBurayaEkleyebilirsin
+        case "ayet": L10n.spiritfavoritescopyBegendiginAyetleriKalpSimgesineDokunarakBurayaEkleyebilirsin
+        case "editorial": L10n.spiritfavoritescopyBegendiginYazilariKalpSimgesineDokunarakBurayaEkleyebilirsin
+        case "zikir": L10n.spiritfavoritescopyBegendiginZikirleriKalpSimgesineDokunarakBurayaEkleyebilirsin
+        default: L10n.spiritfavoritescopyBegendiginIcerikleriKalpSimgesineDokunarakBurayaEkleyebilirsin
         }
     }
 }

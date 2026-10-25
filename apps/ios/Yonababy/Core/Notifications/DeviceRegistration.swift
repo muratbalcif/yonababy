@@ -134,7 +134,7 @@ struct DeviceRegistrationClient {
     func register(installationId: String, token: String) async throws -> String {
         let body: DeviceRecord = try await api.post(Endpoint.devices, body: DeviceBody(deviceId: installationId, fcmToken: token))
         guard !body.id.isEmpty else {
-            throw APIFailure(status: nil, message: "Cihaz kaydı yapılamadı.")
+            throw APIFailure(status: nil, message: L10n.appmodelCihazKaydiYapilamadi)
         }
         return body.id
     }

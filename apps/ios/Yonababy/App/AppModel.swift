@@ -263,7 +263,7 @@ final class AppModel {
                 pendingGoogleToken = idToken
                 googleRegistrationPending = true
                 step = .register
-                notice = "Google hesabın doğrulandı. Kaydı tamamlamak için adını yaz."
+                notice = L10n.appmodelGoogleHesabinDogrulandiKaydiTamamlamakIcinAdiniYaz
                 return
             }
             await finishProvider(idToken: idToken, displayName: resolvedName)
@@ -273,7 +273,7 @@ final class AppModel {
     func completeGoogleRegistration() async {
         guard let token = pendingGoogleToken else { return }
         guard let name = displayName.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty else {
-            notice = "Kaydı tamamlamak için adını yaz."
+            notice = L10n.appmodelKaydiTamamlamakIcinAdiniYaz
             return
         }
         await finishProvider(idToken: token, displayName: name)
@@ -327,7 +327,7 @@ final class AppModel {
         } catch let failure as APIFailure {
             return failure.message
         } catch {
-            return "Bağlantı kurulamadı."
+            return L10n.appmodelBaglantiKurulamadi
         }
     }
 
@@ -361,7 +361,7 @@ final class AppModel {
         } catch let failure as APIFailure {
             notice = failure.message
         } catch {
-            notice = "Bağlantı kurulamadı."
+            notice = L10n.appmodelBaglantiKurulamadi
         }
     }
 
@@ -371,12 +371,12 @@ final class AppModel {
         defer { busy = false }
         do {
             try await auth.confirmPasswordReset(token: resetToken.trimmingCharacters(in: .whitespaces), password: password)
-            notice = "Parola güncellendi. Giriş yapabilirsin."
+            notice = L10n.appmodelParolaGuncellendiGirisYapabilirsin
             step = .login
         } catch let failure as APIFailure {
             notice = failure.message
         } catch {
-            notice = "Bağlantı kurulamadı."
+            notice = L10n.appmodelBaglantiKurulamadi
         }
     }
 
@@ -397,22 +397,22 @@ final class AppModel {
         let current = await push.authorization()
         if current == .denied || (notices.choice() == "asked" && current != .authorized) {
             notices.saveChoice("asked")
-            notice = "Bildirimler kapalı. iOS Ayarlar üzerinden açabilirsin."
+            notice = L10n.appmodelBildirimlerKapaliIosAyarlarUzerindenAcabilirsin
             return
         }
         let next = current == .authorized ? current : await push.requestAuthorization()
         guard next == .authorized else {
             notices.saveChoice("asked")
-            notice = "Bildirim izni verilmedi. Uygulama kullanıma devam eder."
+            notice = L10n.appmodelBildirimIzniVerilmediUygulamaKullanimaDevamEder
             return
         }
         notices.saveChoice("asked")
         guard let token = await push.token(), isFcmRegistrationToken(token) else {
-            notice = "Bildirim jetonu alınamadı. Kayıt yapılmadı."
+            notice = L10n.appmodelBildirimJetonuAlinamadiKayitYapilmadi
             return
         }
         guard let userId = session?.userId else {
-            notice = "Oturum hazır olmadan cihaz kaydı yapılmaz."
+            notice = L10n.appmodelOturumHazirOlmadanCihazKaydiYapilmaz
             return
         }
         guard !leaving else { return }
@@ -440,7 +440,7 @@ final class AppModel {
             notice = failure.message
         } catch {
             CrashSignals.sync("push")
-            notice = "Cihaz kaydı yapılamadı."
+            notice = L10n.appmodelCihazKaydiYapilamadi
         }
     }
 
@@ -472,7 +472,7 @@ final class AppModel {
         } catch let failure as APIFailure {
             notice = failure.message
         } catch {
-            notice = "Tarih kaydedilemedi."
+            notice = L10n.appmodelTarihKaydedilemedi
         }
         busy = false
         if saved {
@@ -599,7 +599,7 @@ final class AppModel {
         } catch let failure as APIFailure {
             notice = failure.message
         } catch {
-            notice = "Doğum kaydı geri alınamadı."
+            notice = L10n.appmodelDogumKaydiGeriAlinamadi
         }
     }
 
@@ -713,7 +713,7 @@ final class AppModel {
         } catch let failure as APIFailure {
             notice = failure.message
         } catch {
-            notice = "Bağlantı kurulamadı. Oturum duruyor."
+            notice = L10n.appmodelBaglantiKurulamadiOturumDuruyor
         }
     }
 
@@ -843,7 +843,7 @@ final class AppModel {
 
     private func store(_ next: Session, notice saved: String) -> String? {
         let stored = tokens.save(StoredTokens(accessToken: next.accessToken, refreshToken: next.refreshToken))
-        guard stored == errSecSuccess else { return "Oturum bu cihazda saklanamadı." }
+        guard stored == errSecSuccess else { return L10n.appmodelOturumBuCihazdaSaklanamadi }
         adopt(next)
         profileScreen.notice = saved
         return nil
@@ -857,7 +857,7 @@ final class AppModel {
             let next = try await work()
             let stored = tokens.save(StoredTokens(accessToken: next.accessToken, refreshToken: next.refreshToken))
             guard stored == errSecSuccess else {
-                notice = "Oturum bu cihazda saklanamadı."
+                notice = L10n.appmodelOturumBuCihazdaSaklanamadi
                 return
             }
             adopt(next)
@@ -881,12 +881,12 @@ final class AppModel {
             } catch {
                 entered = true
                 flushLinks()
-                notice = "Gebelik bilgisi alınamadı."
+                notice = L10n.appmodelGebelikBilgisiAlinamadi
             }
         } catch let failure as APIFailure {
             notice = failure.message
         } catch {
-            notice = "Oturum açılamadı."
+            notice = L10n.appmodelOturumAcilamadi
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.prenatal.model
 
+import com.yonababy.core.watchface.localization.localized
+
 data class PrenatalBoard(
     val pregnancyId: String? = null,
     val gestationalDay: Int? = null,
@@ -74,30 +76,30 @@ fun prenatalPurpose(item: PrenatalItem, english: Boolean): String =
     (if (english) item.descriptionEn else item.descriptionTr).orEmpty()
 
 fun prenatalKindLabel(kind: String, english: Boolean): String = when (kind) {
-    "SCREENING" -> if (english) "Screening option" else "Tarama seçeneği"
-    "LABORATORY" -> if (english) "Laboratory" else "Laboratuvar"
-    "IMAGING" -> if (english) "Imaging" else "Görüntüleme"
-    "VISIT" -> if (english) "Visit" else "Muayene"
-    "MONITORING" -> if (english) "Monitoring" else "İzlem"
-    else -> if (english) "Clinician plan" else "Hekim planı"
+    "SCREENING" -> if (english) localized("loc_prenatal_screening_option") else localized("loc_prenatal_tarama_secenegi")
+    "LABORATORY" -> if (english) localized("loc_prenatal_laboratory") else localized("loc_prenatal_laboratuvar")
+    "IMAGING" -> if (english) localized("loc_prenatal_imaging") else localized("loc_prenatal_goruntuleme")
+    "VISIT" -> if (english) localized("loc_prenatal_visit") else localized("loc_prenatal_muayene")
+    "MONITORING" -> if (english) localized("loc_prenatal_monitoring") else localized("loc_prenatal_izlem")
+    else -> if (english) localized("loc_prenatal_clinician_plan") else localized("loc_prenatal_hekim_plani")
 }
 
 fun prenatalStatusLabel(status: String, english: Boolean): String = when (status) {
-    "DOCTOR_RECOMMENDED" -> if (english) "Clinician suggested" else "Hekim önerdi"
-    "SCHEDULED" -> if (english) "Scheduled" else "Randevu var"
-    "COMPLETED" -> if (english) "Completed" else "Tamamlandı"
-    "RESULT_PENDING" -> if (english) "Result pending" else "Sonuç bekleniyor"
-    "NOT_APPLICABLE" -> if (english) "Not for this plan" else "Bu planda yok"
-    "DECLINED" -> if (english) "Declined" else "Yapılmayacak"
-    else -> if (english) "Not planned" else "Planlanmadı"
+    "DOCTOR_RECOMMENDED" -> if (english) localized("loc_prenatal_clinician_suggested") else localized("loc_prenatal_hekim_onerdi")
+    "SCHEDULED" -> if (english) localized("loc_prenatal_scheduled") else localized("loc_prenatal_randevu_var")
+    "COMPLETED" -> if (english) localized("loc_prenatal_completed") else localized("loc_prenatal_tamamlandi")
+    "RESULT_PENDING" -> if (english) localized("loc_prenatal_result_pending") else localized("loc_prenatal_sonuc_bekleniyor")
+    "NOT_APPLICABLE" -> if (english) localized("loc_prenatal_not_for_this_plan") else localized("loc_prenatal_bu_planda_yok")
+    "DECLINED" -> if (english) localized("loc_prenatal_declined") else localized("loc_prenatal_yapilmayacak")
+    else -> if (english) localized("loc_prenatal_not_planned") else localized("loc_prenatal_planlanmadi")
 }
 
 fun prenatalScreeningNote(item: PrenatalItem, english: Boolean): String = when {
     item.alternative -> if (english) {
-        "This is one screening option. Another option can take its place. It is not a diagnostic test."
+        localized("loc_prenatal_this_is_one_screening_option_another_option_can_take_its_place_it")
     } else {
-        "Bu bir tarama seçeneğidir. Başka bir seçenek onun yerine geçebilir. Tanı testi değildir."
+        localized("loc_prenatal_bu_bir_tarama_secenegidir_baska_bir_secenek_onun_yerine_gecebilir")
     }
-    item.testKind == "SCREENING" -> if (english) "This is a screening option, not a diagnosis." else "Bu bir tarama seçeneğidir, tanı değildir."
-    else -> if (english) "The timing is a general window. Your clinician decides the plan." else "Zaman aralığı genel bir penceredir. Planı hekimin belirler."
+    item.testKind == "SCREENING" -> if (english) localized("loc_prenatal_this_is_a_screening_option_not_a_diagnosis") else localized("loc_prenatal_bu_bir_tarama_secenegidir_tani_degildir")
+    else -> if (english) localized("loc_prenatal_the_timing_is_a_general_window_your_clinician_decides_the_plan") else localized("loc_prenatal_zaman_araligi_genel_bir_penceredir_plani_hekimin_belirler")
 }

@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.pregnancy.page
 
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.SectionTitle
@@ -42,15 +43,15 @@ fun PregnancyDatesScreen(state: UiState, onSave: (String, String) -> Unit, onBir
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (state.busy) {
-            Text("Kaydediliyor.", style = BodyLarge, color = MutedInk)
+            Text(stringResource(R.string.loc_settingsscreens_kaydediliyor), style = BodyLarge, color = MutedInk)
         }
         if (pregnancy == null) {
             Text(stringResource(R.string.there_no_saved_pregnancy_date), style = BodyLarge, color = MutedInk)
         } else {
-            Text("Başlangıç ${formatIsoDateTr(pregnancy.startDate)}", style = BodyLarge, color = Ink)
-            Text("Tahmini doğum ${formatIsoDateTr(pregnancy.dueDate)}", style = BodyLarge, color = Ink)
+            Text(stringResource(R.string.loc_birthscreens_baslangic, formatIsoDateTr(pregnancy.startDate)), style = BodyLarge, color = Ink)
+            Text(stringResource(R.string.loc_homesections_tahmini_dogum, formatIsoDateTr(pregnancy.dueDate)), style = BodyLarge, color = Ink)
             if (week != null && day != null) {
-                Text("$week. hafta, $day. gün", style = SectionTitle, color = Ink)
+                Text(stringResource(R.string.loc_pregnancysessionviewmodel_hafta_gun, week, day), style = SectionTitle, color = Ink)
             }
             pregnancy.message?.let { Text(it, style = BodyLarge, color = MutedInk) }
         }

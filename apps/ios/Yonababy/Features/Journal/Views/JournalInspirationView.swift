@@ -13,11 +13,11 @@ struct JournalInspirationView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Yazmaya ilham al")
+            Text(L10n.journalinspirationviewYazmayaIlhamAl)
                 .font(YonababyFont.cardTitle)
                 .foregroundStyle(YonababyColor.ink)
                 .accessibilityAddTraits(.isHeader)
-            Text("Bir başlangıç seç, kendi kelimelerinle devam et.")
+            Text(L10n.journalinspirationviewBirBaslangicSecKendiKelimelerinleDevamEt)
                 .font(YonababyFont.bodySmall)
                 .foregroundStyle(YonababyColor.muted)
             ScrollView(.horizontal, showsIndicators: false) {
@@ -66,7 +66,7 @@ struct JournalInspirationView: View {
     }
 
     private var nextButton: some View {
-        Button("Başka öneri") {
+        Button(L10n.journalinspirationviewBaskaOneri) {
             index = (index + 1) % 15
             notice = nil
         }
@@ -75,10 +75,10 @@ struct JournalInspirationView: View {
     }
 
     private var insertButton: some View {
-        Button("Metne ekle") {
+        Button(L10n.journalinspirationviewMetneEkle) {
             guard !busy else { return }
             guard let combined = JournalInspiration.append(to: text, suggestion: suggestion) else {
-                notice = "Öneri eklenemedi. Anı metni en fazla 4.000 karakter olabilir. Yazdıkların korunuyor."
+                notice = L10n.journalinspirationviewOneriEklenemediAniMetniEnFazla4000
                 return
             }
             text = combined

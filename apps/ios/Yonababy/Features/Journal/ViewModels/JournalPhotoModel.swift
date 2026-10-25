@@ -69,10 +69,10 @@ final class JournalPhotoModel {
 
     var summary: String {
         if photoCount >= 3 { return JournalCopy.photoLimit }
-        if pickerCredits > 0 { return "Reklam tamamlandı. Bir fotoğraf seçebilirsin." }
+        if pickerCredits > 0 { return L10n.journalphotomodelReklamTamamlandiBirFotografSecebilirsin }
         return photoCount == 0
-            ? "Bu anının ilk fotoğrafını reklamsız ekleyebilirsin."
-            : "Yeni bir fotoğraf eklemeden önce reklam onayın istenir."
+            ? L10n.journalphotomodelBuAnininIlkFotografiniReklamsizEkleyebilirsin
+            : L10n.journalphotomodelYeniBirFotografEklemedenOnceReklamOnayinIstenir
     }
 
     func requestPicker(entryId: String?) async {
@@ -200,9 +200,9 @@ final class JournalPhotoModel {
 func photoFailure(_ code: String?) -> String {
     switch code {
     case "storage_not_configured":
-        return "Fotoğraf yükleme hizmeti henüz hazır değil. Lütfen daha sonra tekrar deneyin."
+        return L10n.journalphotomodelFotografYuklemeHizmetiHenuzHazirDegilLutfenDaha
     case "journal_not_found":
-        return "Fotoğraf yükleme şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin."
+        return L10n.journalphotomodelFotografYuklemeSuAndaKullanilamiyorLutfenDahaSonra
     case "diary_photo_limit":
         return JournalCopy.photoLimit
     case "diary_photo_reward_required":

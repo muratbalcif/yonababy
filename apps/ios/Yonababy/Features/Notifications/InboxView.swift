@@ -56,7 +56,7 @@ final class InboxViewModel {
             let _: ReadStamp = try await api.patch(Endpoint.notificationRead(id), body: EmptyJSON())
             items[index].isRead = true
         } catch {
-            notice = (error as? APIFailure)?.message ?? "Okundu işaretlenemedi."
+            notice = (error as? APIFailure)?.message ?? L10n.inboxviewOkunduIsaretlenemedi
         }
     }
 
@@ -65,7 +65,7 @@ final class InboxViewModel {
             let _: ReadStamp = try await api.patch(Endpoint.notificationsReadAll, body: EmptyJSON())
             for index in items.indices { items[index].isRead = true }
         } catch {
-            notice = (error as? APIFailure)?.message ?? "Okundu işaretlenemedi."
+            notice = (error as? APIFailure)?.message ?? L10n.inboxviewOkunduIsaretlenemedi
         }
     }
 
@@ -84,7 +84,7 @@ final class InboxViewModel {
             hasNext = loaded.hasNext
         } catch {
             if reset { items = [] }
-            notice = (error as? APIFailure)?.message ?? "Bildirimler alınamadı."
+            notice = (error as? APIFailure)?.message ?? L10n.inboxviewBildirimlerAlinamadi
         }
     }
 }
@@ -120,14 +120,14 @@ struct InboxView: View {
                         }
                     }
                     if inbox.busy && inbox.items.isEmpty {
-                        ProgressView("Yükleniyor").tint(YonababyColor.fuchsia)
+                        ProgressView(L10n.homeviewYukleniyor).tint(YonababyColor.fuchsia)
                     }
                     if let notice = inbox.notice, inbox.items.isEmpty {
                         Text(notice).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.error)
-                        SecondaryButton(title: "Tekrar dene", enabled: !inbox.busy) { Task { await inbox.load() } }
+                        SecondaryButton(title: L10n.homeviewTekrarDene, enabled: !inbox.busy) { Task { await inbox.load() } }
                     }
                     if !inbox.busy, inbox.notice == nil, visible.isEmpty {
-                        Text(inbox.unreadOnly ? "Okunmamış bildirim yok." : "Henüz bildirimin yok.")
+                        Text(inbox.unreadOnly ? L10n.inboxviewOkunmamisBildirimYok : L10n.inboxviewHenuzBildiriminYok)
                             .font(YonababyFont.sectionTitle)
                             .foregroundStyle(YonababyColor.ink)
                     }
@@ -136,26 +136,26 @@ struct InboxView: View {
                         onOpen(item)
                     }
                     if inbox.hasNext {
-                        SecondaryButton(title: "Daha fazla", enabled: !inbox.busy) { Task { await inbox.more() } }
+                        SecondaryButton(title: L10n.guideviewDahaFazla, enabled: !inbox.busy) { Task { await inbox.more() } }
                     }
                 }
                 .padding(16)
             }
             .background(YonababyColor.white)
-            .navigationTitle("Bildirimler")
+            .navigationTitle(L10n.yonababyappBildirimler)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Geri", action: onClose)
+                    Button(L10n.hospitalbaglibraryviewGeri, action: onClose)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(inbox.unreadOnly ? "Tümü" : "Okunmamış") {
+                    Button(inbox.unreadOnly ? L10n.inboxviewTumu : L10n.inboxviewOkunmamis) {
                         inbox.unreadOnly.toggle()
                         Task { await inbox.load() }
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Tümünü oku") { Task { await inbox.markAll() } }
+                    Button(L10n.inboxviewTumunuOku) { Task { await inbox.markAll() } }
                         .disabled(inbox.items.allSatisfy(\.isRead))
                 }
             }
@@ -232,7 +232,7 @@ private struct InboxRow: View {
         .background(item.isRead ? YonababyColor.white : YonababyColor.fuchsiaWash)
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(item.isRead ? YonababyColor.border : YonababyColor.fuchsiaWash, lineWidth: 1))
-        .accessibilityLabel(item.isRead ? item.title : "\(item.title). Okunmamış")
+        .accessibilityLabel(item.isRead ? item.title : L10n.inboxviewOkunmamis9360cf(String(describing: item.title)))
     }
 }
 
@@ -244,25 +244,25 @@ enum InboxKind {
 
         var title: String {
             switch self {
-            case .today: "Bugün"
-            case .yesterday: "Dün"
-            case .earlier: "Daha önce"
+            case .today: L10n.inboxviewBugun
+            case .yesterday: L10n.inboxviewDun
+            case .earlier: L10n.inboxviewDahaOnce
             }
         }
     }
 
     static let filters: [(key: String, label: String)] = [
-        ("", "Tümü"),
-        ("DAILY_CONTENT", "Günlük"),
-        ("WEEKLY_PREGNANCY", "Gebelik"),
-        ("SPIRITUAL", "Manevi"),
-        ("CARE", "Bakım"),
-        ("FORUM", "Forum"),
-        ("SUBSCRIPTION", "Abonelik"),
-        ("SYSTEM", "Sistem"),
-        ("SPOUSE_INVITE_REMINDER", "Eş hatırlatması"),
-        ("SECURITY", "Güvenlik"),
-        ("ACCOUNT", "Hesap")
+        ("", L10n.inboxviewTumu),
+        ("DAILY_CONTENT", L10n.inboxviewGunluk),
+        ("WEEKLY_PREGNANCY", L10n.inboxviewGebelik),
+        ("SPIRITUAL", L10n.yonababyappManevi),
+        ("CARE", L10n.inboxviewBakim),
+        ("FORUM", L10n.inboxviewForum),
+        ("SUBSCRIPTION", L10n.inboxviewAbonelik),
+        ("SYSTEM", L10n.inboxviewSistem),
+        ("SPOUSE_INVITE_REMINDER", L10n.inboxviewEsHatirlatmasi),
+        ("SECURITY", L10n.inboxviewGuvenlik),
+        ("ACCOUNT", L10n.inboxviewHesap)
     ]
 
     static func matches(_ type: String, _ filter: String) -> Bool {
@@ -273,23 +273,23 @@ enum InboxKind {
 
     static func label(_ type: String) -> String {
         switch type {
-        case "DAILY_CONTENT": "Günlük"
-        case "WEEKLY_PREGNANCY": "Gebelik"
-        case "SPIRITUAL": "Manevi"
-        case "CARE": "Bakım"
-        case "SUBSCRIPTION": "Abonelik"
-        case "SYSTEM": "Sistem"
-        case "SPOUSE_INVITE_REMINDER": "Eş"
-        case "SECURITY": "Güvenlik"
-        case "ACCOUNT": "Hesap"
-        default: type.hasPrefix("FORUM") ? "Forum" : "Bildirim"
+        case "DAILY_CONTENT": L10n.inboxviewGunluk
+        case "WEEKLY_PREGNANCY": L10n.inboxviewGebelik
+        case "SPIRITUAL": L10n.yonababyappManevi
+        case "CARE": L10n.inboxviewBakim
+        case "SUBSCRIPTION": L10n.inboxviewAbonelik
+        case "SYSTEM": L10n.inboxviewSistem
+        case "SPOUSE_INVITE_REMINDER": L10n.inboxviewEs
+        case "SECURITY": L10n.inboxviewGuvenlik
+        case "ACCOUNT": L10n.inboxviewHesap
+        default: type.hasPrefix("FORUM") ? L10n.inboxviewForum : L10n.noticeflowBildirim
         }
     }
 
     static func clock(_ iso: String) -> String {
         guard let date = parsed(iso) else { return "" }
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "tr_TR")
+        formatter.locale = L10n.locale
         formatter.timeZone = istanbul
         formatter.dateFormat = "d MMM HH:mm"
         return formatter.string(from: date)

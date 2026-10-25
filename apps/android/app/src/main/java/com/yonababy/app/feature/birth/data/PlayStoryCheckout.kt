@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.birth.data
 
+import com.yonababy.core.watchface.localization.localized
+
 import android.app.Activity
 import android.content.Context
 import com.android.billingclient.api.BillingClient
@@ -28,8 +30,8 @@ class PlayStoryCheckout internal constructor(
 
     override suspend fun purchase(productId: String): CheckoutResult {
         if (productId.isBlank()) return CheckoutResult.NotConfigured
-        if (waiting != null) return CheckoutResult.Failed("Satın alma zaten sürüyor.")
-        if (!billing.canLaunch()) return CheckoutResult.Failed("Satın alma ekranı açılamadı.")
+        if (waiting != null) return CheckoutResult.Failed(localized("loc_playstorycheckout_satin_alma_zaten_suruyor"))
+        if (!billing.canLaunch()) return CheckoutResult.Failed(localized("loc_playstorycheckout_satin_alma_ekrani_acilamadi"))
         if (!billing.connect()) return CheckoutResult.NotConfigured
         val product = billing.queryProduct(productId) ?: return CheckoutResult.NotConfigured
         return suspendCancellableCoroutine { continuation ->
@@ -40,7 +42,7 @@ class PlayStoryCheckout internal constructor(
             val launched = billing.launch(product)
             if (launched != BillingClient.BillingResponseCode.OK && continuation.isActive) {
                 waiting = null
-                continuation.resume(CheckoutResult.Failed("Satın alma başlatılamadı."))
+                continuation.resume(CheckoutResult.Failed(localized("loc_playstorycheckout_satin_alma_baslatilamadi")))
             }
         }
     }
@@ -75,10 +77,10 @@ class PlayStoryCheckout internal constructor(
             when {
                 purchase != null -> CheckoutResult.Ready(receipt(purchase, purchase.products.firstOrNull().orEmpty()))
                 pending != null -> CheckoutResult.Pending
-                else -> CheckoutResult.Failed("Satın alma doğrulanamadı.")
+                else -> CheckoutResult.Failed(localized("loc_playstorycheckout_satin_alma_dogrulanamadi"))
             }
         }
-        else -> CheckoutResult.Failed("Satın alma doğrulanamadı.")
+        else -> CheckoutResult.Failed(localized("loc_playstorycheckout_satin_alma_dogrulanamadi"))
     }
 
     private fun receipt(purchase: PlayPurchaseRecord, productId: String) = StoryReceipt(

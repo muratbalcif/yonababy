@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.journal.viewmodel
 
+import com.yonababy.core.watchface.localization.localized
+
 import com.yonababy.app.feature.journal.state.JournalUi
 import com.yonababy.app.feature.journal.state.WeekMemoryUi
 
@@ -467,9 +469,9 @@ class JournalViewModel @Inject constructor(
 private class DisabledJournalPhotos : JournalPhotoRepository {
     override suspend fun allowance(entryId: String) = PhotoAllowance("", "", true, false, 0, false, 0, 3, 3, false)
 
-    override suspend fun challenge(): PhotoChallenge = throw ApiException(503, "Reklam doğrulaması hazır değil.", "reward_verification_unavailable")
+    override suspend fun challenge(): PhotoChallenge = throw ApiException(503, localized("loc_journalviewmodel_reklam_dogrulamasi_hazir_degil"), "reward_verification_unavailable")
 
     override suspend fun upload(entryId: String, jpeg: ByteArray) {
-        throw ApiException(503, "Fotoğraf eklenemedi. Fotoğraf hakkın korunuyor.", "storage_not_configured")
+        throw ApiException(503, localized("loc_journalviewmodel_fotograf_eklenemedi_fotograf_hakkin_korunuyor"), "storage_not_configured")
     }
 }

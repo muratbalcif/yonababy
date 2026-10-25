@@ -10,7 +10,7 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 20) {
                 mast
                 if home.busy && home.board == nil {
-                    ProgressView("Yükleniyor")
+                    ProgressView(L10n.homeviewYukleniyor)
                         .frame(maxWidth: .infinity, minHeight: 120, alignment: .leading)
                 }
                 if let board = home.board {
@@ -26,7 +26,7 @@ struct HomeView: View {
                     Text(notice)
                         .foregroundStyle(YonababyColor.error)
                         .font(YonababyFont.body)
-                    SecondaryButton(title: "Tekrar dene", enabled: !home.busy && !shell.busy) {
+                    SecondaryButton(title: L10n.homeviewTekrarDene, enabled: !home.busy && !shell.busy) {
                         Task { await shell.loadHome() }
                     }
                 }
@@ -52,7 +52,7 @@ struct HomeView: View {
                     .foregroundStyle(YonababyColor.ink)
                     .lineLimit(2)
                     .accessibilityAddTraits(.isHeader)
-                Text("Bugün de birlikte büyüyoruz.")
+                Text(L10n.homeviewBugunDeBirlikteBuyuyoruz)
                     .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.muted)
                     .lineLimit(2)
@@ -68,7 +68,7 @@ struct HomeView: View {
                     .frame(width: 48, height: 48)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Bildirimler")
+            .accessibilityLabel(L10n.yonababyappBildirimler)
         }
         .padding(.top, 24)
     }
@@ -99,7 +99,7 @@ struct HomeView: View {
                 Text(board.message?.nilIfEmpty ?? HomeCopy.missingPregnancy)
                     .font(YonababyFont.bodyLarge)
                     .foregroundStyle(YonababyColor.ink)
-                Button("Gebelik tarihi ekle") { shell.prepareDateEdit() }
+                Button(L10n.homeviewGebelikTarihiEkle) { shell.prepareDateEdit() }
                     .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.deepFuchsia)
                     .frame(minHeight: 48, alignment: .leading)
@@ -121,13 +121,13 @@ struct HomeView: View {
                 Image(systemName: "heart.fill")
                     .font(.system(size: 14))
                     .foregroundStyle(YonababyColor.fuchsia)
-                Text("Gebelik yolculuğum")
+                Text(L10n.homeviewGebelikYolculugum)
                     .font(YonababyFont.sectionTitle)
                     .foregroundStyle(YonababyColor.watchInk)
                     .lineLimit(1)
                 Spacer(minLength: 8)
                 if let trimester = board.trimester, (1...3).contains(trimester) {
-                    Text("\(trimester). trimester")
+                    Text(L10n.homeviewTrimester(String(describing: trimester)))
                         .font(YonababyFont.badge)
                         .foregroundStyle(YonababyColor.fuchsia)
                         .lineLimit(1)
@@ -144,13 +144,13 @@ struct HomeView: View {
                 }
             }
             HStack {
-                Text("Yolculuğun ilerlemesi")
+                Text(L10n.homeviewYolculugunIlerlemesi)
                     .font(YonababyFont.caption)
                     .foregroundStyle(YonababyColor.watchMuted)
                     .lineLimit(1)
                 Spacer(minLength: 8)
                 if let left = board.daysRemaining {
-                    Text("\(left) gün kaldı")
+                    Text(L10n.homeviewGunKaldi(String(describing: left)))
                         .font(YonababyFont.button)
                         .foregroundStyle(YonababyColor.watchInk)
                         .lineLimit(1)
@@ -163,8 +163,8 @@ struct HomeView: View {
                 }
             }
             .frame(height: 6)
-            .accessibilityLabel("Takvim ilerlemesi. Tıbbi bir ölçü değildir.")
-            Text("Takvim ilerlemesi. Tıbbi bir ölçü değildir.")
+            .accessibilityLabel(L10n.homeviewTakvimIlerlemesiTibbiBirOlcuDegildir)
+            Text(L10n.homeviewTakvimIlerlemesiTibbiBirOlcuDegildir)
                 .font(YonababyFont.caption)
                 .foregroundStyle(YonababyColor.watchMuted)
                 .lineLimit(2)
@@ -176,7 +176,7 @@ struct HomeView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "heart")
                         .font(.system(size: 16))
-                    Text("Bu haftayı keşfet")
+                    Text(L10n.homeviewBuHaftayiKesfet)
                         .font(YonababyFont.button)
                         .lineLimit(1)
                     Spacer(minLength: 8)
@@ -190,7 +190,7 @@ struct HomeView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 14))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Bu haftayı keşfet")
+            .accessibilityLabel(L10n.homeviewBuHaftayiKesfet)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -202,21 +202,21 @@ struct HomeView: View {
     private func weekFacts(week: Int, day: Int, due: String?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .bottom, spacing: 6) {
-                Text("\(week)")
+                Text(L10n.commonNumber(String(describing: week)))
                     .font(YonababyFont.weekNumber)
                     .foregroundStyle(YonababyColor.watchInk)
-                Text("hafta")
+                Text(L10n.homeviewHafta)
                     .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.watchInk)
                     .padding(.bottom, 6)
             }
             if day > 0 {
-                Text("+ \(day) gün")
+                Text(L10n.homeviewGun(String(describing: day)))
                     .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.watchMuted)
             }
             if let due = compactDue(due) {
-                Text("Tahmini doğum: \(due)")
+                Text(L10n.homeviewTahminiDogum(String(describing: due)))
                     .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.watchInk)
                     .lineLimit(1)
@@ -239,7 +239,7 @@ struct HomeView: View {
         }
         .frame(width: side, height: side)
         .clipShape(RoundedRectangle(cornerRadius: 16))
-        .accessibilityLabel("\(week). hafta gelişim çizimi")
+        .accessibilityLabel(L10n.homeviewHaftaGelisimCizimi(String(describing: week)))
     }
 
     private func discoveryBlock(_ board: HomeBoard) -> some View {
@@ -248,23 +248,23 @@ struct HomeView: View {
                 Image(systemName: "sparkle")
                     .font(.system(size: 14))
                     .foregroundStyle(YonababyColor.fuchsia)
-                Text("Bugünün küçük keşfi")
+                Text(L10n.homeviewBugununKucukKesfi)
                     .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.ink)
                     .lineLimit(2)
             }
             if board.dailyFailed {
-                Text("Şu anda yüklenemiyor.")
+                Text(L10n.homeviewSuAndaYuklenemiyor)
                     .font(YonababyFont.body)
                     .foregroundStyle(YonababyColor.muted)
-                Button("Tekrar dene") { Task { await shell.reloadHome() } }
+                Button(L10n.homeviewTekrarDene) { Task { await shell.reloadHome() } }
                     .font(YonababyFont.button)
                     .foregroundStyle(YonababyColor.deepFuchsia)
                     .frame(minHeight: 48, alignment: .leading)
             } else {
                 VStack(alignment: .leading, spacing: 6) {
                     if let week = board.week {
-                        Text("\(week). hafta")
+                        Text(L10n.homeviewHaftad56d40(String(describing: week)))
                             .font(YonababyFont.bodySmall)
                             .foregroundStyle(YonababyColor.watchMuted)
                     }
@@ -290,7 +290,7 @@ struct HomeView: View {
     private func actionsBlock(_ board: HomeBoard) -> some View {
         let tiles = actionTiles(board)
         return VStack(alignment: .leading, spacing: 8) {
-            Text("Bugün ne yapmak istersin?")
+            Text(L10n.homeviewBugunNeYapmakIstersin)
                 .font(YonababyFont.sectionTitle)
                 .foregroundStyle(YonababyColor.ink)
                 .lineLimit(2)
@@ -328,7 +328,7 @@ struct HomeView: View {
                         .overlay(RoundedRectangle(cornerRadius: 20).stroke(YonababyColor.border, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("\(tile.title). \(tile.note)")
+                    .accessibilityLabel(L10n.homeviewFormattedValue(String(describing: tile.title), String(describing: tile.note)))
                 }
             }
         }
@@ -336,15 +336,15 @@ struct HomeView: View {
 
     private func actionTiles(_ board: HomeBoard) -> [(title: String, note: String, symbol: String, action: () -> Void)] {
         var tiles: [(title: String, note: String, symbol: String, action: () -> Void)] = [
-            ("Yaklaşan Kontroller", "Hekimin planladığı tahlil ve muayeneler", "calendar", { shell.openPrenatal() }),
-            ("Doğum Çantam", "Anne, bebek, belge ve refakatçi", "list.bullet", { shell.openBag() }),
-            ("Bugününü yaz", "Bir anı bırak", "square.and.pencil", { shell.openJournal() }),
+            (L10n.homeviewYaklasanKontroller, L10n.homeviewHekiminPlanladigiTahlilVeMuayeneler, "calendar", { shell.openPrenatal() }),
+            (L10n.hospitalbagviewDogumCantam, L10n.homeviewAnneBebekBelgeVeRefakatci, "list.bullet", { shell.openBag() }),
+            (L10n.homeviewBugununuYaz, L10n.homeviewBirAniBirak, "square.and.pencil", { shell.openJournal() }),
         ]
         if board.spiritEnabled {
-            tiles.append(("Manevi yolculuk", "Niyet ve dua", "heart", { shell.tab = .spirit }))
+            tiles.append((L10n.homeviewManeviYolculuk, L10n.homeviewNiyetVeDua, "heart", { shell.tab = .spirit }))
         }
-        tiles.append(("Topluluk", "Annelerle paylaş", "person", { shell.tab = .community }))
-        tiles.append(("Bebek isimleri", "İsimleri keşfet", "star", { shell.openNames() }))
+        tiles.append((L10n.yonababyappTopluluk, L10n.homeviewAnnelerlePaylas, "person", { shell.tab = .community }))
+        tiles.append((L10n.homeviewBebekIsimleri, L10n.homeviewIsimleriKesfet, "star", { shell.openNames() }))
         return tiles
     }
 
@@ -353,12 +353,12 @@ struct HomeView: View {
         let parts = iso.split(separator: "-")
         guard parts.count == 3, let day = Int(parts[2]), let month = Int(parts[1]), let year = Int(parts[0]),
               (1...12).contains(month) else { return iso }
-        let names = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+        let names = [L10n.homeviewOcak, L10n.homeviewSubat, L10n.homeviewMart, L10n.homeviewNisan, L10n.homeviewMayis, L10n.homeviewHaziran, L10n.homeviewTemmuz, L10n.homeviewAgustos, L10n.homeviewEylul, L10n.homeviewEkim, L10n.homeviewKasim, L10n.homeviewAralik]
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Europe/Istanbul") ?? .current
         let todayYear = calendar.component(.year, from: Date())
-        if year == todayYear { return "\(day) \(names[month - 1])" }
-        return "\(day) \(names[month - 1]) \(year)"
+        if year == todayYear { return L10n.homeviewFormattedValue8d677d(String(describing: day), String(describing: names[month - 1])) }
+        return L10n.homeviewFormattedValue974b44(String(describing: day), String(describing: names[month - 1]), String(describing: year))
     }
 
 }

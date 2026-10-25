@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.forum.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.HeroTitle
@@ -90,7 +92,7 @@ fun ForumComposePage(state: ForumUi, model: ForumActions, onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         QuietLink(copyCommonCancel, onClick = onBack)
-        Text(if (editing) "Konuyu düzenle" else "Yeni konu", style = HeroTitle, color = Ink)
+        Text(if (editing) localized("loc_forumforms_konuyu_duzenle") else localized("loc_forumforms_yeni_konu"), style = HeroTitle, color = Ink)
         if (!editing) {
             CategoryField(selected, state.categories.isEmpty() && state.loading) {
                 focus.clearFocus(force = true)
@@ -106,7 +108,7 @@ fun ForumComposePage(state: ForumUi, model: ForumActions, onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth().aboveKeyboard(),
             label = { Text(copyTitle1) },
             placeholder = { Text(copyTopicTitle2) },
-            supportingText = { Text("${title.length}/120") },
+            supportingText = { Text(stringResource(R.string.loc_forumforms_120, title.length)) },
             singleLine = true,
         )
         state.fields.title?.let { Text(it, style = BodySmall, color = ErrorRed) }
@@ -116,7 +118,7 @@ fun ForumComposePage(state: ForumUi, model: ForumActions, onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth().aboveKeyboard(),
             label = { Text(copyContent3) },
             placeholder = { Text(copyTellHere4) },
-            supportingText = { Text("${body.length}/4000") },
+            supportingText = { Text(stringResource(R.string.loc_forumforms_4000, body.length)) },
             minLines = 5,
         )
         state.fields.body?.let { Text(it, style = BodySmall, color = ErrorRed) }
@@ -124,10 +126,10 @@ fun ForumComposePage(state: ForumUi, model: ForumActions, onBack: () -> Unit) {
         state.error?.takeIf { state.categories.isNotEmpty() || editing }?.let { Text(it, style = BodyLarge, color = ErrorRed) }
         PrimaryButton(
             when {
-                state.busy && editing -> "Kaydediliyor…"
-                state.busy -> "Oluşturuluyor…"
-                editing -> "Kaydet"
-                else -> "Konuyu Oluştur"
+                state.busy && editing -> localized("loc_forumforms_kaydediliyor")
+                state.busy -> localized("loc_forumforms_olusturuluyor")
+                editing -> localized("common_save")
+                else -> localized("loc_forumforms_konuyu_olustur")
             },
             enabled = !state.busy,
             onClick = { model.publish(categoryId, title, body) },
@@ -149,9 +151,9 @@ fun ForumComposePage(state: ForumUi, model: ForumActions, onBack: () -> Unit) {
 @Composable
 private fun CategoryField(selected: ForumCategory?, loading: Boolean, onOpen: () -> Unit) {
     val label = when {
-        selected != null -> "Kategori: ${selected.name}. Kategoriyi değiştirmek için dokunun."
-        loading -> "Kategori yükleniyor"
-        else -> "Kategori seçin"
+        selected != null -> localized("loc_forumforms_kategori_kategoriyi_degistirmek_icin_dokunun", selected.name)
+        loading -> localized("loc_forumforms_kategori_yukleniyor")
+        else -> localized("loc_forumforms_kategori_secin")
     }
     Surface(
         onClick = onOpen,
@@ -170,7 +172,7 @@ private fun CategoryField(selected: ForumCategory?, loading: Boolean, onOpen: ()
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.category), style = BodySmall, color = MutedInk)
                 Text(
-                    selected?.name ?: if (loading) "Yükleniyor..." else "Kategori seçin", style = BodyLarge,
+                    selected?.name ?: if (loading) localized("common_loading_ellipsis") else localized("loc_forumforms_kategori_secin"), style = BodyLarge,
                     color = Ink,
                 )
                 selected?.description?.takeIf { it.isNotBlank() }?.let {
@@ -244,7 +246,7 @@ private fun CategorySheet(
                     color = if (chosen) ClayWash else White,
                     modifier = Modifier.fillMaxWidth().semantics {
                         role = Role.Button
-                        contentDescription = category.name + if (chosen) ", seçili" else ""
+                        contentDescription = category.name + if (chosen) localized("loc_forumforms_secili") else ""
                     },
                 ) {
                     Row(
@@ -275,12 +277,12 @@ fun ForumNicknamePage(state: ForumUi, model: ForumActions, onBack: () -> Unit) {
         QuietLink(stringResource(R.string.common_cancel), onClick = onBack)
         Text(stringResource(R.string.forum_nickname), style = HeroTitle, color = Ink)
         Text(stringResource(R.string.nickname_24_characters_starts_letter_then), style = Body, color = MutedInk)
-        state.nickname?.let { Text("Şu anki rumuzun: $it", style = Body, color = Ink) }
+        state.nickname?.let { Text(stringResource(R.string.loc_forumforms_su_anki_rumuzun, it), style = Body, color = Ink) }
         OutlinedTextField(
             value = nickname,
             onValueChange = { if (it.length <= 24) nickname = it },
             modifier = Modifier.fillMaxWidth().aboveKeyboard(),
-            label = { Text("Rumuz") },
+            label = { Text(stringResource(R.string.loc_forumforms_rumuz)) },
         )
         state.fields.nickname?.let { Text(it, style = BodySmall, color = ErrorRed) }
         state.error?.let { Text(it, style = BodyLarge, color = ErrorRed) }

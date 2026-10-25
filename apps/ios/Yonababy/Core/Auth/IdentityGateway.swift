@@ -13,11 +13,11 @@ enum AppleAttempt: Equatable {
     case failed(String)
 }
 
-let appleUnconfigured = "Apple ile giriş yapılandırılmadı. Sahte giriş yapılmaz."
-let appleNeedsName = "Hesabını tamamlamak için adını yaz."
+let appleUnconfigured = L10n.identitygatewayAppleIleGirisYapilandirilmadiSahteGirisYapilmaz
+let appleNeedsName = L10n.identitygatewayHesabiniTamamlamakIcinAdiniYaz
 
-let googleUnconfigured = "Google girişi yapılandırılmadı. Sahte giriş yapılmaz."
-let googleNotLinked = "Google ile giriş bu derlemede bağlı değil."
+let googleUnconfigured = L10n.identitygatewayGoogleGirisiYapilandirilmadiSahteGirisYapilmaz
+let googleNotLinked = L10n.identitygatewayGoogleIleGirisBuDerlemedeBagliDegil
 
 enum GoogleReadiness {
     static func reversedClientID(_ clientID: String) -> String {

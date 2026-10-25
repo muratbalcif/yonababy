@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.home.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import android.annotation.SuppressLint
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -198,8 +200,8 @@ fun HomeHeroCard(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Hamilelik Haftası", style = BadgeLabel, color = Fuchsia)
-                Text("$week. Hafta", style = HeroTitle, color = TextPrimary)
+                Text(stringResource(R.string.loc_homelayout_hamilelik_haftasi), style = BadgeLabel, color = Fuchsia)
+                Text(stringResource(R.string.loc_journal_hafta, week), style = HeroTitle, color = TextPrimary)
                 Text(line, style = BodySmall, color = TextSecondary)
                 if (note.isNotBlank()) {
                     Text(note, style = BodySmall, color = TextPrimary, maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -208,7 +210,7 @@ fun HomeHeroCard(
             if (art != null) {
                 Image(
                     painterResource(art),
-                    contentDescription = "$week. hafta gelişim çizimi",
+                    contentDescription = localized("loc_homelayout_hafta_gelisim_cizimi", week),
                     modifier = Modifier.size(96.dp).clip(CircleShape).background(WatchCanvas),
                     contentScale = ContentScale.Fit,
                 )
@@ -220,20 +222,20 @@ fun HomeHeroCard(
             color = Fuchsia,
             trackColor = White,
         )
-        Text("${span.passed} hafta geçti · ${span.left} hafta kaldı", style = Caption, color = TextSecondary)
+        Text(stringResource(R.string.loc_homelayout_hafta_gecti_hafta_kaldi, span.passed, span.left), style = Caption, color = TextSecondary)
         if (due.isNotBlank()) Text(due, style = BodySmall, color = TextPrimary)
         Text(
-            "Detayları gör", style = ButtonLabel,
+            localized("loc_homelayout_detaylari_gor"), style = ButtonLabel,
             color = Fuchsia,
             modifier = Modifier.heightIn(min = 48.dp).clickable(onClick = onOpen).semantics { role = Role.Button },
         )
         Text(
-            "Gebelik tarihini değiştir", style = ButtonLabel,
+            localized("change_pregnancy_date"), style = ButtonLabel,
             color = Fuchsia,
             modifier = Modifier.heightIn(min = 48.dp).clickable(onClick = onEditDate).semantics { role = Role.Button },
         )
         Text(
-            "Haftayı Keşfet", style = ButtonLabel,
+            localized("loc_homelayout_haftayi_kesfet"), style = ButtonLabel,
             color = Fuchsia,
             modifier = Modifier.heightIn(min = 48.dp).clickable(onClick = onEditDate).semantics { role = Role.Button },
         )
@@ -244,10 +246,10 @@ fun HomeHeroCard(
 @Composable
 fun HomeFacts(week: Int, day: Int, due: String, remaining: Int?) {
     val facts = buildList {
-        add(Triple(Icons.Outlined.FavoriteBorder, "$week", "Hafta"))
-        add(Triple(Icons.Outlined.Info, "$day", "Gün"))
-        add(Triple(Icons.Outlined.DateRange, due.ifBlank { "—" }, "Doğum"))
-        if (remaining != null && remaining >= 0) add(Triple(Icons.Outlined.DateRange, "$remaining", "Kalan gün"))
+        add(Triple(Icons.Outlined.FavoriteBorder, "$week", localized("common_week")))
+        add(Triple(Icons.Outlined.Info, "$day", localized("loc_homelayout_gun")))
+        add(Triple(Icons.Outlined.DateRange, due.ifBlank { "—" }, localized("loc_homelayout_dogum")))
+        if (remaining != null && remaining >= 0) add(Triple(Icons.Outlined.DateRange, "$remaining", localized("loc_homelayout_kalan_gun")))
     }
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 16.dp)) {
         val narrow = maxWidth < 360.dp
@@ -271,7 +273,7 @@ fun HomeFacts(week: Int, day: Int, due: String, remaining: Int?) {
 @Composable
 private fun FactCell(icon: ImageVector, value: String, label: String, modifier: Modifier) {
     Column(
-        modifier.padding(horizontal = 8.dp).semantics { contentDescription = "$label $value" },
+        modifier.padding(horizontal = 8.dp).semantics { contentDescription = localized("loc_homelayout_", label, value) },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -298,7 +300,7 @@ fun HomeGrowthCard(week: Int, article: WeekContent, onOpen: () -> Unit) {
                 .background(White)
                 .border(1.dp, Border, growthCard)
                 .clickable(onClick = onOpen)
-                .semantics { role = Role.Button; contentDescription = "$title. $explore" }
+                .semantics { role = Role.Button; contentDescription = localized("loc_hometoday_", title, explore) }
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -433,7 +435,7 @@ fun HomeMessageCard(kicker: String, title: String, body: String, onOpen: () -> U
             .clip(card)
             .background(FuchsiaWash)
             .clickable(onClick = onOpen)
-            .semantics { role = Role.Button; contentDescription = "$title. $more" }
+            .semantics { role = Role.Button; contentDescription = localized("loc_hometoday_", title, more) }
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -490,7 +492,7 @@ fun HomeShortcuts(items: List<HomeShortcut>) {
                             .background(White)
                             .border(1.dp, Border, card)
                             .clickable(onClick = item.onClick)
-                            .semantics { role = Role.Button; contentDescription = "${item.label}. ${item.note}" }
+                            .semantics { role = Role.Button; contentDescription = localized("loc_hometoday_", item.label, item.note) }
                             .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {

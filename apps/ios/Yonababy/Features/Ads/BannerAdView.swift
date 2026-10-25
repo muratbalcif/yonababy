@@ -54,7 +54,7 @@ struct BannerAdView: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: height)
-        .accessibilityLabel("Reklam")
+        .accessibilityLabel(L10n.googleadsclientReklam)
         .accessibilityHidden(height == 0)
     }
 }
@@ -70,7 +70,7 @@ struct NativeAdSlot: View {
             #if canImport(GoogleMobileAds)
             GoogleNativeRepresentable(unitID: unitID, placement: placement, height: $height)
                 .frame(height: height)
-                .accessibilityLabel("Reklam")
+                .accessibilityLabel(L10n.googleadsclientReklam)
                 .accessibilityHidden(height == 0)
             #endif
         }

@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.reminder
 
+import com.yonababy.core.watchface.localization.localized
+
 import com.yonababy.app.feature.reminder.model.ReminderPlan
 import com.yonababy.app.feature.reminder.model.nextReminderSlot
 import com.yonababy.app.feature.reminder.model.reminderTriggerMillis
@@ -94,7 +96,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                 .setPublicVersion(
                     NotificationCompat.Builder(context, CHANNEL)
                         .setSmallIcon(R.drawable.ic_mark)
-                        .setContentTitle(if (showPreview) plan.title else "Hatırlatma")
+                        .setContentTitle(if (showPreview) plan.title else localized("loc_reminderalarm_hatirlatma"))
                         .build(),
                 )
                 .setContentIntent(PendingIntent.getActivity(context, requestCode(context, id), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))

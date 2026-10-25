@@ -65,7 +65,7 @@ final class GuideViewModel {
             loading = false
         } catch {
             loading = false
-            self.error = "Yazı açılamadı."
+            self.error = L10n.guideviewmodelYaziAcilamadi
         }
     }
 
@@ -82,7 +82,7 @@ final class GuideViewModel {
                 return copy
             }
         } catch {
-            self.error = "Kayıt güncellenemedi."
+            self.error = L10n.guideviewmodelKayitGuncellenemedi
         }
     }
 
@@ -99,7 +99,7 @@ final class GuideViewModel {
         } catch {
             guard ticket == request else { return }
             loading = false
-            self.error = "Liste açılamadı."
+            self.error = L10n.guideviewmodelListeAcilamadi
         }
     }
 }

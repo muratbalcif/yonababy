@@ -38,4 +38,4 @@ apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
 
 ## Reklam kimlikleri
 
-Release reklam birimleri `yonababy.admobAndroidAppId`, `yonababy.admobAndroidBannerId`, `yonababy.admobAndroidInterstitialId`, `yonababy.admobAndroidRewardedId` ve `yonababy.admobAndroidNativeId` Gradle özellikleridir. Kaynak koda sabitlenmez. Boşsa release reklam açılmaz. Debug derlemesi Google test kimliğini kullanır.
+Android AdMob uygulama ve reklam birimi kimlikleri `app/src/main/java/com/yonababy/app/feature/ads/model/AdUnits.kt` içinde tutulur. Gradle, manifest uygulama kimliğini aynı dosyadan okur. Release gerçek kimlikleri, debug Google test kimliklerini kullanır.

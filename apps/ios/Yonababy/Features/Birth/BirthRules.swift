@@ -8,11 +8,11 @@ struct StorySection: Equatable, Identifiable {
 }
 
 enum BirthRules {
-    static let defaultTitle = "Benim Hamilelik Hikâyem"
-    static let future = "Doğum tarihi bugünden sonra olamaz."
-    static let beforeStart = "Doğum tarihi gebelik başlangıcından önce olamaz."
-    static let invalid = "Bu tarih geçerli değil."
-    static let required = "Doğum tarihi gerekli."
+    static let defaultTitle = L10n.birthrulesBenimHamilelikHikayem
+    static let future = L10n.birthrulesDogumTarihiBugundenSonraOlamaz
+    static let beforeStart = L10n.birthrulesDogumTarihiGebelikBaslangicindanOnceOlamaz
+    static let invalid = L10n.birthrulesBuTarihGecerliDegil
+    static let required = L10n.birthrulesDogumTarihiGerekli
 
     static func todayIso(now: Date = Date()) -> String {
         iso(from: now)

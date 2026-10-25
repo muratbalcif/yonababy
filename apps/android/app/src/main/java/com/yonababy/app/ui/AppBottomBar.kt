@@ -1,5 +1,7 @@
 package com.yonababy.app.ui
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -60,7 +62,7 @@ fun AppBottomBar(selected: MainTab, onSelect: (MainTab) -> Unit) {
                 alwaysShowLabel = true,
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .semantics { contentDescription = "${tab.label} sekmesi" },
+                    .semantics { contentDescription = localized("loc_appbottombar_sekmesi", tab.label) },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = Fuchsia,
                     selectedTextColor = DeepFuchsia,

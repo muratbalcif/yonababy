@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.spirit.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.HeroTitle
@@ -102,7 +104,7 @@ internal fun SpiritText(
                         letterSpacing = 0.8.sp,
                     )
                     Text(
-                        item.title.ifBlank { "İçerik" }, style = HeroTitle.readingScale(scale),
+                        item.title.ifBlank { localized("spirit_favorites_kind_other") }, style = HeroTitle.readingScale(scale),
                         color = palette.ink,
                     )
                 }
@@ -182,7 +184,7 @@ private fun SpiritReadingCard(item: SpiritItem, reading: SpiritReading, palette:
                 }
                 spiritVerseUnavailable(item) -> ReadingBody(spiritVerseMissing, palette, scale)
                 else -> {
-                    val place = listOf(item.surahName, item.ayahNumber?.let { "$it. ayet" }).filter { !it.isNullOrBlank() }.joinToString(" · ")
+                    val place = listOf(item.surahName, item.ayahNumber?.let { localized("loc_spirittextpage_ayet", it) }).filter { !it.isNullOrBlank() }.joinToString(" · ")
                     if (place.isNotBlank()) {
                         Text(place, style = BodySmall.readingScale(scale), color = palette.muted)
                     }
@@ -234,7 +236,7 @@ private fun SpiritActionRow(item: SpiritItem, favorite: Boolean, palette: Spirit
     val context = LocalContext.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         ActionButton(
-            label = if (favorite) "Favorilerden çıkar" else "Favorilere ekle",
+            label = if (favorite) localized("loc_spirittextpage_favorilerden_cikar") else localized("loc_spirittextpage_favorilere_ekle"),
             palette = palette,
             filled = favorite,
             modifier = Modifier.weight(1f),
@@ -248,13 +250,13 @@ private fun SpiritActionRow(item: SpiritItem, favorite: Boolean, palette: Spirit
             )
         }
         ActionButton(
-            label = "Paylaş",
+            label = localized("guide_share"),
             palette = palette,
             filled = true,
             modifier = Modifier.weight(1f),
             onClick = {
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, spiritShareText(item))
-                context.startActivity(Intent.createChooser(send, "Paylaş"))
+                context.startActivity(Intent.createChooser(send, localized("guide_share")))
             },
         ) {
             Icon(Icons.Outlined.Share, contentDescription = null, tint = palette.ink, modifier = Modifier.size(18.dp))
@@ -271,7 +273,7 @@ private fun ActionButton(
     onClick: () -> Unit,
     icon: @Composable () -> Unit,
 ) {
-    val share = label == "Paylaş"
+    val share = label == localized("guide_share")
     val background = if (filled) FuchsiaWash else palette.background
     val border = if (share) FuchsiaWash else palette.accent
     val textColor = if (share) palette.ink else palette.accent
@@ -323,28 +325,28 @@ private fun RelatedHadiths(
 }
 
 private fun spiritBarLabel(item: SpiritItem?): String = when {
-    item == null -> "Manevi"
-    item.quranVerse != null || item.type == "ayet" -> "Ayet"
-    item.type == "dua" -> "Dua"
-    item.type == "zikir" -> "Zikir"
-    item.type == "hadis" -> "Hadis"
-    item.title.contains("niyet", ignoreCase = true) -> "Niyet"
-    else -> "Manevi"
+    item == null -> localized("loc_topleveldestination_manevi")
+    item.quranVerse != null || item.type == "ayet" -> localized("spirit_favorites_kind_ayet")
+    item.type == "dua" -> localized("spirit_favorites_kind_dua")
+    item.type == "zikir" -> localized("spirit_favorites_kind_dhikr")
+    item.type == "hadis" -> localized("spirit_favorites_kind_hadith")
+    item.title.contains("niyet", ignoreCase = true) -> localized("loc_spirittextpage_niyet")
+    else -> localized("loc_topleveldestination_manevi")
 }
 
 private fun spiritKindLabel(item: SpiritItem): String = when {
-    item.quranVerse != null || item.type == "ayet" -> "Bir ayet"
-    item.type == "dua" -> "Bir dua"
-    item.type == "zikir" -> "Zikir"
-    item.type == "hadis" -> "Hadis"
-    item.title.contains("niyet", ignoreCase = true) -> "Bugünün niyeti"
-    item.type == "editorial" -> "Yazı"
-    else -> "Manevi"
+    item.quranVerse != null || item.type == "ayet" -> localized("loc_spirittextpage_bir_ayet")
+    item.type == "dua" -> localized("loc_spirittextpage_bir_dua")
+    item.type == "zikir" -> localized("spirit_favorites_kind_dhikr")
+    item.type == "hadis" -> localized("spirit_favorites_kind_hadith")
+    item.title.contains("niyet", ignoreCase = true) -> localized("todays_intention")
+    item.type == "editorial" -> localized("journal_body_label")
+    else -> localized("loc_topleveldestination_manevi")
 }
 
 private fun editorialLines(item: SpiritItem): List<String> {
-    val meal = item.mealSource.takeIf { it.isNotBlank() }?.let { "Meal kaynağı: $it. Bu meal tek yorum değildir." }
-    val quran = if (item.quranVerse != null) "Kaynak: Quran Foundation" else null
+    val meal = item.mealSource.takeIf { it.isNotBlank() }?.let { localized("loc_spiritjourney_meal_kaynagi_bu_meal_tek_yorum_degildir", it) }
+    val quran = if (item.quranVerse != null) localized("loc_spirittextpage_kaynak_quran_foundation") else null
     val sources = item.sources.map { source ->
         listOfNotNull(source.title, source.organization).joinToString(" · ")
     }.filter { it.isNotBlank() }

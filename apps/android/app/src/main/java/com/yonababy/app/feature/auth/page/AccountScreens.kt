@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.auth.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import android.annotation.SuppressLint
 import androidx.compose.ui.res.stringResource
 import com.yonababy.core.designsystem.theme.HeroTitle
@@ -61,31 +63,31 @@ internal data class IntroSlide(
     val note: String = "",
 )
 
-internal val introSlides = listOf(
+internal val introSlides get() = listOf(
     IntroSlide(
         R.drawable.onboarding_growth,
-        "Hafta hafta bebeğinin gelişimini takip et",
-        "Bebeğinin büyüme sürecini anlaşılır ve güvenilir bilgilerle keşfet.",
-        "Gebelik ve bebek gelişimini gösteren çizim",
+        localized("loc_accountscreens_hafta_hafta_bebeginin_gelisimini_takip_et"),
+        localized("loc_accountscreens_bebeginin_buyume_surecini_anlasilir_ve_guvenilir_bilgilerle_kesfe"),
+        localized("loc_accountscreens_gebelik_ve_bebek_gelisimini_gosteren_cizim"),
     ),
     IntroSlide(
         R.drawable.onboarding_spirit,
-        "Manevi yolculuğuna eşlik eden içerikler",
-        "İsteğe bağlı manevi içerik, bu yolculukta yanında durabilir.",
-        "Manevi içerikleri gösteren çizim",
+        localized("loc_accountscreens_manevi_yolculuguna_eslik_eden_icerikler"),
+        localized("loc_accountscreens_istege_bagli_manevi_icerik_bu_yolculukta_yaninda_durabilir"),
+        localized("loc_accountscreens_manevi_icerikleri_gosteren_cizim"),
     ),
     IntroSlide(
         R.drawable.onboarding_journal,
-        "Güzel anlarını biriktir",
-        "Anı defterinde bu yolculuğun senin için değerli anlarını saklayabilirsin.",
-        "Anı defterini gösteren çizim",
+        localized("loc_accountscreens_guzel_anlarini_biriktir"),
+        localized("loc_accountscreens_ani_defterinde_bu_yolculugun_senin_icin_degerli_anlarini_saklayab"),
+        localized("loc_accountscreens_ani_defterini_gosteren_cizim"),
     ),
     IntroSlide(
         R.drawable.onboarding_family,
-        "Bu yolculuk birlikte daha güzel 💕",
-        "Bebeğinizin gelişimini, özel anlarınızı ve gebelik yolculuğunuzu eşinizle birlikte takip edebilirsiniz.",
-        "Anne ve eşi",
-        "Dilediğiniz zaman Profil > Eşimi Davet Et bölümünden eşinizi davet ederek bu özel yolculuğu birlikte yaşayabilirsiniz.",
+        localized("loc_accountscreens_bu_yolculuk_birlikte_daha_guzel"),
+        localized("loc_accountscreens_bebeginizin_gelisimini_ozel_anlarinizi_ve_gebelik_yolculugunuzu_e"),
+        localized("loc_accountscreens_anne_ve_esi"),
+        localized("loc_accountscreens_dilediginiz_zaman_profil_esimi_davet_et_bolumunden_esinizi_davet_"),
     ),
 )
 
@@ -98,7 +100,7 @@ fun IntroScreen(onGuest: () -> Unit, onRegister: () -> Unit) {
         val imageHeight = maxHeight / 2
         Column(Modifier.fillMaxSize()) {
             Text(
-                text = "Atla",
+                text = localized("loc_welcomescreen_atla"),
                 style = ButtonLabel,
                 color = Fuchsia,
                 modifier = Modifier
@@ -125,8 +127,8 @@ fun IntroScreen(onGuest: () -> Unit, onRegister: () -> Unit) {
                 if (slide.note.isNotEmpty()) {
                     Text(slide.note, style = BodySmall, color = Ink)
                 }
-                Text("${index + 1} / ${introSlides.size}", style = BodySmall, color = MutedInk)
-                PrimaryButton(if (index == introSlides.lastIndex) "Başla" else "İleri") {
+                Text(stringResource(R.string.loc_accountscreens_, index + 1, introSlides.size), style = BodySmall, color = MutedInk)
+                PrimaryButton(if (index == introSlides.lastIndex) localized("loc_accountscreens_basla") else localized("loc_accountscreens_ileri")) {
                     if (index == introSlides.lastIndex) onGuest() else index += 1
                 }
             }
@@ -191,18 +193,18 @@ fun CredentialsScreen(
         if (login) {
             Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.clip(RoundedCornerShape(28.dp)).background(FuchsiaWash).padding(20.dp)) {
-                    Text("♡", style = HeroTitle, color = Fuchsia)
+                    Text(stringResource(R.string.loc_accountscreens__2), style = HeroTitle, color = Fuchsia)
                 }
             }
         }
         Text(
-            if (login) "Yolculuğuna hoş geldin" else "Hesabını oluştur", style = HeroTitle,
+            if (login) localized("loc_accountscreens_yolculuguna_hos_geldin") else localized("loc_accountscreens_hesabini_olustur"), style = HeroTitle,
             color = Ink,
             modifier = if (login) Modifier.fillMaxWidth() else Modifier,
             textAlign = if (login) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start,
         )
         Text(
-            if (login) "Bebeğinle biriktirdiğin güzel anlara kaldığın yerden devam et." else "Yolculuğunu güvene saklamak için hesabını oluştur.", style = BodyLarge,
+            if (login) localized("loc_accountscreens_bebeginle_biriktirdigin_guzel_anlara_kaldigin_yerden_devam_et") else localized("loc_accountscreens_yolculugunu_guvene_saklamak_icin_hesabini_olustur"), style = BodyLarge,
             color = MutedInk,
             textAlign = if (login) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start,
         )
@@ -258,7 +260,7 @@ fun CredentialsScreen(
                 IconButton(onClick = { showPassword = !showPassword }) {
                     Icon(
                           if (showPassword) painterResource(R.drawable.outline_visibility_24) else painterResource(R.drawable.outline_visibility_off_24),
-                        contentDescription = if (showPassword) "Parolayı gizle" else "Parolayı göster"
+                        contentDescription = if (showPassword) localized("loc_accountscreens_parolayi_gizle") else localized("loc_accountscreens_parolayi_goster")
                     )                }
             },
             isError = state.fields.password != null,
@@ -276,7 +278,7 @@ fun CredentialsScreen(
                     IconButton(onClick = { showAgain = !showAgain }) {
                         Icon(
                             if (showAgain) painterResource(R.drawable.outline_visibility_24) else painterResource(R.drawable.outline_visibility_off_24),
-                            contentDescription = if (showAgain) "Parolayı gizle" else "Parolayı göster"
+                            contentDescription = if (showAgain) localized("loc_accountscreens_parolayi_gizle") else localized("loc_accountscreens_parolayi_goster")
                         )
                     }
                 },
@@ -290,9 +292,9 @@ fun CredentialsScreen(
         state.error?.let { Text(it, style = BodyLarge, color = ErrorRed) }
         PrimaryButton(
             when {
-                state.googlePending -> "Kaydı tamamla"
-                login -> "Giriş yap"
-                else -> "Hesap oluştur"
+                state.googlePending -> localized("loc_accountscreens_kaydi_tamamla")
+                login -> localized("common_sign_in")
+                else -> localized("create_account")
             },
             enabled = !state.busy,
         ) {
@@ -310,14 +312,14 @@ fun CredentialsScreen(
         }
         if (!state.googlePending) {
             SecondaryButton(
-                if (login) "Google ile giriş yap" else "Google ile kayıt ol",
+                if (login) localized("loc_accountscreens_google_ile_giris_yap") else localized("loc_accountscreens_google_ile_kayit_ol"),
                 enabled = !state.busy,
             ) { onGoogle(given, family) }
-            Text("veya", style = BodySmall, color = MutedInk, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(stringResource(R.string.loc_accountscreens_veya), style = BodySmall, color = MutedInk, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             QuietLink(
-                if (login) "Henüz hesabın yok mu? Kayıt ol" else "Zaten hesabın var mı? Giriş yap",
+                if (login) localized("loc_accountscreens_henuz_hesabin_yok_mu_kayit_ol") else localized("loc_accountscreens_zaten_hesabin_var_mi_giris_yap"),
                 enabled = !state.busy,
                 onClick = onSwitch,
             )
@@ -348,7 +350,7 @@ fun ForgotScreen(state: UiState, onSubmit: (String) -> Unit, onBack: () -> Unit)
             email,
             { email = it },
             Modifier.fillMaxWidth().aboveKeyboard(),
-            label = { Text("E-posta") },
+            label = { Text(stringResource(R.string.loc_accountscreens_e_posta)) },
             singleLine = true
         )
         state.notice?.let { Text(it, style = BodyLarge, color = Ink) }
@@ -372,7 +374,7 @@ fun DeletionScreen(state: UiState, onRequest: () -> Unit, onCancel: () -> Unit) 
         )
         state.deletion?.let {
             Text(
-                "Talep durumu: ${it.status}. Tarih: ${it.requestedAt}", style = BodyLarge,
+                localized("loc_accountscreens_talep_durumu_tarih", it.status, it.requestedAt), style = BodyLarge,
                 color = Ink
             )
         }

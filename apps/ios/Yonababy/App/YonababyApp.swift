@@ -31,13 +31,13 @@ struct RootView: View {
             if model.entered {
                 TabView(selection: $model.tab) {
                     HomeView(home: model.homeScreen, baby: model.babyScreen, shell: model)
-                        .tabItem { Label("Ana Sayfa", image: "tab_home") }
+                        .tabItem { Label(L10n.yonababyappAnaSayfa, image: "tab_home") }
                         .tag(ShellTab.home)
                     BabyView(home: model.homeScreen, baby: model.babyScreen, shell: model)
-                        .tabItem { Label("Bebeğim", image: "tab_heart") }
+                        .tabItem { Label(L10n.yonababyappBebegim, image: "tab_heart") }
                         .tag(ShellTab.baby)
                     SpiritualJourneyView(spirit: model.spiritScreen, shell: model)
-                        .tabItem { Label("Manevi", image: "tab_book") }
+                        .tabItem { Label(L10n.yonababyappManevi, image: "tab_book") }
                         .tag(ShellTab.spirit)
                     CommunityView(
                         list: model.communityList,
@@ -55,10 +55,10 @@ struct RootView: View {
                         },
                         loadUnread: { (try? await model.settings.unreadCount()) ?? 0 }
                     )
-                        .tabItem { Label("Topluluk", image: "tab_community") }
+                        .tabItem { Label(L10n.yonababyappTopluluk, image: "tab_community") }
                         .tag(ShellTab.community)
                     ProfileView(profile: model.profileScreen, activity: model.profileActivity, shell: model)
-                        .tabItem { Label("Profil", image: "tab_person") }
+                        .tabItem { Label(L10n.yonababyappProfil, image: "tab_person") }
                         .tag(ShellTab.profile)
                 }
                 .yonababyBars()
@@ -142,11 +142,11 @@ struct RootView: View {
                 }
             }
         }
-        .alert("Doğum kaydı geri alınsın mı?", isPresented: $model.undoBirthConfirm) {
-            Button("Geri al", role: .destructive) { Task { await model.undoBirth() } }
-            Button("Vazgeç", role: .cancel) {}
+        .alert(L10n.yonababyappDogumKaydiGeriAlinsinMi, isPresented: $model.undoBirthConfirm) {
+            Button(L10n.yonababyappGeriAl, role: .destructive) { Task { await model.undoBirth() } }
+            Button(L10n.yonababyappVazgec, role: .cancel) {}
         } message: {
-            Text("Gebelik yeniden açılır. Anıların silinmez.")
+            Text(L10n.yonababyappGebelikYenidenAcilirAnilarinSilinmez)
         }
         .fullScreenCover(isPresented: $model.namesOpen) {
             BabyNameFlowView(names: model.namesScreen, onClose: { model.namesOpen = false }, onSaved: { model.applyBabyName($0) })
@@ -200,16 +200,16 @@ struct NoticePromptView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Bildirimler")
+            Text(L10n.yonababyappBildirimler)
                 .font(YonababyFont.screenTitle)
                 .foregroundStyle(YonababyColor.ink)
-            Text("Haftalık gelişim ve günlük içerik için kısa hatırlatmalar. İzin vermezsen uygulama aynı şekilde çalışır. Sistem sorusu yalnızca Bildirimleri aç düğmesine basınca çıkar.")
+            Text(L10n.yonababyappHaftalikGelisimVeGunlukIcerikIcinKisaHatirlatmalar)
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
-            PrimaryButton(title: "Bildirimleri aç", enabled: !model.busy) {
+            PrimaryButton(title: L10n.yonababyappBildirimleriAc, enabled: !model.busy) {
                 Task { await model.enableNotices() }
             }
-            SecondaryButton(title: "Şimdilik değil", enabled: !model.busy) {
+            SecondaryButton(title: L10n.yonababyappSimdilikDegil, enabled: !model.busy) {
                 model.skipNotices()
             }
         }

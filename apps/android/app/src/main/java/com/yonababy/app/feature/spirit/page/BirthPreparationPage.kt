@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.spirit.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.ArabicBody
@@ -98,16 +100,16 @@ internal fun BirthPreparationPage(
             !birthHasContent(journey) -> Text(birthPreparationEmpty, style = BodyLarge, color = Ink)
             else -> {
                 journey?.prayer?.let { item ->
-                    BirthCard("Bir Dua", previewSpiritText(item.summary.ifBlank { item.body }), "Duayı oku") { onOpen("item:${item.id}") }
+                    BirthCard(localized("loc_homeboard_bir_dua"), previewSpiritText(item.summary.ifBlank { item.body }), localized("loc_birthpreparationpage_duayi_oku")) { onOpen("item:${item.id}") }
                 }
                 verse?.let { item ->
                     BirthVerseCard(item) { onOpen("item:${item.id}") }
                 }
                 journey?.dhikr?.let { item ->
-                    BirthCard("Bir Zikir", previewSpiritText(item.body.ifBlank { item.summary }), "Zikri görüntüle") { onOpen("item:${item.id}") }
+                    BirthCard(localized("loc_homeboard_bir_zikir"), previewSpiritText(item.body.ifBlank { item.summary }), localized("loc_birthpreparationpage_zikri_goruntule")) { onOpen("item:${item.id}") }
                 }
                 journey?.intention?.let { item ->
-                    BirthCard("Niyetim", previewSpiritText(item.body.ifBlank { item.summary }), "Niyeti oku") { onOpen("item:${item.id}") }
+                    BirthCard(localized("loc_birthpreparationpage_niyetim"), previewSpiritText(item.body.ifBlank { item.summary }), localized("loc_birthpreparationpage_niyeti_oku")) { onOpen("item:${item.id}") }
                 }
             }
         }

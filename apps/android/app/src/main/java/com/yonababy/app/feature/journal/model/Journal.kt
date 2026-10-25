@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.journal.model
 
+import com.yonababy.core.watchface.localization.localized
+
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -40,34 +42,34 @@ fun journalDisplayTitle(title: String?, body: String, entryDate: String): String
 
 fun journalLetterHeading(babyName: String?): String {
     val name = babyName?.trim().orEmpty()
-    return if (name.isEmpty()) "Bebeğime mektup" else "$name için bir mektup yaz"
+    return if (name.isEmpty()) localized("loc_journal_bebegime_mektup") else localized("loc_journal_icin_bir_mektup_yaz", name)
 }
 
 fun journalTypeLabel(type: String): String = when (type) {
-    "note" -> "Günlüğüm"
-    "moment" -> "Özel an"
-    "letter" -> "Bebeğime mektup"
-    "future" -> "Geleceğe not"
-    "thought" -> "Kişisel düşünce"
-    "feeling" -> "Duygu"
-    else -> "Anı"
+    "note" -> localized("loc_journal_gunlugum")
+    "moment" -> localized("loc_journal_ozel_an")
+    "letter" -> localized("loc_journal_bebegime_mektup")
+    "future" -> localized("loc_journal_gelecege_not")
+    "thought" -> localized("loc_journal_kisisel_dusunce")
+    "feeling" -> localized("loc_journal_duygu")
+    else -> localized("journal_memory")
 }
 
 fun journalMoodLabel(mood: String?): String? = when (mood) {
-    "happy" -> "Mutlu"
-    "peaceful" -> "Huzurlu"
-    "emotional" -> "Duygusal"
-    "anxious" -> "Endişeli"
-    "tired" -> "Yorgun"
-    "excited" -> "Heyecanlı"
-    "grateful" -> "Şükür dolu"
-    "overwhelmed" -> "Bunalmış"
-    "huzur" -> "Huzur"
-    "sevinç" -> "Sevinç"
-    "merak" -> "Merak"
-    "özlem" -> "Özlem"
-    "minnet" -> "Minnet"
-    "sakin" -> "Sakin"
+    "happy" -> localized("loc_journal_mutlu")
+    "peaceful" -> localized("loc_journal_huzurlu")
+    "emotional" -> localized("loc_journal_duygusal")
+    "anxious" -> localized("loc_journal_endiseli")
+    "tired" -> localized("loc_journal_yorgun")
+    "excited" -> localized("loc_journal_heyecanli")
+    "grateful" -> localized("loc_journal_sukur_dolu")
+    "overwhelmed" -> localized("loc_journal_bunalmis")
+    "huzur" -> localized("loc_journal_huzur")
+    "sevinç" -> localized("loc_journal_sevinc")
+    "merak" -> localized("loc_journal_merak")
+    "özlem" -> localized("loc_journal_ozlem")
+    "minnet" -> localized("loc_journal_minnet")
+    "sakin" -> localized("loc_journal_sakin")
     null, "" -> null
     else -> null
 }
@@ -86,7 +88,7 @@ fun journalFeelingMark(mood: String?): String = when (mood) {
 
 fun journalListBadge(type: String, mood: String?): String {
     if (type == "letter") {
-        return "💌 Bebeğime mektup"
+        return localized("loc_journal_bebegime_mektup_2")
     }
     val label = journalMoodLabel(mood)
     if (label != null) {
@@ -120,9 +122,9 @@ fun journalWeekLabel(week: Int?, day: Int?, includeDay: Boolean): String? {
         return null
     }
     if (!includeDay || day == null) {
-        return "$week. Hafta"
+        return localized("loc_journal_hafta", week)
     }
-    return "$week. Hafta, $day. gün"
+    return localized("loc_journal_hafta_gun", week, day)
 }
 
 fun journalComposerTypes(current: String?): List<String> {
@@ -145,18 +147,18 @@ fun journalErrorCopy(status: Int?, message: String?): String {
     if (status == 400 && text.isNotEmpty() && text.length <= 180 && '\n' !in text) {
         return text
     }
-    return "Bir sorun oluştu. Lütfen tekrar deneyin."
+    return localized("loc_journal_bir_sorun_olustu_lutfen_tekrar_deneyin")
 }
 
-private val journalMonths = listOf(
-    "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
-    "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
+private val journalMonths get() = listOf(
+    localized("loc_journal_ocak"), localized("loc_journal_subat"), localized("loc_journal_mart"), localized("loc_journal_nisan"), localized("loc_journal_mayis"), localized("loc_journal_haziran"),
+    localized("loc_journal_temmuz"), localized("loc_journal_agustos"), localized("loc_journal_eylul"), localized("loc_journal_ekim"), localized("loc_journal_kasim"), localized("loc_journal_aralik"),
 )
 
 val journalTypes = listOf("note", "letter", "feeling")
 val journalFeelings = listOf("happy", "peaceful", "emotional", "anxious", "tired", "excited", "grateful", "overwhelmed")
 val journalMoods = journalFeelings
-val journalSuggestions = listOf("İlk ultrason", "İlk kalp atışı", "İlk hareket", "Özel gün", "Doktor ziyareti")
+val journalSuggestions get() = listOf(localized("loc_journal_ilk_ultrason"), localized("loc_journal_ilk_kalp_atisi"), localized("loc_journal_ilk_hareket"), localized("loc_journal_ozel_gun"), localized("loc_journal_doktor_ziyareti"))
 
 data class JournalWrite(
     val title: String?,

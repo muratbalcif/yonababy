@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.spirit.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -71,12 +73,12 @@ private val CardShape = RoundedCornerShape(16.dp)
 
 private data class FavoriteChip(val key: String, val label: String)
 
-private val favoriteChips = listOf(
-    FavoriteChip("", "Tümü"),
-    FavoriteChip("dua", "Dualar"),
-    FavoriteChip("ayet", "Ayetler"),
-    FavoriteChip("editorial", "Yazılar"),
-    FavoriteChip("zikir", "Zikirler"),
+private val favoriteChips get() = listOf(
+    FavoriteChip("", localized("common_all")),
+    FavoriteChip("dua", localized("loc_spiritfavorites_dualar")),
+    FavoriteChip("ayet", localized("loc_spiritfavorites_ayetler")),
+    FavoriteChip("editorial", localized("guide_latest")),
+    FavoriteChip("zikir", localized("loc_spiritfavorites_zikirler")),
 )
 
 internal fun favoriteFilterKey(filter: String): String {

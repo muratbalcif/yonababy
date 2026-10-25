@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.forum.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.BodyLarge
@@ -42,7 +44,7 @@ import com.yonababy.core.designsystem.color.FuchsiaWash
 fun ForumCategoryPage(state: ForumUi, guest: Boolean, model: ForumActions, onBack: () -> Unit) {
     val copyCommonRetry = stringResource(R.string.common_retry)
     Column(Modifier.fillMaxSize()) {
-        ScreenToolbar(state.categoryName.ifBlank { "Kategori" }, onBack, inset = false)
+        ScreenToolbar(state.categoryName.ifBlank { localized("category") }, onBack, inset = false)
         LazyColumn(
             Modifier.weight(1f).padding(horizontal = 20.dp),
             contentPadding = PaddingValues(vertical = 8.dp),

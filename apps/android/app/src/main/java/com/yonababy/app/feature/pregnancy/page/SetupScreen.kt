@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.pregnancy.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.core.designsystem.theme.HeroTitle
 import com.yonababy.core.designsystem.theme.CardTitle
@@ -66,7 +68,7 @@ fun SetupScreen(state: UiState, onSave: (String, String, ContentPreferences) -> 
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Adım ${step + 1} / 3", style = BodySmall, color = MutedInk)
+            Text(stringResource(R.string.loc_setupscreen_adim_3, step + 1), style = BodySmall, color = MutedInk)
             if (step == 0) {
                 Text(stringResource(R.string.let_us_mark_where_journey_begins), style = HeroTitle, color = Ink)
                 Text(stringResource(R.string.choose_date_so_can_follow_babys), style = BodyLarge, color = MutedInk)
@@ -84,10 +86,10 @@ fun SetupScreen(state: UiState, onSave: (String, String, ContentPreferences) -> 
             } else {
                 Text(stringResource(R.string.what_should_keep_company), style = HeroTitle, color = Ink)
                 Text(stringResource(R.string.can_turn_off_anything_like_notification), style = BodyLarge, color = MutedInk)
-                Choice("Gebelik gelişimi", "Haftalık takip.", growth) { growth = it }
-                Choice("Manevi içerikler", "İsteğe bağlı.", spirit) { spirit = it }
-                Choice("Sağlıklı yaşam önerileri", "Kaynaklı notlar sonraki aşamada.", care) { care = it }
-                Choice("Anı defteri hatırlatmaları", "Kayıt tutulur. Bildirim gönderilmez.", journal) { journal = it }
+                Choice(localized("loc_setupscreen_gebelik_gelisimi"), localized("loc_setupscreen_haftalik_takip"), growth) { growth = it }
+                Choice(localized("spiritual_readings"), localized("loc_setupscreen_istege_bagli"), spirit) { spirit = it }
+                Choice(localized("loc_setupscreen_saglikli_yasam_onerileri"), localized("loc_setupscreen_kaynakli_notlar_sonraki_asamada"), care) { care = it }
+                Choice(localized("loc_setupscreen_ani_defteri_hatirlatmalari"), localized("loc_setupscreen_kayit_tutulur_bildirim_gonderilmez"), journal) { journal = it }
                 PrimaryButton(stringResource(R.string.common_continue)) { step = 2 }
                 QuietLink(stringResource(R.string.common_back)) { step = 0 }
             }
@@ -153,8 +155,8 @@ fun ReadyScreen(
             )
 
             Text(
-                text = "Gebelik yolculuğun için her şey hazır. " +
-                        "Artık bebeğinin gelişimini hafta hafta takip edebilirsin.", style = BodyLarge,
+                text = localized("loc_setupscreen_gebelik_yolculugun_icin_her_sey_hazir") +
+                        localized("loc_setupscreen_artik_bebeginin_gelisimini_hafta_hafta_takip_edebilirsin"), style = BodyLarge,
                 color = MutedInk
             )
 
@@ -163,15 +165,15 @@ fun ReadyScreen(
             )
 
             ReadyFeature(
-                text = "Gebelik bilgilerin kaydedildi"
+                text = localized("loc_setupscreen_gebelik_bilgilerin_kaydedildi")
             )
 
             ReadyFeature(
-                text = "Tercihlerin hazır"
+                text = localized("loc_setupscreen_tercihlerin_hazir")
             )
 
             ReadyFeature(
-                text = "Haftalık gelişim takibin başlayacak"
+                text = localized("loc_setupscreen_haftalik_gelisim_takibin_baslayacak")
             )
         }
 
@@ -213,7 +215,7 @@ private fun ReadyFeature(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "✓", style = BadgeLabel,
+                text = localized("loc_dhikrscreen__2"), style = BadgeLabel,
                 color = Fuchsia
             )
         }

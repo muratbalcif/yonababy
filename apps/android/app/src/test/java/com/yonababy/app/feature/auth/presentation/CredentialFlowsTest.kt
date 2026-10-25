@@ -87,6 +87,12 @@ private class MemoryTokens : TokenStore {
     override fun save(accessToken: String, refreshToken: String) {
         stored = StoredTokens(accessToken, refreshToken)
     }
+    override fun rotate(expected: StoredTokens, accessToken: String, refreshToken: String): Boolean = synchronized(this) {
+        if (stored != expected) false else {
+            stored = expected.copy(accessToken = accessToken, refreshToken = refreshToken)
+            true
+        }
+    }
     override fun clear() {
         stored = null
     }

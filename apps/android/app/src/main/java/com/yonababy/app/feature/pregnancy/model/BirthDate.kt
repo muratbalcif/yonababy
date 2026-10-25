@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.pregnancy.model
 
+import com.yonababy.core.watchface.localization.localized
+
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
@@ -15,15 +17,15 @@ fun millisUntilNextIstanbulDay(now: ZonedDateTime = ZonedDateTime.now(ZoneId.of(
 
 fun birthDateIssue(birthDate: String, startDate: String?, today: LocalDate = istanbulToday()): String? {
     if (birthDate.isBlank()) {
-        return "Doğum tarihi gerekli."
+        return localized("loc_birthdate_dogum_tarihi_gerekli")
     }
     val birth = try {
         LocalDate.parse(birthDate.trim())
     } catch (_: DateTimeParseException) {
-        return "Bu tarih geçerli değil."
+        return localized("loc_birthdate_bu_tarih_gecerli_degil")
     }
     if (birth.isAfter(today)) {
-        return "Doğum tarihi bugünden sonra olamaz."
+        return localized("loc_birthdate_dogum_tarihi_bugunden_sonra_olamaz")
     }
     val start = startDate?.trim()?.takeIf { it.isNotEmpty() }?.let {
         try {
@@ -33,7 +35,7 @@ fun birthDateIssue(birthDate: String, startDate: String?, today: LocalDate = ist
         }
     }
     if (start != null && birth.isBefore(start)) {
-        return "Doğum tarihi gebelik başlangıcından önce olamaz."
+        return localized("loc_birthdate_dogum_tarihi_gebelik_baslangicindan_once_olamaz")
     }
     return null
 }

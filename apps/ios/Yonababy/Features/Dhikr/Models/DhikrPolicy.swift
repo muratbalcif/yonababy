@@ -169,7 +169,7 @@ enum DhikrPolicy {
     }
 
     private static func blank(_ now: Int64) -> DhikrSession {
-        DhikrSession(name: "Subhanallah", count: 0, target: 33, hapticEnabled: true, startedAt: now, completed: false, dhikrId: nil)
+        DhikrSession(name: DhikrClockRules.names[0], count: 0, target: 33, hapticEnabled: true, startedAt: now, completed: false, dhikrId: nil)
     }
 
     private static func archive(_ history: [DhikrRecord], _ session: DhikrSession, _ completed: Bool, _ at: Int64) -> [DhikrRecord] {
@@ -190,7 +190,7 @@ enum DhikrPolicy {
 
     private static func normalize(_ json: [String: Any], _ now: Int64) -> DhikrSaved {
         let target = int(json["target"]).flatMap { DhikrCatalog.targets.contains($0) ? $0 : nil } ?? 33
-        let name = DhikrCatalog.accepted(json["name"] as? String ?? "") ?? "Subhanallah"
+        let name = DhikrCatalog.accepted(json["name"] as? String ?? "") ?? DhikrClockRules.names[0]
         let count = min(max(int(json["count"]) ?? 0, 0), target)
         let started = int64(json["startedAt"]).flatMap { $0 > 0 ? $0 : nil } ?? now
         let session = DhikrSession(
@@ -279,13 +279,13 @@ enum DhikrPolicy {
 
     private static func weekdayLabel(_ date: Date, _ calendar: Calendar) -> String {
         switch calendar.component(.weekday, from: date) {
-        case 2: "Pzt"
-        case 3: "Sal"
-        case 4: "Çar"
-        case 5: "Per"
-        case 6: "Cum"
-        case 7: "Cmt"
-        default: "Paz"
+        case 2: L10n.dhikrpolicyPzt
+        case 3: L10n.dhikrpolicySal
+        case 4: L10n.dhikrpolicyCar
+        case 5: L10n.dhikrpolicyPer
+        case 6: L10n.dhikrpolicyCum
+        case 7: L10n.dhikrpolicyCmt
+        default: L10n.dhikrpolicyPaz
         }
     }
 }

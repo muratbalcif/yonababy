@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.journal.viewmodel
 
+import com.yonababy.core.watchface.localization.localized
+
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.feature.journal.domain.repository.JournalPhotoRepository
 import com.yonababy.app.feature.journal.model.JournalPhotoCopy
@@ -139,7 +141,7 @@ class JournalPhotoSession(
             }
             kotlinx.coroutines.delay(1000)
         }
-        notice = "Reklam ödülü henüz sunucuda doğrulanmadı. Fotoğraflar seçili kaldı; biraz sonra tekrar dene."
+        notice = localized("loc_journalphotosession_reklam_odulu_henuz_sunucuda_dogrulanmadi_fotograflar_secili_kaldi")
         return false
     }
 
@@ -202,7 +204,7 @@ class JournalPhotoSession(
             uploads += 1
             refresh(entryId)
         } catch (error: ApiException) {
-            notice = photoFailure(error.code) + " (HTTP ${error.status}, kod: ${error.code})"
+            notice = photoFailure(error.code) + localized("loc_journalphotosession_http_kod", error.status, error.code)
             return PhotoStep.Held
         } finally {
             busy = false

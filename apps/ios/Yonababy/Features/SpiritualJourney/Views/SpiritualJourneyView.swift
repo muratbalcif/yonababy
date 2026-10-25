@@ -33,7 +33,7 @@ struct SpiritualJourneyView: View {
                 }
                 hero
                 if spirit.busy && spirit.page == nil {
-                    ProgressView("Yükleniyor")
+                    ProgressView(L10n.homeviewYukleniyor)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if spirit.page != nil {
@@ -49,15 +49,15 @@ struct SpiritualJourneyView: View {
                         .font(YonababyFont.bodySmall)
                         .foregroundStyle(YonababyColor.error)
                 }
-                Text("Doğuma hazırlık")
+                Text(L10n.spiritualjourneyviewDogumaHazirlik)
                     .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.ink)
                     .accessibilityAddTraits(.isHeader)
-                Button("Doğum Çantam") { shell.openBag() }
+                Button(L10n.hospitalbagviewDogumCantam) { shell.openBag() }
                     .font(YonababyFont.button)
                     .frame(minHeight: 48)
-                    .accessibilityLabel("Doğuma hazırlık, Doğum Çantam")
-                Button("Zikirmatik") { shell.dhikrOpen = true }
+                    .accessibilityLabel(L10n.spiritualjourneyviewDogumaHazirlikDogumCantam)
+                Button(L10n.spiritualjourneyviewZikirmatik) { shell.dhikrOpen = true }
                     .font(YonababyFont.bodySmall)
                     .frame(minHeight: 44, alignment: .leading)
                     .foregroundStyle(YonababyColor.muted)
@@ -68,7 +68,7 @@ struct SpiritualJourneyView: View {
                     Text(notice)
                         .font(YonababyFont.bodyLarge)
                         .foregroundStyle(YonababyColor.ink)
-                    QuietLink(title: "Tekrar dene") {
+                    QuietLink(title: L10n.homeviewTekrarDene) {
                         guard let userId = shell.session?.userId else { return }
                         Task { await spirit.retry(userId: userId) }
                     }
@@ -103,9 +103,9 @@ struct SpiritualJourneyView: View {
         let week = shell.board?.week ?? spirit.page?.week
         guard let week else { return nil }
         if let day = shell.board?.day {
-            return "\(week). Hafta · \(day). Gün"
+            return L10n.spiritualjourneyviewHaftaGun(String(describing: week), String(describing: day))
         }
-        return "\(week). Hafta"
+        return L10n.babyviewHaftab922ed(String(describing: week))
     }
 
     private var bar: some View {
@@ -118,8 +118,8 @@ struct SpiritualJourneyView: View {
                     .foregroundStyle(YonababyColor.ink)
                     .frame(width: 44, height: 44)
             }
-            .accessibilityLabel("Geri")
-            Text("Manevi Yolculuk")
+            .accessibilityLabel(L10n.hospitalbaglibraryviewGeri)
+            Text(L10n.spiritualjourneyviewManeviYolculuk)
                 .font(YonababyFont.sectionTitle)
                 .foregroundStyle(YonababyColor.ink)
                 .lineLimit(1)
@@ -134,19 +134,19 @@ struct SpiritualJourneyView: View {
                     .foregroundStyle(YonababyColor.deepFuchsia)
                     .frame(width: 44, height: 44)
             }
-            .accessibilityLabel("Favoriler")
+            .accessibilityLabel(L10n.spiritualjourneyviewFavoriler)
         }
     }
 
     private var hero: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Bugünün\nmanevi yolculuğu")
+                Text(L10n.spiritualjourneyviewBugununNmaneviYolculugu)
                     .font(YonababyFont.heroTitle)
                     .foregroundStyle(YonababyColor.ink)
                     .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("Bugün kendine ayırdığın birkaç dakika senin ve bebeğin için güzel bir mola olabilir.")
+                Text(L10n.spiritualjourneyviewBugunKendineAyirdiginBirkacDakikaSeninVeBebegin)
                     .font(YonababyFont.body)
                     .foregroundStyle(YonababyColor.muted)
                     .lineSpacing(4)
@@ -171,7 +171,7 @@ struct SpiritualJourneyView: View {
         .frame(width: 108, height: 108)
         .clipped()
         .clipShape(RoundedRectangle(cornerRadius: 24))
-        .accessibilityLabel("Sakin bir anne çizimi")
+        .accessibilityLabel(L10n.spiritualjourneyviewSakinBirAnneCizimi)
     }
 
     private func stopCard(_ stop: SpiritStop) -> some View {
@@ -199,7 +199,7 @@ struct SpiritualJourneyView: View {
                             .foregroundStyle(YonababyColor.deepFuchsia)
                     }
                     .frame(width: 40, height: 40)
-                    .accessibilityLabel(spirit.savedIds.contains(card.id) ? "Kaydedildi. Kaldırmak için dokun." : "Kaydet")
+                    .accessibilityLabel(spirit.savedIds.contains(card.id) ? L10n.spiritualjourneyviewKaydedildiKaldirmakIcinDokun : L10n.hospitalbagviewKaydet)
                 }
                 if Self.canRefresh(stop.id), !stop.empty {
                     Button {
@@ -265,18 +265,18 @@ struct SpiritualJourneyView: View {
 
     private static func refreshLabel(_ id: String) -> String {
         switch id {
-        case "prayer": "Duayı yenile"
-        case "reading": "Ayeti yenile"
-        case "intention": "Niyeti yenile"
-        case "reflection": "Bugün düşün içeriğini yenile"
-        default: "İçeriği yenile"
+        case "prayer": L10n.spiritualjourneyviewDuayiYenile
+        case "reading": L10n.spiritualjourneyviewAyetiYenile
+        case "intention": L10n.spiritualjourneyviewNiyetiYenile
+        case "reflection": L10n.spiritualjourneyviewBugunDusunIceriginiYenile
+        default: L10n.spiritualjourneyviewIcerigiYenile
         }
     }
 
     @ViewBuilder
     private func follow(_ stop: SpiritStop) -> some View {
         if stop.id == "dhikr" {
-            Button("Zikirmatiği aç →") { shell.dhikrOpen = true }
+            Button(L10n.spiritualjourneyviewZikirmatigiAc) { shell.dhikrOpen = true }
                 .font(YonababyFont.cardTitle)
                 .foregroundStyle(YonababyColor.deepFuchsia)
                 .accessibilityIdentifier("spirit.open.dhikr")
@@ -284,12 +284,12 @@ struct SpiritualJourneyView: View {
             Button {
                 openDetail(id)
             } label: {
-                Text(stop.id == "reflection" ? "Tümünü oku →" : "Devamını oku →")
+                Text(stop.id == "reflection" ? L10n.spiritualjourneyviewTumunuOku : L10n.spiritualjourneyviewDevaminiOku)
                     .font(YonababyFont.button)
                     .foregroundStyle(YonababyColor.fuchsia)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Devamını oku")
+            .accessibilityLabel(L10n.spiritualjourneyviewDevaminiOku288a36)
             .accessibilityIdentifier("spirit.open.\(stop.id).\(id)")
         }
     }
@@ -311,12 +311,12 @@ struct SpiritualJourneyView: View {
 
     private static func cardTitle(_ stop: SpiritStop) -> String {
         switch stop.id {
-        case "intention": "Bugünün niyeti"
-        case "prayer": "Bugünün duası"
-        case "reading": stop.label == "Ayet" ? "Bugünün ayeti" : "Bugünün okuması"
-        case "reflection": "Bugün düşün"
-        case "dhikr": "Zikir"
-        case "baby": "Küçük Adım"
+        case "intention": L10n.spiritualjourneyviewBugununNiyeti
+        case "prayer": L10n.spiritualjourneyviewBugununDuasi
+        case "reading": stop.label == L10n.spiritualjourneymodelsAyet ? L10n.spiritualjourneyviewBugununAyeti : L10n.spiritualjourneyviewBugununOkumasi
+        case "reflection": L10n.spiritualjourneyviewBugunDusun
+        case "dhikr": L10n.spiritualjourneymodelsZikir
+        case "baby": L10n.spiritualjourneymodelsKucukAdim
         default: stop.label
         }
     }

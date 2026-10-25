@@ -272,7 +272,7 @@ final class TopicDetailViewModel {
         case .unavailable:
             ads.finishReply(rewarded: true)
             await submitReply()
-            notice = "Reklam şu anda kullanılamıyor. İşlem sürdürüldü."
+            notice = L10n.topiccomposerviewmodelReklamSuAndaKullanilamiyorIslemSurduruldu
             return
         case .dismissed:
             return
@@ -367,7 +367,7 @@ final class TopicDetailViewModel {
             ))
             reported = result.status == "open"
             if reported {
-                notice = "Şikâyet alındı."
+                notice = L10n.topicdetailviewmodelSikayetAlindi
                 reportOpen = false
             }
         } catch {

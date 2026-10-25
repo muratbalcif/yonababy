@@ -6,54 +6,54 @@ struct TopicComposerView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Picker("Kategori", selection: Binding(
+                Picker(L10n.communitymodelsKategori, selection: Binding(
                     get: { composer.categoryId ?? "" },
                     set: { composer.categoryId = $0.isEmpty ? nil : $0 }
                 )) {
                     if composer.categories.isEmpty {
-                        Text("Kategori yok").tag("")
+                        Text(L10n.topiccomposerviewKategoriYok).tag("")
                     }
                     ForEach(composer.categories) { category in
                         Text(category.name).tag(category.id)
                     }
                 }
-                TextField("Başlık", text: $composer.title)
-                    .accessibilityLabel("Başlık")
-                TextField("Metin", text: $composer.body, axis: .vertical)
+                TextField(L10n.journaleditorviewBaslik, text: $composer.title)
+                    .accessibilityLabel(L10n.journaleditorviewBaslik)
+                TextField(L10n.topiccomposerviewMetin, text: $composer.body, axis: .vertical)
                     .lineLimit(5...12)
-                    .accessibilityLabel("Metin")
+                    .accessibilityLabel(L10n.topiccomposerviewMetin)
                 if composer.needsNickname {
                     Text(CommunityCopy.nickname)
                         .font(YonababyFont.bodySmall)
                         .foregroundStyle(YonababyColor.muted)
-                    TextField("Rumuz", text: $composer.nickname)
+                    TextField(L10n.topiccomposerviewRumuz, text: $composer.nickname)
                         .textInputAutocapitalization(.never)
-                        .accessibilityLabel("Rumuz")
+                        .accessibilityLabel(L10n.topiccomposerviewRumuz)
                 }
                 if let notice = composer.notice {
                     Text(notice).foregroundStyle(YonababyColor.ink)
                 }
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle("Yeni konu")
+            .navigationTitle(L10n.topiccomposerviewYeniKonu)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Kapat") { composer.close() }
+                    Button(L10n.guideviewKapat) { composer.close() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(composer.busy ? "Gönderiliyor" : "Paylaş") {
+                    Button(composer.busy ? L10n.topiccomposerviewGonderiliyor : L10n.guideviewPaylas) {
                         Task { _ = await composer.save() }
                     }
                     .disabled(composer.busy)
                 }
             }
             .task { await composer.prepare() }
-            .confirmationDialog("Kısa bir reklam", isPresented: $composer.rewardPrompt, titleVisibility: .visible) {
-                Button("Reklamı İzle ve Devam Et") { Task { _ = await composer.confirmReward() } }
-                Button("Vazgeç", role: .cancel) { composer.cancelReward() }
+            .confirmationDialog(L10n.topiccomposerviewKisaBirReklam, isPresented: $composer.rewardPrompt, titleVisibility: .visible) {
+                Button(L10n.topiccomposerviewReklamiIzleVeDevamEt) { Task { _ = await composer.confirmReward() } }
+                Button(L10n.yonababyappVazgec, role: .cancel) { composer.cancelReward() }
             } message: {
-                Text("Bu işlemi tamamlamak için kısa bir reklam izleyebilirsiniz.")
+                Text(L10n.topiccomposerviewBuIslemiTamamlamakIcinKisaBirReklamIzleyebilirsiniz)
             }
         }
     }

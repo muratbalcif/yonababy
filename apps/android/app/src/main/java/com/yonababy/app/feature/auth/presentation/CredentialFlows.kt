@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.auth.presentation
 
+import com.yonababy.core.watchface.localization.localized
+
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.api.AuthSession
 import com.yonababy.app.feature.auth.model.CredentialGateway
@@ -62,7 +64,7 @@ class CredentialFlows(
         is GoogleSignResult.Ready -> try {
             GoogleOutcome.Session(sessions.linkIdentity(result.idToken), false)
         } catch (error: ApiException) {
-            GoogleOutcome.Failed(error.message ?: "Hesaplar birleştirilmedi.")
+            GoogleOutcome.Failed(error.message ?: localized("loc_appviewmodel_hesaplar_birlestirilmedi"))
         }
     }
 
@@ -85,14 +87,14 @@ class CredentialFlows(
                 val session = sessions.login(email, password)
                 val linked = runCatching { sessions.linkIdentity(proof.idToken) }.isSuccess
                 val notice = if (linked) {
-                    "Hesap bağlandı."
+                    localized("loc_credentialflows_hesap_baglandi")
                 } else {
-                    verificationNotice() ?: "Bu e-posta mevcut hesapta. Doğrulama e-postasını açıp yeniden giriş yap."
+                    verificationNotice() ?: localized("loc_credentialflows_bu_e_posta_mevcut_hesapta_dogrulama_e_postasini_acip_yeniden_giri")
                 }
                 EmailOutcome.Session(session, notice)
             }
             else -> if (error.status == 401) {
-                throw ApiException(400, error.message ?: "Kimlik doğrulanamadı.", error.code)
+                throw ApiException(400, error.message ?: localized("loc_identityrules_kimlik_dogrulanamadi"), error.code)
             } else {
                 throw error
             }
@@ -105,7 +107,7 @@ class CredentialFlows(
     }
 
     private suspend fun adopt(email: String, password: String): String? = when (val created = credentials.emailRegister(email, password)) {
-        is CredentialProof.Token -> verificationNotice() ?: "Doğrulama e-postası gönderilemedi."
+        is CredentialProof.Token -> verificationNotice() ?: localized("loc_credentialgateway_dogrulama_e_postasi_gonderilemedi")
         is CredentialProof.Failed -> if (created.kind == "conflict") linkExisting(email, password) else null
         else -> null
     }
@@ -114,7 +116,7 @@ class CredentialFlows(
         is CredentialProof.Token -> if (runCatching { sessions.linkIdentity(signed.idToken) }.isSuccess) {
             null
         } else {
-            verificationNotice() ?: "Hesap bağlanamadı."
+            verificationNotice() ?: localized("loc_credentialflows_hesap_baglanamadi")
         }
         else -> null
     }
@@ -134,7 +136,7 @@ class CredentialFlows(
             if (error.code == "registration_required") {
                 GoogleOutcome.NeedRegistration(result.idToken, result.email)
             } else if (error.code == "google_account_not_linked" || error.code == "upgrade_rejected" || error.code == "invalid_firebase_token" || error.status == 503) {
-                GoogleOutcome.Failed(error.message ?: "Google ile giriş tamamlanamadı.")
+                GoogleOutcome.Failed(error.message ?: localized("loc_appviewmodel_google_ile_giris_tamamlanamadi"))
             } else {
                 throw error
             }
@@ -147,10 +149,10 @@ class CredentialFlows(
     }
 
     private fun failure(kind: String): ApiException = when (kind) {
-        "network" -> ApiException(null, "Bağlantı kurulamadı.")
-        "weak" -> ApiException(400, "Parola en az 12 karakter olmalı ve harf ile rakam içermelidir.")
-        "conflict" -> ApiException(409, "Bu e-posta mevcut bir hesapla otomatik birleştirilmedi.", "google_account_not_linked")
-        "unconfigured" -> ApiException(503, googleFlowMessage("unconfigured") ?: "Google girişi yapılandırılmadı.")
-        else -> ApiException(400, "Kimlik doğrulanamadı.", "invalid_firebase_token")
+        "network" -> ApiException(null, localized("loc_networkcall_baglanti_kurulamadi"))
+        "weak" -> ApiException(400, localized("loc_identityrules_parola_en_az_12_karakter_olmali_ve_harf_ile_rakam_icermelidir"))
+        "conflict" -> ApiException(409, localized("loc_credentialgateway_bu_e_posta_mevcut_bir_hesapla_otomatik_birlestirilmedi"), "google_account_not_linked")
+        "unconfigured" -> ApiException(503, googleFlowMessage("unconfigured") ?: localized("loc_credentialflows_google_girisi_yapilandirilmadi"))
+        else -> ApiException(400, localized("loc_identityrules_kimlik_dogrulanamadi"), "invalid_firebase_token")
     }
 }

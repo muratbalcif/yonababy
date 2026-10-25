@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.notification.page
 
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.CardTitle
@@ -70,7 +71,7 @@ fun InAppNoticeBanner(
                 Text(item.title, style = CardTitle, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(item.body, style = BodySmall, color = MutedInk, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            Text("›", color = Ink, fontSize = 22.sp, modifier = Modifier.padding(horizontal = 4.dp))
+            Text(stringResource(R.string.loc_hospitalbagscreen__5), color = Ink, fontSize = 22.sp, modifier = Modifier.padding(horizontal = 4.dp))
             TextButton(onClick = {
                 if (!closed) {
                     closed = true

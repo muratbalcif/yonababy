@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.journal.model
 
+import com.yonababy.core.watchface.localization.localized
+
 data class PhotoAllowance(
     val date: String,
     val resetsOn: String,
@@ -19,19 +21,19 @@ data class PhotoChallenge(
 )
 
 object JournalPhotoCopy {
-    const val free = "Bugünün ücretsiz fotoğraf hakkı kullanılabilir."
-    const val used = "Günlük ücretsiz fotoğraf hakkını kullandın."
-    const val needsAd = "Bu fotoğrafı eklemek için bir ödüllü reklam izle."
-    const val watch = "Reklamı tamamla, 1 fotoğraf ekleme hakkı kazan."
-    const val limit = "Bu anıya en fazla 3 fotoğraf ekleyebilirsin."
-    const val adUnavailable = "Reklam şu anda kullanılamıyor. Fotoğrafın seçili olarak kaldı."
-    const val kept = "Fotoğraf eklenemedi. Fotoğraf hakkın korunuyor."
-    const val storageUnavailable = "Fotoğraf yükleme hizmeti henüz hazır değil. Lütfen daha sonra tekrar deneyin."
-    const val withSave = "Seçtiğin fotoğraf Kaydet ile yüklenir."
-    const val laterNeedsAd = "Ücretsiz haktan sonraki her görsel reklam ister."
-    const val photoLabel = "Anı fotoğrafı"
-    const val chosen = "Seçilen fotoğraf"
-    const val saveFirst = "Fotoğraf eklemek için önce anıyı kaydet."
+    val free get() = localized("loc_journalphoto_bugunun_ucretsiz_fotograf_hakki_kullanilabilir")
+    val used get() = localized("loc_journalphoto_gunluk_ucretsiz_fotograf_hakkini_kullandin")
+    val needsAd get() = localized("loc_journalphoto_bu_fotografi_eklemek_icin_bir_odullu_reklam_izle")
+    val watch get() = localized("loc_journalphoto_reklami_tamamla_1_fotograf_ekleme_hakki_kazan")
+    val limit get() = localized("loc_journalphoto_bu_aniya_en_fazla_3_fotograf_ekleyebilirsin")
+    val adUnavailable get() = localized("loc_journalphoto_reklam_su_anda_kullanilamiyor_fotografin_secili_olarak_kaldi")
+    val kept get() = localized("loc_journalviewmodel_fotograf_eklenemedi_fotograf_hakkin_korunuyor")
+    val storageUnavailable get() = localized("loc_journalphoto_fotograf_yukleme_hizmeti_henuz_hazir_degil_lutfen_daha_sonra_tekr")
+    val withSave get() = localized("loc_journalphoto_sectigin_fotograf_kaydet_ile_yuklenir")
+    val laterNeedsAd get() = localized("loc_journalphoto_ucretsiz_haktan_sonraki_her_gorsel_reklam_ister")
+    val photoLabel get() = localized("memory_photo")
+    val chosen get() = localized("loc_journalphoto_secilen_fotograf")
+    val saveFirst get() = localized("loc_journalphoto_fotograf_eklemek_icin_once_aniyi_kaydet")
 }
 
 fun photoSummary(allowance: PhotoAllowance?): String {

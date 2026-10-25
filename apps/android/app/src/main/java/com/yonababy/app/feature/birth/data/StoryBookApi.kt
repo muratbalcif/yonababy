@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.birth.data
 
+import com.yonababy.core.watchface.localization.localized
+
 import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -27,7 +29,7 @@ data class StoryAccessWire(
     val entitled: Boolean = false,
     val stores: StoryStoresWire = StoryStoresWire(),
     val androidProductId: String? = null,
-    val priceLabel: String = "19,90 TL",
+    val priceLabel: String = localized("loc_storypurchaseviewmodel_19_90_tl"),
 )
 
 data class StoryStoresWire(val play: Boolean = false)

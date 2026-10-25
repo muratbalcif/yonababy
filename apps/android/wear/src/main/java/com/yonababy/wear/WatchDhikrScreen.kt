@@ -1,5 +1,9 @@
 package com.yonababy.wear
 
+import com.yonababy.core.watchface.dhikrDisplayName
+
+import com.yonababy.core.watchface.localization.localized
+
 import android.content.Context
 import android.os.Build
 import android.os.VibrationEffect
@@ -59,15 +63,15 @@ fun WatchDhikrScreen(
             }
         }
         item {
-            Text(clock.name, color = WatchText, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(), maxLines = 2)
+            Text(dhikrDisplayName(clock.name), color = WatchText, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(), maxLines = 2)
             Button(onClick = onTick, modifier = Modifier.fillMaxWidth().height(72.dp), colors = ButtonDefaults.buttonColors(backgroundColor = Fuchsia)) {
-                Text("${clock.count}", color = WatchText, fontSize = 32.sp, maxLines = 1)
+                Text(stringResource(R.string.loc_watchdhikrscreen__2, clock.count), color = WatchText, fontSize = 32.sp, maxLines = 1)
             }
-            Text("${clock.count} / ${clock.target}", color = WatchSub, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text(stringResource(R.string.loc_watchdhikrscreen_, clock.count, clock.target), color = WatchSub, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
         item {
-            Chip(label = { Text("33", maxLines = 1) }, onClick = { onTarget(33) }, colors = chipColors(clock.target == 33))
-            Chip(label = { Text("99", maxLines = 1) }, onClick = { onTarget(99) }, colors = chipColors(clock.target == 99))
+            Chip(label = { Text(stringResource(R.string.loc_watchdhikrscreen_33), maxLines = 1) }, onClick = { onTarget(33) }, colors = chipColors(clock.target == 33))
+            Chip(label = { Text(stringResource(R.string.loc_watchdhikrscreen_99), maxLines = 1) }, onClick = { onTarget(99) }, colors = chipColors(clock.target == 99))
             Chip(
                 label = { Text(stringResource(R.string.watch_special), maxLines = 1) },
                 onClick = { onTarget(if (clock.target == 100) 1000 else 100) },
@@ -76,13 +80,13 @@ fun WatchDhikrScreen(
         }
         item {
             Button(onClick = { namesOpen = !namesOpen }, modifier = Modifier.fillMaxWidth()) {
-                Text(clock.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(dhikrDisplayName(clock.name), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (namesOpen) {
             items(DhikrClockRules.names.size) { index ->
                 val name = DhikrClockRules.names[index]
-                Chip(label = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) }, onClick = { onName(name) })
+                Chip(label = { Text(dhikrDisplayName(name), maxLines = 1, overflow = TextOverflow.Ellipsis) }, onClick = { onName(name) })
             }
         }
         item {

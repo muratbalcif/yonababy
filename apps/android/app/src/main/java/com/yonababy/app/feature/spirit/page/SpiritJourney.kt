@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.spirit.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.ScreenTitle
@@ -61,9 +63,9 @@ internal fun SpiritJourneySection(
     val shownWeek = journey?.week ?: week
     Text(
         if (shownWeek == null) {
-            "Bugün kendine ve bebeğine biraz zaman ayır."
+            localized("take_little_time_yourself_baby_today")
         } else {
-            "$shownWeek. haftandaki yolculuğuna eşlik eden küçük bir manevi durak."
+            localized("loc_spiritjourney_haftandaki_yolculuguna_eslik_eden_kucuk_bir_manevi_durak", shownWeek)
         }, style = BodyLarge,
         color = SpiritInk,
     )
@@ -73,11 +75,11 @@ internal fun SpiritJourneySection(
         return
     }
     val steps = listOfNotNull(
-        journey?.intention?.let { "Bugünün niyeti" to it },
-        journey?.prayer?.let { "Bugünün duası" to it },
+        journey?.intention?.let { localized("todays_intention") to it },
+        journey?.prayer?.let { localized("loc_spiritjourney_bugunun_duasi") to it },
         journey?.reading?.let { readingTitle(it) to it },
-        journey?.reflection?.let { "Bugünün tefekkürü" to it },
-        journey?.dhikr?.let { "Kısa bir sakinleşme" to it },
+        journey?.reflection?.let { localized("loc_spiritjourney_bugunun_tefekkuru") to it },
+        journey?.dhikr?.let { localized("loc_spiritjourney_kisa_bir_sakinlesme") to it },
     )
     if (steps.isEmpty()) {
         Text(unpublishedSpirit, style = Body, color = SpiritMuted)
@@ -85,7 +87,7 @@ internal fun SpiritJourneySection(
     steps.forEach { (label, item) ->
         JourneyCard(label, item, onFavorite)
     }
-    BabyNote(journey?.prompt ?: "Bugün sana söylemek istediğim...", journey?.babyNote, noteSaving, onSaveNote)
+    BabyNote(journey?.prompt ?: localized("what_want_tell_today"), journey?.babyNote, noteSaving, onSaveNote)
     Text(
         stringResource(R.string.stop_not_medical_advice_psychological_treatment), style = BodySmall,
         color = SpiritMuted,
@@ -110,7 +112,7 @@ private fun JourneyCard(label: String, item: SpiritItem, onFavorite: (String) ->
             }
             if (item.surahName.isNotBlank() || item.ayahNumber != null) {
                 Text(
-                    listOf(item.surahName, item.surahNumber?.toString(), item.ayahNumber?.let { "ayet $it" })
+                    listOf(item.surahName, item.surahNumber?.toString(), item.ayahNumber?.let { localized("loc_spiritjourney_ayet", it) })
                         .filter { !it.isNullOrBlank() }
                         .joinToString(" "), style = BodySmall,
                     color = SpiritMuted,
@@ -124,13 +126,13 @@ private fun JourneyCard(label: String, item: SpiritItem, onFavorite: (String) ->
             }
             Text(item.body, style = BodyLarge, color = SpiritInk)
             if (item.type == "ayet" && item.mealSource.isNotBlank()) {
-                Text("Meal kaynağı: ${item.mealSource}. Bu meal tek yorum değildir.", style = BodySmall, color = SpiritMuted)
+                Text(stringResource(R.string.loc_spiritjourney_meal_kaynagi_bu_meal_tek_yorum_degildir, item.mealSource), style = BodySmall, color = SpiritMuted)
             }
             item.sources.firstOrNull()?.let { source ->
                 Text(listOf(source.title, source.organization).filter { !it.isNullOrBlank() }.joinToString(" · "), style = BodySmall, color = SpiritMuted)
             }
             TextButton(onClick = { done = true }) {
-                Text(if (done) "Tamamladın" else "Tamamladım", color = SpiritRose)
+                Text(if (done) localized("loc_spiritjourney_tamamladin") else localized("loc_spiritjourney_tamamladim"), color = SpiritRose)
             }
             TextButton(onClick = { onFavorite(item.id) }) { Text(stringResource(R.string.save_favorites), color = SpiritInk) }
             TextButton(onClick = {
@@ -179,4 +181,4 @@ internal fun BabyNote(prompt: String, saved: String?, saving: Boolean, onSave: (
     }*/
 }
 
-private fun readingTitle(item: SpiritItem): String = if (item.type == "ayet") "Bugünün ayeti" else "Bugünün tefekkürü"
+private fun readingTitle(item: SpiritItem): String = if (item.type == "ayet") localized("loc_spiritjourney_bugunun_ayeti") else localized("loc_spiritjourney_bugunun_tefekkuru")

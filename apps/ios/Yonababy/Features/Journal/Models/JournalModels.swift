@@ -76,56 +76,56 @@ struct JournalWriteBody: Encodable, Equatable {
 enum JournalCopy {
     static let composerTypes = ["note", "letter", "feeling"]
     static let feelings = ["happy", "peaceful", "emotional", "anxious", "tired", "excited", "grateful", "overwhelmed"]
-    static let emptyTitle = "Henüz bir anın yok."
-    static let emptyNote = "Bugününü yazmaya ne dersin?"
-    static let failed = "Anılar alınamadı."
-    static let saveFailed = "Anı kaydedilemedi."
-    static let photoFree = "Bugünün ücretsiz fotoğraf hakkı kullanılabilir."
-    static let photoUsed = "Günlük ücretsiz fotoğraf hakkını kullandın."
-    static let photoNeedsAd = "Bu fotoğrafı eklemek için bir ödüllü reklam izle."
-    static let photoWatch = "Reklamı tamamla, 1 fotoğraf ekleme hakkı kazan."
-    static let photoLimit = "Bu anıya en fazla 3 fotoğraf ekleyebilirsin."
-    static let photoAdUnavailable = "Reklam şu anda kullanılamıyor. Fotoğrafın seçili olarak kaldı."
-    static let photoKept = "Fotoğraf eklenemedi. Fotoğraf hakkın korunuyor."
-    static let photoWithSave = "Seçtiğin fotoğraf Kaydet ile yüklenir."
-    static let photoSaveFirst = "Fotoğraf eklemek için önce anıyı kaydet."
-    static let disclaimer = "Bu kayıt tıbbi takip değildir. Hafta, gebelik tarihin varsa kayıt sırasında hesaplanır."
-    static let guestNote = "Anılar bu misafir hesabında durur. Hesabını oluşturursan aynı kayıtlar kalır."
+    static let emptyTitle = L10n.birthviewsHenuzBirAninYok
+    static let emptyNote = L10n.journalmodelsBugununuYazmayaNeDersin
+    static let failed = L10n.journalmodelsAnilarAlinamadi
+    static let saveFailed = L10n.journalmodelsAniKaydedilemedi
+    static let photoFree = L10n.journalmodelsBugununUcretsizFotografHakkiKullanilabilir
+    static let photoUsed = L10n.journalmodelsGunlukUcretsizFotografHakkiniKullandin
+    static let photoNeedsAd = L10n.journalmodelsBuFotografiEklemekIcinBirOdulluReklamIzle
+    static let photoWatch = L10n.journalmodelsReklamiTamamla1FotografEklemeHakkiKazan
+    static let photoLimit = L10n.journalmodelsBuAniyaEnFazla3FotografEkleyebilirsin
+    static let photoAdUnavailable = L10n.journalmodelsReklamSuAndaKullanilamiyorFotografinSeciliOlarakKaldi
+    static let photoKept = L10n.journalmodelsFotografEklenemediFotografHakkinKorunuyor
+    static let photoWithSave = L10n.journalmodelsSectiginFotografKaydetIleYuklenir
+    static let photoSaveFirst = L10n.journalmodelsFotografEklemekIcinOnceAniyiKaydet
+    static let disclaimer = L10n.journalmodelsBuKayitTibbiTakipDegildirHaftaGebelikTarihin
+    static let guestNote = L10n.journalmodelsAnilarBuMisafirHesabindaDururHesabiniOlusturursanAyni
 
     static func typeLabel(_ type: String) -> String {
         switch type {
-        case "note": return "Günlüğüm"
-        case "moment": return "Özel an"
-        case "letter": return "Bebeğime mektup"
-        case "future": return "Geleceğe not"
-        case "thought": return "Kişisel düşünce"
-        case "feeling": return "Duygu"
-        default: return "Anı"
+        case "note": return L10n.journalmodelsGunlugum
+        case "moment": return L10n.journalmodelsOzelAn
+        case "letter": return L10n.journalmodelsBebegimeMektup
+        case "future": return L10n.journalmodelsGelecegeNot
+        case "thought": return L10n.journalmodelsKisiselDusunce
+        case "feeling": return L10n.journalmodelsDuygu
+        default: return L10n.journalmodelsAni
         }
     }
 
     static func moodLabel(_ mood: String?) -> String? {
         switch mood {
-        case "happy": return "Mutlu"
-        case "peaceful": return "Huzurlu"
-        case "emotional": return "Duygusal"
-        case "anxious": return "Endişeli"
-        case "tired": return "Yorgun"
-        case "excited": return "Heyecanlı"
-        case "grateful": return "Şükür dolu"
-        case "overwhelmed": return "Bunalmış"
-        case "huzur": return "Huzur"
-        case "sevinç": return "Sevinç"
-        case "merak": return "Merak"
-        case "özlem": return "Özlem"
-        case "minnet": return "Minnet"
-        case "sakin": return "Sakin"
+        case "happy": return L10n.journalmodelsMutlu
+        case "peaceful": return L10n.journalmodelsHuzurlu
+        case "emotional": return L10n.journalmodelsDuygusal
+        case "anxious": return L10n.journalmodelsEndiseli
+        case "tired": return L10n.journalmodelsYorgun
+        case "excited": return L10n.journalmodelsHeyecanli
+        case "grateful": return L10n.journalmodelsSukurDolu
+        case "overwhelmed": return L10n.journalmodelsBunalmis
+        case "huzur": return L10n.journalmodelsHuzur
+        case "sevinç": return L10n.journalmodelsSevinceac92c
+        case "merak": return L10n.journalmodelsMerak
+        case "özlem": return L10n.journalmodelsOzlem683dc4
+        case "minnet": return L10n.journalmodelsMinnet
+        case "sakin": return L10n.journalmodelsSakin
         default: return nil
         }
     }
 
     static func badge(type: String, mood: String?) -> String {
-        if type == "letter" { return "Bebeğime mektup" }
+        if type == "letter" { return L10n.journalmodelsBebegimeMektup }
         return moodLabel(mood) ?? typeLabel(type)
     }
 
@@ -135,19 +135,19 @@ enum JournalCopy {
               (1...12).contains(month), (1...31).contains(day) else {
             return iso
         }
-        let names = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
-        return "\(day) \(names[month - 1]) \(year)"
+        let names = [L10n.homeviewOcak, L10n.homeviewSubat, L10n.homeviewMart, L10n.homeviewNisan, L10n.homeviewMayis, L10n.homeviewHaziran, L10n.homeviewTemmuz, L10n.homeviewAgustos, L10n.homeviewEylul, L10n.homeviewEkim, L10n.homeviewKasim, L10n.homeviewAralik]
+        return L10n.homeviewFormattedValue974b44(String(describing: day), String(describing: names[month - 1]), String(describing: year))
     }
 
     static func weekLine(week: Int?, day: Int?) -> String? {
         guard let week else { return nil }
-        guard let day else { return "\(week). hafta" }
-        return "\(week). hafta, \(day). gün"
+        guard let day else { return L10n.homeviewHaftad56d40(String(describing: week)) }
+        return L10n.homemodelsHaftaGun(String(describing: week), String(describing: day))
     }
 
     static func letterHeading(_ babyName: String?) -> String {
         let name = babyName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return name.isEmpty ? "Bebeğime mektup" : "\(name) için bir mektup yaz"
+        return name.isEmpty ? L10n.journalmodelsBebegimeMektup : L10n.journalmodelsIcinBirMektupYaz(String(describing: name))
     }
 
     static func composerTypes(current: String?) -> [String] {

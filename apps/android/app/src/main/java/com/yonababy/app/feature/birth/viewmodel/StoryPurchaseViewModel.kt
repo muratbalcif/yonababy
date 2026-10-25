@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.birth.viewmodel
 
+import com.yonababy.core.watchface.localization.localized
+
 import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -20,7 +22,7 @@ import kotlinx.coroutines.launch
 data class StoryPurchaseUi(
     val entitled: Boolean = false,
     val configured: Boolean = false,
-    val priceLabel: String = "19,90 TL",
+    val priceLabel: String = localized("loc_storypurchaseviewmodel_19_90_tl"),
     val busy: Boolean = false,
     val notice: String? = null,
     val pdf: File? = null,
@@ -74,13 +76,13 @@ class StoryPurchaseViewModel @Inject constructor(
                 }
                 val id = productId
                 if (!state.value.configured || id.isBlank()) {
-                    state.update { it.copy(notice = "Satın alma henüz yapılandırılmadı.") }
+                    state.update { it.copy(notice = localized("purchasing_not_set_up_yet")) }
                     return@launch
                 }
                 when (val outcome = checkout.purchase(id)) {
                     CheckoutResult.Cancelled -> state.update { it.copy(notice = null) }
-                    CheckoutResult.NotConfigured -> state.update { it.copy(notice = "Satın alma henüz yapılandırılmadı.") }
-                    CheckoutResult.Pending -> state.update { it.copy(notice = "Satın alma bekliyor. Mağaza işlemi bitince yeniden dene.") }
+                    CheckoutResult.NotConfigured -> state.update { it.copy(notice = localized("purchasing_not_set_up_yet")) }
+                    CheckoutResult.Pending -> state.update { it.copy(notice = localized("loc_storypurchaseviewmodel_satin_alma_bekliyor_magaza_islemi_bitince_yeniden_dene")) }
                     CheckoutResult.AlreadyOwned -> restoreNow()
                     is CheckoutResult.Failed -> state.update { it.copy(notice = outcome.message) }
                     is CheckoutResult.Ready -> accept(outcome.receipt)
@@ -95,7 +97,7 @@ class StoryPurchaseViewModel @Inject constructor(
 
     fun restore() {
         if (!state.value.configured || productId.isBlank()) {
-            state.update { it.copy(notice = "Satın alma henüz yapılandırılmadı.") }
+            state.update { it.copy(notice = localized("purchasing_not_set_up_yet")) }
             return
         }
         viewModelScope.launch {
@@ -153,7 +155,7 @@ class StoryPurchaseViewModel @Inject constructor(
     private suspend fun restoreNow() {
         val receipts = checkout.restore(productId)
         if (receipts.isEmpty()) {
-            state.update { it.copy(notice = "Geri yüklenecek satın alma yok.") }
+            state.update { it.copy(notice = localized("loc_storypurchaseviewmodel_geri_yuklenecek_satin_alma_yok")) }
             return
         }
         remember(books.restore(receipts))

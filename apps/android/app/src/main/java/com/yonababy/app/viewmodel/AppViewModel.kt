@@ -1,5 +1,7 @@
 package com.yonababy.app.viewmodel
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yonababy.app.analytics.Analytics
@@ -85,7 +87,7 @@ class AppViewModel @Inject constructor(
                     if (sessions.consumeVoluntary()) {
                         stateFlow.value = signedOutLogin()
                     } else if (stateFlow.value.route != Route.Welcome) {
-                        stateFlow.value = UiState(route = Route.Welcome, error = "Oturum yenilenemedi.")
+                        stateFlow.value = UiState(route = Route.Welcome, error = localized("loc_appviewmodel_oturum_yenilenemedi"))
                     }
                 }
                 sawSession = signedIn
@@ -336,7 +338,7 @@ class AppViewModel @Inject constructor(
                             googlePending = true,
                             draftEmail = outcome.email,
                             error = null,
-                            notice = "Hesabını tamamlamak için adını yaz.",
+                            notice = localized("loc_appviewmodel_hesabini_tamamlamak_icin_adini_yaz"),
                             fields = FieldErrors(),
                         )
                     }
@@ -380,7 +382,7 @@ class AppViewModel @Inject constructor(
             stateFlow.update {
                 it.copy(
                     route = Route.Account,
-                    notice = "Parola güncellendi. Bu cihazdaki oturum yenilendi.",
+                    notice = localized("loc_appviewmodel_parola_guncellendi_bu_cihazdaki_oturum_yenilendi"),
                     error = null,
                 )
             }
@@ -390,7 +392,7 @@ class AppViewModel @Inject constructor(
     fun requestOwnPasswordReset() {
         val email = stateFlow.value.email
         if (email.isNullOrBlank()) {
-            stateFlow.update { it.copy(error = "E-posta kayıtlı değil") }
+            stateFlow.update { it.copy(error = localized("email_not_registered")) }
             return
         }
         requestPasswordReset(email)
@@ -411,9 +413,9 @@ class AppViewModel @Inject constructor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: ApiException) {
-                stateFlow.update { it.copy(error = error.message ?: "Google ile giriş tamamlanamadı.") }
+                stateFlow.update { it.copy(error = error.message ?: localized("loc_appviewmodel_google_ile_giris_tamamlanamadi")) }
             } catch (error: Exception) {
-                stateFlow.update { it.copy(error = "Google ile giriş tamamlanamadı. Tekrar deneyin.") }
+                stateFlow.update { it.copy(error = localized("loc_appviewmodel_google_ile_giris_tamamlanamadi_tekrar_deneyin")) }
             } finally {
                 stateFlow.update { it.copy(busy = false) }
             }
@@ -425,11 +427,11 @@ class AppViewModel @Inject constructor(
         val nameError = profileNameError(given, family)
         val fields = FieldErrors(
             given = when {
-                given.trim().isEmpty() -> "Adını yaz."
+                given.trim().isEmpty() -> localized("loc_appviewmodel_adini_yaz")
                 nameError != null -> nameError
                 else -> null
             },
-            family = if (family.trim().isEmpty()) "Soyadını yaz." else null,
+            family = if (family.trim().isEmpty()) localized("loc_appviewmodel_soyadini_yaz") else null,
         )
         if (fields.given != null || fields.family != null) {
             stateFlow.update { it.copy(fields = fields) }
@@ -437,7 +439,7 @@ class AppViewModel @Inject constructor(
         }
         val token = pendingToken
         if (token.isNullOrBlank()) {
-            stateFlow.update { it.copy(error = "Google oturumu sona erdi. Google ile yeniden giriş yapın.", googlePending = false) }
+            stateFlow.update { it.copy(error = localized("loc_appviewmodel_google_oturumu_sona_erdi_google_ile_yeniden_giris_yapin"), googlePending = false) }
             return
         }
         stateFlow.update { it.copy(busy = true, error = null, fields = FieldErrors()) }
@@ -450,9 +452,9 @@ class AppViewModel @Inject constructor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: ApiException) {
-                stateFlow.update { it.copy(error = error.message ?: "Google kaydı tamamlanamadı.") }
+                stateFlow.update { it.copy(error = error.message ?: localized("loc_appviewmodel_google_kaydi_tamamlanamadi")) }
             } catch (error: Exception) {
-                stateFlow.update { it.copy(error = "Google kaydı tamamlanamadı. Tekrar deneyin.") }
+                stateFlow.update { it.copy(error = localized("loc_appviewmodel_google_kaydi_tamamlanamadi_tekrar_deneyin")) }
             } finally {
                 stateFlow.update { it.copy(busy = false) }
             }
@@ -471,11 +473,11 @@ class AppViewModel @Inject constructor(
         when (val outcome = flows.linkGoogle()) {
             GoogleOutcome.Cancelled -> stateFlow.update { it.copy(error = null) }
             is GoogleOutcome.Failed -> stateFlow.update { it.copy(error = outcome.message) }
-            is GoogleOutcome.NeedRegistration -> stateFlow.update { it.copy(error = "Hesaplar birleştirilmedi.") }
+            is GoogleOutcome.NeedRegistration -> stateFlow.update { it.copy(error = localized("loc_appviewmodel_hesaplar_birlestirilmedi")) }
             is GoogleOutcome.Session -> {
                 rememberUser(shell, sessions, outcome.session.toGlance())
                 runCatching { rememberUser(shell, sessions, users.profile()) }
-                stateFlow.update { it.copy(notice = "Google hesabı bağlandı.", error = null, hasGoogle = true) }
+                stateFlow.update { it.copy(notice = localized("loc_appviewmodel_google_hesabi_baglandi"), error = null, hasGoogle = true) }
             }
         }
     }
@@ -587,7 +589,7 @@ class AppViewModel @Inject constructor(
             } catch (error: ApiException) {
                 if (error.status == null) {
                     stateFlow.update {
-                        it.copy(route = Route.Held, error = "Bağlantı kurulamadı. Kayıtlı oturum silinmedi.")
+                        it.copy(route = Route.Held, error = localized("loc_appviewmodel_baglanti_kurulamadi_kayitli_oturum_silinmedi"))
                     }
                 } else {
                     sessions.clear()
@@ -676,7 +678,7 @@ class AppViewModel @Inject constructor(
                 googlePending = true,
                 draftEmail = email,
                 error = null,
-                notice = "Hesabını tamamlamak için adını yaz.",
+                notice = localized("loc_appviewmodel_hesabini_tamamlamak_icin_adini_yaz"),
                 fields = FieldErrors(),
             )
         }

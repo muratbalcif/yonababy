@@ -11,38 +11,38 @@ struct SpiritStop: Equatable, Identifiable {
 
 enum SpiritualJourneyCopy {
     static let missingIntention = HomeCopy.missingIntention
-    static let missingPrayer = "Bugün için yayımlanmış bir dua yok."
-    static let missingReading = "Bugün için yayımlanmış bir ayet yok."
-    static let missingReflection = "Bugün için yayımlanmış bir tefekkür yok."
-    static let missingStep = "Bugün için yayımlanmış bir küçük adım yok."
-    static let failed = "Manevi yolculuk alınamadı."
-    static let offline = "İnternet bağlantısı yok."
-    static let decode = "Yanıt okunamadı."
+    static let missingPrayer = L10n.spiritualjourneymodelsBugunIcinYayimlanmisBirDuaYok
+    static let missingReading = L10n.spiritualjourneymodelsBugunIcinYayimlanmisBirAyetYok
+    static let missingReflection = L10n.spiritualjourneymodelsBugunIcinYayimlanmisBirTefekkurYok
+    static let missingStep = L10n.spiritualjourneymodelsBugunIcinYayimlanmisBirKucukAdimYok
+    static let failed = L10n.spiritualjourneymodelsManeviYolculukAlinamadi
+    static let offline = L10n.spiritualjourneymodelsInternetBaglantisiYok
+    static let decode = L10n.apiclientYanitOkunamadi
 
     static func weekLine(_ week: Int?) -> String? {
         guard let week else { return nil }
-        return "\(week). hafta"
+        return L10n.homeviewHaftad56d40(String(describing: week))
     }
 
     static func stops(from page: JourneyPage) -> [SpiritStop] {
         var items = [
-            stop("intention", "Niyet", page.intention, empty: missingIntention),
-            stop("prayer", "Dua", page.prayer, empty: missingPrayer),
+            stop("intention", L10n.spiritualjourneymodelsNiyet, page.intention, empty: missingIntention),
+            stop("prayer", L10n.spiritualjourneymodelsDua, page.prayer, empty: missingPrayer),
             stop("reading", readingLabel(page.reading), page.reading, empty: missingReading),
-            stop("reflection", "Tefekkür", page.reflection, empty: missingReflection),
+            stop("reflection", L10n.spiritualjourneymodelsTefekkur, page.reflection, empty: missingReflection),
         ]
         items.append(baby(page))
         if let dhikr = page.dhikr {
-            items.append(stop("dhikr", "Zikir", dhikr, empty: ""))
+            items.append(stop("dhikr", L10n.spiritualjourneymodelsZikir, dhikr, empty: ""))
         }
         return items
     }
 
     private static func readingLabel(_ item: SpiritCard?) -> String {
         if item?.type == "ayet" || item?.quranVerse != nil {
-            return "Ayet"
+            return L10n.spiritualjourneymodelsAyet
         }
-        return item == nil ? "Ayet" : "Okuma"
+        return item == nil ? L10n.spiritualjourneymodelsAyet : L10n.spiritualjourneymodelsOkuma
     }
 
     private static func stop(_ id: String, _ label: String, _ item: SpiritCard?, empty: String) -> SpiritStop {
@@ -63,10 +63,10 @@ enum SpiritualJourneyCopy {
     private static func baby(_ page: JourneyPage) -> SpiritStop {
         let detail = page.babyPrompt?.body?.nilIfEmpty ?? page.babyPrompt?.summary?.nilIfEmpty ?? page.babyNote?.nilIfEmpty ?? ""
         if page.babyPrompt == nil, detail.isEmpty {
-            return SpiritStop(id: "baby", label: "Bebeğe not", heading: missingStep, detail: "", arabic: nil, empty: true)
+            return SpiritStop(id: "baby", label: L10n.spiritualjourneymodelsBebegeNot, heading: missingStep, detail: "", arabic: nil, empty: true)
         }
-        let heading = page.babyPrompt?.title.nilIfEmpty ?? "Küçük Adım"
-        return SpiritStop(id: "baby", label: "Bebeğe not", heading: heading, detail: detail, arabic: nil, empty: detail.isEmpty)
+        let heading = page.babyPrompt?.title.nilIfEmpty ?? L10n.spiritualjourneymodelsKucukAdim
+        return SpiritStop(id: "baby", label: L10n.spiritualjourneymodelsBebegeNot, heading: heading, detail: detail, arabic: nil, empty: detail.isEmpty)
     }
 
     private static func detail(_ item: SpiritCard) -> String {

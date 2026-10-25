@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.spirit.viewmodel
 
+import com.yonababy.core.watchface.localization.localized
+
 import com.yonababy.app.feature.spirit.state.SpiritUi
 
 import com.yonababy.app.ui.*
@@ -210,13 +212,13 @@ class SpiritViewModel @Inject constructor(
         val date = stateFlow.value.journey?.date?.takeIf { it.isNotBlank() } ?: return
         val text = body.trim()
         if (text.isEmpty()) {
-            stateFlow.update { it.copy(error = "Bebeğine bir cümle yaz.") }
+            stateFlow.update { it.copy(error = localized("loc_spiritviewmodel_bebegine_bir_cumle_yaz")) }
             return
         }
         stateFlow.update { it.copy(noteSaving = true, error = null) }
         viewModelScope.launch {
             try {
-                journal.createJournal(journalWrite("Bebeğime Not", text, date, null, "letter"))
+                journal.createJournal(journalWrite(localized("note_my_baby"), text, date, null, "letter"))
                 stateFlow.update { it.copy(journey = it.journey?.copy(babyNote = text), noteSaving = false, error = null) }
             } catch (error: ApiException) {
                 stateFlow.update { it.copy(noteSaving = false, error = spiritLoadMessage(error.status, error.message)) }

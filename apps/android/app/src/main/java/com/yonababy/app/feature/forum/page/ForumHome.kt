@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.forum.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.SectionTitle
@@ -445,7 +447,7 @@ private fun CategoryList(
                     )
 
                     Text(
-                        "${category.topicCount} konu", style = BodySmall,
+                        localized("loc_forumhome_konu", category.topicCount), style = BodySmall,
                         color = Muted
                     )
 
@@ -510,7 +512,7 @@ internal fun ForumTopicCard(topic: ForumTopic, onOpen: (String) -> Unit) {
             .heightIn(min = 48.dp)
             .clickable { onOpen(topic.id) }
             .padding(top = 8.dp)
-            .semantics { contentDescription = "${topic.title}. $meta" }
+            .semantics { contentDescription = localized("loc_hometoday_", topic.title, meta) }
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (topic.unread) {

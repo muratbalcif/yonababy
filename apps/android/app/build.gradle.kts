@@ -30,18 +30,12 @@ android {
         applicationId = "com.yonababy.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 14
+        versionCode = 15
         versionName = "1.1.0"
         val apiBaseUrl = providers.gradleProperty("yonababy.apiBaseUrl").get()
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
         buildConfigField("String", "PRIVACY_POLICY_URL", quoted(optionalAdId("yonababy.privacyPolicyUrl")))
-        val admobAppId = optionalAdId("yonababy.admobAndroidAppId")
-        manifestPlaceholders["admobAppId"] = admobAppId.ifBlank { "ca-app-pub-9057596586284356~5263982619" }
-        buildConfigField("String", "ADMOB_BANNER", quoted(optionalAdId("yonababy.admobAndroidBannerId")))
-        buildConfigField("String", "ADMOB_INTERSTITIAL", quoted(optionalAdId("yonababy.admobAndroidInterstitialId")))
-        buildConfigField("String", "ADMOB_APP_OPEN", quoted(optionalAdId("yonababy.admobAndroidOpenApp")))
-        buildConfigField("String", "ADMOB_REWARDED", quoted(optionalAdId("yonababy.admobAndroidRewardedId")))
-        buildConfigField("String", "ADMOB_NATIVE", quoted(optionalAdId("yonababy.admobAndroidNativeId")))
+        manifestPlaceholders["admobAppId"] = adUnitsAppId("appId")
         buildConfigField("boolean", "ADMOB_TEST", "false")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", quoted(optionalAdId("yonababy.googleWebClientId")))
     }
@@ -61,7 +55,7 @@ android {
     buildTypes {
         debug {
             buildConfigField("boolean", "ADMOB_TEST", "true")
-            manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+            manifestPlaceholders["admobAppId"] = adUnitsAppId("testAppId")
             configure<CrashlyticsExtension> {
                 mappingFileUploadEnabled = false
             }
@@ -85,6 +79,11 @@ android {
             }
         }
     }
+
+    sourceSets.getByName("test").resources.srcDirs(
+        "src/main/res/values",
+        "../core/watchface/src/main/res/values"
+    )
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -139,3 +138,12 @@ dependencies {
 fun optionalAdId(name: String): String = providers.gradleProperty(name).orNull?.trim().orEmpty()
 
 fun quoted(value: String): String = "\"$value\""
+
+// The manifest needs the application ID before Kotlin sources are compiled.
+fun adUnitsAppId(name: String): String {
+    val source = providers.fileContents(
+        layout.projectDirectory.file("src/main/java/com/yonababy/app/feature/ads/model/AdUnits.kt"),
+    ).asText.get()
+    return Regex("""const val $name = "([^"]+)"""").find(source)?.groupValues?.get(1)
+        ?: error("AdUnits.$name is missing")
+}

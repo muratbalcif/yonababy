@@ -1,5 +1,9 @@
 package com.yonababy.app.feature.dhikr.page
 
+import com.yonababy.core.watchface.dhikrDisplayName
+
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.HeroTitle
@@ -159,13 +163,13 @@ fun DhikrScreen(
                 .semantics { role = Role.Button }) {
             Row() {
                 Text(
-                    session.name, style = HeroTitle,
+                    dhikrDisplayName(session.name), style = HeroTitle,
                     color = TextPrimary,
                     textAlign = TextAlign.Center
                 )
                 Icon(Icons.Filled.Edit, contentDescription = "")
             }
-            Text("${session.target} hedef", style = Body, color = TextSecondary)
+            Text(stringResource(R.string.loc_dhikrsheets_hedef_2, session.target), style = Body, color = TextSecondary)
         }
         Box(
             Modifier
@@ -179,7 +183,7 @@ fun DhikrScreen(
                 .semantics {
                     role = Role.Button
                     contentDescription =
-                        "Zikri artır. Mevcut sayı ${session.count}, hedef ${session.target}."
+                        localized("loc_dhikrscreen_zikri_artir_mevcut_sayi_hedef", session.count, session.target)
                 },
             contentAlignment = Alignment.Center,
         ) {
@@ -210,10 +214,10 @@ fun DhikrScreen(
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    "${session.count}", style = DhikrCounter,
+                    localized("loc_hometoday__2", session.count), style = DhikrCounter,
                     color = TextPrimary
                 )
-                Text("/${session.target}", style = BodyLarge, color = TextSecondary)
+                Text(stringResource(R.string.loc_dhikrscreen_, session.target), style = BodyLarge, color = TextSecondary)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -221,16 +225,16 @@ fun DhikrScreen(
                 val chosen = target == session.target
                 TextButton(onClick = { onTarget(target) }) {
                     Text(
-                        if (chosen) "● $target" else "$target", style = BodyLarge,
+                        if (chosen) localized("loc_dhikrcustomform_", target) else localized("loc_hometoday__2", target), style = BodyLarge,
                         color = if (chosen) DeepFuchsia else TextSecondary
                     )
                 }
             }
         }
         if (session.completed) {
-            Text("✓", color = DeepFuchsia, fontSize = 28.sp)
+            Text(stringResource(R.string.loc_dhikrscreen__2), color = DeepFuchsia, fontSize = 28.sp)
             Text(
-                "${session.count} zikir tamamlandı", style = SectionTitle,
+                localized("loc_dhikrscreen_zikir_tamamlandi", session.count), style = SectionTitle,
                 color = TextPrimary
             )
             Text(stringResource(R.string.mashallah), style = BodyLarge, color = TextSecondary)
@@ -240,7 +244,7 @@ fun DhikrScreen(
         }
         Text(stringResource(R.string.todays_dhikr), style = BodySmall, color = TextSecondary)
         Text(
-            "${todayTotal(saved, today.toString())}", style = HeroTitle,
+            localized("loc_hometoday__2", todayTotal(saved, today.toString())), style = HeroTitle,
             color = TextPrimary
         )
         Row(
@@ -288,7 +292,7 @@ fun DhikrScreen(
                 onSave = { name, target, id ->
                     val error = onSaveCustom(name, target, id)
                     if (error == null) {
-                        notice = if (id == null) "Zikir eklendi." else "Zikir güncellendi."
+                        notice = if (id == null) localized("loc_dhikrscreen_zikir_eklendi") else localized("loc_dhikrscreen_zikir_guncellendi")
                         if (id == null) {
                             highlightedId = onCreatedId()
                         }

@@ -62,7 +62,7 @@ final class TopicComposerViewModel {
             return nil
         }
         guard let categoryId else {
-            notice = "Kategori seç."
+            notice = L10n.topiccomposerviewmodelKategoriSec
             return nil
         }
         if needsNickname, let error = CommunityCopy.nicknameError(nickname) {
@@ -85,7 +85,7 @@ final class TopicComposerViewModel {
             ads.finishTopic(rewarded: true)
         case .unavailable:
             ads.finishTopic(rewarded: true)
-            outcome = "Reklam şu anda kullanılamıyor. İşlem sürdürüldü."
+            outcome = L10n.topiccomposerviewmodelReklamSuAndaKullanilamiyorIslemSurduruldu
         case .dismissed:
             return nil
         }

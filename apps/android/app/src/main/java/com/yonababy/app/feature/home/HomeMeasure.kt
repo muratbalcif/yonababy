@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.home
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.SectionTitle
@@ -60,12 +62,12 @@ fun HomeMeasure(
                     stringResource(R.string.when_pregnancy_date_added_published_measurement), style = Body,
                     color = MutedInk,
                 )
-                MeasureAction("Gebelik tarihi ekle", onEditDate)
+                MeasureAction(localized("add_pregnancy_date"), onEditDate)
             }
             !growthOpen -> Text(stringResource(R.string.pregnancy_development_turned_off), style = Body, color = MutedInk)
             length == null && weight == null -> {
                 Text(stringResource(R.string.there_no_published_measurement_week), style = Body, color = MutedInk)
-                MeasureAction("Haftalık gelişimi aç", onOpenWeek)
+                MeasureAction(localized("loc_homemeasure_haftalik_gelisimi_ac"), onOpenWeek)
             }
             else -> {
                 sizeLine?.let {
@@ -77,7 +79,7 @@ fun HomeMeasure(
                     stringResource(R.string.average_likeness_not_medical_measurement), style = Caption,
                     color = MutedInk,
                 )
-                MeasureAction("Haftalık gelişimi aç", onOpenWeek)
+                MeasureAction(localized("loc_homemeasure_haftalik_gelisimi_ac"), onOpenWeek)
             }
         }
     }

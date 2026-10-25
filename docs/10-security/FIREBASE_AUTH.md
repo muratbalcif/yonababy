@@ -40,3 +40,5 @@ Bu adımlar kodla tamamlanamaz. Bu turda Apple Developer ve Firebase Console’d
 ## Oturum
 
 Firebase ID token API erişim belirteci değildir. Doğrulama başarılıysa mevcut refresh dönüşü geçerlidir. Çıkış yenileme oturumunu kapatır ve istemcide Firebase oturumunu da kapatır. `DELETE /api/v1/me` silme talebi açar; Firebase kullanıcısını silmez. Google penceresi kapatılırsa bu bir hata olarak gösterilmez.
+
+API, Firebase ID token doğrulamasında iptal kontrolünü açar (`verifyIdToken(idToken, true)`). Firebase'de iptal edilmiş belirteç veya devre dışı bırakılmış kullanıcı yeni yonababy oturumu açamaz; bu kontrol Firebase Auth'a ek istek gerektirir. Daha önce açılmış yonababy access ve refresh oturumları Firebase'deki sonraki iptal veya devre dışı bırakma işleminden otomatik etkilenmez. Bu oturumların iptali mevcut yonababy oturum yaşam döngüsüne bağlıdır.

@@ -11,25 +11,25 @@ struct JournalListView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Anne Günlüğüm")
+                Text(L10n.journallistviewAnneGunlugum)
                     .font(YonababyFont.sectionTitle)
                     .foregroundStyle(YonababyColor.ink)
                     .accessibilityAddTraits(.isHeader)
-                Text("Bu yolculuğun güzel anları burada.")
+                Text(L10n.journallistviewBuYolculugunGuzelAnlariBurada)
                     .font(YonababyFont.bodyLarge)
                     .foregroundStyle(YonababyColor.muted)
-                PrimaryButton(title: "+ Yeni anı ekle", enabled: !list.busy, action: onCreate)
+                PrimaryButton(title: L10n.journallistviewYeniAniEkle, enabled: !list.busy, action: onCreate)
                 if guest {
                     Text(JournalCopy.guestNote)
                         .font(YonababyFont.bodyLarge)
                         .foregroundStyle(YonababyColor.muted)
                 }
                 if list.busy && list.items.isEmpty {
-                    ProgressView("Yükleniyor")
+                    ProgressView(L10n.homeviewYukleniyor)
                 }
                 if list.items.isEmpty, let notice = list.notice {
                     Text(notice).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.error)
-                    SecondaryButton(title: "Yeniden dene", enabled: !list.busy) {
+                    SecondaryButton(title: L10n.journallistviewYenidenDene, enabled: !list.busy) {
                         Task { await list.load() }
                     }
                 }
@@ -51,11 +51,11 @@ struct JournalListView: View {
                     .accessibilityLabel(entry.displayTitle)
                 }
                 if list.hasMore {
-                    SecondaryButton(title: "Daha fazla", enabled: !list.busy) {
+                    SecondaryButton(title: L10n.guideviewDahaFazla, enabled: !list.busy) {
                         Task { await list.more() }
                     }
                 }
-                SecondaryButton(title: "Kapat", enabled: !list.busy, action: onClose)
+                SecondaryButton(title: L10n.guideviewKapat, enabled: !list.busy, action: onClose)
             }
             .padding(20)
         }

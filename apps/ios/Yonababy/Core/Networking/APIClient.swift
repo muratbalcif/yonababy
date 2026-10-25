@@ -34,7 +34,7 @@ struct URLSessionTransport: HTTPTransport {
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else {
-            throw APIFailure(status: nil, message: "Sunucu yanıtı okunamadı.")
+            throw APIFailure(status: nil, message: L10n.apiclientSunucuYanitiOkunamadi)
         }
         return (data, http)
     }
@@ -152,14 +152,14 @@ struct APIClient: Sendable {
         } catch {
             APITrace.event("decode fail \(path) field=\(APITrace.field(error))")
             CrashSignals.parse()
-            throw APIFailure(status: status, message: "Yanıt okunamadı.")
+            throw APIFailure(status: status, message: L10n.apiclientYanitOkunamadi)
         }
     }
 
     private func perform<Body: Encodable>(_ path: String, method: String, body: Body?) async throws -> (Data, HTTPURLResponse) {
         guard let url = APIConfiguration.url(baseURL, path) else {
             CrashSignals.unexpected("bad_url")
-            throw APIFailure(status: nil, message: "Adres kurulamadı.")
+            throw APIFailure(status: nil, message: L10n.apiclientAdresKurulamadi)
         }
         var request = URLRequest(url: url)
         request.httpMethod = method
@@ -196,10 +196,10 @@ struct APIClient: Sendable {
             throw failure
         } catch is URLError {
             try checkSession(sessionID)
-            throw APIFailure(status: nil, message: "Bağlantı kurulamadı. Oturum duruyor.")
+            throw APIFailure(status: nil, message: L10n.appmodelBaglantiKurulamadiOturumDuruyor)
         } catch {
             try checkSession(sessionID)
-            throw APIFailure(status: nil, message: "Oturum yenilenemedi. Tekrar deneyebilirsin.")
+            throw APIFailure(status: nil, message: L10n.apiclientOturumYenilenemediTekrarDeneyebilirsin)
         }
         guard let renewed, !renewed.isEmpty else {
             return first
@@ -217,7 +217,7 @@ struct APIClient: Sendable {
     private func sendRaw(_ path: String, body: Data, contentType: String) async throws -> (Data, HTTPURLResponse) {
         guard let url = APIConfiguration.url(baseURL, path) else {
             CrashSignals.unexpected("bad_url")
-            throw APIFailure(status: nil, message: "Adres kurulamadı.")
+            throw APIFailure(status: nil, message: L10n.apiclientAdresKurulamadi)
         }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"

@@ -59,7 +59,7 @@ final class HospitalBagViewModel {
             let result = try await bags.applyList(code: code, itemIds: itemIds)
             bag = result.bag
             openList = nil
-            notice = "\(result.added) ürün eklendi. \(result.alreadyPresent) ürün zaten çantandaydı."
+            notice = L10n.hospitalbagviewmodelUrunEklendiUrunZatenCantandaydi(String(describing: result.added), String(describing: result.alreadyPresent))
             listsError = nil
         } catch {
             bag = previous
@@ -78,7 +78,7 @@ final class HospitalBagViewModel {
 
     func saveDetails(_ item: HospitalBagItem, quantity: Int, note: String) async {
         guard quantity >= 0 else {
-            error = "Miktar negatif olamaz."
+            error = L10n.hospitalbagviewmodelMiktarNegatifOlamaz
             return
         }
         await write(item, HospitalBagWrite(templateItemId: item.templateItemId, status: item.status, quantity: quantity, note: note))
@@ -147,6 +147,6 @@ final class HospitalBagViewModel {
 
     private static func message(_ error: Error) -> String {
         if let failure = error as? APIFailure, !failure.message.isEmpty { return failure.message }
-        return "İşlem tamamlanamadı."
+        return L10n.apierrorIslemTamamlanamadi
     }
 }

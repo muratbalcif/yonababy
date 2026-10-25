@@ -10,14 +10,14 @@ struct ProfileView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     if profile.busy {
-                        Text("Yükleniyor")
+                        Text(L10n.homeviewYukleniyor)
                             .font(YonababyFont.bodySmall)
                             .foregroundStyle(YonababyColor.muted)
                     }
                     if profile.account == nil && profile.busy == false {
-                        Text(profile.notice ?? "Profil alınamadı.")
+                        Text(profile.notice ?? L10n.profileviewProfilAlinamadi)
                             .foregroundStyle(YonababyColor.ink)
-                        Button("Yeniden dene") { Task { await reload() } }
+                        Button(L10n.journallistviewYenidenDene) { Task { await reload() } }
                             .foregroundStyle(YonababyColor.accent)
                     } else if profile.account != nil {
                         header
@@ -37,10 +37,10 @@ struct ProfileView: View {
                         }
                         accountCard
                         if profile.showsSignOut {
-                            SecondaryButton(title: "Çıkış Yap", enabled: !shell.busy && !profile.saving) {
+                            SecondaryButton(title: L10n.settingsaccountviewCikisYap, enabled: !shell.busy && !profile.saving) {
                                 Task { await shell.leave() }
                             }
-                            .accessibilityLabel("Çıkış Yap")
+                            .accessibilityLabel(L10n.settingsaccountviewCikisYap)
                         }
                     }
                 }
@@ -48,7 +48,7 @@ struct ProfileView: View {
                 .padding(.vertical, 12)
             }
             .background(YonababyColor.background)
-            .navigationTitle("Profil")
+            .navigationTitle(L10n.yonababyappProfil)
             .navigationBarTitleDisplayMode(.inline)
             .yonababyBars()
             .toolbar {
@@ -59,7 +59,7 @@ struct ProfileView: View {
                         Image(systemName: "gearshape")
                             .foregroundStyle(YonababyColor.muted)
                     }
-                    .accessibilityLabel("Ayarlar")
+                    .accessibilityLabel(L10n.settingsviewAyarlar)
                 }
             }
             .sheet(isPresented: $shell.accountAuth) {
@@ -99,12 +99,12 @@ struct ProfileView: View {
                 .background(YonababyColor.fuchsiaWash)
                 .clipShape(Circle())
             VStack(alignment: .leading, spacing: 4) {
-                Text(profile.isGuest ? "Misafir oturumu" : (profile.account?.displayName ?? ""))
+                Text(profile.isGuest ? L10n.profileviewMisafirOturumu : (profile.account?.displayName ?? ""))
                     .font(YonababyFont.sectionTitle)
                     .foregroundStyle(YonababyColor.ink)
                     .lineLimit(2)
                 if profile.isGuest == false, let forumName = activity.nickname?.nilIfEmpty {
-                    Text("Forum adı: \(forumName)")
+                    Text(L10n.profileviewForumAdi(String(describing: forumName)))
                         .font(YonababyFont.bodySmall)
                         .foregroundStyle(YonababyColor.muted)
                         .lineLimit(1)
@@ -118,7 +118,7 @@ struct ProfileView: View {
                 Button {
                     shell.coupleOpen = true
                 } label: {
-                    Text("Eşini davet et")
+                    Text(L10n.profileviewEsiniDavetEt)
                         .font(YonababyFont.button)
                         .foregroundStyle(YonababyColor.deepFuchsia)
                 }
@@ -128,7 +128,7 @@ struct ProfileView: View {
                     NavigationLink {
                         ProfileNameEdit(profile: profile, shell: shell)
                     } label: {
-                        Text("Profili düzenle")
+                        Text(L10n.settingsviewProfiliDuzenle)
                             .font(YonababyFont.button)
                             .foregroundStyle(YonababyColor.deepFuchsia)
                     }
@@ -146,14 +146,14 @@ struct ProfileView: View {
                 Button {
                     shell.openAccountEntry(.register)
                 } label: {
-                    menuLabel("Hesap oluştur")
+                    menuLabel(L10n.onboardingviewHesapOlustur)
                 }
                 .buttonStyle(.plain)
-                QuietLink(title: "Zaten hesabım var — Giriş yap", enabled: !shell.busy) {
+                QuietLink(title: L10n.profileviewZatenHesabimVarGirisYap, enabled: !shell.busy) {
                     shell.openAccountEntry(.login)
                 }
             } else {
-                Text(profile.account?.hasGoogle == true ? "Google hesabı bağlı" : "Hesabın aktif")
+                Text(profile.account?.hasGoogle == true ? L10n.profileviewGoogleHesabiBagli : L10n.profileviewHesabinAktif)
                     .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.muted)
                     .padding(.horizontal, 12)
@@ -184,24 +184,24 @@ struct ProfileNameEdit: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 if profile.saving {
-                    Text("Kaydediliyor.")
+                    Text(L10n.profileviewKaydediliyor)
                         .font(YonababyFont.bodyLarge)
                         .foregroundStyle(YonababyColor.muted)
                 }
-                Text("Profil")
+                Text(L10n.yonababyappProfil)
                     .font(YonababyFont.screenTitle)
                     .foregroundStyle(YonababyColor.ink)
-                Text("Seni ve gebelik yolculuğunu doğru şekilde karşılamak için bilgilerini güncel tutabilirsin.")
+                Text(L10n.profileviewSeniVeGebelikYolculugunuDogruSekildeKarsilamakIcin)
                     .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.muted)
-                TextField("Ad", text: $given)
+                TextField(L10n.profileviewAd, text: $given)
                     .yonababyField()
                     .textInputAutocapitalization(.words)
-                TextField("Soyad", text: $family)
+                TextField(L10n.profileviewSoyad, text: $family)
                     .yonababyField()
                     .textInputAutocapitalization(.words)
                 if profile.isGuest == false {
-                    Text(profile.account?.email?.nilIfEmpty ?? "E-posta kayıtlı değil")
+                    Text(profile.account?.email?.nilIfEmpty ?? L10n.settingscatalogEPostaKayitliDegil)
                         .font(YonababyFont.bodyLarge)
                         .foregroundStyle(YonababyColor.ink)
                     if let line = ProfileCopy.verification(profile.account?.emailVerified) {
@@ -210,7 +210,7 @@ struct ProfileNameEdit: View {
                             .foregroundStyle(YonababyColor.muted)
                     }
                 }
-                Text("Profil görseli yüklenmez. Varsayılan görsel kullanılır.")
+                Text(L10n.profileviewProfilGorseliYuklenmezVarsayilanGorselKullanilir)
                     .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.muted)
                 if let notice = profile.notice?.nilIfEmpty {
@@ -218,14 +218,14 @@ struct ProfileNameEdit: View {
                         .font(YonababyFont.bodySmall)
                         .foregroundStyle(YonababyColor.error)
                 }
-                PrimaryButton(title: "Kaydet", enabled: !profile.saving) {
+                PrimaryButton(title: L10n.hospitalbagviewKaydet, enabled: !profile.saving) {
                     Task { await save() }
                 }
             }
             .padding(24)
         }
         .background(YonababyColor.background)
-        .navigationTitle("Profili düzenle")
+        .navigationTitle(L10n.settingsviewProfiliDuzenle)
         .navigationBarTitleDisplayMode(.inline)
         .yonababyBars()
         .onAppear(perform: split)
@@ -244,7 +244,7 @@ struct ProfileNameEdit: View {
 
     private func save() async {
         if given.unicodeScalars.contains(where: { $0.value < 32 }) || family.unicodeScalars.contains(where: { $0.value < 32 }) {
-            profile.notice = "Ad geçersiz karakter içeriyor."
+            profile.notice = L10n.profileviewAdGecersizKarakterIceriyor
             return
         }
         profile.name = [given, family]
@@ -260,12 +260,12 @@ struct ProfileNameEdit: View {
 private func monogram(_ name: String) -> String {
     let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
     guard let letter = trimmed.first(where: { $0.isLetter }) else { return "•" }
-    return String(letter).uppercased(with: Locale(identifier: "tr"))
+    return String(letter).uppercased(with: L10n.locale)
 }
 
 private func weekLine(_ week: Int, _ trimester: Int?) -> String {
     if let trimester, (1...3).contains(trimester) {
-        return "\(week). hafta · \(trimester). trimester"
+        return L10n.profileviewHaftaTrimester(String(describing: week), String(describing: trimester))
     }
-    return "\(week). hafta"
+    return L10n.homeviewHaftad56d40(String(describing: week))
 }

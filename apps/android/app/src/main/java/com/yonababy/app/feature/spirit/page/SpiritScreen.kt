@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.spirit.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import com.yonababy.app.feature.spirit.presentation.SpiritActions
 import com.yonababy.app.feature.spirit.state.SpiritUi
 import com.yonababy.app.navigation.PageTrail
@@ -78,7 +80,7 @@ fun SpiritScreen(
     var showArabic by rememberSaveable { mutableStateOf(true) }
     var keepAwake by rememberSaveable { mutableStateOf(false) }
     var dhikrCount by rememberSaveable { mutableIntStateOf(0) }
-    var favoriteFilter by rememberSaveable { mutableStateOf("Tümü") }
+    var favoriteFilter by rememberSaveable { mutableStateOf(localized("common_all")) }
     val reading = SpiritReading(scale, theme, showArabic, keepAwake)
     val palette = if (useDarkSpirit(theme)) darkPalette else lightPalette
     KeepAwake(keepAwake)

@@ -1,5 +1,7 @@
 package com.yonababy.core.watchface
 
+import com.yonababy.core.watchface.localization.localized
+
 import java.time.Instant
 import java.time.ZoneId
 
@@ -52,9 +54,9 @@ object WatchFaceRules {
 
     fun remainingLine(days: Int?): String? = when {
         days == null -> null
-        days > 0 -> "Doğuma $days gün kaldı"
-        days == 0 -> "Tahmini doğum günü"
-        else -> "Tahmini doğum tarihi geçti"
+        days > 0 -> localized("loc_watchface_doguma_gun_kaldi", days)
+        days == 0 -> localized("loc_watchface_tahmini_dogum_gunu")
+        else -> localized("loc_watchface_tahmini_dogum_tarihi_gecti")
     }
 
     fun receive(current: WatchFace?, envelope: WatchEnvelope): WatchDisk {
@@ -115,7 +117,7 @@ fun watchSummary(face: WatchFace?): WatchSummary {
             0f,
             0,
             null,
-            "Hamilelik anıların duruyor.",
+            localized("loc_watchface_hamilelik_anilarin_duruyor"),
             face.syncedLabel,
             null,
             null,
@@ -129,14 +131,14 @@ fun watchSummary(face: WatchFace?): WatchSummary {
     val progress = WatchFaceRules.progress(week, day)
     val percent = kotlin.math.round(progress * 100f).toInt()
     val development = if (face.developmentMissing || face.development.isBlank()) {
-        "Bu haftaya ait gelişim bilgisi şu anda bulunmuyor."
+        localized("loc_watchface_bu_haftaya_ait_gelisim_bilgisi_su_anda_bulunmuyor")
     } else {
         face.development
     }
     return WatchSummary(
         WatchSummaryKind.Pregnant,
-        "$week. Hafta",
-        "$week hafta $day gün",
+        localized("loc_watchface_hafta", week),
+        localized("loc_watchface_hafta_gun", week, day),
         progress,
         percent,
         WatchFaceRules.remainingLine(face.daysRemaining),
@@ -144,18 +146,18 @@ fun watchSummary(face: WatchFace?): WatchSummary {
         face.syncedLabel,
         week.toString(),
         face.daysRemaining,
-        "$week+$day",
+        localized("loc_watchface_", week, day),
         face.length.ifBlank { null },
         face.weight.ifBlank { null },
     )
 }
 
-private val months = listOf("Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara")
+private val months get() = listOf(localized("loc_watchface_oca"), localized("loc_watchface_sub"), localized("loc_watchface_mar"), localized("loc_watchface_nis"), localized("loc_watchface_may"), localized("loc_watchface_haz"), localized("loc_watchface_tem"), localized("loc_watchface_agu"), localized("loc_watchface_eyl"), localized("loc_watchface_eki"), localized("loc_watchface_kas"), localized("loc_watchface_ara"))
 
 fun watchSyncedLabel(now: Instant = Instant.now()): String {
     val zoned = now.atZone(ZoneId.of("Europe/Istanbul"))
     val month = months[zoned.monthValue - 1]
     val hour = zoned.hour.toString().padStart(2, '0')
     val minute = zoned.minute.toString().padStart(2, '0')
-    return "Son güncelleme ${zoned.dayOfMonth} $month $hour:$minute"
+    return localized("loc_watchface_son_guncelleme", zoned.dayOfMonth, month, hour, minute)
 }

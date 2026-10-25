@@ -1,5 +1,7 @@
 package com.yonababy.app.session
 
+import com.yonababy.core.watchface.localization.localized
+
 import android.content.Context
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKeys
@@ -291,7 +293,7 @@ internal fun journeyDoneKey(userId: String, date: String) = "spirit.journey.$use
 
 internal fun hiddenNoticeKey(userId: String) = "notice.hidden.$userId"
 
-internal const val defaultStoryTitle = "Benim Hamilelik Hikâyem"
+internal val defaultStoryTitle get() = localized("loc_screenchrome_benim_hamilelik_hikayem")
 
 internal fun parseHiddenNotices(raw: String?): Set<String> =
     raw.orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.take(200).toSet()

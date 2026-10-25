@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.babyname.viewmodel
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yonababy.app.api.ApiException
@@ -51,7 +53,7 @@ class BabyNameViewModel @Inject constructor(
 
     override fun discover() {
         if (stateFlow.value.selected.isEmpty()) {
-            stateFlow.update { it.copy(notice = "En az bir özellik seç.") }
+            stateFlow.update { it.copy(notice = localized("loc_babynameviewmodel_en_az_bir_ozellik_sec")) }
             return
         }
         val seed = UUID.randomUUID().toString().replace("-", "").take(16)

@@ -1,5 +1,7 @@
 package com.yonababy.app.navigation
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.foundation.layout.Box
@@ -347,7 +349,7 @@ private fun ShellRoutes(
         Route.Dhikr -> DhikrRoute(state.userId, model::backWithinShell)
         Route.Daily -> DailyScreen(
             if (state.dailyMissing) null else state.dailyFocus ?: state.dailyItem,
-            if (state.dailyMissing) "Bu içerik artık yayında değil." else state.dailyNotice,
+            if (state.dailyMissing) localized("loc_appnavhost_bu_icerik_artik_yayinda_degil") else state.dailyNotice,
             model::backWithinShell,
         )
         Route.Readings -> ReadingsRoute(state.dailyReadings, state.dailyDate, state.dailyNotice, model::backWithinShell)

@@ -220,8 +220,7 @@ fun nativeAfterShown(shown: Int, placement: String, settings: AdsSettings = AdsS
 }
 
 fun guideNativeAfter(index: Int, count: Int, every: Int = 3): Boolean {
-    if (every <= 0 || count <= 1 || index < 0 || index >= count - 1) return false
-    return (index + 1) % every == 0
+    return !(every <= 0 || count <= 1 || index < 0 || index >= count - 1) && (index + 1) % every == 0
 }
 
 fun interstitialReadyToShow(due: Boolean, adsOn: Boolean, adReady: Boolean): Boolean {

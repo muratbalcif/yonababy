@@ -7,7 +7,7 @@ struct APIFailure: Error, Equatable {
 
     static func readMessage(_ data: Data) -> String {
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            return "İşlem tamamlanamadı."
+            return L10n.apierrorIslemTamamlanamadi
         }
         if let text = json["message"] as? String, !text.isEmpty {
             return text
@@ -15,7 +15,7 @@ struct APIFailure: Error, Equatable {
         if let lines = json["message"] as? [String], let first = lines.first, !first.isEmpty {
             return first
         }
-        return "İşlem tamamlanamadı."
+        return L10n.apierrorIslemTamamlanamadi
     }
 
     static func readCode(_ data: Data) -> String? {

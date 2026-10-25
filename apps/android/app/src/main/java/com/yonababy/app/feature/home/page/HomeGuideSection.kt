@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.home.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -79,7 +81,7 @@ private fun HomeGuideFeatured(card: GuideCard, onOpen: (String?) -> Unit) {
             .clip(CardShape)
             .background(SoftPink)
             .clickable { onOpen(card.slug) }
-            .semantics { role = Role.Button; contentDescription = "${card.categoryTitleTr}. ${card.titleTr}. $minutes" }
+            .semantics { role = Role.Button; contentDescription = localized("loc_guidescreen_", card.categoryTitleTr, card.titleTr, minutes) }
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -104,7 +106,7 @@ private fun HomeGuideRow(card: GuideCard, onOpen: (String?) -> Unit) {
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clickable { onOpen(card.slug) }
-            .semantics { role = Role.Button; contentDescription = "${card.categoryTitleTr}. ${card.titleTr}. $minutes" }
+            .semantics { role = Role.Button; contentDescription = localized("loc_guidescreen_", card.categoryTitleTr, card.titleTr, minutes) }
             .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,

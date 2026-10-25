@@ -3,6 +3,14 @@
 ## Teknoloji
 Android Kotlin + Jetpack Compose. iOS ayrı native istemci. Ayrıntı: yonababy-MB-001. Expo kalkar. Yayın derlemesi R8 ile küçülür ve karartılır; JSON alan adları durur. Apple Watch ve Wear OS gebelik özetini telefonun gönderdiği anlık görüntüden okur; saat API çağırmaz.
 
+## Yerelleştirme
+
+Bakım ve doğrulama: [LOCALIZATION.md](LOCALIZATION.md).
+
+Telefon, saat ve widget arayüz metinleri native dil kaynaklarından okunur. Türkçe ana dildir; bu yapı uygulama içi dil seçici eklemez. Android mevcut `res/values` metinlerini ve mevcut İngilizce kaynaklarını kullanır; çevirisi olmayan yeni anahtarlar Türkçe kaynağa düşer. UI dışındaki hata ve doğrulama mesajları da aynı kaynakları kullanır. iOS ortak `WatchShared/Localizable.xcstrings` kataloğunu tipli `L10n` üzerinden telefon, saat ve widget paketlerine ekler. Uygulama adları ilgili `InfoPlist.xcstrings` kataloğundadır.
+
+Değişkenli cümlelerde parametreli kaynaklar kullanılır; cümle parçaları çevrilmiş metinden sonra birleştirilmez. API kodları, kayıt ve senkronizasyon kimlikleri görünen etiketten ayrıdır. Sunucudan gelen yayımlanmış içerik bu kataloglara taşınmaz. Kaynak anahtarları ve çeviri biçim parametreleri `python3 scripts/check-mobile-localization.py` ile denetlenir. iOS kataloğu değişince `python3 apps/ios/Localization/generate_l10n.py` tipli erişimi yeniler; CI `--check` ile güncelliğini kontrol eder.
+
 ## Temel gezinme
 - Onboarding ve hesap akışı. Tanıtım dört slayttır; her slayt yerel bir çizim gösterir: gelişim, manevi içerik, anı ve eş paylaşımı. Eş slaytı davet başlatmaz. Kurulumun tarih adımı slaytlardan sonradır.
 - Ana sayfa

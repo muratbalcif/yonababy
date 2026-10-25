@@ -16,10 +16,10 @@ struct BabyNameDetailView: View {
                     Text(gender).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.muted)
                 }
                 if let meaning = detail.card.meaning?.nilIfEmpty {
-                    labeled("Anlam", meaning)
+                    labeled(L10n.babynamedetailviewAnlam, meaning)
                 }
                 if let origin = detail.card.origin?.nilIfEmpty {
-                    labeled("Köken", origin)
+                    labeled(L10n.babynamedetailviewKoken, origin)
                 }
                 if !detail.marks.isEmpty {
                     Text(detail.marks.joined(separator: "  "))
@@ -30,7 +30,7 @@ struct BabyNameDetailView: View {
                 if let callout = detail.card.callout?.nilIfEmpty {
                     Text(callout).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.ink)
                 }
-                Button(detail.card.favorited ? "Favoriden çıkar" : "Favoriye ekle") {
+                Button(detail.card.favorited ? L10n.babynameresultsviewFavoridenCikar : L10n.babynameresultsviewFavoriyeEkle) {
                     Task { await detail.toggleFavorite() }
                 }
                 .font(YonababyFont.cardTitle)
@@ -41,7 +41,7 @@ struct BabyNameDetailView: View {
                     Text(notice).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.error)
                 }
                 SecondaryButton(
-                    title: currentName?.nilIfEmpty == nil ? "Bu ismi seç" : "Bu isimle değiştir",
+                    title: currentName?.nilIfEmpty == nil ? L10n.babynameresultsviewBuIsmiSec : L10n.babynameresultsviewBuIsimleDegistir,
                     enabled: !detail.busy,
                     action: onChoose
                 )

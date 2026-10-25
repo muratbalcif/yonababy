@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.notification.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.BodyLarge
@@ -32,18 +34,18 @@ import com.yonababy.app.feature.notification.presentation.NotificationActions
 import com.yonababy.app.feature.notification.state.NotificationCenterState
 import com.yonababy.app.ui.MutedInk
 
-private val switches = listOf(
-    "push" to "Bildirimler",
-    "WEEKLY_PREGNANCY" to "Haftalık gebelik",
-    "SPIRITUAL" to "Manevi yolculuk",
-    "CARE" to "Bakım",
-    "FORUM_REPLY" to "Forum cevapları",
-    "FORUM_MENTION" to "Bahsetmeler",
-    "FORUM_FOLLOWING" to "Takip edilen konular",
-    "FORUM_LIKE" to "Beğeniler",
-    "SUBSCRIPTION" to "Abonelik",
-    "SYSTEM" to "Sistem",
-    "SPOUSE_INVITE_REMINDER" to "Eş hatırlatması",
+private val switches get() = listOf(
+    "push" to localized("notifications"),
+    "WEEKLY_PREGNANCY" to localized("loc_inboxscreen_haftalik_gebelik"),
+    "SPIRITUAL" to localized("spiritual_journey_label"),
+    "CARE" to localized("loc_settingsscreens_bakim"),
+    "FORUM_REPLY" to localized("loc_inboxscreen_forum_cevaplari"),
+    "FORUM_MENTION" to localized("loc_inboxscreen_bahsetmeler"),
+    "FORUM_FOLLOWING" to localized("loc_inboxscreen_takip_edilen_konular"),
+    "FORUM_LIKE" to localized("loc_inboxscreen_begeniler"),
+    "SUBSCRIPTION" to localized("loc_inboxboard_abonelik"),
+    "SYSTEM" to localized("loc_spiritpages_sistem"),
+    "SPOUSE_INVITE_REMINDER" to localized("loc_inboxscreen_es_hatirlatmasi"),
 )
 
 @Composable

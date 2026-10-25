@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.hospitalbag.model
 
+import com.yonababy.core.watchface.localization.localized
+
 data class HospitalBag(
     val pregnancyId: String? = null,
     val disclaimerTr: String = "",
@@ -96,14 +98,14 @@ data class HospitalBagWrite(
 fun HospitalBagItem.key(): String = id ?: templateItemId ?: nameTr
 
 fun hospitalBagPriorityLabel(priority: String, english: Boolean): String = when (priority) {
-    "ESSENTIAL" -> if (english) "Often packed" else "Öncelikli"
-    "RECOMMENDED" -> if (english) "Suggested" else "Önerilen"
-    else -> if (english) "Optional" else "İsteğe bağlı"
+    "ESSENTIAL" -> if (english) localized("loc_hospitalbag_often_packed") else localized("loc_hospitalbag_oncelikli")
+    "RECOMMENDED" -> if (english) localized("loc_hospitalbag_suggested") else localized("loc_hospitalbag_onerilen")
+    else -> if (english) localized("loc_hospitalbag_optional") else localized("loc_hospitalbag_istege_bagli")
 }
 
 fun hospitalBagStatusLabel(status: String, english: Boolean): String = when (status) {
-    "TO_BUY" -> if (english) "To buy" else "Alınacak"
-    "READY" -> if (english) "Ready" else "Hazır"
-    "PACKED" -> if (english) "Packed" else "Çantaya kondu"
-    else -> if (english) "Not started" else "Başlamadı"
+    "TO_BUY" -> if (english) localized("loc_hospitalbag_to_buy") else localized("loc_hospitalbag_alinacak")
+    "READY" -> if (english) localized("loc_hospitalbag_ready") else localized("loc_hospitalbag_hazir")
+    "PACKED" -> if (english) localized("loc_hospitalbag_packed") else localized("loc_hospitalbag_cantaya_kondu")
+    else -> if (english) localized("loc_hospitalbag_not_started") else localized("loc_hospitalbag_baslamadi")
 }

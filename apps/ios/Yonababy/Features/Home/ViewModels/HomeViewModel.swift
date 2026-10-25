@@ -21,7 +21,7 @@ final class HomeViewModel {
               !name.isEmpty, name != "Misafir" else {
             return greeting
         }
-        return "\(greeting), \(name)"
+        return L10n.homeviewmodelFormattedValue(String(describing: greeting), String(describing: name))
     }
 
     func loadIfNeeded(userId: String) async {
@@ -67,7 +67,7 @@ final class HomeViewModel {
             notice = failure.message
         } catch {
             guard ticket == generation else { return }
-            notice = "Ana sayfa yüklenemedi."
+            notice = L10n.homeviewmodelAnaSayfaYuklenemedi
         }
     }
 }

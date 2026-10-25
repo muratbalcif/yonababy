@@ -64,7 +64,7 @@ final class BirthFormModel {
             birthDate = date
             babyName = name
         } catch {
-            notice = "Doğum kaydı tamamlanamadı."
+            notice = L10n.birthformmodelDogumKaydiTamamlanamadi
             birthDate = date
             babyName = name
         }

@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.guide.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.material.icons.Icons
@@ -222,7 +224,7 @@ private fun GuideCardRow(card: GuideCard, onOpen: (String) -> Unit) {
             .clip(CardShape)
             .background(SoftPink)
             .clickable { onOpen(card.slug) }
-            .semantics { role = Role.Button; contentDescription = "${card.categoryTitleTr}. ${card.titleTr}. $minutes" }
+            .semantics { role = Role.Button; contentDescription = localized("loc_guidescreen_", card.categoryTitleTr, card.titleTr, minutes) }
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,

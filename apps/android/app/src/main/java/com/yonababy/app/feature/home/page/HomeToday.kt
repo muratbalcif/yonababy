@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.home.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import android.annotation.SuppressLint
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
@@ -203,7 +205,7 @@ fun TodayHero(
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Fuchsia)
         }
         Text(
-            "Doğum yaptım",
+            localized("have_given_birth"),
             style = BadgeLabel,
             color = Fuchsia,
             modifier = Modifier
@@ -211,7 +213,7 @@ fun TodayHero(
                 .heightIn(min = 48.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .clickable(onClick = onRecordBirth)
-                .semantics { role = Role.Button; contentDescription = "Doğum yaptım" }
+                .semantics { role = Role.Button; contentDescription = localized("have_given_birth") }
                 .padding(horizontal = 12.dp, vertical = 12.dp),
             textAlign = TextAlign.Center,
         )
@@ -222,7 +224,7 @@ fun TodayHero(
 private fun WeekFacts(week: Int, day: Int, dueDate: String) {
     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            "$week", style = WeekNumber,
+            localized("loc_hometoday__2", week), style = WeekNumber,
             color = WatchInk,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -304,7 +306,7 @@ fun TodayBabyCard(week: Int, article: WeekContent, onOpen: () -> Unit) {
             .background(White)
             .border(1.dp, Border, shape)
             .clickable(onClick = onOpen)
-            .semantics { role = Role.Button; contentDescription = "$title. $explore" }
+            .semantics { role = Role.Button; contentDescription = localized("loc_hometoday_", title, explore) }
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -362,7 +364,7 @@ fun TodaySpiritCard(item: SpiritItem, onOpen: () -> Unit) {
     val kind = homeSpiritKind(item)
     val arabic = homeSpiritArabic(item)
     val preview = homeSpiritPreview(item)
-    TodayCard(onOpen, "Bugünün manevi yolculuğu, devamını oku", Lavender) {
+    TodayCard(onOpen, localized("loc_hometoday_bugunun_manevi_yolculugu_devamini_oku"), Lavender) {
         Text(copyTodaysSpiritualJourneyPhrase, style = SectionTitle, color = Ink)
         Text(kind, style = BadgeLabel, color = Plum)
         if ((kind == "Bir Ayet" || kind == "Bir Dua") && arabic.isNotBlank()) {
@@ -397,7 +399,7 @@ fun TodayDailyCard(item: DailyItem, week: Int?, onOpen: () -> Unit) {
             .clip(RoundedCornerShape(16.dp))
             .background(DiscoveryWash)
             .clickable(onClick = onOpen)
-            .semantics { role = Role.Button; contentDescription = "$title. $explore" }
+            .semantics { role = Role.Button; contentDescription = localized("loc_hometoday_", title, explore) }
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -445,7 +447,7 @@ fun TodayActions(items: List<TodayAction>) {
                             .background(White)
                             .border(1.dp, Border, tile)
                             .clickable(onClick = item.onClick)
-                            .semantics { role = Role.Button; contentDescription = "${item.title}. ${item.note}" }
+                            .semantics { role = Role.Button; contentDescription = localized("loc_hometoday_", item.title, item.note) }
                             .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
@@ -494,7 +496,7 @@ fun TodayKindness(text: String, onOpen: () -> Unit) {
             .background(White)
             .border(1.dp, Border, tile)
             .clickable(onClick = onOpen)
-            .semantics { role = Role.Button; contentDescription = "$title. $text" }
+            .semantics { role = Role.Button; contentDescription = localized("loc_hometoday_", title, text) }
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -570,13 +572,13 @@ fun TodayNameCard(babyName: String?, weekLine: String?, onOpen: () -> Unit) {
     val copyExploreNames2 = stringResource(R.string.explore_names)
     val copyChangeName3 = stringResource(R.string.change_name)
     val named = babyName?.trim().orEmpty()
-    TodayCard(onOpen, if (named.isEmpty()) "İsim keşfet" else "İsmi değiştir") {
+    TodayCard(onOpen, if (named.isEmpty()) localized("explore_names") else localized("change_name")) {
         Text(copyMyBaby, style = CardTitle, color = Ink)
         if (named.isEmpty()) {
             Text(copyWouldLikeGiveBabyName1, style = Body, color = Muted)
             Text(copyExploreNames2, style = ButtonLabel, color = Clay)
         } else {
-            Text("Bebeğim $named 💗", style = SectionTitle, color = Ink)
+            Text(stringResource(R.string.loc_hometoday_bebegim, named), style = SectionTitle, color = Ink)
             weekLine?.let { Text(it, style = Body, color = Muted) }
             Text(copyChangeName3, style = ButtonLabel, color = Clay)
         }
@@ -588,7 +590,7 @@ fun TodayBirthCard(onOpen: () -> Unit) {
     val copyWhilePrepareBirth = stringResource(R.string.while_prepare_birth)
     val copySetAsideFewMinutesFeelGood1 = stringResource(R.string.set_aside_few_minutes_feel_good)
     val copyBirthPreparation2 = stringResource(R.string.birth_preparation)
-    TodayCard(onOpen, "Doğuma hazırlık") {
+    TodayCard(onOpen, localized("loc_hometoday_doguma_hazirlik")) {
         Text(copyWhilePrepareBirth, style = CardTitle, color = Ink)
         Text(
             copySetAsideFewMinutesFeelGood1, style = Body,

@@ -77,14 +77,14 @@ func watchSpiritCard(_ card: SpiritCard?) -> String {
         body = SpiritReadingText.plain(card.summary).nilIfEmpty ?? SpiritReadingText.plain(card.body).nilIfEmpty ?? ""
     }
     let title = SpiritReadingText.plain(card.title)
-    let text = title.isEmpty ? body : "\(title). \(body)"
+    let text = title.isEmpty ? body : L10n.homeviewFormattedValue(String(describing: title), String(describing: body))
     return WatchFaceRules.clip(text, limit: 220)
 }
 
 private func watchMeasure(_ value: Double, _ unit: String) -> String {
     let scaled = Int((value * 10).rounded())
     let shown = scaled % 10 == 0 ? String(scaled / 10) : "\(scaled / 10),\(abs(scaled % 10))"
-    return "\(shown) \(unit)"
+    return L10n.homeviewFormattedValue8d677d(String(describing: shown), String(describing: unit))
 }
 
 final class IdleWatch: WatchPublishing {

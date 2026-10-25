@@ -166,11 +166,19 @@ fun NativeAd(placement: String, modifier: Modifier = Modifier) {
     val activity = context as? Activity ?: return
     var loaded by remember(activity, placement) { mutableStateOf(SessionAdCache.native(activity, placement)) }
     DisposableEffect(activity, placement) {
+        val bannerId = when(placement){
+            "spiritual" -> AdUnits.spiritualNative()
+            "baby" -> AdUnits.babyNative()
+            "home"-> AdUnits.homeNative()
+            "forum"-> AdUnits.forumBannerNative()
+            "profile"-> AdUnits.profileNative()
+            else -> AdUnits.homeNative()
+        }
         val cached = SessionAdCache.native(activity, placement)
         if (cached != null) {
             loaded = cached
         } else if (SessionAdCache.beginLoad(activity, placement)) {
-            val loader = AdLoader.Builder(context, AdUnits.native())
+            val loader = AdLoader.Builder(context, bannerId)
                 .forNativeAd { ad ->
                     SessionAdCache.finishLoad(activity, placement, ad)
                     if (!activity.isDestroyed && !activity.isFinishing) {

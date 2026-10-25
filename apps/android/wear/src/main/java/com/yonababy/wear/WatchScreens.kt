@@ -1,5 +1,7 @@
 package com.yonababy.wear
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -166,7 +168,7 @@ private fun PregnantBlock(summary: WatchSummary) {
         )
     }
     Text(
-        "${summary.progressPercent}%",
+        localized("loc_watchscreens_", summary.progressPercent),
         color = WatchSub,
         fontSize = 13.sp,
         textAlign = TextAlign.Center,

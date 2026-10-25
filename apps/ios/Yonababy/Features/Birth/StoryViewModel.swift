@@ -88,7 +88,7 @@ final class StoryViewModel {
     func buy() async {
         guard !purchaseBusy else { return }
         guard access.configured, let productId = access.productId, !productId.isEmpty else {
-            purchaseNotice = "Satın alma henüz yapılandırılmadı."
+            purchaseNotice = L10n.storyviewmodelSatinAlmaHenuzYapilandirilmadi
             return
         }
         purchaseBusy = true
@@ -97,26 +97,26 @@ final class StoryViewModel {
             let receipt = try await checkout.purchase(productId: productId)
             access = try await purchases.verify(receipt)
             purchaseRecoveryPending = !access.entitled
-            purchaseNotice = access.entitled ? nil : "Satın alma doğrulanamadı. İşlem daha sonra yeniden kontrol edilecek."
+            purchaseNotice = access.entitled ? nil : L10n.storyviewmodelSatinAlmaDogrulanamadiIslemDahaSonraYenidenKontrol
             if access.entitled {
                 await checkout.finish(transactionId: receipt.transactionId)
             }
         } catch StoryCheckoutError.cancelled {
             purchaseNotice = nil
         } catch StoryCheckoutError.notConfigured {
-            purchaseNotice = "Satın alma henüz yapılandırılmadı."
+            purchaseNotice = L10n.storyviewmodelSatinAlmaHenuzYapilandirilmadi
         } catch StoryCheckoutError.pending {
-            purchaseNotice = "Satın alma bekliyor. Mağaza işlemi bitince yeniden dene."
+            purchaseNotice = L10n.storyviewmodelSatinAlmaBekliyorMagazaIslemiBitinceYenidenDene
         } catch let failure as APIFailure {
             purchaseRecoveryPending = true
-            purchaseNotice = "Ödemeniz işlenmiş olabilir. Satın almayı geri yükleyerek tekrar doğrulayın. " + failure.message
+            purchaseNotice = L10n.storyviewmodelOdemenizIslenmisOlabilirSatinAlmayiGeriYukleyerekTekrar + failure.message
         } catch let failure as StoryCheckoutError {
             if case .failed(let message) = failure {
                 purchaseNotice = message
             }
         } catch {
             purchaseRecoveryPending = true
-            purchaseNotice = "Ödemeniz işlenmiş olabilir. Satın almayı geri yükleyerek tekrar doğrulayın."
+            purchaseNotice = L10n.storyviewmodelOdemenizIslenmisOlabilirSatinAlmayiGeriYukleyerekTekrar0151a0
         }
     }
 
@@ -142,7 +142,7 @@ final class StoryViewModel {
                 }
             } catch {
                 purchaseRecoveryPending = true
-                purchaseNotice = "Satın alma işleminiz bekliyor. Geri yüklemeyi deneyin."
+                purchaseNotice = L10n.storyviewmodelSatinAlmaIsleminizBekliyorGeriYuklemeyiDeneyin
             }
         }
     }
@@ -150,7 +150,7 @@ final class StoryViewModel {
     func restorePurchases() async {
         guard !purchaseBusy else { return }
         guard access.configured, let productId = access.productId, !productId.isEmpty else {
-            purchaseNotice = "Satın alma henüz yapılandırılmadı."
+            purchaseNotice = L10n.storyviewmodelSatinAlmaHenuzYapilandirilmadi
             return
         }
         purchaseBusy = true
@@ -158,7 +158,7 @@ final class StoryViewModel {
         do {
             let receipts = try await checkout.restore(productId: productId)
             guard !receipts.isEmpty else {
-                purchaseNotice = "Geri yüklenecek satın alma yok."
+                purchaseNotice = L10n.storyviewmodelGeriYuklenecekSatinAlmaYok
                 return
             }
             access = try await purchases.restore(receipts)
@@ -172,7 +172,7 @@ final class StoryViewModel {
         } catch let failure as APIFailure {
             purchaseNotice = failure.message
         } catch {
-            purchaseNotice = "Satın alma doğrulanamadı."
+            purchaseNotice = L10n.storyviewmodelSatinAlmaDogrulanamadi
         }
     }
 
@@ -189,7 +189,7 @@ final class StoryViewModel {
         } catch let failure as APIFailure {
             purchaseNotice = failure.message
         } catch {
-            purchaseNotice = "Ön izleme oluşturulamadı."
+            purchaseNotice = L10n.storyviewmodelOnIzlemeOlusturulamadi
         }
     }
 
@@ -206,7 +206,7 @@ final class StoryViewModel {
         } catch let failure as APIFailure {
             purchaseNotice = failure.message
         } catch {
-            purchaseNotice = "PDF oluşturulamadı. Satın alma hakkın duruyor."
+            purchaseNotice = L10n.storyviewmodelPdfOlusturulamadiSatinAlmaHakkinDuruyor
         }
     }
 
@@ -230,7 +230,7 @@ final class StoryViewModel {
         } catch let failure as APIFailure {
             purchaseNotice = failure.message
         } catch {
-            purchaseNotice = "Satın alma durumu alınamadı."
+            purchaseNotice = L10n.storyviewmodelSatinAlmaDurumuAlinamadi
         }
     }
 

@@ -87,35 +87,35 @@ enum PrenatalText {
 
     static func kind(_ value: String, english: Bool) -> String {
         switch value {
-        case "SCREENING": return english ? "Screening option" : "Tarama seçeneği"
-        case "LABORATORY": return english ? "Laboratory" : "Laboratuvar"
-        case "IMAGING": return english ? "Imaging" : "Görüntüleme"
-        case "VISIT": return english ? "Visit" : "Muayene"
-        case "MONITORING": return english ? "Monitoring" : "İzlem"
-        default: return english ? "Clinician plan" : "Hekim planı"
+        case "SCREENING": return english ? L10n.prenatalmodelsScreeningOption : L10n.prenatalmodelsTaramaSecenegi
+        case "LABORATORY": return english ? L10n.prenatalmodelsLaboratory : L10n.prenatalmodelsLaboratuvar
+        case "IMAGING": return english ? L10n.prenatalmodelsImaging : L10n.prenatalmodelsGoruntuleme
+        case "VISIT": return english ? L10n.prenatalmodelsVisit : L10n.prenatalmodelsMuayene
+        case "MONITORING": return english ? L10n.prenatalmodelsMonitoring : L10n.prenatalmodelsIzlem
+        default: return english ? L10n.prenatalmodelsClinicianPlan : L10n.prenatalmodelsHekimPlani
         }
     }
 
     static func status(_ value: String, english: Bool) -> String {
         switch value {
-        case "DOCTOR_RECOMMENDED": return english ? "Clinician suggested" : "Hekim önerdi"
-        case "SCHEDULED": return english ? "Scheduled" : "Randevu var"
-        case "COMPLETED": return english ? "Completed" : "Tamamlandı"
-        case "RESULT_PENDING": return english ? "Result pending" : "Sonuç bekleniyor"
-        case "NOT_APPLICABLE": return english ? "Not for this plan" : "Bu planda yok"
-        case "DECLINED": return english ? "Declined" : "Yapılmayacak"
-        default: return english ? "Not planned" : "Planlanmadı"
+        case "DOCTOR_RECOMMENDED": return english ? L10n.prenatalmodelsClinicianSuggested : L10n.prenatalmodelsHekimOnerdi
+        case "SCHEDULED": return english ? L10n.prenatalmodelsScheduled : L10n.prenatalmodelsRandevuVar
+        case "COMPLETED": return english ? L10n.prenatalmodelsCompleted : L10n.prenatalmodelsTamamlandi
+        case "RESULT_PENDING": return english ? L10n.prenatalmodelsResultPending : L10n.prenatalmodelsSonucBekleniyor
+        case "NOT_APPLICABLE": return english ? L10n.prenatalmodelsNotForThisPlan : L10n.prenatalmodelsBuPlandaYok
+        case "DECLINED": return english ? L10n.prenatalmodelsDeclined : L10n.prenatalmodelsYapilmayacak
+        default: return english ? L10n.prenatalmodelsNotPlanned : L10n.prenatalmodelsPlanlanmadi
         }
     }
 
     static func screening(_ item: PrenatalItem, english: Bool) -> String {
         if item.alternative {
             return english
-                ? "This is one screening option. Another option can take its place. It is not a diagnostic test."
-                : "Bu bir tarama seçeneğidir. Başka bir seçenek onun yerine geçebilir. Tanı testi değildir."
+                ? L10n.prenatalmodelsThisIsOneScreeningOptionAnotherOptionCan
+                : L10n.prenatalmodelsBuBirTaramaSecenegidirBaskaBirSecenekOnun
         }
         return english
-            ? "The timing is a general window. Your clinician decides the plan."
-            : "Zaman aralığı genel bir penceredir. Planı hekimin belirler."
+            ? L10n.prenatalmodelsTheTimingIsAGeneralWindowYourClinician
+            : L10n.prenatalmodelsZamanAraligiGenelBirPenceredirPlaniHekiminBelirler
     }
 }

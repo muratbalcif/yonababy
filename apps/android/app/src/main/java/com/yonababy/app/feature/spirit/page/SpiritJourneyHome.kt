@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.spirit.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.core.designsystem.theme.HeroTitle
 import com.yonababy.core.designsystem.theme.SectionTitle
@@ -278,7 +280,7 @@ private fun MomentCard(
             .clickable(onClick = onClick)
             .semantics {
                 role = Role.Button
-                contentDescription = if (moment.kind == "dhikr") "Zikir. Zikirmatiği aç." else cardTitle(moment.kind, item)
+                contentDescription = if (moment.kind == "dhikr") localized("loc_spiritjourneyhome_zikir_zikirmatigi_ac") else cardTitle(moment.kind, item)
             },
         shape = CardShape,
         color = White,
@@ -291,7 +293,7 @@ private fun MomentCard(
                     Icon(ImageVector.vectorResource(cardIcon(moment.kind)), contentDescription = cardTitle(moment.kind, item), tint = tint, modifier = Modifier.size(18.dp))
                 }
                 Text(
-                    (if (marked) "✓ " else "") + cardTitle(moment.kind, item), style = CardTitle,
+                    (if (marked) localized("loc_spiritjourneyhome_") else "") + cardTitle(moment.kind, item), style = CardTitle,
                     color = Ink,
                     modifier = Modifier.weight(1f),
                 )
@@ -299,7 +301,7 @@ private fun MomentCard(
                     IconButton(onClick = { onFavorite(item.id) }, modifier = Modifier.size(40.dp)) {
                         Icon(
                             if (saved) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
-                            contentDescription = if (saved) "Kaydedildi. Kaldırmak için dokun." else "Kaydet",
+                            contentDescription = if (saved) localized("loc_spiritjourneyhome_kaydedildi_kaldirmak_icin_dokun") else localized("common_save"),
                             tint = Clay,
                             modifier = Modifier.size(20.dp),
                         )
@@ -333,9 +335,9 @@ private fun MomentCard(
             if (!quote) {
                 Text(
                     when (moment.kind) {
-                        "reflection" -> "Tümünü oku →"
-                        "dhikr" -> "Zikirmatiği aç →"
-                        else -> "Devamını oku →"
+                        "reflection" -> localized("loc_spiritjourneyhome_tumunu_oku")
+                        "dhikr" -> localized("loc_spiritjourneyhome_zikirmatigi_ac")
+                        else -> localized("loc_spiritjourneyhome_devamini_oku")
                     }, style = ButtonLabel,
                     color = Clay,
                 )
@@ -433,12 +435,12 @@ private fun QuietLink(label: String, onClick: () -> Unit) {
 }
 
 private fun cardTitle(kind: String, item: SpiritItem): String = when (kind) {
-    "intention" -> "Bugünün niyeti"
-    "prayer" -> "Bugünün duası"
-    "verse" -> "Bugünün ayeti"
-    "reflection" -> "Bugün düşün"
-    "dhikr" -> "Zikir"
-    else -> item.title.ifBlank { "Bugünün okuması" }
+    "intention" -> localized("todays_intention")
+    "prayer" -> localized("loc_spiritjourney_bugunun_duasi")
+    "verse" -> localized("loc_spiritjourney_bugunun_ayeti")
+    "reflection" -> localized("loc_spiritjourneyhome_bugun_dusun")
+    "dhikr" -> localized("spirit_favorites_kind_dhikr")
+    else -> item.title.ifBlank { localized("loc_spiritjourneyhome_bugunun_okumasi") }
 }
 
 private fun cardIcon(kind: String): Int = when (kind) {

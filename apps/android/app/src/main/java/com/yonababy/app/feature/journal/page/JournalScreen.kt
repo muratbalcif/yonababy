@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.journal.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.ScreenTitle
@@ -208,9 +210,9 @@ private fun JournalEditor(
                 }
                 if (prepared < uris.size) {
                     photoSelectionError = if (prepared == 0) {
-                        "Fotoğraf hazırlanamadı. Lütfen JPEG, PNG veya desteklenen başka bir görsel seçip tekrar dene."
+                        localized("loc_journalscreen_fotograf_hazirlanamadi_lutfen_jpeg_png_veya_desteklenen_baska_bir")
                     } else {
-                        "${uris.size - prepared} görsel eklenemedi. Bir anıya en fazla 3 görsel eklenebilir."
+                        localized("loc_journalscreen_gorsel_eklenemedi_bir_aniya_en_fazla_3_gorsel_eklenebilir", uris.size - prepared)
                     }
                 }
             } finally {
@@ -275,7 +277,7 @@ private fun JournalEditor(
         }
         Text(stringResource(R.string.record_not_medical_follow_up_if), style = BodySmall, color = JournalMuted)
         if (state.stagedPreviews.isNotEmpty()) {
-            Text("${state.stagedPreviews.size} görsel seçildi. Görselleri yüklemek için Kaydet düğmesine dokun.", style = BodySmall, color = JournalInk)
+            Text(stringResource(R.string.loc_journalscreen_gorsel_secildi_gorselleri_yuklemek_icin_kaydet_dugmesine_dokun, state.stagedPreviews.size), style = BodySmall, color = JournalInk)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 state.stagedPreviews.forEach { JournalPhotoThumb(it, 64.dp, JournalPhotoCopy.chosen) }
             }
@@ -287,7 +289,7 @@ private fun JournalEditor(
         }
         Text(state.photoSummary.ifBlank { stringResource(R.string.photos_ultrasound_images_use_same_allowance) }, style = BodySmall, color = JournalMuted)
         if (state.hasStagedPhoto && state.selected != null && !busy) {
-            SecondaryButton("Seçilen fotoğrafları yüklemeyi tekrar dene", onClick = { onEvent(JournalEvent.AddPhoto) })
+            SecondaryButton(localized("loc_journalscreen_secilen_fotograflari_yuklemeyi_tekrar_dene"), onClick = { onEvent(JournalEvent.AddPhoto) })
         }
         if (state.hasStagedPhoto) {
             val note = when {

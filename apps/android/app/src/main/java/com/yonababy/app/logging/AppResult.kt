@@ -1,5 +1,7 @@
 package com.yonababy.app.logging
 
+import com.yonababy.core.watchface.localization.localized
+
 import com.yonababy.app.api.ApiException
 import java.io.IOException
 import java.net.SocketTimeoutException
@@ -54,12 +56,12 @@ fun ApiException.toAppError(): AppError {
         else -> httpErrorType(status)
     }
     val user = when (type) {
-        AppErrorType.Network -> "İnternet bağlantınızı kontrol edip tekrar deneyin."
-        AppErrorType.Server -> if (status == 429) "Çok fazla işlem yaptınız. Lütfen biraz bekleyin." else "Bir sorun oluştu. Lütfen biraz sonra tekrar deneyin."
-        AppErrorType.Parsing -> "Bir sorun oluştu. Lütfen biraz sonra tekrar deneyin."
-        AppErrorType.Unauthorized -> "Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın."
-        AppErrorType.Forbidden -> "Bu işlemi gerçekleştirme yetkiniz bulunmuyor."
-        else -> "Bir sorun oluştu. Lütfen biraz sonra tekrar deneyin."
+        AppErrorType.Network -> localized("loc_appresult_internet_baglantinizi_kontrol_edip_tekrar_deneyin")
+        AppErrorType.Server -> if (status == 429) localized("loc_appresult_cok_fazla_islem_yaptiniz_lutfen_biraz_bekleyin") else localized("loc_appresult_bir_sorun_olustu_lutfen_biraz_sonra_tekrar_deneyin")
+        AppErrorType.Parsing -> localized("loc_appresult_bir_sorun_olustu_lutfen_biraz_sonra_tekrar_deneyin")
+        AppErrorType.Unauthorized -> localized("loc_appresult_oturumunuzun_suresi_doldu_lutfen_tekrar_giris_yapin")
+        AppErrorType.Forbidden -> localized("loc_appresult_bu_islemi_gerceklestirme_yetkiniz_bulunmuyor")
+        else -> localized("loc_appresult_bir_sorun_olustu_lutfen_biraz_sonra_tekrar_deneyin")
     }
     val technical = message.orEmpty().ifBlank { if (status == null) "Unknown API error" else "HTTP $status" }
     return AppError(type, user, technical, status)

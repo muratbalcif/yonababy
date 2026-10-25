@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.pregnancy
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.BodySmall
@@ -58,10 +60,10 @@ fun PregnancyDateChooser(
     val today = LocalDate.now(ZoneId.of("Europe/Istanbul"))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            KindButton("Son adet tarihi", kind == "lastPeriod", enabled, Modifier.weight(1f)) {
+            KindButton(localized("loc_pregnancydatechooser_son_adet_tarihi"), kind == "lastPeriod", enabled, Modifier.weight(1f)) {
                 onKind("lastPeriod")
             }
-            KindButton("Tahmini doğum tarihi", kind == "due", enabled, Modifier.weight(1f)) {
+            KindButton(localized("loc_pregnancydatechooser_tahmini_dogum_tarihi"), kind == "due", enabled, Modifier.weight(1f)) {
                 onKind("due")
             }
         }
@@ -70,7 +72,7 @@ fun PregnancyDateChooser(
             color = MutedInk,
         )
         SecondaryButton(
-            if (date.isBlank()) "Tarih seç" else formatIsoDateTr(date),
+            if (date.isBlank()) localized("choose_date") else formatIsoDateTr(date),
             enabled = enabled,
         ) {
             val bounds = pregnancyDateBounds(kind, today)

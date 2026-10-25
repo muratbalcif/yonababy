@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - 'apps/android/app/src/main/java/com/yonababy/app/feature/journal/**'
+      - 'apps/android/app/src/main/res/values/**'
+      - 'apps/android/core/watchface/src/main/java/com/yonababy/core/watchface/localization/**'
+      - 'apps/android/core/watchface/src/main/res/values/**'
       - 'apps/android/app/src/test/java/com/yonababy/app/JournalPhotoConsentTest.kt'
       - 'apps/android/app/src/test/java/com/yonababy/app/JournalInspirationTest.kt'
       - 'apps/android/app/src/main/java/com/yonababy/app/feature/pregnancy/**'
@@ -31,6 +34,10 @@ jobs:
       - name: Run the journal domain tests without an Android SDK
         run: |
           mkdir -p "$RUNNER_TEMP/journal-tests/src/main/kotlin" "$RUNNER_TEMP/journal-tests/src/test/kotlin"
+          mkdir -p "$RUNNER_TEMP/journal-tests/src/test/resources"
+          cp apps/android/core/watchface/src/main/java/com/yonababy/core/watchface/localization/LocalizedStrings.kt "$RUNNER_TEMP/journal-tests/src/main/kotlin/"
+          cp apps/android/app/src/main/res/values/strings.xml "$RUNNER_TEMP/journal-tests/src/test/resources/"
+          cp apps/android/core/watchface/src/main/res/values/core_strings.xml "$RUNNER_TEMP/journal-tests/src/test/resources/"
           cp apps/android/app/src/main/java/com/yonababy/app/feature/journal/model/JournalInspiration.kt "$RUNNER_TEMP/journal-tests/src/main/kotlin/"
           cp apps/android/app/src/test/java/com/yonababy/app/JournalInspirationTest.kt "$RUNNER_TEMP/journal-tests/src/test/kotlin/"
           cp apps/android/app/src/main/java/com/yonababy/app/feature/journal/viewmodel/JournalPhotoSession.kt "$RUNNER_TEMP/journal-tests/src/main/kotlin/"

@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.pregnancy.components
 
+import com.yonababy.core.watchface.localization.localized
+
 import android.annotation.SuppressLint
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -250,7 +252,7 @@ private fun WeekChips(state: PregnancyUiState, onAction: (PregnancyUiAction) -> 
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    "$week", style = ButtonLabel,
+                    localized("loc_hometoday__2", week), style = ButtonLabel,
                     color = if (selected) SurfaceWhite else Ink,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                 )

@@ -1,5 +1,7 @@
 package com.yonababy.app.api
 
+import com.yonababy.core.watchface.localization.localized
+
 import com.yonababy.app.feature.auth.data.api.AuthApi
 import com.yonababy.app.feature.babyname.data.api.BabyNameApi
 import com.yonababy.app.feature.babyname.model.BabyNamePage
@@ -407,7 +409,7 @@ class YonababyApi @Inject constructor(
     private fun credentials(email: String, password: String) = CredentialsBody(email.trim().lowercase(), password)
 
     private suspend fun <T : Any> required(block: suspend () -> T?): T =
-        networkCall(block) ?: throw ApiException(null, "İşlem tamamlanamadı.")
+        networkCall(block) ?: throw ApiException(null, localized("loc_networkcall_islem_tamamlanamadi"))
 
     private suspend fun skip(block: suspend () -> Any?) {
         networkCall(block)

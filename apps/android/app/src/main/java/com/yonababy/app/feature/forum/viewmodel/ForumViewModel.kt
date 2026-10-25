@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.forum.viewmodel
 
+import com.yonababy.core.watchface.localization.localized
+
 import com.yonababy.app.feature.forum.state.ForumFields
 import com.yonababy.app.feature.forum.state.ForumPlace
 import com.yonababy.app.feature.forum.state.ForumTab
@@ -564,7 +566,7 @@ class ForumViewModel @Inject constructor(
     override fun publish(categoryId: String?, title: String, body: String) {
         if (stateFlow.value.busy) return
         val fields = ForumFields(
-            category = if (categoryId.isNullOrBlank()) "Kategori seç." else null,
+            category = if (categoryId.isNullOrBlank()) localized("loc_forumviewmodel_kategori_sec") else null,
             title = forumTitleError(title),
             body = forumBodyError(body),
         )
@@ -600,7 +602,7 @@ class ForumViewModel @Inject constructor(
     }
 
     fun rewardFailed() {
-        stateFlow.update { it.copy(message = "Reklam şu anda kullanılamıyor. İşlem sürdürüldü.") }
+        stateFlow.update { it.copy(message = localized("loc_forumviewmodel_reklam_su_anda_kullanilamiyor_islem_surduruldu")) }
         completeReward()
     }
 
@@ -657,13 +659,13 @@ class ForumViewModel @Inject constructor(
                 take { forum.deleteTopic(id) }
                 dropTopic(id)
                 if (!back()) loadHome()
-                stateFlow.update { it.copy(busy = false, topic = null, message = "Konu silindi.") }
+                stateFlow.update { it.copy(busy = false, topic = null, message = localized("loc_forumviewmodel_konu_silindi")) }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: ForumFailure) {
                 fail(error.error, missingTopic = error.error.type == AppErrorType.NotFound)
             } catch (_: Exception) {
-                fail(AppError(AppErrorType.Server, "İşlem tamamlanamadı.", "delete_topic"))
+                fail(AppError(AppErrorType.Server, localized("loc_networkcall_islem_tamamlanamadi"), "delete_topic"))
             }
         }
     }
@@ -728,7 +730,7 @@ class ForumViewModel @Inject constructor(
                     val root = current.replies.find { reply -> reply.id == id }
                     val replies = when {
                         root != null && root.replyCount > 0 -> current.replies.map { reply ->
-                            if (reply.id == id) reply.copy(body = "", status = "deleted", nickname = "Üye", targetNickname = null) else reply
+                            if (reply.id == id) reply.copy(body = "", status = "deleted", nickname = localized("loc_apimodels_uye"), targetNickname = null) else reply
                         }
                         root != null -> current.replies.filter { reply -> reply.id != id }
                         else -> current.replies.map { reply ->
@@ -739,14 +741,14 @@ class ForumViewModel @Inject constructor(
                     val threads = current.threads
                         .mapValues { (_, thread) -> thread.copy(items = thread.items.filter { reply -> reply.id != id }) }
                         .filterKeys { key -> replies.any { reply -> reply.id == key } }
-                    current.copy(busy = false, topic = topic, replies = replies, threads = threads, message = "Yanıt silindi.")
+                    current.copy(busy = false, topic = topic, replies = replies, threads = threads, message = localized("loc_forumviewmodel_yanit_silindi"))
                 }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: ForumFailure) {
                 fail(error.error)
             } catch (_: Exception) {
-                fail(AppError(AppErrorType.Server, "İşlem tamamlanamadı.", "delete_reply"))
+                fail(AppError(AppErrorType.Server, localized("loc_networkcall_islem_tamamlanamadi"), "delete_reply"))
             }
         }
     }
@@ -787,7 +789,7 @@ class ForumViewModel @Inject constructor(
             stateFlow.update { it.copy(busy = true, error = null) }
             try {
                 take { forum.report(target.type, target.id, reason, note.trim()) }
-                stateFlow.update { it.copy(busy = false, report = null, message = "Şikâyetin alındı.") }
+                stateFlow.update { it.copy(busy = false, report = null, message = localized("loc_forumviewmodel_sikayetin_alindi")) }
             } catch (error: ForumFailure) {
                 fail(error.error)
             }
@@ -808,7 +810,7 @@ class ForumViewModel @Inject constructor(
                 val intent = pending
                 pending = null
                 val previous = trail.removeLastOrNull() ?: ForumPlace.Home
-                stateFlow.update { it.copy(busy = false, nickname = saved, place = previous, message = "Rumuzun kaydedildi.") }
+                stateFlow.update { it.copy(busy = false, nickname = saved, place = previous, message = localized("loc_forumviewmodel_rumuzun_kaydedildi")) }
                 if (intent != null) resume(intent)
             } catch (error: ForumFailure) {
                 fail(error.error)
@@ -859,7 +861,7 @@ class ForumViewModel @Inject constructor(
     private fun postReply(body: String) {
         val topic = stateFlow.value.topic ?: return
         if (topic.status == "hidden") {
-            stateFlow.update { it.copy(error = "Bu konu yayından alındığı için yanıt yazılamaz.") }
+            stateFlow.update { it.copy(error = localized("loc_forumviewmodel_bu_konu_yayindan_alindigi_icin_yanit_yazilamaz")) }
             return
         }
         if (stateFlow.value.busy) return
@@ -1011,7 +1013,7 @@ class ForumViewModel @Inject constructor(
             return
         }
         if (missingTopic) {
-            stateFlow.update { it.copy(loading = false, busy = false, topicMissing = true, topic = null, replies = emptyList(), error = "Bu konu artık yok.") }
+            stateFlow.update { it.copy(loading = false, busy = false, topicMissing = true, topic = null, replies = emptyList(), error = localized("topic_no_longer_here")) }
             return
         }
         val field = forumErrorField(message)

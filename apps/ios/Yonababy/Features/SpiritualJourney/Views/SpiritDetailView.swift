@@ -14,14 +14,14 @@ struct SpiritDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if spirit.detailBusy && item?.id != contentId {
-                        ProgressView("Yükleniyor")
+                        ProgressView(L10n.homeviewYukleniyor)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     if let notice, item?.id != contentId {
                         Text(notice)
                             .font(YonababyFont.bodyLarge)
                             .foregroundStyle(YonababyColor.ink)
-                        Button("Tekrar dene") {
+                        Button(L10n.homeviewTekrarDene) {
                             Task { await load() }
                         }
                         .font(YonababyFont.button)
@@ -29,11 +29,11 @@ struct SpiritDetailView: View {
                     }
                     if let item, item.id == contentId {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(kindLabel(item).uppercased(with: Locale(identifier: "tr")))
+                            Text(kindLabel(item).uppercased(with: L10n.locale))
                                 .font(YonababyFont.button)
                                 .foregroundStyle(YonababyColor.fuchsia)
                                 .tracking(0.8)
-                            Text(item.title.isEmpty ? "İçerik" : item.title)
+                            Text(item.title.isEmpty ? L10n.spiritfavoritescopyIcerik : item.title)
                                 .font(YonababyFont.heroTitle)
                                 .foregroundStyle(YonababyColor.ink)
                         }
@@ -71,7 +71,7 @@ struct SpiritDetailView: View {
                     .foregroundStyle(YonababyColor.ink)
                     .frame(width: 44, height: 44)
             }
-            .accessibilityLabel("Geri")
+            .accessibilityLabel(L10n.hospitalbaglibraryviewGeri)
             .accessibilityIdentifier("spirit.detail.back")
             Text(barTitle(item))
                 .font(YonababyFont.cardTitle)
@@ -106,7 +106,7 @@ struct SpiritDetailView: View {
                         bodyText(shown)
                     }
                 } else if item.type == "ayet", item.arabicText?.nilIfEmpty == nil, item.body?.nilIfEmpty == nil {
-                    bodyText("Bu içerik şu anda görüntülenemiyor.")
+                    bodyText(L10n.spiritdetailviewBuIcerikSuAndaGoruntulenemiyor)
                 } else {
                     if item.type == "hadis" {
                         if let citation = SpiritReadingText.verseCitation(chapter: item.surahName, verse: item.ayahNumber) {
@@ -115,7 +115,7 @@ struct SpiritDetailView: View {
                                 .foregroundStyle(YonababyColor.muted)
                         }
                     } else {
-                        let place = [item.surahName?.nilIfEmpty, item.ayahNumber.map { "\($0). ayet" }]
+                        let place = [item.surahName?.nilIfEmpty, item.ayahNumber.map { L10n.spiritdetailviewAyet(String(describing: $0)) }]
                             .compactMap { $0 }
                             .joined(separator: " · ")
                         if !place.isEmpty {
@@ -174,7 +174,7 @@ struct SpiritDetailView: View {
         let rows = item.relatedHadiths ?? []
         if !rows.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text("İlgili Hadisler")
+                Text(L10n.spiritdetailviewIlgiliHadisler)
                     .font(YonababyFont.sectionTitle)
                     .foregroundStyle(YonababyColor.ink)
                 ForEach(rows, id: \.id) { row in
@@ -202,7 +202,7 @@ struct SpiritDetailView: View {
                     Image(systemName: "info.circle")
                         .font(YonababyFont.body)
                         .foregroundStyle(YonababyColor.muted)
-                    Text("Editoryal not")
+                    Text(L10n.spiritdetailviewEditoryalNot)
                         .font(YonababyFont.cardTitle)
                         .foregroundStyle(YonababyColor.muted)
                 }
@@ -222,7 +222,7 @@ struct SpiritDetailView: View {
             Button {
                 Task { await spirit.toggleFavorite(item.id) }
             } label: {
-                Label(saved ? "Favorilerden çıkar" : "Favorilere ekle", systemImage: saved ? "heart.fill" : "heart")
+                Label(saved ? L10n.spiritdetailviewFavorilerdenCikar : L10n.spiritdetailviewFavorilereEkle, systemImage: saved ? "heart.fill" : "heart")
                     .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.fuchsia)
                     .frame(maxWidth: .infinity, minHeight: 48)
@@ -234,7 +234,7 @@ struct SpiritDetailView: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("spirit.detail.favorite")
             ShareLink(item: shareText(item)) {
-                Label("Paylaş", systemImage: "square.and.arrow.up")
+                Label(L10n.guideviewPaylas, systemImage: "square.and.arrow.up")
                     .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.ink)
                     .frame(maxWidth: .infinity, minHeight: 48)
@@ -256,30 +256,30 @@ struct SpiritDetailView: View {
 }
 
 private func barTitle(_ item: SpiritCard?) -> String {
-    guard let item else { return "Manevi" }
-    if item.quranVerse != nil || item.type == "ayet" { return "Ayet" }
-    if item.type == "dua" { return "Dua" }
-    if item.type == "zikir" { return "Zikir" }
-    if item.type == "hadis" { return "Hadis" }
-    if item.title.localizedCaseInsensitiveContains("niyet") { return "Niyet" }
-    return "Manevi"
+    guard let item else { return L10n.yonababyappManevi }
+    if item.quranVerse != nil || item.type == "ayet" { return L10n.spiritualjourneymodelsAyet }
+    if item.type == "dua" { return L10n.spiritualjourneymodelsDua }
+    if item.type == "zikir" { return L10n.spiritualjourneymodelsZikir }
+    if item.type == "hadis" { return L10n.spiritfavoritescopyHadis }
+    if item.title.localizedCaseInsensitiveContains("niyet") { return L10n.spiritualjourneymodelsNiyet }
+    return L10n.yonababyappManevi
 }
 
 private func kindLabel(_ item: SpiritCard) -> String {
-    if item.quranVerse != nil || item.type == "ayet" { return "Bir ayet" }
-    if item.type == "dua" { return "Bir dua" }
-    if item.type == "zikir" { return "Zikir" }
-    if item.type == "hadis" { return "Hadis" }
-    if item.title.localizedCaseInsensitiveContains("niyet") { return "Bugünün niyeti" }
-    if item.type == "editorial" { return "Yazı" }
-    return "Manevi"
+    if item.quranVerse != nil || item.type == "ayet" { return L10n.spiritdetailviewBirAyet }
+    if item.type == "dua" { return L10n.spiritdetailviewBirDua }
+    if item.type == "zikir" { return L10n.spiritualjourneymodelsZikir }
+    if item.type == "hadis" { return L10n.spiritfavoritescopyHadis }
+    if item.title.localizedCaseInsensitiveContains("niyet") { return L10n.spiritualjourneyviewBugununNiyeti }
+    if item.type == "editorial" { return L10n.spiritfavoritescopyYazi }
+    return L10n.yonababyappManevi
 }
 
 private func reference(_ chapter: String?, _ verse: Int?) -> String {
     let name = chapter?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-    let titled = name.isEmpty ? "" : (name.hasSuffix("Suresi") ? name : "\(name) Suresi")
+    let titled = name.isEmpty ? "" : (name.hasSuffix("Suresi") ? name : L10n.spiritreadingtextSuresi(String(describing: name)))
     if let verse {
-        return titled.isEmpty ? "\(verse). Ayet" : "\(titled) · \(verse). Ayet"
+        return titled.isEmpty ? L10n.spiritdetailviewAyete7d54c(String(describing: verse)) : L10n.spiritdetailviewAyetfef4b2(String(describing: titled), String(describing: verse))
     }
     return titled
 }
@@ -287,10 +287,10 @@ private func reference(_ chapter: String?, _ verse: Int?) -> String {
 private func editorial(_ item: SpiritCard) -> [String] {
     var lines: [String] = []
     if let meal = SpiritReadingText.plain(item.mealSource).nilIfEmpty {
-        lines.append("Meal kaynağı: \(meal). Bu meal tek yorum değildir.")
+        lines.append(L10n.spiritdetailviewMealKaynagiBuMealTekYorumDegildir(String(describing: meal)))
     }
     if item.quranVerse != nil {
-        lines.append("Kaynak: Quran Foundation")
+        lines.append(L10n.spiritdetailviewKaynakQuranFoundation)
     }
     for source in item.sources ?? [] {
         let line = [source.title, source.organization].compactMap { SpiritReadingText.plain($0).nilIfEmpty }.joined(separator: " · ")
@@ -304,7 +304,7 @@ private func editorial(_ item: SpiritCard) -> [String] {
 private func shareText(_ item: SpiritCard) -> String {
     let citation = item.type == "hadis"
         ? SpiritReadingText.verseCitation(chapter: item.surahName, verse: item.ayahNumber)
-        : [item.surahName, item.surahNumber.map(String.init), item.ayahNumber.map { "ayet \($0)" }]
+        : [item.surahName, item.surahNumber.map(String.init), item.ayahNumber.map { L10n.spiritdetailviewAyet0ada93(String(describing: $0)) }]
             .compactMap { $0?.nilIfEmpty }
             .joined(separator: " ")
             .nilIfEmpty
@@ -316,7 +316,7 @@ private func shareText(_ item: SpiritCard) -> String {
         SpiritReadingText.plain(item.body),
     ]
     if let meal = SpiritReadingText.plain(item.mealSource).nilIfEmpty {
-        parts.append("Meal kaynağı: \(meal). Bu meal tek yorum değildir.")
+        parts.append(L10n.spiritdetailviewMealKaynagiBuMealTekYorumDegildir(String(describing: meal)))
     }
     let sources = (item.sources ?? []).map { source in
         [source.title, source.organization, source.url].compactMap { SpiritReadingText.plain($0).nilIfEmpty }.joined(separator: " · ")

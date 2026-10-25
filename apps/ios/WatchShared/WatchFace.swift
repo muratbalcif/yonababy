@@ -139,9 +139,9 @@ enum WatchFaceRules {
 
     static func remainingLine(_ days: Int?) -> String? {
         guard let days else { return nil }
-        if days > 0 { return "Doğuma \(days) gün kaldı" }
-        if days == 0 { return "Tahmini doğum günü" }
-        return "Tahmini doğum tarihi geçti"
+        if days > 0 { return L10n.watchfaceDogumaGunKaldi(String(describing: days)) }
+        if days == 0 { return L10n.watchfaceTahminiDogumGunu }
+        return L10n.watchfaceTahminiDogumTarihiGecti
     }
 
     static func receive(current: WatchFace?, envelope: WatchEnvelope) -> WatchDisk {
@@ -179,11 +179,11 @@ enum WatchFaceRules {
     static func spiritLines(_ face: WatchFace?, now: Date = Date()) -> [(title: String, body: String)] {
         guard let face, face.spiritDay == istanbulDay(now: now) else { return [] }
         let rows = [
-            ("Niyet", face.intention),
-            ("Dua", face.prayer),
-            ("Ayet", face.verse),
-            ("Bugün Düşün", face.thought),
-            ("Küçük Adım", face.step ?? ""),
+            (L10n.spiritualjourneymodelsNiyet, face.intention),
+            (L10n.spiritualjourneymodelsDua, face.prayer),
+            (L10n.spiritualjourneymodelsAyet, face.verse),
+            (L10n.watchfaceBugunDusun, face.thought),
+            (L10n.spiritualjourneymodelsKucukAdim, face.step ?? ""),
         ]
         return rows.filter { !$0.1.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     }
@@ -199,12 +199,12 @@ enum WatchFaceRules {
         let iso = ISO8601DateFormatter().string(from: now)
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Europe/Istanbul") ?? .current
-        let names = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"]
+        let names = [L10n.watchfaceOca, L10n.watchfaceSub, L10n.watchfaceMar, L10n.watchfaceNis, L10n.watchfaceMay, L10n.watchfaceHaz, L10n.watchfaceTem, L10n.watchfaceAgu, L10n.watchfaceEyl, L10n.watchfaceEki, L10n.watchfaceKas, L10n.calendarMonthDecemberShort]
         let month = calendar.component(.month, from: now)
         let day = calendar.component(.day, from: now)
         let hour = calendar.component(.hour, from: now)
         let minute = calendar.component(.minute, from: now)
-        let label = String(format: "Son güncelleme %d %@ %02d:%02d", day, names[month - 1], hour, minute)
+        let label = String(format: L10n.watchfaceSonGuncellemeD02d02d, day, names[month - 1], hour, minute)
         return (iso, label)
     }
 }
@@ -237,7 +237,7 @@ func watchSummary(_ face: WatchFace?) -> WatchSummary {
         return WatchSummary(kind: .empty, weekTitle: nil, detail: nil, progress: 0, progressPercent: 0, remaining: nil, development: "", syncedLabel: "", weekNumber: nil, daysRemaining: nil)
     }
     if face.pregnancyStatus == "born" {
-        return WatchSummary(kind: .born, weekTitle: nil, detail: nil, progress: 0, progressPercent: 0, remaining: nil, development: "Hamilelik anıların duruyor.", syncedLabel: face.syncedLabel, weekNumber: nil, daysRemaining: nil)
+        return WatchSummary(kind: .born, weekTitle: nil, detail: nil, progress: 0, progressPercent: 0, remaining: nil, development: L10n.watchfaceHamilelikAnilarinDuruyor, syncedLabel: face.syncedLabel, weekNumber: nil, daysRemaining: nil)
     }
     guard let week = face.week, let day = face.day else {
         return WatchSummary(kind: .needsDate, weekTitle: nil, detail: nil, progress: 0, progressPercent: 0, remaining: nil, development: "", syncedLabel: face.syncedLabel, weekNumber: nil, daysRemaining: nil)
@@ -245,12 +245,12 @@ func watchSummary(_ face: WatchFace?) -> WatchSummary {
     let progress = WatchFaceRules.progress(week: week, day: day)
     let percent = Int((progress * 100).rounded())
     let development = face.developmentMissing || face.development.isEmpty
-        ? "Bu haftaya ait gelişim bilgisi şu anda bulunmuyor."
+        ? L10n.homemodelsBuHaftayaAitGelisimBilgisiSuAndaBulunmuyor
         : face.development
     return WatchSummary(
         kind: .pregnant,
-        weekTitle: "\(week). Hafta",
-        detail: "\(week) hafta \(day) gün",
+        weekTitle: L10n.babyviewHaftab922ed(String(describing: week)),
+        detail: L10n.watchfaceHaftaGun(String(describing: week), String(describing: day)),
         progress: progress,
         progressPercent: percent,
         remaining: WatchFaceRules.remainingLine(face.daysRemaining),
@@ -258,7 +258,7 @@ func watchSummary(_ face: WatchFace?) -> WatchSummary {
         syncedLabel: face.syncedLabel,
         weekNumber: String(week),
         daysRemaining: face.daysRemaining,
-        mark: "\(week)+\(day)",
+        mark: L10n.watchfaceFormattedValue(String(describing: week), String(describing: day)),
         length: blank(face.length),
         weight: blank(face.weight)
     )

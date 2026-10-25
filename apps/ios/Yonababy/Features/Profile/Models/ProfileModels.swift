@@ -101,16 +101,16 @@ enum ProfileLoad: Equatable {
 }
 
 enum ProfileCopy {
-    static let guest = "Misafir oturumu bu hesapta durur. Gebelik, anı ve tercihler bu misafir kaydına bağlıdır. E-posta ve parola bu oturumda yok."
-    static let registered = "Gebelik yolculuğundaki bilgilerini buradan yönetebilirsin."
-    static let missingPregnancy = "Kayıtlı gebelik tarihi yok."
-    static let deletionNote = "Hesap silme bir taleptir; hesap bu ekrandan silinmez."
-    static let deletionSent = "Silme talebi alındı. Hesap hemen silinmez."
-    static let sessionHeld = "Bağlantı kurulamadı. Oturum duruyor."
+    static let guest = L10n.profilemodelsMisafirOturumuBuHesaptaDururGebelikAniVe
+    static let registered = L10n.profilemodelsGebelikYolculugundakiBilgileriniBuradanYonetebilirsin
+    static let missingPregnancy = L10n.babyviewKayitliGebelikTarihiYok
+    static let deletionNote = L10n.profilemodelsHesapSilmeBirTaleptirHesapBuEkrandanSilinmez
+    static let deletionSent = L10n.profilemodelsSilmeTalebiAlindiHesapHemenSilinmez
+    static let sessionHeld = L10n.appmodelBaglantiKurulamadiOturumDuruyor
 
     static func nameError(_ value: String) -> String? {
         if value.trimmingCharacters(in: .whitespacesAndNewlines).count > 80 {
-            return "Görünen ad en fazla 80 karakter olabilir."
+            return L10n.profilemodelsGorunenAdEnFazla80KarakterOlabilir
         }
         return nil
     }
@@ -123,20 +123,20 @@ enum ProfileCopy {
 
     static func verification(_ verified: Bool?) -> String? {
         switch verified {
-        case true: "E-posta doğrulanmış."
-        case false: "E-posta henüz doğrulanmamış."
+        case true: L10n.profilemodelsEPostaDogrulanmis
+        case false: L10n.profilemodelsEPostaHenuzDogrulanmamis
         case nil: nil
         }
     }
 
     static func deletionStatus(_ status: String) -> String {
         switch status {
-        case "pending": "Silme talebi bekliyor."
-        case "in_progress": "Silme talebi işleniyor."
-        case "completed": "Silme talebi tamamlandı."
-        case "rejected": "Silme talebi reddedildi."
-        case "cancelled": "Silme talebi iptal edildi."
-        default: "Silme talebi: \(status)"
+        case "pending": L10n.profilemodelsSilmeTalebiBekliyor
+        case "in_progress": L10n.profilemodelsSilmeTalebiIsleniyor
+        case "completed": L10n.profilemodelsSilmeTalebiTamamlandi
+        case "rejected": L10n.profilemodelsSilmeTalebiReddedildi
+        case "cancelled": L10n.profilemodelsSilmeTalebiIptalEdildi
+        default: L10n.profilemodelsSilmeTalebi(String(describing: status))
         }
     }
 }

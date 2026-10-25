@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.profile.model
 
+import com.yonababy.core.watchface.localization.localized
+
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import java.util.Locale
@@ -21,10 +23,10 @@ fun joinProfileName(given: String, family: String): String =
 
 fun profileNameError(given: String, family: String): String? {
     if (given.any { it.code < 32 } || family.any { it.code < 32 }) {
-        return "Ad geçersiz karakter içeriyor."
+        return localized("loc_profileinput_ad_gecersiz_karakter_iceriyor")
     }
     if (joinProfileName(given, family).length > 80) {
-        return "Ad ve soyad birlikte en fazla 80 karakter olabilir."
+        return localized("loc_profileinput_ad_ve_soyad_birlikte_en_fazla_80_karakter_olabilir")
     }
     return null
 }
@@ -37,18 +39,18 @@ fun profileMonogram(name: String): String {
 fun showsSignOut(role: String?): Boolean = !role.isNullOrBlank() && role != "guest"
 
 fun emailVerificationLabel(verified: Boolean?): String? = when (verified) {
-    true -> "E-posta doğrulandı."
-    false -> "E-posta doğrulama adımı bu sürümde yok. Adres değiştirilmez."
+    true -> localized("loc_profileinput_e_posta_dogrulandi")
+    false -> localized("loc_profileinput_e_posta_dogrulama_adimi_bu_surumde_yok_adres_degistirilmez")
     null -> null
 }
 
 fun displayNameError(value: String): String? {
     val name = value.trim()
     if (name.length > 80) {
-        return "Görünen ad en fazla 80 karakter olabilir."
+        return localized("loc_profileinput_gorunen_ad_en_fazla_80_karakter_olabilir")
     }
     if (name.any { it.code < 32 }) {
-        return "Görünen ad geçersiz karakter içeriyor."
+        return localized("loc_profileinput_gorunen_ad_gecersiz_karakter_iceriyor")
     }
     return null
 }
@@ -56,8 +58,8 @@ fun displayNameError(value: String): String? {
 fun pregnancyDateError(value: String): String? {
     return try {
         val parsed = LocalDate.parse(value)
-        if (parsed.toString() == value) null else "Bu tarih geçerli değil."
+        if (parsed.toString() == value) null else localized("loc_birthdate_bu_tarih_gecerli_degil")
     } catch (_: DateTimeParseException) {
-        "Bu tarih geçerli değil."
+        localized("loc_birthdate_bu_tarih_gecerli_degil")
     }
 }

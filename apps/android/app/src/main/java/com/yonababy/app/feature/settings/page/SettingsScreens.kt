@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.settings.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.ScreenTitle
@@ -226,7 +228,7 @@ fun PasswordChangeScreen(state: UiState, onSave: (String, String, String) -> Uni
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (state.busy) Text("Kaydediliyor.", style = BodyLarge, color = MutedInk)
+        if (state.busy) Text(stringResource(R.string.loc_settingsscreens_kaydediliyor), style = BodyLarge, color = MutedInk)
         OutlinedTextField(
             current,
             { current = it },
@@ -353,7 +355,7 @@ fun NotificationSettingsScreen(
          tokenError?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }*/
         NoticeOsNote(asked)
         SecondaryButton(
-            if (unreadCount > 0) "Gelen bildirimler ($unreadCount)" else "Gelen bildirimler",
+            if (unreadCount > 0) localized("loc_settingsscreens_gelen_bildirimler", unreadCount) else localized("loc_settingsscreens_gelen_bildirimler_2"),
             onClick = onInbox
         )
         Row(
@@ -466,20 +468,20 @@ fun AppPreferencesScreen(
             stringResource(R.string.app_language_turkish_light_theme_used), style = BodyLarge,
             color = MutedInk
         )
-        preferenceRow("Gelişim", state.preferences.growth, state.busy) {
+        preferenceRow(localized("loc_settingsscreens_gelisim"), state.preferences.growth, state.busy) {
             onPreference(
                 "growth",
                 it
             )
         }
         preferenceRow(
-            "Manevi içerik",
+            localized("loc_settingsscreens_manevi_icerik"),
             state.preferences.spirit,
             state.busy
         ) { onPreference("spirit", it) }
-        preferenceRow("Bakım", state.preferences.care, state.busy) { onPreference("care", it) }
+        preferenceRow(localized("loc_settingsscreens_bakim"), state.preferences.care, state.busy) { onPreference("care", it) }
         preferenceRow(
-            "Anı defteri",
+            localized("memory_book"),
             state.preferences.journal,
             state.busy
         ) { onPreference("journal", it) }
@@ -575,26 +577,26 @@ fun PrivacyScreen(
 @Composable
 fun SupportScreen() {
     val questions = listOf(
-        "Gebelik haftam nasıl hesaplanıyor?" to
-                "Gebelik haftası, uygulamaya girdiğin gebelik tarihine göre hesaplanır. Hafta ve gün bilgisi ana ekranda ve profilindeki gebelik kartında gösterilir.",
-        "Tahmini doğum tarihi nasıl belirleniyor?" to
-                "Tahmini doğum tarihi, gebelik bilgilerindeki tarihten hesaplanır ve profilindeki gebelik yolculuğu kartında gösterilir.",
-        "Misafir olarak uygulamayı kullanabilir miyim?" to
-                "Evet. Hesap oluşturmadan misafir olarak devam edebilir ve temel gebelik deneyimini kullanabilirsin. Daha sonra hesap oluşturabilirsin.",
-        "Gebelik bilgilerimi değiştirebilir miyim?" to
-                "Evet. Profil ekranındaki Gebelik bilgileri bölümünden mevcut gebelik bilgilerini düzenleyebilirsin.",
-        "İçerik tercihlerini değiştirebilir miyim?" to
-                "Evet. Ayarlar > Uygulama tercihleri bölümünden gelişim, manevi içerik, bakım ve anı defteri tercihlerini değiştirebilirsin.",
-        "Manevi içerikleri kapatabilir miyim?" to
-                "Evet. Uygulama tercihleri bölümündeki Manevi içerik seçeneğini kapatarak bu içerikleri kişiselleştirebilirsin.",
-        "Eşimi nasıl davet ederim?" to
-                "Profil ekranındaki Eşini davet et alanından eş paylaşımı akışına ulaşabilirsin. Bu özellik yalnızca eş paylaşımı için tasarlanmıştır.",
-        "Hesabımı nasıl silebilirim?" to
-                "Ayarlar > Hesap ve güvenlik bölümündeki Hesap silme talebi üzerinden silme talebi oluşturabilirsin. Hesap bu ekrandan doğrudan silinmez.",
-        "Bildirimleri kapatabilir miyim?" to
-                "Evet. Ayarlar > Bildirimler bölümünden günlük içerik bildirimini kapatabilir veya bildirim saatini değiştirebilirsin.",
-        "yonababy tıbbi danışmanlık verir mi?" to
-                "Hayır. yonababy bir sağlık hizmeti veya dinî otorite değildir. Uygulamadaki bilgiler profesyonel sağlık hizmetinin yerine geçmez."
+        localized("loc_settingsscreens_gebelik_haftam_nasil_hesaplaniyor") to
+                localized("loc_settingsscreens_gebelik_haftasi_uygulamaya_girdigin_gebelik_tarihine_gore_hesapla"),
+        localized("loc_settingsscreens_tahmini_dogum_tarihi_nasil_belirleniyor") to
+                localized("loc_settingsscreens_tahmini_dogum_tarihi_gebelik_bilgilerindeki_tarihten_hesaplanir_v"),
+        localized("loc_settingsscreens_misafir_olarak_uygulamayi_kullanabilir_miyim") to
+                localized("loc_settingsscreens_evet_hesap_olusturmadan_misafir_olarak_devam_edebilir_ve_temel_ge"),
+        localized("loc_settingsscreens_gebelik_bilgilerimi_degistirebilir_miyim") to
+                localized("loc_settingsscreens_evet_profil_ekranindaki_gebelik_bilgileri_bolumunden_mevcut_gebel"),
+        localized("loc_settingsscreens_icerik_tercihlerini_degistirebilir_miyim") to
+                localized("loc_settingsscreens_evet_ayarlar_uygulama_tercihleri_bolumunden_gelisim_manevi_icerik"),
+        localized("loc_settingsscreens_manevi_icerikleri_kapatabilir_miyim") to
+                localized("loc_settingsscreens_evet_uygulama_tercihleri_bolumundeki_manevi_icerik_secenegini_kap"),
+        localized("loc_settingsscreens_esimi_nasil_davet_ederim") to
+                localized("loc_settingsscreens_profil_ekranindaki_esini_davet_et_alanindan_es_paylasimi_akisina_"),
+        localized("loc_settingsscreens_hesabimi_nasil_silebilirim") to
+                localized("loc_settingsscreens_ayarlar_hesap_ve_guvenlik_bolumundeki_hesap_silme_talebi_uzerinde"),
+        localized("loc_settingsscreens_bildirimleri_kapatabilir_miyim") to
+                localized("loc_settingsscreens_evet_ayarlar_bildirimler_bolumunden_gunluk_icerik_bildirimini_kap"),
+        localized("loc_settingsscreens_yonababy_tibbi_danismanlik_verir_mi") to
+                localized("loc_settingsscreens_hayir_yonababy_bir_saglik_hizmeti_veya_dini_otorite_degildir_uygu")
     )
 
     var expandedIndex by rememberSaveable { mutableIntStateOf(-1) }
@@ -642,7 +644,7 @@ fun SupportScreen() {
                             color = Ink,
                         )
                         Text(
-                            if (expanded) "−" else "+", style = ScreenTitle,
+                            if (expanded) localized("loc_settingsscreens_") else localized("loc_settingsscreens__2"), style = ScreenTitle,
                             color = Clay,
                         )
                     }
@@ -671,8 +673,8 @@ fun AboutScreen() {
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("yonababy", style = BodyLarge, color = Ink)
-        Text("Sürüm ${BuildConfig.VERSION_NAME}", style = BodyLarge, color = MutedInk)
+        Text(stringResource(R.string.loc_settingsscreens_yonababy), style = BodyLarge, color = Ink)
+        Text(stringResource(R.string.loc_settingsscreens_surum, BuildConfig.VERSION_NAME), style = BodyLarge, color = MutedInk)
         Text(
             stringResource(R.string.not_health_service_religious_authority), style = BodyLarge,
             color = MutedInk

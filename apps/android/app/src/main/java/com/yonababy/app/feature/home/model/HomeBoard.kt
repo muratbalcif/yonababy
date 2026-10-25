@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.home.model
 
+import com.yonababy.core.watchface.localization.localized
+
 import com.yonababy.app.feature.daily.model.DailyItem
 import com.yonababy.app.feature.journal.model.JournalEntry
 import com.yonababy.app.feature.pregnancy.model.approachingBirth
@@ -33,10 +35,10 @@ private val homeCards = setOf("pregnancy", "development", "spirit", "journal", "
 fun homeShowsCard(id: String): Boolean = id in homeCards
 
 fun homeGreeting(hour: Int): String = when (hour) {
-    in 5..11 -> "Günaydın"
-    in 12..17 -> "İyi günler"
-    in 18..21 -> "İyi akşamlar"
-    else -> "İyi geceler"
+    in 5..11 -> localized("loc_homeboard_gunaydin")
+    in 12..17 -> localized("loc_homeboard_iyi_gunler")
+    in 18..21 -> localized("loc_homeboard_iyi_aksamlar")
+    else -> localized("loc_homeboard_iyi_geceler")
 }
 
 fun homeHello(greeting: String, name: String?): String {
@@ -66,9 +68,9 @@ fun homeWeekLine(week: Int?, day: Int?): String? {
         return null
     }
     if (day == 0) {
-        return "$week. hafta"
+        return localized("loc_screenchrome_hafta", week)
     }
-    return "$week hafta + $day gün"
+    return localized("loc_homeboard_hafta_gun", week, day)
 }
 
 fun homeDevelopmentFailed(note: String?): Boolean {
@@ -96,10 +98,10 @@ fun homeSpiritPick(journey: SpiritJourney?): SpiritItem? {
 }
 
 fun homeSpiritKind(item: SpiritItem): String = when {
-    item.type == "ayet" || item.quranVerse != null -> "Bir Ayet"
-    item.type == "dua" -> "Bir Dua"
-    item.type == "zikir" -> "Bir Zikir"
-    else -> "Bugünün durağın"
+    item.type == "ayet" || item.quranVerse != null -> localized("verse")
+    item.type == "dua" -> localized("loc_homeboard_bir_dua")
+    item.type == "zikir" -> localized("loc_homeboard_bir_zikir")
+    else -> localized("loc_homeboard_bugunun_duragin")
 }
 
 fun homeSpiritArabic(item: SpiritItem): String {

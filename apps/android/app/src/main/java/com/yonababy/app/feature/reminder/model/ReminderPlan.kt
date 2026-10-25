@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.reminder.model
 
+import com.yonababy.core.watchface.localization.localized
+
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -22,23 +24,23 @@ data class ReminderPlan(
 data class ReminderSlot(val date: String, val time: String)
 
 fun reminderTypeLabel(type: String): String = when (type) {
-    "appointment" -> "Doktor randevusu"
-    "checkup" -> "Kontrol günü"
-    "ultrasound" -> "Ultrason randevusu"
-    "journal" -> "Deftere not"
-    "moment" -> "Özel bir an"
-    "water" -> "Su molası"
-    "rest" -> "Dinlenme"
-    "walk" -> "Kısa yürüyüş"
-    "care" -> "Kişisel bakım"
-    "note" -> "Günlük not"
-    "spirit" -> "Manevi okuma"
-    else -> "Kendi hatırlatmam"
+    "appointment" -> localized("loc_reminderplan_doktor_randevusu")
+    "checkup" -> localized("loc_reminderplan_kontrol_gunu")
+    "ultrasound" -> localized("loc_reminderplan_ultrason_randevusu")
+    "journal" -> localized("loc_reminderplan_deftere_not")
+    "moment" -> localized("loc_reminderplan_ozel_bir_an")
+    "water" -> localized("loc_reminderplan_su_molasi")
+    "rest" -> localized("loc_reminderplan_dinlenme")
+    "walk" -> localized("loc_reminderplan_kisa_yuruyus")
+    "care" -> localized("loc_reminderplan_kisisel_bakim")
+    "note" -> localized("loc_reminderplan_gunluk_not")
+    "spirit" -> localized("loc_reminderplan_manevi_okuma")
+    else -> localized("loc_reminderplan_kendi_hatirlatmam")
 }
 
 fun reminderRecurrenceLabel(plan: ReminderPlan): String = when (plan.recurrenceType) {
-    "daily" -> "Her gün ${plan.time}"
-    "weekly", "custom" -> "Seçili günler ${plan.time}"
+    "daily" -> localized("loc_reminderplan_her_gun", plan.time)
+    "weekly", "custom" -> localized("loc_reminderplan_secili_gunler", plan.time)
     else -> plan.onceDate?.let { "$it ${plan.time}" } ?: plan.time
 }
 

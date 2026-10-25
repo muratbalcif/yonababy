@@ -1,15 +1,15 @@
 import Foundation
 
 enum DhikrCatalog {
-    static let names = ["Subhanallah", "Elhamdulillah", "Allahu Ekber", "La ilahe illallah", "Salavat", "Estağfirullah"]
+    static let names = DhikrClockRules.names
     static let targets = [33, 99, 100, 1000]
-    static let nameEmpty = "Zikir adını girin."
-    static let nameShort = "Zikir adı en az 2 karakter olmalı."
-    static let nameLong = "Zikir adı en fazla 60 karakter olabilir."
-    static let nameDuplicate = "Bu zikir zaten eklenmiş."
-    static let customLimit = "En fazla 40 zikir ekleyebilirsin."
-    static let targetInvalid = "Hedef 33, 99, 100 veya 1000 olabilir."
-    static let storeFailed = "Sayaç kaydedilemedi."
+    static let nameEmpty = L10n.dhikrmodelsZikirAdiniGirin
+    static let nameShort = L10n.dhikrmodelsZikirAdiEnAz2KarakterOlmali
+    static let nameLong = L10n.dhikrmodelsZikirAdiEnFazla60KarakterOlabilir
+    static let nameDuplicate = L10n.dhikrmodelsBuZikirZatenEklenmis
+    static let customLimit = L10n.dhikrmodelsEnFazla40ZikirEkleyebilirsin
+    static let targetInvalid = L10n.dhikrmodelsHedef3399100Veya1000Olabilir
+    static let storeFailed = L10n.dhikrmodelsSayacKaydedilemedi
 
     static func clean(_ name: String) -> String {
         name.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\r", with: " ").trimmingCharacters(in: .whitespacesAndNewlines)

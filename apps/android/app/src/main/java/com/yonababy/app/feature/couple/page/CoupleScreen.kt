@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.couple.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.SectionTitle
@@ -69,7 +71,7 @@ fun CoupleScreen(
                 PrimaryButton(stringResource(R.string.create_account), onClick = onRegister)
             }
             status?.ownedStatus == "pending" -> {
-                Text("Davet bekliyor: ${status.invitedEmail ?: ""}", style = BodyLarge, color = Ink)
+                Text(stringResource(R.string.loc_couplescreen_davet_bekliyor, status.invitedEmail ?: ""), style = BodyLarge, color = Ink)
                 if (state.mailSent) {
                     Text(stringResource(R.string.invitation_email_was_sent), style = BodySmall, color = MutedInk)
                 }
@@ -99,15 +101,15 @@ fun CoupleScreen(
             }
             status != null && state.preview != null -> {
                 val preview = state.preview!!
-                Text("${preview.ownerName} gebeliğine katılacaksın.", style = SectionTitle, color = Ink)
-                preview.week?.let { Text("$it. hafta, ${preview.day ?: 0}. gün", style = BodyLarge, color = MutedInk) }
+                Text(stringResource(R.string.loc_couplescreen_gebeligine_katilacaksin, preview.ownerName), style = SectionTitle, color = Ink)
+                preview.week?.let { Text(stringResource(R.string.loc_pregnancysessionviewmodel_hafta_gun, it, preview.day ?: 0), style = BodyLarge, color = MutedInk) }
                 Text(preview.scope, style = BodyLarge, color = MutedInk)
                 PrimaryButton(stringResource(R.string.agree)) { actions.accept() }
-                SecondaryButton("Reddet") { actions.decline() }
+                SecondaryButton(localized("loc_couplescreen_reddet")) { actions.decline() }
             }
             status != null -> {
                 Text(stringResource(R.string.partners_email_address), style = CardTitle, color = Ink)
-                OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("E-posta") }, singleLine = true)
+                OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text(stringResource(R.string.loc_accountscreens_e_posta)) }, singleLine = true)
                 OutlinedTextField(message, { message = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text(stringResource(R.string.short_note_optional)) })
                 PrimaryButton(stringResource(R.string.create_invitation), enabled = !state.loading) { actions.invite(email, message) }
                 Text(stringResource(R.string.if_received_code), style = CardTitle, color = Ink)
@@ -141,14 +143,14 @@ private fun SharedSpace(
     }
     val week = space.week
     Text(
-        if (week == null) "Gebelik haftası henüz yok." else "$week. hafta, ${space.day ?: 0}. gün",
+        if (week == null) localized("loc_couplescreen_gebelik_haftasi_henuz_yok") else localized("loc_pregnancysessionviewmodel_hafta_gun", week, space.day ?: 0),
         style = SectionTitle,
         color = Ink,
     )
-    space.dueDate?.let { Text("Tahmini doğum: $it", style = BodyLarge, color = MutedInk) }
+    space.dueDate?.let { Text(stringResource(R.string.home_due_line, it), style = BodyLarge, color = MutedInk) }
     if (week != null) SecondaryButton(stringResource(R.string.baby_development)) { onWeek(week) }
     SecondaryButton(stringResource(R.string.spiritual_readings), onClick = onSpirit)
-    space.dailyTitle?.let { Text("Günün içeriği: $it", style = BodyLarge, color = Ink) }
+    space.dailyTitle?.let { Text(stringResource(R.string.loc_couplescreen_gunun_icerigi, it), style = BodyLarge, color = Ink) }
     Text(stringResource(R.string.memory_book), style = SectionTitle, color = Ink)
     if (space.journal.isEmpty()) Text(stringResource(R.string.no_memories_yet), style = BodyLarge, color = MutedInk)
     space.journal.forEach { Text(it.title, style = BodyLarge, color = Ink) }
@@ -162,9 +164,9 @@ private fun SharedSpace(
     SecondaryButton(stringResource(R.string.add_shared_memory)) { actions.addMemory(note) }
     Text(stringResource(R.string.shared_reminders), style = SectionTitle, color = Ink)
     if (space.reminders.isEmpty()) Text(stringResource(R.string.no_shared_reminder_yet), style = BodyLarge, color = MutedInk)
-    space.reminders.forEach { Text("${it.title} ${it.body}".trim(), style = BodyLarge, color = Ink) }
+    space.reminders.forEach { Text(stringResource(R.string.loc_homelayout_, it.title, it.body).trim(), style = BodyLarge, color = Ink) }
     OutlinedTextField(reminderTitle, onReminderTitle, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text(stringResource(R.string.title)) }, singleLine = true)
     OutlinedTextField(reminderDate, onReminderDate, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text(stringResource(R.string.date_yyyy_mm_dd)) }, singleLine = true)
-    OutlinedTextField(reminderTime, onReminderTime, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Saat") }, singleLine = true)
+    OutlinedTextField(reminderTime, onReminderTime, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text(stringResource(R.string.loc_reminderscreen_saat)) }, singleLine = true)
     SecondaryButton(stringResource(R.string.add_shared_reminder)) { actions.addReminder(reminderTitle, reminderDate, reminderTime) }
 }

@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.prenatal.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import android.net.Uri
 import android.app.DatePickerDialog
 import java.time.LocalDate
@@ -121,7 +123,7 @@ fun PrenatalScreen(state: PrenatalUi, actions: PrenatalActions, onBack: () -> Un
                     Text(message, style = Body, color = Fuchsia)
                     if (board == null && !state.loading) {
                         TextButton(onClick = actions::load) {
-                            Text("Tekrar dene", color = Fuchsia)
+                            Text(stringResource(R.string.common_retry), color = Fuchsia)
                         }
                     }
                 }
@@ -200,7 +202,7 @@ private fun PrenatalDetail(item: PrenatalItem, english: Boolean, actions: Prenat
         if (uri == null || id == null) return@rememberLauncherForActivityResult
         scope.launch {
             val file = readDocument(context, uri)
-            if (file == null) { fileError = "PDF, JPEG veya PNG biçiminde, en fazla 8 MB dosya seçin."; return@launch }
+            if (file == null) { fileError = localized("loc_prenatalscreen_pdf_jpeg_veya_png_biciminde_en_fazla_8_mb_dosya_secin"); return@launch }
             fileError = null
             actions.attach(item, file.bytes, file.mime, file.name)
         }
@@ -228,9 +230,9 @@ private fun PrenatalDetail(item: PrenatalItem, english: Boolean, actions: Prenat
                     }
                 }
                 TextButton(onClick = { pickPrenatalDate(context, appointment) { appointment = it } }) {
-                    Text(stringResource(R.string.prenatal_appointment) + ": " + appointment.take(10).ifBlank { "Tarih seç" }, color = Fuchsia)
+                    Text(stringResource(R.string.prenatal_appointment) + localized("loc_prenatalscreen_") + appointment.take(10).ifBlank { localized("choose_date") }, color = Fuchsia)
                 }
-                if (appointment.isNotBlank()) TextButton(onClick = { appointment = ""; remind = false }) { Text("Randevuyu temizle") }
+                if (appointment.isNotBlank()) TextButton(onClick = { appointment = ""; remind = false }) { Text(stringResource(R.string.loc_prenatalscreen_randevuyu_temizle)) }
                 OutlinedTextField(doctor, { doctor = it.take(120) }, label = { Text(stringResource(R.string.prenatal_doctor)) })
                 OutlinedTextField(hospital, { hospital = it.take(120) }, label = { Text(stringResource(R.string.prenatal_hospital)) })
                 OutlinedTextField(notes, { notes = it.take(500) }, label = { Text(stringResource(R.string.prenatal_note)) })
@@ -239,7 +241,7 @@ private fun PrenatalDetail(item: PrenatalItem, english: Boolean, actions: Prenat
                 }
                 if (remind) {
                     TextButton(onClick = { pickPrenatalDate(context, reminder) { reminder = it } }) {
-                        Text(stringResource(R.string.prenatal_reminder_at) + ": " + reminder.take(10).ifBlank { "Tarih seç" }, color = Fuchsia)
+                        Text(stringResource(R.string.prenatal_reminder_at) + localized("loc_prenatalscreen_") + reminder.take(10).ifBlank { localized("choose_date") }, color = Fuchsia)
                     }
                 }
                 fileError?.let { Text(it, style = BodySmall, color = Fuchsia) }

@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.daily.viewmodel
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yonababy.app.api.ApiException
@@ -163,7 +165,7 @@ class DailyViewModel @Inject constructor(
             val userId = sessions.userId()
             if (userId.isNotBlank()) watch.fail(userId)
             shell.flow.update {
-                it.copy(dailyNotice = if (error.status == null) "Bağlantı yok. Bugünün içeriği alınamadı." else error.message)
+                it.copy(dailyNotice = if (error.status == null) localized("loc_dailyviewmodel_baglanti_yok_bugunun_icerigi_alinamadi") else error.message)
             }
         }
         if (shell.flow.value.route == Route.Daily && !focusId.isNullOrBlank()) {

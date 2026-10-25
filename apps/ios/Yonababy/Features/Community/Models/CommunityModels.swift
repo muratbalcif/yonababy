@@ -10,10 +10,10 @@ enum CommunityTab: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .latest: "Son"
-        case .categories: "Kategori"
-        case .popular: "Popüler"
-        case .following: "Takip"
+        case .latest: L10n.communitymodelsSon
+        case .categories: L10n.communitymodelsKategori
+        case .popular: L10n.communitymodelsPopuler
+        case .following: L10n.profileactivitymodelTakip
         }
     }
 }
@@ -98,7 +98,7 @@ struct ForumTopic: Decodable, Identifiable, Equatable {
         preview: String? = nil,
         body: String? = nil,
         category: ForumCategoryRef? = nil,
-        author: ForumAuthor = ForumAuthor(nickname: "Üye"),
+        author: ForumAuthor = ForumAuthor(nickname: L10n.communitymodelsUye),
         replyCount: Int = 0,
         likeCount: Int = 0,
         liked: Bool = false,
@@ -144,7 +144,7 @@ struct ForumTopic: Decodable, Identifiable, Equatable {
         preview = try box.decodeIfPresent(String.self, forKey: .preview)
         body = try box.decodeIfPresent(String.self, forKey: .body)
         category = try box.decodeIfPresent(ForumCategoryRef.self, forKey: .category)
-        author = try box.decodeIfPresent(ForumAuthor.self, forKey: .author) ?? ForumAuthor(nickname: "Üye")
+        author = try box.decodeIfPresent(ForumAuthor.self, forKey: .author) ?? ForumAuthor(nickname: L10n.communitymodelsUye)
         replyCount = try box.decodeIfPresent(Int.self, forKey: .replyCount) ?? 0
         likeCount = try box.decodeIfPresent(Int.self, forKey: .likeCount) ?? 0
         liked = try box.decodeIfPresent(Bool.self, forKey: .liked) ?? false
@@ -183,7 +183,7 @@ struct ForumReply: Decodable, Identifiable, Equatable {
         id: String,
         topicId: String? = nil,
         body: String,
-        author: ForumAuthor = ForumAuthor(nickname: "Üye"),
+        author: ForumAuthor = ForumAuthor(nickname: L10n.communitymodelsUye),
         likeCount: Int = 0,
         liked: Bool = false,
         status: String = "visible",
@@ -218,7 +218,7 @@ struct ForumReply: Decodable, Identifiable, Equatable {
         id = try box.decode(String.self, forKey: .id)
         topicId = try box.decodeIfPresent(String.self, forKey: .topicId)
         body = try box.decodeIfPresent(String.self, forKey: .body) ?? ""
-        author = try box.decodeIfPresent(ForumAuthor.self, forKey: .author) ?? ForumAuthor(nickname: "Üye")
+        author = try box.decodeIfPresent(ForumAuthor.self, forKey: .author) ?? ForumAuthor(nickname: L10n.communitymodelsUye)
         likeCount = try box.decodeIfPresent(Int.self, forKey: .likeCount) ?? 0
         liked = try box.decodeIfPresent(Bool.self, forKey: .liked) ?? false
         status = try box.decodeIfPresent(String.self, forKey: .status) ?? "visible"

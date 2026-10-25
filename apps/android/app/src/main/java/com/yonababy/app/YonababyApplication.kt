@@ -1,5 +1,7 @@
 package com.yonababy.app
 
+import com.yonababy.core.watchface.localization.localized
+
 import android.app.Activity
 import android.app.Application
 import android.app.NotificationChannel
@@ -71,7 +73,7 @@ class YonababyApplication : Application() {
             NotificationChannel("NUR_DEFAULT", getString(R.string.notifications), NotificationManager.IMPORTANCE_DEFAULT),
         )
         manager.createNotificationChannel(
-            NotificationChannel("NUR_ALERTS_V2", "YonaBaby bildirimleri", NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel("NUR_ALERTS_V2", localized("loc_yonababyapplication_yonababy_bildirimleri"), NotificationManager.IMPORTANCE_HIGH),
         )
         manager.createNotificationChannel(
             NotificationChannel("NUR_HIGH_PRIORITY", getString(R.string.important_notifications), NotificationManager.IMPORTANCE_HIGH),

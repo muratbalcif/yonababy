@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.spirit.model
 
+import com.yonababy.core.watchface.localization.localized
+
 data class SpiritSource(
     val title: String,
     val url: String?,
@@ -90,9 +92,9 @@ data class SpiritLibrary(
     val categories: List<SpiritPlace>,
 )
 
-const val unpublishedSpirit = "Onaylı ve yayımlanmış içerik henüz yok. Kaynağı olmayan metin gösterilmez."
-const val intentionEmpty = "Bugün için yayımlanmış bir niyet yok."
-const val SPIRIT_REFRESH_NOTICE = "Yeni içerik alınamadı"
+val unpublishedSpirit get() = localized("loc_spiritlibrary_onayli_ve_yayimlanmis_icerik_henuz_yok_kaynagi_olmayan_metin_gost")
+val intentionEmpty get() = localized("loc_spiritlibrary_bugun_icin_yayimlanmis_bir_niyet_yok")
+val SPIRIT_REFRESH_NOTICE get() = localized("loc_spiritlibrary_yeni_icerik_alinamadi")
 
 fun spiritRefreshRole(kind: String): String? = when (kind) {
     "prayer" -> "prayer"
@@ -103,11 +105,11 @@ fun spiritRefreshRole(kind: String): String? = when (kind) {
 }
 
 fun spiritRefreshLabel(kind: String): String = when (kind) {
-    "prayer" -> "Duayı yenile"
-    "verse" -> "Ayeti yenile"
-    "intention" -> "Niyeti yenile"
-    "reflection" -> "Bugün düşün içeriğini yenile"
-    else -> "İçeriği yenile"
+    "prayer" -> localized("loc_spiritlibrary_duayi_yenile")
+    "verse" -> localized("loc_spiritlibrary_ayeti_yenile")
+    "intention" -> localized("loc_spiritlibrary_niyeti_yenile")
+    "reflection" -> localized("loc_spiritlibrary_bugun_dusun_icerigini_yenile")
+    else -> localized("loc_spiritlibrary_icerigi_yenile")
 }
 
 fun spiritRefreshBusy(refreshing: Set<String>, kind: String): Boolean {
@@ -155,7 +157,7 @@ fun spiritLibrary(enabled: Boolean): SpiritLibrary {
     if (!enabled) {
         return SpiritLibrary(
             closed = true,
-            note = "Manevi içerikler kapalı.",
+            note = localized("spiritual_readings_off"),
             hub = emptyList(),
             categories = emptyList(),
         )
@@ -164,10 +166,10 @@ fun spiritLibrary(enabled: Boolean): SpiritLibrary {
         closed = false,
         note = unpublishedSpirit,
         hub = listOf(
-            SpiritPlace("dua", "Haftanın duası", "dua"),
-            SpiritPlace("writing", "İlham verici yazı", "editorial"),
-            SpiritPlace("verse", "Kur'an'dan bir ayet", "ayet"),
-            SpiritPlace("dhikr", "Günün zikri", "zikir"),
+            SpiritPlace("dua", localized("loc_spiritlibrary_haftanin_duasi"), "dua"),
+            SpiritPlace("writing", localized("loc_spiritlibrary_ilham_verici_yazi"), "editorial"),
+            SpiritPlace("verse", localized("loc_spiritlibrary_kur_an_dan_bir_ayet"), "ayet"),
+            SpiritPlace("dhikr", localized("dhikr_day"), "zikir"),
         ),
         categories = emptyList(),
     )
@@ -240,10 +242,10 @@ fun spiritWeekBoard(items: List<SpiritItem>, week: Int?): SpiritWeekBoard {
 }
 
 fun spiritShareText(item: SpiritItem): String {
-    val place = listOf(item.surahName, item.surahNumber?.toString(), item.ayahNumber?.let { "ayet $it" })
+    val place = listOf(item.surahName, item.surahNumber?.toString(), item.ayahNumber?.let { localized("loc_spiritjourney_ayet", it) })
         .filter { !it.isNullOrBlank() }
         .joinToString(" ")
-    val meal = item.mealSource.takeIf { it.isNotBlank() }?.let { "Meal kaynağı: $it. Bu meal tek yorum değildir." }
+    val meal = item.mealSource.takeIf { it.isNotBlank() }?.let { localized("loc_spiritjourney_meal_kaynagi_bu_meal_tek_yorum_degildir", it) }
     val sources = item.sources.joinToString("\n") { source ->
         listOf(source.title, source.organization, source.url).filter { !it.isNullOrBlank() }.joinToString(" · ")
     }
@@ -260,8 +262,8 @@ data class SpiritMoment(
 )
 
 fun spiritWeekPill(week: Int?, day: Int?): String? = when {
-    week != null && day != null -> "$week. Hafta · $day. Gün"
-    week != null -> "$week. Hafta"
+    week != null && day != null -> localized("loc_spiritlibrary_hafta_gun", week, day)
+    week != null -> localized("loc_journal_hafta", week)
     else -> null
 }
 
@@ -284,13 +286,13 @@ fun spiritVerseUnavailable(item: SpiritItem): Boolean =
 
 fun spiritQuranReference(chapterName: String, verseNumber: Int): String {
     val name = chapterName.trim()
-    val titled = if (name.endsWith("Suresi")) name else "$name Suresi"
-    return "$titled · $verseNumber. Ayet"
+    val titled = if (name.endsWith("Suresi")) name else localized("loc_spiritlibrary_suresi", name)
+    return localized("loc_spiritlibrary_ayet", titled, verseNumber)
 }
 
-const val spiritVerseMissing = "Bu içerik şu anda görüntülenemiyor."
-const val birthPreparationEmpty = "Şu anda yayımlanmış bir içerik bulunmuyor."
-const val birthPreparationError = "İçerik yüklenirken bir sorun oluştu."
+val spiritVerseMissing get() = localized("loc_spiritlibrary_bu_icerik_su_anda_goruntulenemiyor")
+val birthPreparationEmpty get() = localized("loc_spiritlibrary_su_anda_yayimlanmis_bir_icerik_bulunmuyor")
+val birthPreparationError get() = localized("loc_spiritlibrary_icerik_yuklenirken_bir_sorun_olustu")
 
 fun birthVerse(journey: SpiritJourney?): SpiritItem? {
     val reading = journey?.reading ?: return null
@@ -379,7 +381,7 @@ fun spiritVerseReference(item: SpiritItem): String? {
 
 fun spiritCalmNotice(error: String?): String {
     if (error.isNullOrBlank() || error.contains("Exception") || error.contains("failed", ignoreCase = true)) {
-        return "Daha sonra tekrar bak."
+        return localized("loc_spiritlibrary_daha_sonra_tekrar_bak")
     }
     return error
 }
@@ -406,7 +408,7 @@ fun spiritOfferItems(items: List<SpiritItem>, week: Int?, type: String): List<Sp
 }
 
 fun spiritLoadMessage(status: Int?, message: String?): String =
-    if (status == null) "Bağlantı kurulamadı. Daha önce görüntülediğin içerikler kullanılabilir." else message?.ifBlank { null } ?: "Manevi içerik alınamadı."
+    if (status == null) localized("loc_spiritlibrary_baglanti_kurulamadi_daha_once_goruntuledigin_icerikler_kullanilab") else message?.ifBlank { null } ?: localized("loc_spiritlibrary_manevi_icerik_alinamadi")
 
 fun spiritFavoriteMessage(status: Int?, message: String?): String =
-    if (status == null) "Bağlantı yok. Favori kaydedilemedi." else message?.ifBlank { null } ?: "Favori kaydedilemedi."
+    if (status == null) localized("loc_spiritlibrary_baglanti_yok_favori_kaydedilemedi") else message?.ifBlank { null } ?: localized("loc_spiritlibrary_favori_kaydedilemedi")

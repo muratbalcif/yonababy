@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.hospitalbag.viewmodel
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yonababy.app.api.ApiException
@@ -55,7 +57,7 @@ class HospitalBagViewModel @Inject constructor(
 
     override fun saveDetails(item: HospitalBagItem, quantity: Int, note: String) {
         if (quantity < 0) {
-            stateFlow.update { it.copy(error = "Miktar negatif olamaz.") }
+            stateFlow.update { it.copy(error = localized("loc_hospitalbagviewmodel_miktar_negatif_olamaz")) }
             return
         }
         write(item, HospitalBagWrite(templateItemId = item.templateItemId, status = item.status, quantity = quantity, note = note))
@@ -125,7 +127,7 @@ class HospitalBagViewModel @Inject constructor(
                         savingKey = null,
                         bag = result.bag,
                         openList = null,
-                        notice = "${result.added} ürün eklendi. ${result.alreadyPresent} ürün zaten çantandaydı.",
+                        notice = localized("loc_hospitalbagviewmodel_urun_eklendi_urun_zaten_cantandaydi", result.added, result.alreadyPresent),
                     )
                 }
             } catch (error: Exception) {
@@ -160,5 +162,5 @@ class HospitalBagViewModel @Inject constructor(
     }
 
     private fun message(error: Exception): String =
-        if (error is ApiException) error.message ?: "İşlem tamamlanamadı." else "İşlem tamamlanamadı."
+        if (error is ApiException) error.message ?: localized("loc_networkcall_islem_tamamlanamadi") else localized("loc_networkcall_islem_tamamlanamadi")
 }

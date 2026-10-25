@@ -13,8 +13,8 @@ enum SpiritReadingText {
     static func verseCitation(chapter: String?, verse: Int?) -> String? {
         let name = chapter?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard let verse, verse > 0, !name.isEmpty else { return nil }
-        let titled = name.lowercased(with: Locale(identifier: "tr")).hasSuffix("suresi") ? name : "\(name) Suresi"
-        return "\(titled), \(verse). ayet"
+        let titled = name.lowercased(with: Locale(identifier: "tr")).hasSuffix("suresi") ? name : L10n.spiritreadingtextSuresi(String(describing: name))
+        return L10n.spiritreadingtextAyet(String(describing: titled), String(describing: verse))
     }
 
     private static func isCitation(_ chunk: String) -> Bool {

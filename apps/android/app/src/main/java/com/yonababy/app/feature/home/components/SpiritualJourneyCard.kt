@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.home.components
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.core.designsystem.theme.ScreenTitle
 import com.yonababy.core.designsystem.theme.BodySmall
@@ -132,7 +134,7 @@ fun SpiritualJourneyCard(
             ) {
                 SpiritualShortcut(
                     modifier = Modifier.weight(1f),
-                    title = "Günlük\nokumalar",
+                    title = localized("loc_spiritualjourneycard_gunluk_okumalar"),
                     background = SpiritRoseWash,
                     onClick = onDailyReadingsClick
                 ) {
@@ -146,7 +148,7 @@ fun SpiritualJourneyCard(
 
                 SpiritualShortcut(
                     modifier = Modifier.weight(1f),
-                    title = "Dua ve\nniyetler",
+                    title = localized("loc_spiritualjourneycard_dua_ve_niyetler"),
                     background = SpiritSageWash,
                     onClick = onPrayersClick
                 ) {
@@ -160,7 +162,7 @@ fun SpiritualJourneyCard(
 
                 SpiritualShortcut(
                     modifier = Modifier.weight(1f),
-                    title = "Sana özel\niçerikler",
+                    title = localized("loc_spiritualjourneycard_sana_ozel_icerikler"),
                     background = SpiritLilac,
                     onClick = onPersonalContentClick
                 ) {

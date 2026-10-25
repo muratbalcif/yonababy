@@ -18,39 +18,39 @@ struct DhikrView: View {
                 VStack(spacing: 20) {
                     Button { picking = true } label: {
                         VStack(spacing: 4) {
-                            Text(session.name)
+                            Text(DhikrClockRules.displayName(session.name))
                                 .font(YonababyFont.heroTitle)
                                 .foregroundStyle(YonababyColor.ink)
-                            Text("\(session.target) hedef")
+                            Text(L10n.dhikrpickerviewHedef(String(describing: session.target)))
                                 .font(YonababyFont.body)
                                 .foregroundStyle(YonababyColor.muted)
                         }
                     }
-                    .accessibilityLabel("\(session.name), \(session.target) hedef. Zikir seç")
+                    .accessibilityLabel(L10n.dhikrviewHedefZikirSec(String(describing: DhikrClockRules.displayName(session.name)), String(describing: session.target)))
                     counter(session)
                     targets(session)
                     if session.completed {
-                        Text("\(session.count) zikir tamamlandı")
+                        Text(L10n.dhikrviewZikirTamamlandi(String(describing: session.count)))
                             .font(YonababyFont.sectionTitle)
                             .foregroundStyle(YonababyColor.ink)
-                        Text("Maşallah").foregroundStyle(YonababyColor.muted)
-                        Button("Yeni zikre başla") { dhikr.again() }
+                        Text(L10n.dhikrviewMasallah).foregroundStyle(YonababyColor.muted)
+                        Button(L10n.dhikrviewYeniZikreBasla) { dhikr.again() }
                             .font(YonababyFont.cardTitle)
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .foregroundStyle(.white)
                             .background(YonababyColor.accent)
                             .clipShape(RoundedRectangle(cornerRadius: 16))
                     } else {
-                        Button("Sıfırla") { confirmReset = true }
+                        Button(L10n.dhikrviewSifirla) { confirmReset = true }
                             .font(YonababyFont.cardTitle)
                             .frame(minHeight: 44)
                             .foregroundStyle(YonababyColor.accent)
                     }
-                    Text("Bugünkü zikir").font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
-                    Text("\(DhikrPolicy.today(dhikr.saved, day: IstanbulDay.key(for: Date())))")
+                    Text(L10n.dhikrviewBugunkuZikir).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
+                    Text(L10n.dhikrpickerviewFormattedValue(String(describing: DhikrPolicy.today(dhikr.saved, day: IstanbulDay.key(for: Date())))))
                         .font(YonababyFont.heroTitle)
                         .foregroundStyle(YonababyColor.ink)
-                    Toggle("Titreşim", isOn: Binding(
+                    Toggle(L10n.dhikrviewTitresim, isOn: Binding(
                         get: { session.hapticEnabled },
                         set: { dhikr.haptic($0) }
                     ))
@@ -65,15 +65,15 @@ struct DhikrView: View {
                 .padding(20)
             }
             .background(YonababyColor.background)
-            .navigationTitle("Zikirmatik")
+            .navigationTitle(L10n.spiritualjourneyviewZikirmatik)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Geri", action: onClose)
+                    Button(L10n.hospitalbaglibraryviewGeri, action: onClose)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Geçmiş") { showingHistory = true }
-                        .accessibilityLabel("Geçmiş")
+                    Button(L10n.dhikrpickerviewGecmis) { showingHistory = true }
+                        .accessibilityLabel(L10n.dhikrpickerviewGecmis)
                 }
             }
             .sheet(isPresented: $picking) {
@@ -82,11 +82,11 @@ struct DhikrView: View {
             .sheet(isPresented: $showingHistory) {
                 DhikrHistoryView(saved: dhikr.saved)
             }
-            .alert("Sayacı sıfırlamak istiyor musun?", isPresented: $confirmReset) {
-                Button("Vazgeç", role: .cancel) {}
-                Button("Sıfırla") { dhikr.reset() }
+            .alert(L10n.dhikrviewSayaciSifirlamakIstiyorMusun, isPresented: $confirmReset) {
+                Button(L10n.yonababyappVazgec, role: .cancel) {}
+                Button(L10n.dhikrviewSifirla) { dhikr.reset() }
             } message: {
-                Text("Bugünkü toplam silinmez.")
+                Text(L10n.dhikrviewBugunkuToplamSilinmez)
             }
             .task { dhikr.bind(userId: userId) }
         }
@@ -102,11 +102,11 @@ struct DhikrView: View {
                     .stroke(YonababyColor.deepFuchsia, style: StrokeStyle(lineWidth: 14, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 VStack(spacing: 4) {
-                    Text("\(session.count)")
+                    Text(L10n.commonNumber(String(describing: session.count)))
                         .font(YonababyFont.dhikrCounter)
                         .foregroundStyle(YonababyColor.ink)
                         .minimumScaleFactor(0.5)
-                    Text("/\(session.target)")
+                    Text(L10n.dhikrviewFormattedValue(String(describing: session.target)))
                         .font(YonababyFont.bodyLarge)
                         .foregroundStyle(YonababyColor.muted)
                 }
@@ -116,17 +116,17 @@ struct DhikrView: View {
         }
         .buttonStyle(.plain)
         .disabled(session.completed)
-        .accessibilityLabel("Zikri artır. Mevcut sayı \(session.count), hedef \(session.target).")
+        .accessibilityLabel(L10n.dhikrviewZikriArtirMevcutSayiHedef(String(describing: session.count), String(describing: session.target)))
     }
 
     private func targets(_ session: DhikrSession) -> some View {
         HStack(spacing: 8) {
             ForEach(DhikrCatalog.targets, id: \.self) { target in
-                Button(target == session.target ? "● \(target)" : "\(target)") { dhikr.target(target) }
+                Button(target == session.target ? L10n.dhikrviewFormattedValue8c139a(String(describing: target)) : L10n.commonNumber(String(describing: target))) { dhikr.target(target) }
                     .font(target == session.target ? YonababyFont.button : YonababyFont.body)
                     .frame(minWidth: 44, minHeight: 44)
                     .foregroundStyle(target == session.target ? YonababyColor.accent : YonababyColor.muted)
-                    .accessibilityLabel("Hedef \(target)")
+                    .accessibilityLabel(L10n.dhikrviewHedef(String(describing: target)))
                     .accessibilityAddTraits(target == session.target ? .isSelected : [])
             }
         }

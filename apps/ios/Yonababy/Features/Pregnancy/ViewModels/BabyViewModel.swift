@@ -79,12 +79,12 @@ final class BabyViewModel {
     static func failureNote(offline: Bool, cached: Bool) -> String {
         if offline {
             return cached
-                ? "Bağlantı yok. Son kaydedilen not gösteriliyor."
-                : "Bağlantı yok. Bu haftanın notu için bağlantı gerekir."
+                ? L10n.babyviewmodelBaglantiYokSonKaydedilenNotGosteriliyor
+                : L10n.babyviewmodelBaglantiYokBuHaftaninNotuIcinBaglantiGerekir
         }
         return cached
-            ? "Gelişim notu alınamadı. Son kaydedilen not gösteriliyor."
-            : "Gelişim notu alınamadı."
+            ? L10n.babyviewmodelGelisimNotuAlinamadiSonKaydedilenNotGosteriliyor
+            : L10n.babyviewmodelGelisimNotuAlinamadi
     }
 
     func reset() {
@@ -96,34 +96,34 @@ final class BabyViewModel {
     }
 
     func lengthLine(_ length: WeekLength) -> String {
-        let kind = measurementShort(length.measurementType).map { "\($0.lowercased()) uzunluğu" }
-        let amount = "\(measure(length.value)) \(length.unit)"
-        return kind.map { "\(amount), \($0)" } ?? amount
+        let kind = measurementShort(length.measurementType).map { L10n.babyviewmodelUzunlugu(String(describing: $0.lowercased())) }
+        let amount = L10n.homeviewFormattedValue8d677d(String(describing: measure(length.value)), String(describing: length.unit))
+        return kind.map { L10n.homeviewmodelFormattedValue(String(describing: amount), String(describing: $0)) } ?? amount
     }
 
     func weightLine(_ weight: WeekWeight) -> String {
-        "\(measure(weight.value)) \(weight.unit)"
+        L10n.homeviewFormattedValue8d677d(String(describing: measure(weight.value)), String(describing: weight.unit))
     }
 
     func amount(_ value: Double, _ unit: String) -> String {
-        "\(measure(value)) \(unit)"
+        L10n.homeviewFormattedValue8d677d(String(describing: measure(value)), String(describing: unit))
     }
 
     func lengthAmount(_ length: WeekLength) -> String {
-        "\(plain(length.value)) cm"
+        L10n.babyviewmodelCm(String(describing: plain(length.value)))
     }
 
     func weightAmount(_ weight: WeekWeight) -> String? {
         guard weight.unit == "g", weight.value > 0 else { return nil }
-        return "\(plain(weight.value)) gr"
+        return L10n.babyviewmodelGr(String(describing: plain(weight.value)))
     }
 
     func measurementLine(_ type: String) -> String? {
         switch type {
         case "crown_rump":
-            return "Ölçüm türü: baş-popo uzunluğu. Baş-topuk uzunluğu değildir."
+            return L10n.babyviewmodelOlcumTuruBasPopoUzunluguBasTopukUzunlugu
         case "crown_heel":
-            return "Ölçüm türü: baş-topuk uzunluğu. Baş-popo uzunluğu değildir."
+            return L10n.babyviewmodelOlcumTuruBasTopukUzunluguBasPopoUzunlugu
         default:
             return nil
         }
@@ -142,8 +142,8 @@ final class BabyViewModel {
 
     func measurementShort(_ type: String) -> String? {
         switch type {
-        case "crown_heel": return "Baş-topuk"
-        case "crown_rump": return "Baş-popo"
+        case "crown_heel": return L10n.babyviewmodelBasTopuk
+        case "crown_rump": return L10n.babyviewmodelBasPopo
         default: return nil
         }
     }

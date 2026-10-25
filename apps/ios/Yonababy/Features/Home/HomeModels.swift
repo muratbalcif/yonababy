@@ -245,11 +245,11 @@ struct HomeBoard: Equatable {
 }
 
 enum HomeCopy {
-    static let missingDevelopment = "Bu haftaya ait gelişim bilgisi şu anda bulunmuyor."
-    static let missingDaily = "Bugün için yayımlanmış bir günlük içerik yok."
-    static let missingIntention = "Bugün için yayımlanmış bir niyet yok."
-    static let missingPregnancy = "Hafta, gün ve tahmini doğum tarihi burada görünecek."
-    static let sizeDisclaimer = "Değerler ortalama ve temsilidir. Benzetme tıbbi ölçüm veya gelişim değerlendirmesi değildir."
+    static let missingDevelopment = L10n.homemodelsBuHaftayaAitGelisimBilgisiSuAndaBulunmuyor
+    static let missingDaily = L10n.homemodelsBugunIcinYayimlanmisBirGunlukIcerikYok
+    static let missingIntention = L10n.homemodelsBugunIcinYayimlanmisBirNiyetYok
+    static let missingPregnancy = L10n.homemodelsHaftaGunVeTahminiDogumTarihiBuradaGorunecek
+    static let sizeDisclaimer = L10n.homemodelsDegerlerOrtalamaVeTemsilidirBenzetmeTibbiOlcumVeya
 
     static func gestationShare(week: Int, day: Int) -> Double {
         let totalDays = week * 7 + day
@@ -260,7 +260,7 @@ enum HomeCopy {
 
     static func weekLine(week: Int?, day: Int?) -> String? {
         guard let week, let day else { return nil }
-        return "\(week). hafta, \(day). gün"
+        return L10n.homemodelsHaftaGun(String(describing: week), String(describing: day))
     }
 
     static func dueLine(_ iso: String?) -> String? {
@@ -268,10 +268,10 @@ enum HomeCopy {
         let parts = iso.split(separator: "-")
         guard parts.count == 3, let day = Int(parts[2]), let month = Int(parts[1]), let year = Int(parts[0]),
               (1...12).contains(month) else {
-            return "Tahmini doğum \(iso)"
+            return L10n.homemodelsTahminiDogum(String(describing: iso))
         }
-        let names = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
-        return "Tahmini doğum \(day) \(names[month - 1]) \(year)"
+        let names = [L10n.homeviewOcak, L10n.homeviewSubat, L10n.homeviewMart, L10n.homeviewNisan, L10n.homeviewMayis, L10n.homeviewHaziran, L10n.homeviewTemmuz, L10n.homeviewAgustos, L10n.homeviewEylul, L10n.homeviewEkim, L10n.homeviewKasim, L10n.homeviewAralik]
+        return L10n.homemodelsTahminiDogumb245ae(String(describing: day), String(describing: names[month - 1]), String(describing: year))
     }
 
     static func greeting(now: Date = Date()) -> String {
@@ -279,10 +279,10 @@ enum HomeCopy {
         calendar.timeZone = TimeZone(identifier: "Europe/Istanbul") ?? .current
         let hour = calendar.component(.hour, from: now)
         switch hour {
-        case 5..<12: return "Günaydın"
-        case 12..<18: return "İyi günler"
-        case 18..<22: return "İyi akşamlar"
-        default: return "İyi geceler"
+        case 5..<12: return L10n.homemodelsGunaydin
+        case 12..<18: return L10n.homemodelsIyiGunler
+        case 18..<22: return L10n.homemodelsIyiAksamlar
+        default: return L10n.homemodelsIyiGeceler
         }
     }
 }

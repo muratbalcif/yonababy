@@ -1,6 +1,7 @@
 package com.yonababy.core.watchface
 
 import org.json.JSONObject
+import com.yonababy.core.watchface.localization.localized
 
 data class DhikrClock(
     val userId: String,
@@ -113,4 +114,18 @@ object DhikrClockCodec {
             updatedAt = json.optLong("updatedAt"),
         )
     }
+}
+
+/** Canonical names stay stable in saved clocks and phone/watch synchronization. */
+fun dhikrDisplayName(name: String): String {
+    val key = when (DhikrClockRules.names.indexOf(name)) {
+        0 -> "loc_dhikr_name_subhanallah"
+        1 -> "loc_dhikr_name_elhamdulillah"
+        2 -> "loc_dhikr_name_allahu_ekber"
+        3 -> "loc_dhikr_name_la_ilahe_illallah"
+        4 -> "loc_dhikr_name_salavat"
+        5 -> "loc_dhikr_name_estagfirullah"
+        else -> return name
+    }
+    return localized(key)
 }

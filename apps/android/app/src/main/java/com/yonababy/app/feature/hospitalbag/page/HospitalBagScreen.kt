@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.hospitalbag.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Spacer
@@ -205,9 +207,9 @@ fun HospitalBagScreen(
                     ) {
                         Text(if (english) category.nameEn else category.nameTr, style = CardTitle, color = TextPrimary, modifier = Modifier.weight(1f))
                         val categoryPacked = category.items.count { it.status == "PACKED" }
-                        Text("$categoryPacked/${category.items.size}", style = BodySmall, color = Fuchsia)
+                        Text(stringResource(R.string.loc_hospitalbagscreen_, categoryPacked, category.items.size), style = BodySmall, color = Fuchsia)
                         Spacer(Modifier.width(10.dp))
-                        Text(if (isCollapsed) "⌄" else "⌃", style = CardTitle, color = TextSecondary)
+                        Text(if (isCollapsed) localized("loc_hospitalbagscreen__2") else localized("loc_hospitalbagscreen__3"), style = CardTitle, color = TextSecondary)
                     }
                 }
                 if (!isCollapsed) {
@@ -326,14 +328,14 @@ private fun BagRow(
                     textDecoration = if (packed) TextDecoration.LineThrough else TextDecoration.None,
                 )
                 Text(
-                    "$quantity · ${hospitalBagPriorityLabel(item.priority, english)}" +
-                        if (item.status == "READY" || item.status == "TO_BUY") " · ${hospitalBagStatusLabel(item.status, english)}" else "",
+                    localized("hospital_bag_quantity_priority", quantity, hospitalBagPriorityLabel(item.priority, english)) +
+                        if (item.status == "READY" || item.status == "TO_BUY") localized("loc_hospitalbagscreen__4", hospitalBagStatusLabel(item.status, english)) else "",
                     style = BodySmall, color = TextSecondary,
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
             TextButton(onClick = onEdit, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("›", style = CardTitle, color = TextSecondary)
+                Text(stringResource(R.string.loc_hospitalbagscreen__5), style = CardTitle, color = TextSecondary)
             }
         }
         HorizontalDivider(color = Color(0xFFF0E6EC), thickness = 1.dp)
@@ -377,7 +379,7 @@ private fun AddDialog(categories: List<Pair<String, String>>, onClose: () -> Uni
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 categories.forEach { (id, label) ->
                     TextButton(onClick = { categoryId = id }) {
-                        Text(if (id == categoryId) "• $label" else label, color = if (id == categoryId) Fuchsia else TextSecondary)
+                        Text(if (id == categoryId) localized("loc_hospitalbagscreen__6", label) else label, color = if (id == categoryId) Fuchsia else TextSecondary)
                     }
                 }
                 OutlinedTextField(name, { name = it.take(80) }, label = { Text(stringResource(R.string.hospital_bag_name)) })

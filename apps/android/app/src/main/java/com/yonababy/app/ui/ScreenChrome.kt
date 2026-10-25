@@ -1,41 +1,43 @@
 package com.yonababy.app.ui
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.runtime.Composable
 import com.yonababy.core.designsystem.component.MenuRow as DesignMenuRow
 import com.yonababy.core.designsystem.component.ScreenToolbar as DesignScreenToolbar
 
 fun routeTitle(route: Route): String = when (route) {
     Route.Home -> "yonababy"
-    Route.Pregnancy -> "Gebelik"
-    is Route.Week -> "${route.week}. hafta"
-    Route.Content -> "İçerikler"
-    Route.Spirit -> "Manevi yolculuk"
-    Route.Dhikr -> "Zikirmatik"
-    Route.Daily -> "Günün içeriği"
-    Route.Readings -> "Günün İçerikleri"
-    Route.Journal -> "Anı defteri"
-    Route.HospitalBag -> "Doğum Çantam"
-    Route.Guide -> "Gebelik Rehberi"
-    Route.Prenatal -> "Tahlil ve Kontrollerim"
-    Route.Story -> "Benim Hamilelik Hikâyem"
-    Route.Forum -> "Topluluk"
-    Route.Profile -> "Profil"
-    Route.ProfileEdit -> "Profili düzenle"
-    Route.PregnancyDates -> "Gebelik bilgileri"
-    Route.Settings -> "Ayarlar"
-    Route.Account -> "Hesap ve güvenlik"
-    Route.Password -> "Parola değiştir"
-    Route.PasswordReset -> "Parola sıfırlama"
-    Route.Notifications -> "Bildirimler"
-    Route.Inbox -> "Bildirimler"
-    Route.AppPreferences -> "Uygulama tercihleri"
-    Route.Privacy -> "Gizlilik"
-    Route.Support -> "Yardım ve destek"
-    Route.About -> "Hakkında"
-    Route.Deletion -> "Hesap silme"
-    Route.Link -> "Hesap bağlama"
-    Route.Reminders -> "Hatırlatmalar"
-    Route.Couple -> "Eş paylaşımı"
+    Route.Pregnancy -> localized("loc_screenchrome_gebelik")
+    is Route.Week -> localized("loc_screenchrome_hafta", route.week)
+    Route.Content -> localized("loc_screenchrome_icerikler")
+    Route.Spirit -> localized("spiritual_journey_label")
+    Route.Dhikr -> localized("dhikr_counter")
+    Route.Daily -> localized("todays_reading")
+    Route.Readings -> localized("readings_today")
+    Route.Journal -> localized("memory_book")
+    Route.HospitalBag -> localized("hospital_bag_title")
+    Route.Guide -> localized("guide_title")
+    Route.Prenatal -> localized("prenatal_title")
+    Route.Story -> localized("loc_screenchrome_benim_hamilelik_hikayem")
+    Route.Forum -> localized("community")
+    Route.Profile -> localized("loc_screenchrome_profil")
+    Route.ProfileEdit -> localized("edit_profile")
+    Route.PregnancyDates -> localized("loc_screenchrome_gebelik_bilgileri")
+    Route.Settings -> localized("settings")
+    Route.Account -> localized("account_security")
+    Route.Password -> localized("change_password")
+    Route.PasswordReset -> localized("password_reset")
+    Route.Notifications -> localized("notifications")
+    Route.Inbox -> localized("notifications")
+    Route.AppPreferences -> localized("app_preferences")
+    Route.Privacy -> localized("privacy")
+    Route.Support -> localized("help_support")
+    Route.About -> localized("about")
+    Route.Deletion -> localized("loc_screenchrome_hesap_silme")
+    Route.Link -> localized("loc_screenchrome_hesap_baglama")
+    Route.Reminders -> localized("reminders")
+    Route.Couple -> localized("loc_screenchrome_es_paylasimi")
     else -> ""
 }
 

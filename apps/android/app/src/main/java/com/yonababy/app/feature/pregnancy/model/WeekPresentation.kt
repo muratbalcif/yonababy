@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.pregnancy.model
 
+import com.yonababy.core.watchface.localization.localized
+
 fun approachingBirth(trimester: Int?): Boolean = trimester == 3
 
 data class PregnancySnapshot(
@@ -111,38 +113,38 @@ fun progressPercent(week: Int, day: Int): Int {
     return kotlin.math.round(ratio * 100.0).toInt()
 }
 
-private val months = listOf(
-    "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
-    "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
+private val months get() = listOf(
+    localized("loc_journal_ocak"), localized("loc_journal_subat"), localized("loc_journal_mart"), localized("loc_journal_nisan"), localized("loc_journal_mayis"), localized("loc_journal_haziran"),
+    localized("loc_journal_temmuz"), localized("loc_journal_agustos"), localized("loc_journal_eylul"), localized("loc_journal_ekim"), localized("loc_journal_kasim"), localized("loc_journal_aralik"),
 )
 
 fun homeCopy(profile: PregnancySnapshot?): HomeCopy {
     if (profile == null) {
         return HomeCopy(
-            kicker = "Gebelik haftan",
-            title = "Tarihini eklediğinde",
-            note = "Hafta, gün ve tahmini doğum tarihi burada görünecek.",
+            kicker = localized("loc_weekpresentation_gebelik_haftan"),
+            title = localized("loc_weekpresentation_tarihini_eklediginde"),
+            note = localized("loc_weekpresentation_hafta_gun_ve_tahmini_dogum_tarihi_burada_gorunecek"),
         )
     }
     if (profile.status == "born") {
         val named = profile.babyName?.takeIf { it.isNotBlank() }
         return HomeCopy(
-            kicker = "Doğum kaydı",
-            title = named ?: "Hoş geldin",
-            note = profile.birthDate?.let { "Doğum tarihi ${formatIsoDateTr(it)}" } ?: "Hamilelik anıların duruyor.",
+            kicker = localized("loc_weekpresentation_dogum_kaydi"),
+            title = named ?: localized("welcome"),
+            note = profile.birthDate?.let { localized("loc_birthscreens_dogum_tarihi", formatIsoDateTr(it)) } ?: localized("loc_pregnancysessionviewmodel_hamilelik_anilarin_duruyor"),
         )
     }
     if (profile.week == null || profile.day == null) {
         return HomeCopy(
-            kicker = "Gebelik haftan",
-            title = "Tarih aralığın dışında",
-            note = profile.message ?: "Bu tarih devam eden gebelik aralığının dışında.",
+            kicker = localized("loc_weekpresentation_gebelik_haftan"),
+            title = localized("loc_weekpresentation_tarih_araligin_disinda"),
+            note = profile.message ?: localized("loc_weekpresentation_bu_tarih_devam_eden_gebelik_araliginin_disinda"),
         )
     }
     return HomeCopy(
-        kicker = "Gebelik haftan",
-        title = "${profile.week}. hafta, ${profile.day}. gün",
-        note = "Tahmini doğum ${formatIsoDateTr(profile.dueDate)}",
+        kicker = localized("loc_weekpresentation_gebelik_haftan"),
+        title = localized("loc_pregnancysessionviewmodel_hafta_gun", profile.week, profile.day),
+        note = localized("loc_homesections_tahmini_dogum", formatIsoDateTr(profile.dueDate)),
     )
 }
 
@@ -184,16 +186,16 @@ fun sizeCard(payload: WeekPayload): SizeCard? {
         return null
     }
     val measurement = measurementLabel(size.measurementType) ?: return null
-    val other = if (size.measurementType == "crown_rump") "Baş-topuk uzunluğu" else "Baş-popo uzunluğu"
-    val comparison = "Bebeğin bu hafta ${size.comparisonName} büyüklüğünde."
-    val fallback = "Görsel yok. Benzetme metinle gösterilir: ${size.comparisonName}"
-    val length = "Yaklaşık boy: ${formatAmount(size.lengthCm)} cm"
-    val measurementLine = "Ölçüm türü: $measurement. $other değildir."
-    val weight = size.weightGrams?.let { "Yaklaşık ağırlık: ${formatAmount(it)} g" }
-    val disclaimer = "Değerler ortalama ve temsilidir. Benzetme tıbbi ölçüm veya gelişim değerlendirmesi değildir."
+    val other = if (size.measurementType == "crown_rump") localized("loc_weekpresentation_bas_topuk_uzunlugu") else localized("loc_weekpresentation_bas_popo_uzunlugu")
+    val comparison = localized("loc_contenthome_bebegin_bu_hafta_buyuklugunde", size.comparisonName)
+    val fallback = localized("loc_weekpresentation_gorsel_yok_benzetme_metinle_gosterilir", size.comparisonName)
+    val length = localized("loc_weekpresentation_yaklasik_boy_cm", formatAmount(size.lengthCm))
+    val measurementLine = localized("loc_weekpresentation_olcum_turu_degildir", measurement, other)
+    val weight = size.weightGrams?.let { localized("loc_weekpresentation_yaklasik_agirlik_g", formatAmount(it)) }
+    val disclaimer = localized("loc_weekpresentation_degerler_ortalama_ve_temsilidir_benzetme_tibbi_olcum_veya_gelisim")
     val source = "Kaynak: ${size.sourceName}"
     val label = listOfNotNull(
-        "Bebeğin boyutu",
+        localized("loc_weekpresentation_bebegin_boyutu"),
         comparison,
         fallback,
         length,
@@ -212,8 +214,8 @@ fun sizeCard(payload: WeekPayload): SizeCard? {
         sourceLine = source,
         accessibilityLabel = label,
         comparisonName = size.comparisonName,
-        lengthAmount = "${formatAmount(size.lengthCm)} cm",
-        weightAmount = size.weightGrams?.let { "${formatAmount(it)} gr" },
+        lengthAmount = localized("loc_weekpresentation_cm", formatAmount(size.lengthCm)),
+        weightAmount = size.weightGrams?.let { localized("loc_weekpresentation_gr", formatAmount(it)) },
         measurementShort = measurementShort(size.measurementType),
     )
 }
@@ -238,31 +240,31 @@ fun futureNote(timing: String?): String? {
     if (timing != "future") {
         return null
     }
-    return "Bu hafta genel bir bilgilendirmedir. Kişisel bir tahmin değildir."
+    return localized("loc_weekpresentation_bu_hafta_genel_bir_bilgilendirmedir_kisisel_bir_tahmin_degildir")
 }
 
 fun failureNote(failure: WeekFailure, hasCache: Boolean): String = when (failure) {
     WeekFailure.Offline -> if (hasCache) {
-        "Bağlantı yok. Son kaydedilen not gösteriliyor."
+        localized("loc_pregnancysessionviewmodel_baglanti_yok_son_kaydedilen_not_gosteriliyor")
     } else {
-        "Bağlantı yok. Bu haftanın notu için bağlantı gerekir."
+        localized("loc_pregnancysessionviewmodel_baglanti_yok_bu_haftanin_notu_icin_baglanti_gerekir")
     }
     WeekFailure.Error -> if (hasCache) {
-        "Gelişim notu alınamadı. Son kaydedilen not gösteriliyor."
+        localized("loc_pregnancysessionviewmodel_gelisim_notu_alinamadi_son_kaydedilen_not_gosteriliyor")
     } else {
-        "Gelişim notu alınamadı."
+        localized("loc_apimodels_gelisim_notu_alinamadi")
     }
 }
 
 fun noteCopy(content: WeekContent?, failure: WeekFailure?): String {
     if (failure == WeekFailure.Offline) {
-        return "Bağlantı yok. Bu haftanın notu için bağlantı gerekir."
+        return localized("loc_pregnancysessionviewmodel_baglanti_yok_bu_haftanin_notu_icin_baglanti_gerekir")
     }
     if (failure == WeekFailure.Error) {
-        return "Gelişim notu alınamadı."
+        return localized("loc_apimodels_gelisim_notu_alinamadi")
     }
     if (content == null) {
-        return "Bu hafta için yayımlanmış bir gelişim notu yok. Kaynağı olmayan metin gösterilmez."
+        return localized("loc_pregnancysessionviewmodel_bu_hafta_icin_yayimlanmis_bir_gelisim_notu_yok_kaynagi_olmayan_me")
     }
     return content.summary
 }
@@ -277,13 +279,13 @@ fun optionalWeightGrams(unit: String?, value: Double): Double? {
 }
 
 private fun measurementShort(type: String): String = when (type) {
-    "crown_heel" -> "Baş-topuk"
-    else -> "Baş-popo"
+    "crown_heel" -> localized("loc_weekpresentation_bas_topuk")
+    else -> localized("loc_weekpresentation_bas_popo")
 }
 
 private fun measurementLabel(type: String): String? = when (type) {
-    "crown_rump" -> "baş-popo uzunluğu"
-    "crown_heel" -> "baş-topuk uzunluğu"
+    "crown_rump" -> localized("loc_weekpresentation_bas_popo_uzunlugu_2")
+    "crown_heel" -> localized("loc_weekpresentation_bas_topuk_uzunlugu_2")
     else -> null
 }
 

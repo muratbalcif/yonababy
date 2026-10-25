@@ -128,18 +128,18 @@ enum HospitalBagText {
 
     static func priority(_ value: String, english: Bool) -> String {
         switch value {
-        case "ESSENTIAL": return english ? "Often packed" : "Öncelikli"
-        case "RECOMMENDED": return english ? "Suggested" : "Önerilen"
-        default: return english ? "Optional" : "İsteğe bağlı"
+        case "ESSENTIAL": return english ? L10n.hospitalbagmodelsOftenPacked : L10n.hospitalbagmodelsOncelikli
+        case "RECOMMENDED": return english ? L10n.hospitalbagmodelsSuggested : L10n.hospitalbagmodelsOnerilen
+        default: return english ? L10n.hospitalbagmodelsOptional : L10n.hospitalbagmodelsIstegeBagli
         }
     }
 
     static func status(_ value: String, english: Bool) -> String {
         switch value {
-        case "TO_BUY": return english ? "To buy" : "Alınacak"
-        case "READY": return english ? "Ready" : "Hazır"
-        case "PACKED": return english ? "Packed" : "Çantaya kondu"
-        default: return english ? "Not started" : "Başlamadı"
+        case "TO_BUY": return english ? L10n.hospitalbagmodelsToBuy : L10n.hospitalbagmodelsAlinacak
+        case "READY": return english ? L10n.hospitalbagmodelsReady : L10n.hospitalbagmodelsHazir
+        case "PACKED": return english ? L10n.hospitalbagmodelsPacked : L10n.hospitalbagmodelsCantayaKondu
+        default: return english ? L10n.hospitalbagmodelsNotStarted : L10n.hospitalbagmodelsBaslamadi
         }
     }
 }

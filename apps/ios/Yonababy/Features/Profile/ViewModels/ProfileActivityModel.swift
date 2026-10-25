@@ -11,10 +11,10 @@ enum ProfileActivityTab: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .replies: "Yanıtlar"
-        case .topics: "Konularım"
-        case .comments: "Yorumlarım"
-        case .following: "Takip"
+        case .replies: L10n.profileactivitymodelYanitlar
+        case .topics: L10n.profileactivitymodelKonularim
+        case .comments: L10n.profileactivitymodelYorumlarim
+        case .following: L10n.profileactivitymodelTakip
         }
     }
 }

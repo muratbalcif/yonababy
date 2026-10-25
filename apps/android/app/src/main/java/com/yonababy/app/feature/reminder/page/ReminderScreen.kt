@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.reminder.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.HeroTitle
@@ -106,7 +108,7 @@ private fun ReminderList(
     Column(Modifier.fillMaxSize()) {
         ScreenToolbar(stringResource(R.string.reminders), onBack, inset = false)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(if (dailyEnabled) "Günlük içerik bildirimi açık ($dailyTime). Kişisel hatırlatmalardan ayrıdır." else "Günlük içerik bildirimi kapalı. Kişisel hatırlatmalar bundan etkilenmez.", style = BodySmall, color = MutedInk)
+        Text(if (dailyEnabled) localized("loc_reminderscreen_gunluk_icerik_bildirimi_acik_kisisel_hatirlatmalardan_ayridir", dailyTime) else localized("loc_reminderscreen_gunluk_icerik_bildirimi_kapali_kisisel_hatirlatmalar_bundan_etkil"), style = BodySmall, color = MutedInk)
         QuietLink(stringResource(R.string.change_daily_notification_profile), onClick = onProfile)
         if (!allowed) {
             Text(stringResource(R.string.notification_permission_off_reminders_saved_but), style = BodySmall, color = MutedInk)
@@ -179,7 +181,7 @@ private fun ReminderDetail(state: ReminderUi, actions: ReminderActions, onProfil
         Text(reminderTypeLabel(plan.type), style = BodySmall, color = MutedInk)
         Text(reminderRecurrenceLabel(plan), style = BodySmall, color = MutedInk)
         plan.description?.let { Text(it, style = BodyLarge, color = Ink) }
-        Text(if (plan.isEnabled) "Açık" else "Durduruldu", style = BodySmall, color = MutedInk)
+        Text(if (plan.isEnabled) localized("common_on") else localized("loc_reminderscreen_durduruldu"), style = BodySmall, color = MutedInk)
         Text(stringResource(R.string.reminder_not_medical_instruction), style = BodySmall, color = MutedInk)
         state.error?.let { Text(it, style = BodyLarge, color = ErrorRed) }
         PrimaryButton(stringResource(R.string.common_edit), enabled = !state.loading, onClick = actions::startEdit)
@@ -213,7 +215,7 @@ private fun ReminderEditor(
     }
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         QuietLink(stringResource(R.string.common_cancel), onClick = onClose)
-        Text(if (existing == null) "Yeni hatırlatma" else "Hatırlatmayı düzenle", style = HeroTitle, color = Ink)
+        Text(if (existing == null) localized("new_reminder") else localized("loc_reminderscreen_hatirlatmayi_duzenle"), style = HeroTitle, color = Ink)
         if (!more) QuietLink(stringResource(R.string.ready_made_types)) { more = true } else {
             listOf("water", "rest", "walk", "appointment", "journal", "spirit", "custom").forEach { kind ->
                 TextButton(onClick = {
@@ -224,17 +226,17 @@ private fun ReminderEditor(
         }
         OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text(stringResource(R.string.title)) }, singleLine = true)
         OutlinedTextField(description, { description = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text(stringResource(R.string.description)) })
-        OutlinedTextField(time, { time = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Saat") }, singleLine = true)
+        OutlinedTextField(time, { time = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text(stringResource(R.string.loc_reminderscreen_saat)) }, singleLine = true)
         Row {
-            listOf("once" to "Bir kez", "daily" to "Her gün", "weekly" to "Haftalık", "custom" to "Özel").forEach { (value, label) ->
+            listOf("once" to localized("loc_reminderscreen_bir_kez"), "daily" to localized("loc_reminderscreen_her_gun"), "weekly" to localized("loc_reminderscreen_haftalik"), "custom" to localized("loc_reminderscreen_ozel")).forEach { (value, label) ->
                 TextButton(onClick = { recurrence = value }) { Text(label, style = BodySmall, color = if (recurrence == value) Clay else MutedInk) }
             }
         }
-        if (recurrence == "once") OutlinedTextField(onceDate, { onceDate = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text("Tarih") }, singleLine = true)
+        if (recurrence == "once") OutlinedTextField(onceDate, { onceDate = it }, Modifier.fillMaxWidth().aboveKeyboard(), label = { Text(stringResource(R.string.loc_reminderscreen_tarih)) }, singleLine = true)
         if (recurrence == "weekly" || recurrence == "custom") {
             val selected = days.split(",").mapNotNull { it.trim().toIntOrNull() }.toSet()
             Row(Modifier.fillMaxWidth()) {
-                listOf(1 to "Pt", 2 to "Sa", 3 to "Ça", 4 to "Pe", 5 to "Cu", 6 to "Ct", 7 to "Pz").forEach { (day, label) ->
+                listOf(1 to "Pt", 2 to "Sa", 3 to localized("loc_reminderscreen_ca"), 4 to "Pe", 5 to "Cu", 6 to "Ct", 7 to "Pz").forEach { (day, label) ->
                     TextButton(onClick = {
                         val next = if (day in selected) selected - day else selected + day
                         days = next.sorted().joinToString(",")

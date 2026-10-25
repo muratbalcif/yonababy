@@ -12,28 +12,28 @@ struct JournalEditorView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text(editor.existing == nil ? "Bugününü yaz" : "Anıyı düzenle")
+                Text(editor.existing == nil ? L10n.homeviewBugununuYaz : L10n.journaleditorviewAniyiDuzenle)
                     .font(YonababyFont.heroTitle)
                     .foregroundStyle(YonababyColor.ink)
                     .accessibilityAddTraits(.isHeader)
                 typeRow
-                Text("Bugün nasıl hissediyorsun?")
+                Text(L10n.journaleditorviewBugunNasilHissediyorsun)
                     .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.ink)
                 feelingRow
-                TextField("Başlık", text: $editor.title)
+                TextField(L10n.journaleditorviewBaslik, text: $editor.title)
                     .yonababyField()
                     .accessibilityIdentifier("journal.title")
-                TextField(editor.entryType == "letter" ? JournalCopy.letterHeading(babyName) : "Aklından geçenleri buraya yaz...", text: $editor.body, axis: .vertical)
+                TextField(editor.entryType == "letter" ? JournalCopy.letterHeading(babyName) : L10n.journaleditorviewAklindanGecenleriBurayaYaz, text: $editor.body, axis: .vertical)
                     .lineLimit(4...8)
                     .yonababyField()
                     .accessibilityIdentifier("journal.body")
                 JournalInspirationView(text: $editor.body, busy: editor.busy || photos.busy)
-                TextField("2026-01-15", text: $editor.entryDate)
+                TextField(L10n.babyview20260115, text: $editor.entryDate)
                     .textInputAutocapitalization(.never)
                     .yonababyField()
                     .accessibilityIdentifier("journal.date")
-                    .accessibilityLabel("Anı tarihi")
+                    .accessibilityLabel(L10n.journaleditorviewAniTarihi)
                 Text(JournalCopy.disclaimer)
                     .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.muted)
@@ -42,10 +42,10 @@ struct JournalEditorView: View {
                     Text(notice).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.error)
                 }
                 if editor.busy {
-                    ProgressView("Kaydediliyor")
+                    ProgressView(L10n.journaldetailviewKaydediliyor)
                 }
-                PrimaryButton(title: "Kaydet", enabled: editor.canSave() && !editor.busy && !photos.busy && !photos.confirmPhotoReward && !photos.pickerPresented, action: onSave)
-                SecondaryButton(title: "Vazgeç", enabled: !editor.busy, action: onClose)
+                PrimaryButton(title: L10n.hospitalbagviewKaydet, enabled: editor.canSave() && !editor.busy && !photos.busy && !photos.confirmPhotoReward && !photos.pickerPresented, action: onSave)
+                SecondaryButton(title: L10n.yonababyappVazgec, enabled: !editor.busy, action: onClose)
             }
             .padding(20)
         }
@@ -80,7 +80,7 @@ struct JournalEditorView: View {
         Text(photos.summary.isEmpty ? JournalCopy.photoWithSave : photos.summary)
             .font(YonababyFont.bodySmall)
             .foregroundStyle(YonababyColor.ink)
-        Text("Fotoğraf ve ultrason aynı hakka girer. Bir anıda en fazla 3 görsel durur.")
+        Text(L10n.journaleditorviewFotografVeUltrasonAyniHakkaGirerBirAnida)
             .font(YonababyFont.bodySmall)
             .foregroundStyle(YonababyColor.muted)
         let chosen = photos.sent + photos.queued
@@ -94,7 +94,7 @@ struct JournalEditorView: View {
                                 .scaledToFill()
                                 .frame(width: 72, height: 72)
                                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                                .accessibilityLabel("Seçilen fotoğraf")
+                                .accessibilityLabel(L10n.journaleditorviewSecilenFotograf)
                         }
                     }
                 }
@@ -103,22 +103,22 @@ struct JournalEditorView: View {
         Button {
             Task { await photos.requestPicker(entryId: editor.existing?.id) }
         } label: {
-            Text(photos.pickerNeedsReward ? "Reklam izle, fotoğraf ekle" : "Fotoğraf veya ultrason seç")
+            Text(photos.pickerNeedsReward ? L10n.journaleditorviewReklamIzleFotografEkle : L10n.journaleditorviewFotografVeyaUltrasonSec)
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(.bordered)
         .disabled(photoRoom == 0 || photos.busy || editor.busy)
         .photosPicker(isPresented: $photos.pickerPresented, selection: $photoItems, maxSelectionCount: 1, matching: .images)
-        .alert("Bir fotoğraf daha ekle", isPresented: $photos.confirmPhotoReward) {
-            Button("Reklam izle, fotoğraf ekle") {
+        .alert(L10n.journaleditorviewBirFotografDahaEkle, isPresented: $photos.confirmPhotoReward) {
+            Button(L10n.journaleditorviewReklamIzleFotografEkle) {
                 Task { await photos.approvePhotoReward() }
             }
-            Button("Vazgeç", role: .cancel) { photos.cancelPhotoReward() }
+            Button(L10n.yonababyappVazgec, role: .cancel) { photos.cancelPhotoReward() }
         } message: {
-            Text("Bu anıya ikinci ve sonraki fotoğrafları eklemek için bir ödüllü reklam izlemen gerekir. Reklamı tamamladıktan sonra bir fotoğraf seçebilirsin. Devam etmek ister misin?")
+            Text(L10n.journaleditorviewBuAniyaIkinciVeSonrakiFotograflariEklemekIcin)
         }
         if photos.pending != nil {
-            Text("Seçilen görseller Kaydet ile yüklenir. Kaydederken yeniden reklam açılmaz.")
+            Text(L10n.journaleditorviewSecilenGorsellerKaydetIleYuklenirKaydederkenYenidenReklam)
                 .font(YonababyFont.bodySmall)
                 .foregroundStyle(YonababyColor.muted)
         }

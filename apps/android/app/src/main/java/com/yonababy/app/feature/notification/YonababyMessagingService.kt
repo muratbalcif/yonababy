@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.notification
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.core.app.NotificationManagerCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -29,7 +31,7 @@ class YonababyMessagingService : FirebaseMessagingService() {
         val id = data["notificationId"]?.takeIf { it.isNotBlank() }
         val item = QueuedNotice(
             id = id ?: link,
-            title = data["title"] ?: message.notification?.title ?: "Bildirim",
+            title = data["title"] ?: message.notification?.title ?: localized("loc_yonababymessagingservice_bildirim"),
             body = data["body"] ?: message.notification?.body.orEmpty(),
             link = link,
             notificationId = id,

@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.pregnancy.viewmodel
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yonababy.app.analytics.Analytics
@@ -142,7 +144,7 @@ class PregnancyViewModel @Inject constructor(
                 birthFlow.value = BirthDraft()
             } catch (error: ApiException) {
                 birthFlow.update {
-                    it.copy(date = draft.date, name = draft.name, open = true, error = error.message ?: "Doğum kaydı tamamlanamadı.")
+                    it.copy(date = draft.date, name = draft.name, open = true, error = error.message ?: localized("loc_pregnancysessionviewmodel_dogum_kaydi_tamamlanamadi"))
                 }
             }
         }
@@ -165,7 +167,7 @@ class PregnancyViewModel @Inject constructor(
                 it.copy(
                     pregnancy = null,
                     confirmClose = false,
-                    notice = if (guest) null else "Gebelik kaydı kapatıldı.",
+                    notice = if (guest) null else localized("loc_pregnancysessionviewmodel_gebelik_kaydi_kapatildi"),
                     homeNote = null,
                     homeArticle = null,
                     homeSizeLine = null,
@@ -176,7 +178,7 @@ class PregnancyViewModel @Inject constructor(
             }
         } catch (error: ApiException) {
             shell.flow.update {
-                it.copy(error = closeFailureMessage(error.status, error.message ?: "İşlem tamamlanamadı."))
+                it.copy(error = closeFailureMessage(error.status, error.message ?: localized("loc_networkcall_islem_tamamlanamadi")))
             }
         }
     }
@@ -184,7 +186,7 @@ class PregnancyViewModel @Inject constructor(
     fun savePregnancyDates(kind: String, date: String) {
         val dateError = profileDateError(date)
         if (kind != "lastPeriod" && kind != "due") {
-            shell.flow.update { it.copy(error = "Tarih türü geçersiz.") }
+            shell.flow.update { it.copy(error = localized("loc_pregnancysessionviewmodel_tarih_turu_gecersiz")) }
             return
         }
         if (dateError != null) {
@@ -193,7 +195,7 @@ class PregnancyViewModel @Inject constructor(
         }
         launchOnShell(shell, sessions) {
             val saved = pregnancyRepo.savePregnancy(kind, date)
-            writeHome(saved, shell.flow.value.preferences, notice = "Gebelik tarihi kaydedildi.")
+            writeHome(saved, shell.flow.value.preferences, notice = localized("loc_pregnancysessionviewmodel_gebelik_tarihi_kaydedildi"))
             shell.signal(ShellSignal.RefreshDaily())
         }
     }
@@ -351,8 +353,8 @@ class PregnancyViewModel @Inject constructor(
             accountStatus = if (sessions.state.value is SessionState.Guest) "guest" else "registered",
             week = week,
             day = day,
-            weekLine = if (week != null && day != null) "$week. hafta, $day. gün" else null,
-            dueLine = pregnancy?.dueDate?.takeIf { it.isNotBlank() }?.let { "Tahmini doğum ${formatIsoDateTr(it)}" },
+            weekLine = if (week != null && day != null) localized("loc_pregnancysessionviewmodel_hafta_gun", week, day) else null,
+            dueLine = pregnancy?.dueDate?.takeIf { it.isNotBlank() }?.let { localized("loc_homesections_tahmini_dogum", formatIsoDateTr(it)) },
             daysRemaining = pregnancy?.daysRemaining,
             development = development,
             developmentMissing = development.isBlank(),
@@ -432,14 +434,14 @@ class PregnancyViewModel @Inject constructor(
 
     private suspend fun homeNote(pregnancy: PregnancySnapshot?, preferences: ContentPreferences): HomeNote {
         if (pregnancy?.status == "born") {
-            return HomeNote("Hamilelik anıların duruyor.", null)
+            return HomeNote(localized("loc_pregnancysessionviewmodel_hamilelik_anilarin_duruyor"), null)
         }
         val week = pregnancy?.week
         if (week == null || pregnancy.day == null) {
-            return HomeNote("Haftalık not, gebelik tarihi eklendiğinde hazırlanacak.", null)
+            return HomeNote(localized("loc_pregnancysessionviewmodel_haftalik_not_gebelik_tarihi_eklendiginde_hazirlanacak"), null)
         }
         if (!preferences.growth) {
-            return HomeNote("Gebelik gelişimi kapalı.", null)
+            return HomeNote(localized("pregnancy_development_turned_off"), null)
         }
         return try {
             noteFrom(fetchWeek(week, force = false))
@@ -448,12 +450,12 @@ class PregnancyViewModel @Inject constructor(
         } catch (error: ApiException) {
             val cached = pregnancyRepo.readWeek(week)
             val text = if (error.status == null) {
-                if (cached == null) "Bağlantı yok. Bu haftanın notu için bağlantı gerekir."
-                else "Bağlantı yok. Son kaydedilen not gösteriliyor."
+                if (cached == null) localized("loc_pregnancysessionviewmodel_baglanti_yok_bu_haftanin_notu_icin_baglanti_gerekir")
+                else localized("loc_pregnancysessionviewmodel_baglanti_yok_son_kaydedilen_not_gosteriliyor")
             } else if (cached == null) {
-                "Gelişim notu alınamadı."
+                localized("loc_apimodels_gelisim_notu_alinamadi")
             } else {
-                "Gelişim notu alınamadı. Son kaydedilen not gösteriliyor."
+                localized("loc_pregnancysessionviewmodel_gelisim_notu_alinamadi_son_kaydedilen_not_gosteriliyor")
             }
             HomeNote(text, cached)
         }
@@ -462,7 +464,7 @@ class PregnancyViewModel @Inject constructor(
     private fun noteFrom(payload: WeekPayload): HomeNote {
         val card = sizeCard(payload)
         return HomeNote(
-            payload.content?.summary ?: "Bu hafta için yayımlanmış bir gelişim notu yok. Kaynağı olmayan metin gösterilmez.",
+            payload.content?.summary ?: localized("loc_pregnancysessionviewmodel_bu_hafta_icin_yayimlanmis_bir_gelisim_notu_yok_kaynagi_olmayan_me"),
             payload.content,
             card?.comparisonLine,
             card?.lengthLine,

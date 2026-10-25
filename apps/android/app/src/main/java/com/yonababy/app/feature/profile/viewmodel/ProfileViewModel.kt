@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.profile.viewmodel
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yonababy.app.api.ApiException
@@ -30,7 +32,7 @@ class ProfileViewModel @Inject constructor(
                 rememberUser(shell, sessions, users.profile())
             } catch (error: ApiException) {
                 if (error.status == 401 && !sessions.hasSession()) {
-                    shell.flow.value = UiState(route = Route.Welcome, error = "Oturum yenilenemedi.")
+                    shell.flow.value = UiState(route = Route.Welcome, error = localized("loc_appviewmodel_oturum_yenilenemedi"))
                 }
             }
         }
@@ -45,7 +47,7 @@ class ProfileViewModel @Inject constructor(
         launchOnShell(shell, sessions) {
             rememberUser(shell, sessions, users.updateProfile(joinProfileName(given, family)))
             shell.flow.update {
-                it.copy(route = Route.Profile, notice = "Profil kaydedildi.", error = null)
+                it.copy(route = Route.Profile, notice = localized("loc_profileviewmodel_profil_kaydedildi"), error = null)
             }
         }
     }

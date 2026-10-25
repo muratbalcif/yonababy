@@ -23,20 +23,20 @@ struct JournalFlowView: View {
             }
         }
         .background(YonababyColor.background)
-        .alert("Bu anı silinsin mi?", isPresented: $detail.confirm) {
-            Button("Sil", role: .destructive) { Task { await delete() } }
-            Button("Vazgeç", role: .cancel) {}
+        .alert(L10n.journalflowviewBuAniSilinsinMi, isPresented: $detail.confirm) {
+            Button(L10n.journalflowviewSil, role: .destructive) { Task { await delete() } }
+            Button(L10n.yonababyappVazgec, role: .cancel) {}
         } message: {
-            Text("Bu anıyı silmek istediğine emin misin?")
+            Text(L10n.journalflowviewBuAniyiSilmekIstedigineEminMisin)
         }
-        .alert("Değişiklikler kaydedilmedi", isPresented: $leaveConfirm) {
-            Button("Çık", role: .destructive) {
+        .alert(L10n.journalflowviewDegisikliklerKaydedilmedi, isPresented: $leaveConfirm) {
+            Button(L10n.journalflowviewCik, role: .destructive) {
                 photos.clear()
                 editor.close()
             }
-            Button("Kal", role: .cancel) {}
+            Button(L10n.journalflowviewKal, role: .cancel) {}
         } message: {
-            Text("Çıkmak istiyor musun?")
+            Text(L10n.journalflowviewCikmakIstiyorMusun)
         }
     }
 

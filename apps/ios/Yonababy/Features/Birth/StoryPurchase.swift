@@ -14,7 +14,7 @@ struct StoryAccess: Equatable {
     var productId: String?
     var priceLabel: String
 
-    static let locked = StoryAccess(entitled: false, configured: false, productId: nil, priceLabel: "19,90 TL")
+    static let locked = StoryAccess(entitled: false, configured: false, productId: nil, priceLabel: L10n.storypurchase1990Tl)
 }
 
 enum StoryCheckoutError: Error, Equatable {
@@ -132,7 +132,7 @@ final class StoreKitStoryCheckout: StoryCheckout {
         switch try await product.purchase() {
         case .success(let verification):
             guard case .verified(let transaction) = verification else {
-                throw StoryCheckoutError.failed("Satın alma doğrulanamadı.")
+                throw StoryCheckoutError.failed(L10n.storyviewmodelSatinAlmaDogrulanamadi)
             }
             let id = String(transaction.id)
             open[id] = transaction
@@ -142,7 +142,7 @@ final class StoreKitStoryCheckout: StoryCheckout {
         case .pending:
             throw StoryCheckoutError.pending
         @unknown default:
-            throw StoryCheckoutError.failed("Satın alma doğrulanamadı.")
+            throw StoryCheckoutError.failed(L10n.storyviewmodelSatinAlmaDogrulanamadi)
         }
     }
 

@@ -128,10 +128,10 @@ enum BabyNameRules {
 
     static func genderLabel(_ key: String) -> String {
         switch key {
-        case "female": "Kız"
-        case "male": "Erkek"
-        case "unisex": "Unisex"
-        case "unknown": "Henüz bilmiyorum"
+        case "female": L10n.babynamemodelsKiz
+        case "male": L10n.babynamemodelsErkek
+        case "unisex": L10n.babynamemodelsUnisex
+        case "unknown": L10n.babynamemodelsHenuzBilmiyorum
         default: ""
         }
     }
@@ -140,7 +140,7 @@ enum BabyNameRules {
         names.enumerated().map { index, name in
             let key = index < keys.count ? keys[index] : ""
             guard !key.isEmpty else { return name }
-            return "\(emoji(key)) \(name)"
+            return L10n.homeviewFormattedValue8d677d(String(describing: emoji(key)), String(describing: name))
         }
     }
 
@@ -150,12 +150,12 @@ enum BabyNameRules {
 }
 
 enum BabyNameCopy {
-    static let needTrait = "En az bir özellik seç."
-    static let loading = "Yeni isimler geliyor..."
-    static let empty = "Bu seçime uygun yayındaki isim yok."
-    static let emptySearch = "Bu aramaya uygun yayındaki isim yok."
-    static let end = "Şimdilik tüm önerileri gördün."
-    static let failed = "İsimler alınamadı."
+    static let needTrait = L10n.babynamemodelsEnAzBirOzellikSec
+    static let loading = L10n.babynamemodelsYeniIsimlerGeliyor
+    static let empty = L10n.babynamemodelsBuSecimeUygunYayindakiIsimYok
+    static let emptySearch = L10n.babynamemodelsBuAramayaUygunYayindakiIsimYok
+    static let end = L10n.babynamemodelsSimdilikTumOnerileriGordun
+    static let failed = L10n.babynamemodelsIsimlerAlinamadi
 
     static func message(_ error: Error) -> String {
         if let failure = error as? APIFailure, !failure.message.isEmpty {

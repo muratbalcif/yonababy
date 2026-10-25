@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.daily.model
 
+import com.yonababy.core.watchface.localization.localized
+
 import com.yonababy.app.feature.pregnancy.model.formatIsoDateTr
 import java.time.Duration
 import java.time.Instant
@@ -25,16 +27,16 @@ data class DailyPage(val date: String, val item: DailyItem?, val readings: List<
 
 data class DailyNotificationPref(val enabled: Boolean, val time: String?)
 
-private val labels = mapOf(
-    "message" to "Günün mesajı",
-    "growth" to "Gebelik ve bebek gelişimi",
-    "advice" to "Anne adayına öneriler",
-    "care" to "Beslenme ve sağlıklı yaşam",
-    "spirit" to "Manevi içerikler",
-    "motivation" to "Günlük motivasyon",
-    "rest" to "Kendine zaman",
-    "caution" to "Dikkat edilmesi gerekenler",
-    "general" to "Genel",
+private val labels get() = mapOf(
+    "message" to localized("loc_dailycontent_gunun_mesaji"),
+    "growth" to localized("loc_dailycontent_gebelik_ve_bebek_gelisimi"),
+    "advice" to localized("loc_dailycontent_anne_adayina_oneriler"),
+    "care" to localized("loc_dailycontent_beslenme_ve_saglikli_yasam"),
+    "spirit" to localized("spiritual_readings"),
+    "motivation" to localized("loc_dailycontent_gunluk_motivasyon"),
+    "rest" to localized("loc_dailycontent_kendine_zaman"),
+    "caution" to localized("loc_dailycontent_dikkat_edilmesi_gerekenler"),
+    "general" to localized("loc_dailycontent_genel"),
 )
 
 val dailyUserCategories = listOf(
@@ -48,7 +50,7 @@ val dailyUserCategories = listOf(
     "caution",
 )
 
-fun dailyCategoryLabel(category: String): String = labels[category] ?: "Günlük içerik"
+fun dailyCategoryLabel(category: String): String = labels[category] ?: localized("daily_reading")
 
 fun formatDailyPublishedDate(iso: String, locale: Locale): String {
     val parsed = runCatching { LocalDate.parse(iso) }.getOrNull() ?: return iso

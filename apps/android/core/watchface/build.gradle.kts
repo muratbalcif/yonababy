@@ -11,6 +11,11 @@ android {
         minSdk = 26
     }
 
+    sourceSets.getByName("test").resources.srcDirs(
+        "src/main/res/values",
+        "../../app/src/main/res/values"
+    )
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

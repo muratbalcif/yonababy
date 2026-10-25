@@ -12,10 +12,10 @@ struct SettingsAccountView: View {
                         .font(YonababyFont.bodyLarge)
                         .foregroundStyle(YonababyColor.muted)
                         .lineSpacing(4)
-                    PrimaryButton(title: "Hesap oluştur", enabled: !shell.busy) {
+                    PrimaryButton(title: L10n.onboardingviewHesapOlustur, enabled: !shell.busy) {
                         shell.openAccountEntry(.register)
                     }
-                    SecondaryButton(title: "Giriş yap", enabled: !shell.busy) {
+                    SecondaryButton(title: L10n.onboardingviewGirisYap, enabled: !shell.busy) {
                         shell.openAccountEntry(.login)
                     }
                 } else {
@@ -32,7 +32,7 @@ struct SettingsAccountView: View {
                             .lineSpacing(4)
                     }
                     if profile.account?.hasPassword == true {
-                        SettingsLink("Parola değiştir") {
+                        SettingsLink(L10n.settingsaccountviewParolaDegistir) {
                             SettingsPasswordView(shell: shell)
                         }
                     } else if profile.account?.hasGoogle == true {
@@ -41,12 +41,12 @@ struct SettingsAccountView: View {
                             .foregroundStyle(YonababyColor.muted)
                     }
                     if profile.account?.email?.nilIfEmpty != nil {
-                        SettingsLink("Parola sıfırlama") {
+                        SettingsLink(L10n.onboardingviewParolaSifirlama) {
                             SettingsResetView(profile: profile, shell: shell)
                         }
                     }
                     if profile.account?.hasGoogle == false, profile.account?.email?.nilIfEmpty != nil {
-                        Button("Google hesabını bağla") {
+                        Button(L10n.settingsaccountviewGoogleHesabiniBagla) {
                             Task {
                                 let message = await shell.linkGoogleAccount()
                                 if let message {
@@ -69,7 +69,7 @@ struct SettingsAccountView: View {
                     }
                     deletion
                     if profile.showsSignOut {
-                        SecondaryButton(title: "Çıkış Yap", enabled: !shell.busy && !profile.saving) {
+                        SecondaryButton(title: L10n.settingsaccountviewCikisYap, enabled: !shell.busy && !profile.saving) {
                             Task { await shell.leave() }
                         }
                     }
@@ -79,7 +79,7 @@ struct SettingsAccountView: View {
             .padding(.vertical, 8)
         }
         .background(YonababyColor.background)
-        .navigationTitle("Hesap ve güvenlik")
+        .navigationTitle(L10n.settingscatalogHesapVeGuvenlik)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $shell.accountAuth) {
             OnboardingView(model: shell)
@@ -95,15 +95,15 @@ struct SettingsAccountView: View {
                 Text(ProfileCopy.deletionStatus(request.status))
                     .foregroundStyle(YonababyColor.ink)
                 if request.status == "pending" {
-                    Button("Talebi iptal et") { Task { await profile.cancelDeletion() } }
+                    Button(L10n.settingsaccountviewTalebiIptalEt) { Task { await profile.cancelDeletion() } }
                         .disabled(profile.saving)
                         .foregroundStyle(YonababyColor.accent)
                 }
             } else {
-                Button("Hesap silme talebi") { profile.confirmDeletion = true }
+                Button(L10n.settingsviewHesapSilmeTalebi) { profile.confirmDeletion = true }
                     .disabled(profile.saving)
                     .foregroundStyle(YonababyColor.ink)
-                    .accessibilityHint("Hesap hemen silinmez")
+                    .accessibilityHint(L10n.settingsaccountviewHesapHemenSilinmez)
             }
         }
     }
@@ -120,9 +120,9 @@ struct SettingsPasswordView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                SecureField("Mevcut parola", text: $current).yonababyField()
-                SecureField("Yeni parola", text: $next).yonababyField()
-                SecureField("Yeni parola, yeniden", text: $again).yonababyField()
+                SecureField(L10n.settingsaccountviewMevcutParola, text: $current).yonababyField()
+                SecureField(L10n.onboardingviewYeniParola, text: $next).yonababyField()
+                SecureField(L10n.settingsaccountviewYeniParolaYeniden, text: $again).yonababyField()
                 Text(SettingsCatalog.otherSessions)
                     .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.muted)
@@ -130,7 +130,7 @@ struct SettingsPasswordView: View {
                 if let error {
                     Text(error).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.error)
                 }
-                PrimaryButton(title: "Kaydet", enabled: !shell.busy) {
+                PrimaryButton(title: L10n.hospitalbagviewKaydet, enabled: !shell.busy) {
                     Task {
                         error = await shell.changePassword(current: current, next: next, again: again)
                         if error == nil { dismiss() }
@@ -141,7 +141,7 @@ struct SettingsPasswordView: View {
             .padding(.vertical, 8)
         }
         .background(YonababyColor.background)
-        .navigationTitle("Parola değiştir")
+        .navigationTitle(L10n.settingsaccountviewParolaDegistir)
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -160,11 +160,11 @@ struct SettingsResetView: View {
                     .font(YonababyFont.bodyLarge)
                     .foregroundStyle(YonababyColor.muted)
                     .lineSpacing(4)
-                if shell.busy { Text("Gönderiliyor.").foregroundStyle(YonababyColor.muted) }
+                if shell.busy { Text(L10n.settingsaccountviewGonderiliyor).foregroundStyle(YonababyColor.muted) }
                 if let notice = shell.notice?.nilIfEmpty {
                     Text(notice).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.ink)
                 }
-                PrimaryButton(title: "Sıfırlama iste", enabled: !shell.busy && profile.account?.email?.nilIfEmpty != nil) {
+                PrimaryButton(title: L10n.onboardingviewSifirlamaIste, enabled: !shell.busy && profile.account?.email?.nilIfEmpty != nil) {
                     shell.email = profile.account?.email ?? ""
                     Task { await shell.requestPasswordReset() }
                 }
@@ -173,7 +173,7 @@ struct SettingsResetView: View {
             .padding(.vertical, 8)
         }
         .background(YonababyColor.background)
-        .navigationTitle("Parola sıfırlama")
+        .navigationTitle(L10n.onboardingviewParolaSifirlama)
         .navigationBarTitleDisplayMode(.inline)
     }
 }

@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.guide.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
@@ -160,7 +162,7 @@ private fun GuideList(items: List<String>, numbered: Boolean, first: Boolean) {
         items.forEachIndexed { index, item ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    if (numbered) "${index + 1}." else "•",
+                    if (numbered) localized("loc_guidearticle_", index + 1) else localized("loc_guidearticle__2"),
                     style = BodyLarge,
                     color = Fuchsia,
                 )

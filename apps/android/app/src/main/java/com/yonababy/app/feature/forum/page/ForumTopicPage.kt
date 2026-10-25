@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.forum.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.HeroTitle
@@ -180,7 +182,7 @@ private fun TopicBody(topic: com.yonababy.app.feature.forum.model.ForumTopic, st
             ForumAvatar(topic.nickname, 40.dp)
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (topic.editorial) "${topic.nickname} · ${stringResource(R.string.forum_editorial)}" else topic.nickname,
+                    if (topic.editorial) localized("loc_hospitalbaglibrary_", topic.nickname, stringResource(R.string.forum_editorial)) else topic.nickname,
                     style = ButtonLabel,
                     color = Ink,
                     maxLines = 1,
@@ -284,7 +286,7 @@ private fun ReportDialog(state: ForumUi, model: ForumActions) {
                     onValueChange = { if (it.length <= 280) note = it },
                     modifier = Modifier.fillMaxWidth().aboveKeyboard(),
                     label = { Text(stringResource(R.string.note_optional)) },
-                    supportingText = { Text("${note.length}/280") },
+                    supportingText = { Text(stringResource(R.string.loc_forumtopicpage_280, note.length)) },
                 )
                 state.fields.note?.let { Text(it, style = BodySmall, color = ErrorRed) }
                 state.error?.let { Text(it, style = BodySmall, color = ErrorRed) }

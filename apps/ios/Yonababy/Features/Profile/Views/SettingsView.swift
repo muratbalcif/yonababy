@@ -10,59 +10,59 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Yolculuğum")
+                Text(L10n.settingsviewYolculugum)
                     .font(YonababyFont.sectionTitle)
                     .foregroundStyle(YonababyColor.ink)
                 pregnancyCard
                 menuGroup {
-                    MenuRow(title: "Doğum Çantam") { shell.openBag() }
-                    MenuRow(title: "Sağlık Takvimim") { shell.openPrenatal() }
-                    MenuRow(title: "Bebeğimin ismi") { shell.namesOpen = true }
-                    MenuRow(title: "Anı defterim") { shell.openJournal() }
-                    MenuRow(title: "Favorilerim") {
+                    MenuRow(title: L10n.hospitalbagviewDogumCantam) { shell.openBag() }
+                    MenuRow(title: L10n.settingsviewSaglikTakvimim) { shell.openPrenatal() }
+                    MenuRow(title: L10n.babyworldviewBebegiminIsmi) { shell.namesOpen = true }
+                    MenuRow(title: L10n.settingsviewAniDefterim) { shell.openJournal() }
+                    MenuRow(title: L10n.settingsviewFavorilerim) {
                         shell.tab = .spirit
                         Task { await shell.spiritScreen.openFavorites() }
                     }
                 }
-                Text("Topluluğum")
+                Text(L10n.settingsviewToplulugum)
                     .font(YonababyFont.sectionTitle)
                     .foregroundStyle(YonababyColor.ink)
                 menuGroup {
-                    MenuRow(title: "Topluluk hareketlerim") { openCommunity(.replies) }
-                    MenuRow(title: "Konularım") { openCommunity(.topics) }
-                    MenuRow(title: "Yorumlarım") { openCommunity(.comments) }
-                    MenuRow(title: "Takip") { openCommunity(.following) }
+                    MenuRow(title: L10n.settingsviewToplulukHareketlerim) { openCommunity(.replies) }
+                    MenuRow(title: L10n.profileactivitymodelKonularim) { openCommunity(.topics) }
+                    MenuRow(title: L10n.profileactivitymodelYorumlarim) { openCommunity(.comments) }
+                    MenuRow(title: L10n.profileactivitymodelTakip) { openCommunity(.following) }
                 }
-                Text("Hesap ve ayarlar")
+                Text(L10n.settingsviewHesapVeAyarlar)
                     .font(YonababyFont.sectionTitle)
                     .foregroundStyle(YonababyColor.ink)
                 menuGroup {
-                    SettingsLink("Profili düzenle") {
+                    SettingsLink(L10n.settingsviewProfiliDuzenle) {
                         ProfileNameEdit(profile: profile, shell: shell)
                     }
-                    SettingsLink("Hesap ve güvenlik") {
+                    SettingsLink(L10n.settingscatalogHesapVeGuvenlik) {
                         SettingsAccountView(profile: profile, shell: shell)
                     }
-                    SettingsLink("Bildirim tercihleri") {
+                    SettingsLink(L10n.settingsviewBildirimTercihleri) {
                         SettingsNoticeView(profile: profile, shell: shell)
                     }
-                    SettingsLink("Uygulama tercihleri") {
+                    SettingsLink(L10n.settingscatalogUygulamaTercihleri) {
                         SettingsPreferenceView(profile: profile, shell: shell)
                     }
-                    SettingsLink("Gizlilik ve güvenlik") {
+                    SettingsLink(L10n.settingsviewGizlilikVeGuvenlik) {
                         SettingsPrivacyView(profile: profile, shell: shell)
                     }
-                    SettingsLink("Sıkça sorulan sorular") {
+                    SettingsLink(L10n.settingsviewSikcaSorulanSorular) {
                         SettingsSupportView(shell: shell)
                     }
-                    SettingsLink("Hakkında") {
+                    SettingsLink(L10n.settingscatalogHakkinda) {
                         SettingsAboutView()
                     }
                     if profile.isGuest == false {
                         Button {
                             profile.confirmDeletion = true
                         } label: {
-                            menuLabel("Hesap silme talebi")
+                            menuLabel(L10n.settingsviewHesapSilmeTalebi)
                         }
                         .buttonStyle(.plain)
                         .disabled(profile.saving)
@@ -76,12 +76,12 @@ struct SettingsView: View {
             .padding(.vertical, 8)
         }
         .background(YonababyColor.background)
-        .navigationTitle("Ayarlar")
+        .navigationTitle(L10n.settingsviewAyarlar)
         .navigationBarTitleDisplayMode(.inline)
         .yonababyBars()
-        .alert("Silme talebi", isPresented: $profile.confirmDeletion) {
-            Button("Vazgeç", role: .cancel) {}
-            Button("Talep oluştur", role: .destructive) {
+        .alert(L10n.settingsviewSilmeTalebi, isPresented: $profile.confirmDeletion) {
+            Button(L10n.yonababyappVazgec, role: .cancel) {}
+            Button(L10n.settingsviewTalepOlustur, role: .destructive) {
                 Task { await profile.requestDeletion() }
             }
         } message: {
@@ -102,7 +102,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("BENİM YOLCULUĞUM")
+                        Text(L10n.settingsviewBenimYolculugum)
                             .font(YonababyFont.bodySmall)
                             .foregroundStyle(YonababyColor.muted)
                             .tracking(1)
@@ -120,11 +120,11 @@ struct SettingsView: View {
                 }
                 if born {
                     if let birth = pregnancy?.birthDate?.nilIfEmpty {
-                        Text("Doğum tarihi \(turkishDate(birth))")
+                        Text(L10n.birthviewsDogumTarihi1ed103(String(describing: turkishDate(birth))))
                             .font(YonababyFont.bodySmall)
                             .foregroundStyle(YonababyColor.muted)
                     }
-                    Text("Hamilelik hikâyesi  ›")
+                    Text(L10n.settingsviewHamilelikHikayesi)
                         .font(YonababyFont.button)
                         .foregroundStyle(YonababyColor.deepFuchsia)
                 } else if pregnancy?.week != nil {
@@ -139,19 +139,19 @@ struct SettingsView: View {
                     }
                     .frame(height: 8)
                     if let due = pregnancy?.dueDate?.nilIfEmpty {
-                        Text("Tahmini doğum \(turkishDate(due))")
+                        Text(L10n.homemodelsTahminiDogum(String(describing: turkishDate(due))))
                             .font(YonababyFont.bodySmall)
                             .foregroundStyle(YonababyColor.muted)
                     }
-                    Text("Gebelik bilgilerini düzenle  ›")
+                    Text(L10n.settingsviewGebelikBilgileriniDuzenle)
                         .font(YonababyFont.button)
                         .foregroundStyle(YonababyColor.deepFuchsia)
                 } else {
-                    Text(pregnancy?.message?.nilIfEmpty ?? "Gebelik tarihini ekleyerek haftanı ve tahmini doğum tarihini görebilirsin.")
+                    Text(pregnancy?.message?.nilIfEmpty ?? L10n.settingsviewGebelikTarihiniEkleyerekHaftaniVeTahminiDogumTarihini)
                         .font(YonababyFont.bodySmall)
                         .foregroundStyle(YonababyColor.muted)
                         .multilineTextAlignment(.leading)
-                    Text("Gebelik bilgilerini düzenle  ›")
+                    Text(L10n.settingsviewGebelikBilgileriniDuzenle)
                         .font(YonababyFont.button)
                         .foregroundStyle(YonababyColor.deepFuchsia)
                 }
@@ -183,12 +183,12 @@ struct SettingsView: View {
 
     private func journeyTitle(_ pregnancy: PregnancyProfile?) -> String {
         if pregnancy?.isBorn == true {
-            return pregnancy?.babyName?.nilIfEmpty ?? "Doğum kaydı"
+            return pregnancy?.babyName?.nilIfEmpty ?? L10n.settingsviewDogumKaydi
         }
         if let week = pregnancy?.week, let day = pregnancy?.day {
-            return "\(week). hafta, \(day). gün"
+            return L10n.homemodelsHaftaGun(String(describing: week), String(describing: day))
         }
-        return "Gebelik bilgilerin"
+        return L10n.settingsviewGebelikBilgilerin
     }
 }
 
@@ -235,6 +235,6 @@ private func turkishDate(_ iso: String) -> String {
           (1...12).contains(month) else {
         return iso
     }
-    let names = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
-    return "\(day) \(names[month - 1]) \(year)"
+    let names = [L10n.homeviewOcak, L10n.homeviewSubat, L10n.homeviewMart, L10n.homeviewNisan, L10n.homeviewMayis, L10n.homeviewHaziran, L10n.homeviewTemmuz, L10n.homeviewAgustos, L10n.homeviewEylul, L10n.homeviewEkim, L10n.homeviewKasim, L10n.homeviewAralik]
+    return L10n.homeviewFormattedValue974b44(String(describing: day), String(describing: names[month - 1]), String(describing: year))
 }

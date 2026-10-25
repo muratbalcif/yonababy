@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.forum.page
 
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,7 +77,7 @@ internal fun ForumReplyCard(
             ForumAvatar(reply.nickname, if (nested) 28.dp else 40.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val editorial = if (reply.editorial) " · ${stringResource(R.string.forum_editorial)}" else ""
-                Text("${reply.nickname}$editorial · ${forumWhen(reply.createdAt)}", style = Caption, color = MutedInk)
+                Text(stringResource(R.string.loc_forumreplycard_, reply.nickname, editorial, forumWhen(reply.createdAt)), style = Caption, color = MutedInk)
                 if (deleted) {
                     Text(stringResource(R.string.forum_reply_deleted), style = BodySmall, color = MutedInk)
                 } else {

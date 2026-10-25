@@ -2,6 +2,8 @@
 
 package com.yonababy.app.feature.spirit.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.HeroTitle
@@ -117,7 +119,7 @@ internal fun SpiritPages(
         page == "reading" -> SpiritReadingPage(reading, palette, onScale, onTheme, onArabic, onAwake, onBack)
         page == "themes" -> SpiritColumn(palette) {
             SpiritLink(copyCommonBack, palette, onBack)
-            Text("Tema", style = HeroTitle.readingScale(scale), color = palette.ink)
+            Text(stringResource(R.string.loc_spiritpages_tema), style = HeroTitle.readingScale(scale), color = palette.ink)
             Text(copyChoiceStaysNextDay1, style = BodyLarge.readingScale(scale), color = palette.muted)
             SpiritThemePicker(themes, themeSlug, themeSaving, onSelectTheme)
         }
@@ -196,7 +198,7 @@ private fun SpiritCategories(
         }
         themes.forEach { theme ->
             val count = items.count { it.theme == theme.label }
-            val note = if (count == 0) unpublishedSpirit else "$count yayımlanmış içerik"
+            val note = if (count == 0) unpublishedSpirit else localized("loc_spiritpages_yayimlanmis_icerik", count)
             SpiritRow(theme.label, note, palette, scale) { onPage("theme:${theme.slug}") }
         }
     }
@@ -223,7 +225,7 @@ private fun SpiritThemeItems(
             Text(unpublishedSpirit, style = BodyLarge.readingScale(scale), color = palette.ink)
         }
         published.forEach { item ->
-            SpiritRow(item.title, item.summary.ifBlank { "Kaynaklı metin" }, palette, scale) { onPage("item:${item.id}") }
+            SpiritRow(item.title, item.summary.ifBlank { localized("loc_spiritpages_kaynakli_metin") }, palette, scale) { onPage("item:${item.id}") }
         }
     }
 }
@@ -239,7 +241,7 @@ private fun SpiritDaily(item: SpiritItem?, palette: SpiritPalette, scale: Float,
         if (item == null) {
             Text(copyThereNoPublishedSpiritualAssignmentToday2, style = BodyLarge.readingScale(scale), color = palette.muted)
         } else {
-            SpiritRow(item.title, item.summary.ifBlank { "Günün yayımlanmış içeriği" }, palette, scale) { onOpen("item:${item.id}") }
+            SpiritRow(item.title, item.summary.ifBlank { localized("loc_spiritpages_gunun_yayimlanmis_icerigi") }, palette, scale) { onOpen("item:${item.id}") }
         }
     }
 }
@@ -259,7 +261,7 @@ private fun SpiritDetail(
     val copyReadingSettings1 = stringResource(R.string.reading_settings)
     val copyTitleNotDiagnosisTreatmentReligiousRuling2 = stringResource(R.string.title_not_diagnosis_treatment_religious_ruling)
     val published = place?.let { spiritOfferItems(items, week, it.group) }.orEmpty()
-    val title = place?.title ?: "İçerik"
+    val title = place?.title ?: localized("spirit_favorites_kind_other")
     SpiritColumn(palette) {
         SpiritLink(copyCommonBack, palette, onBack)
         SpiritLink(copyReadingSettings1, palette, onReading)
@@ -268,7 +270,7 @@ private fun SpiritDetail(
             Text(place?.let { publishedSpiritText(it.id) } ?: unpublishedSpirit, style = BodyLarge.readingScale(reading.scale), color = palette.ink)
         } else {
             published.forEach { item ->
-                SpiritRow(item.title, item.summary.ifBlank { "Kaynaklı metin" }, palette, reading.scale) { onPage("item:${item.id}") }
+                SpiritRow(item.title, item.summary.ifBlank { localized("loc_spiritpages_kaynakli_metin") }, palette, reading.scale) { onPage("item:${item.id}") }
             }
         }
         if (place?.group == "note") {
@@ -287,8 +289,8 @@ private fun SpiritDhikr(item: SpiritItem?, palette: SpiritPalette, scale: Float,
         Text(item?.title ?: copyDhikrDay1, style = HeroTitle.readingScale(scale), color = palette.ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Text(item?.body ?: unpublishedSpirit, style = BodyLarge.readingScale(scale), color = palette.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
-            SpiritLink("Azalt", palette) { if (count > 0) onCount(count - 1) }
-            Text("$count", style = HeroTitle.readingScale(scale), color = palette.ink)
+            SpiritLink(localized("loc_spiritpages_azalt"), palette) { if (count > 0) onCount(count - 1) }
+            Text(stringResource(R.string.loc_hometoday__2, count), style = HeroTitle.readingScale(scale), color = palette.ink)
             SpiritLink(copyIncrease2, palette) { onCount(count + 1) }
         }
     }
@@ -306,7 +308,7 @@ private fun SpiritHistory(items: List<SpiritItem>, palette: SpiritPalette, scale
             Text(copyNothingHasBeenOpenedYet2, style = BodyLarge.readingScale(scale), color = palette.muted)
         }
         items.forEach { item ->
-            SpiritRow(item.title, item.summary.ifBlank { "Kaynaklı metin" }, palette, scale) { onPage("item:${item.id}") }
+            SpiritRow(item.title, item.summary.ifBlank { localized("loc_spiritpages_kaynakli_metin") }, palette, scale) { onPage("item:${item.id}") }
         }
     }
 }
@@ -332,10 +334,10 @@ private fun SpiritReadingPage(
         Text(copyReadingSettings1, style = HeroTitle.readingScale(reading.scale), color = palette.ink)
         Text(copyTextSize2, style = CardTitle.readingScale(reading.scale), color = palette.ink)
         Slider(value = reading.scale, onValueChange = onScale, valueRange = 0.9f..1.4f)
-        Text("Tema", style = CardTitle.readingScale(reading.scale), color = palette.ink)
+        Text(stringResource(R.string.loc_spiritpages_tema), style = CardTitle.readingScale(reading.scale), color = palette.ink)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("light" to "Açık", "dark" to "Koyu", "system" to "Sistem").forEach { (id, label) ->
-                SpiritLink(if (reading.theme == id) "$label seçili" else label, palette) { onTheme(id) }
+            listOf("light" to localized("common_on"), "dark" to localized("loc_spiritpages_koyu"), "system" to localized("loc_spiritpages_sistem")).forEach { (id, label) ->
+                SpiritLink(if (reading.theme == id) localized("loc_spiritpages_secili", label) else label, palette) { onTheme(id) }
             }
         }
         SettingRow(copyShowArabicScriptVersesPrayers3, reading.showArabic, palette, reading.scale, onArabic)

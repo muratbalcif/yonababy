@@ -1,5 +1,7 @@
 package com.yonababy.app.session
 
+import com.yonababy.core.watchface.localization.localized
+
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.api.AuthSession
 import com.yonababy.app.api.UserGlance
@@ -78,28 +80,28 @@ class SessionManager @Inject constructor(
 
     suspend fun upgradeIdentity(idToken: String, displayName: String): AuthSession {
         if (!hasSession()) {
-            throw ApiException(401, "Oturum yenilenemedi.")
+            throw ApiException(401, localized("loc_appviewmodel_oturum_yenilenemedi"))
         }
         return accept(auth.upgradeIdentity(idToken, displayName))
     }
 
     suspend fun linkIdentity(idToken: String): AuthSession {
         if (!hasSession()) {
-            throw ApiException(401, "Oturum yenilenemedi.")
+            throw ApiException(401, localized("loc_appviewmodel_oturum_yenilenemedi"))
         }
         return accept(auth.linkIdentity(idToken))
     }
 
     suspend fun upgrade(email: String, password: String, displayName: String): AuthSession {
         if (!hasSession()) {
-            throw ApiException(401, "Oturum yenilenemedi.")
+            throw ApiException(401, localized("loc_appviewmodel_oturum_yenilenemedi"))
         }
         return accept(auth.upgrade(email, password, displayName))
     }
 
     suspend fun changePassword(currentPassword: String, password: String): AuthSession {
         if (!hasSession()) {
-            throw ApiException(401, "Oturum yenilenemedi.")
+            throw ApiException(401, localized("loc_appviewmodel_oturum_yenilenemedi"))
         }
         return accept(auth.changePassword(currentPassword, password))
     }
@@ -151,7 +153,7 @@ class SessionManager @Inject constructor(
 
     suspend fun <T> requireSession(block: suspend () -> T): T {
         if (tokens.read() == null) {
-            throw ApiException(401, "Oturum yenilenemedi.")
+            throw ApiException(401, localized("loc_appviewmodel_oturum_yenilenemedi"))
         }
         return withContext(Dispatchers.IO) { block() }
     }

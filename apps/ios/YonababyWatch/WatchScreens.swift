@@ -23,22 +23,22 @@ struct WatchRoot: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("YonaBaby")
+                    Text(L10n.watchscreensYonababy)
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(WatchColor.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity)
                     home
-                    NavigationLink("Bugün") {
+                    NavigationLink(L10n.inboxviewBugun) {
                         TodayScreen(model: model)
                     }
                     .buttonStyle(.bordered)
-                    NavigationLink("Zikirmatik") {
+                    NavigationLink(L10n.spiritualjourneyviewZikirmatik) {
                         WatchDhikrScreen(model: model)
                     }
                     .buttonStyle(.borderedProminent)
-                    NavigationLink("Manevi Yolculuk") {
+                    NavigationLink(L10n.spiritualjourneyviewManeviYolculuk) {
                         WatchSpiritScreen(model: model)
                     }
                     .buttonStyle(.bordered)
@@ -54,17 +54,17 @@ struct WatchRoot: View {
         let summary = watchSummary(model.face)
         switch summary.kind {
         case .empty:
-            Text("Henüz senkron olmadı")
+            Text(L10n.watchscreensHenuzSenkronOlmadi)
                 .font(.body)
                 .foregroundStyle(WatchColor.ink)
         case .needsDate:
-            Text("Gebelik tarihi telefonda eklendiğinde hafta burada görünür.")
+            Text(L10n.watchscreensGebelikTarihiTelefondaEklendigindeHaftaBuradaGorunur)
                 .font(.body)
                 .foregroundStyle(WatchColor.ink)
                 .lineLimit(4)
                 .minimumScaleFactor(0.7)
         case .born:
-            Text("Doğum kaydı")
+            Text(L10n.settingsviewDogumKaydi)
                 .font(.headline)
                 .foregroundStyle(WatchColor.ink)
             Text(summary.development)
@@ -75,12 +75,12 @@ struct WatchRoot: View {
             pregnant(summary)
         }
         if model.syncFailed {
-            Text("Son senkron tamamlanamadı.")
+            Text(L10n.watchscreensSonSenkronTamamlanamadi)
                 .font(.footnote)
                 .foregroundStyle(WatchColor.fuchsia)
         }
         if model.face != nil, !model.phoneReachable {
-            Text("Telefon bağlı değil")
+            Text(L10n.watchscreensTelefonBagliDegil)
                 .font(.footnote)
                 .foregroundStyle(WatchColor.muted)
         }
@@ -90,7 +90,7 @@ struct WatchRoot: View {
                 .foregroundStyle(WatchColor.muted)
                 .lineLimit(2)
         }
-        Button("Telefonda aç") { model.openOnPhone() }
+        Button(L10n.watchscreensTelefondaAc) { model.openOnPhone() }
             .disabled(!model.phoneReachable)
     }
 
@@ -111,8 +111,8 @@ struct WatchRoot: View {
         }
         .frame(width: 108, height: 108)
         .frame(maxWidth: .infinity)
-        .accessibilityLabel(summary.weekTitle ?? "Gebelik haftası")
-        Text("\(summary.progressPercent)%")
+        .accessibilityLabel(summary.weekTitle ?? L10n.watchscreensGebelikHaftasi)
+        Text(L10n.watchscreensFormattedValue(String(describing: summary.progressPercent)))
             .font(.footnote.weight(.semibold))
             .foregroundStyle(WatchColor.muted)
             .frame(maxWidth: .infinity)
@@ -137,15 +137,15 @@ struct WatchRoot: View {
     @ViewBuilder
     private func measures(_ summary: WatchSummary) -> some View {
         if summary.length == nil, summary.weight == nil {
-            Text("Boy ve kilo bu senkronda yok.")
+            Text(L10n.watchscreensBoyVeKiloBuSenkrondaYok)
                 .font(.caption2)
                 .foregroundStyle(WatchColor.muted)
                 .lineLimit(2)
                 .minimumScaleFactor(0.7)
         } else {
             HStack(spacing: 6) {
-                if let length = summary.length { measureCard("Boy", length) }
-                if let weight = summary.weight { measureCard("Kilo", weight) }
+                if let length = summary.length { measureCard(L10n.babyviewBoy, length) }
+                if let weight = summary.weight { measureCard(L10n.watchscreensKilo, weight) }
             }
         }
     }
@@ -176,7 +176,7 @@ struct WeekScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Haftalık gelişim")
+                Text(L10n.babyviewHaftalikGelisim)
                     .font(.headline)
                     .foregroundStyle(WatchColor.fuchsia)
                 Text(bodyText)
@@ -186,12 +186,12 @@ struct WeekScreen: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .watchSurface()
-        .navigationTitle("Hafta")
+        .navigationTitle(L10n.watchscreensHafta)
     }
 
     private var bodyText: String {
         guard let face, !face.developmentMissing, !face.development.isEmpty else {
-            return "Bu haftaya ait gelişim bilgisi şu anda bulunmuyor."
+            return L10n.homemodelsBuHaftayaAitGelisimBilgisiSuAndaBulunmuyor
         }
         return face.development
     }
@@ -203,7 +203,7 @@ struct TodayScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Bugün")
+                Text(L10n.inboxviewBugun)
                     .font(.headline)
                     .foregroundStyle(WatchColor.fuchsia)
                 if let face = model.face, !face.dailyMissing, !face.dailyTitle.isEmpty {
@@ -218,11 +218,11 @@ struct TodayScreen: View {
                             .lineLimit(4)
                     }
                 } else {
-                    Text("Bugün için yayımlanmış bir günlük içerik yok.")
+                    Text(L10n.homemodelsBugunIcinYayimlanmisBirGunlukIcerikYok)
                         .font(.body)
                         .foregroundStyle(WatchColor.ink)
                 }
-                Button("Telefonda aç") {
+                Button(L10n.watchscreensTelefondaAc) {
                     model.openOnPhone()
                 }
                 .disabled(!model.phoneReachable)
@@ -230,7 +230,7 @@ struct TodayScreen: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .watchSurface()
-        .navigationTitle("Bugün")
+        .navigationTitle(L10n.inboxviewBugun)
     }
 }
 
@@ -246,55 +246,55 @@ struct WatchDhikrScreen: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 8) {
-                Text(clock.name)
+                Text(DhikrClockRules.displayName(clock.name))
                     .font(.footnote)
                     .foregroundStyle(WatchColor.ink)
                     .lineLimit(2)
                 Button(action: model.tick) {
-                    Text("\(clock.count)")
+                    Text(L10n.commonNumber(String(describing: clock.count)))
                         .font(.system(size: 36, weight: .bold))
                         .frame(maxWidth: .infinity, minHeight: 64)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(WatchColor.fuchsia)
-                Text("\(clock.count) / \(clock.target)")
+                Text(L10n.onboardingviewFormattedValue(String(describing: clock.count), String(describing: clock.target)))
                     .font(.caption)
                     .foregroundStyle(WatchColor.muted)
                 HStack {
                     targetButton(33)
                     targetButton(99)
-                    Button("Özel") { model.retarget(clock.target == 100 ? 1000 : 100) }
+                    Button(L10n.watchscreensOzel) { model.retarget(clock.target == 100 ? 1000 : 100) }
                         .buttonStyle(.bordered)
                         .tint(clock.target == 100 || clock.target == 1000 ? WatchColor.fuchsia : WatchColor.muted)
                 }
-                Button(clock.name) { namesOpen.toggle() }
+                Button(DhikrClockRules.displayName(clock.name)) { namesOpen.toggle() }
                     .buttonStyle(.bordered)
                 if namesOpen {
                     ForEach(DhikrClockRules.names, id: \.self) { name in
-                        Button(name) { model.choose(name) }
+                        Button(DhikrClockRules.displayName(name)) { model.choose(name) }
                             .buttonStyle(.bordered)
                     }
                 }
                 if confirm {
-                    Text("Sayaç sıfırlansın mı?")
+                    Text(L10n.watchscreensSayacSifirlansinMi)
                         .font(.footnote)
-                    Button("Evet") {
+                    Button(L10n.watchscreensEvet) {
                         confirm = false
                         model.reset()
                     }
-                    Button("Vazgeç") { confirm = false }
+                    Button(L10n.yonababyappVazgec) { confirm = false }
                 } else {
-                    Button("Sıfırla") { confirm = true }
+                    Button(L10n.dhikrviewSifirla) { confirm = true }
                         .buttonStyle(.bordered)
                 }
             }
         }
         .watchSurface()
-        .navigationTitle("Zikirmatik")
+        .navigationTitle(L10n.spiritualjourneyviewZikirmatik)
     }
 
     private func targetButton(_ value: Int) -> some View {
-        Button("\(value)") { model.retarget(value) }
+        Button(L10n.commonNumber(String(describing: value))) { model.retarget(value) }
             .buttonStyle(.bordered)
             .tint(clock.target == value ? WatchColor.fuchsia : WatchColor.muted)
     }
@@ -308,7 +308,7 @@ struct WatchSpiritScreen: View {
             VStack(alignment: .leading, spacing: 8) {
                 let lines = WatchFaceRules.spiritLines(model.face)
                 if lines.isEmpty {
-                    Text("Bugünün içerikleri henüz eşitlenmedi. Telefonunuzdan YonaBaby uygulamasını açın.")
+                    Text(L10n.watchscreensBugununIcerikleriHenuzEsitlenmediTelefonunuzdanYonababyUygulamasiniAcin)
                         .font(.footnote)
                         .foregroundStyle(WatchColor.ink)
                         .fixedSize(horizontal: false, vertical: true)
@@ -317,13 +317,13 @@ struct WatchSpiritScreen: View {
                         spirit(line.title, line.body)
                     }
                 }
-                Button("Telefonda aç") { model.openOnPhone() }
+                Button(L10n.watchscreensTelefondaAc) { model.openOnPhone() }
                     .disabled(!model.phoneReachable)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .watchSurface()
-        .navigationTitle("Manevi Yolculuk")
+        .navigationTitle(L10n.spiritualjourneyviewManeviYolculuk)
     }
 
     private func spirit(_ title: String, _ body: String) -> some View {

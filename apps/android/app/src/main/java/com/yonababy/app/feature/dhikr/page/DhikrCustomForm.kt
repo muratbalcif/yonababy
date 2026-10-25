@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.dhikr.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.ScreenTitle
@@ -68,7 +70,7 @@ internal fun DhikrCustomForm(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            if (editing == null) "Kendi zikrini ekle" else "Kendi zikrini düzenle", style = ScreenTitle,
+            if (editing == null) localized("loc_dhikrcustomform_kendi_zikrini_ekle") else localized("loc_dhikrcustomform_kendi_zikrini_duzenle"), style = ScreenTitle,
             color = TextPrimary,
         )
         OutlinedTextField(
@@ -88,12 +90,12 @@ internal fun DhikrCustomForm(
         if (error.isNotBlank()) {
             Text(error, style = BodySmall, color = Error)
         }
-        Text("Hedef", style = BodyLarge, color = TextPrimary)
+        Text(stringResource(R.string.loc_dhikrcustomform_hedef), style = BodyLarge, color = TextPrimary)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             dhikrTargets.forEach { value ->
                 val chosen = value == target
                 TextButton(onClick = { target = value }) {
-                    Text(if (chosen) "● $value" else "$value", color = if (chosen) DeepFuchsia else TextSecondary)
+                    Text(if (chosen) localized("loc_dhikrcustomform_", value) else localized("loc_hometoday__2", value), color = if (chosen) DeepFuchsia else TextSecondary)
                 }
             }
         }

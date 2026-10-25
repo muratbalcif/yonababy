@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.auth.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.core.designsystem.theme.HeroTitle
 import com.yonababy.core.designsystem.theme.SectionTitle
@@ -66,7 +68,7 @@ fun WelcomeScreen(
                 .weight(1.2f),
          ) {
             Text(
-                text = "Atla", style = ButtonLabel,
+                text = localized("loc_welcomescreen_atla"), style = ButtonLabel,
                 color = Fuchsia,
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -95,9 +97,9 @@ fun WelcomeScreen(
             )
 
             Text(
-                text = "Gebelik yolculuğunu hafta hafta keşfet. " +
-                        "Bebeğinin gelişimini takip et, güzel anlarını " +
-                        "biriktir ve kendine iyi bak.",
+                text = localized("loc_welcomescreen_gebelik_yolculugunu_hafta_hafta_kesfet") +
+                        localized("loc_welcomescreen_bebeginin_gelisimini_takip_et_guzel_anlarini") +
+                        localized("loc_welcomescreen_biriktir_ve_kendine_iyi_bak"),
                 style = Body,
                 color = MutedInk
             )
@@ -201,8 +203,8 @@ private fun ReleaseSessionCard() {
         )
 
         Text(
-            text = "Oturumu bırakırsan yalnızca bu cihazdaki " +
-                    "oturum silinir. Sunucudaki hesabın silinmez.", style = BodySmall,
+            text = localized("loc_welcomescreen_oturumu_birakirsan_yalnizca_bu_cihazdaki") +
+                    localized("loc_welcomescreen_oturum_silinir_sunucudaki_hesabin_silinmez"), style = BodySmall,
             color = MutedInk
         )
     }
@@ -248,9 +250,9 @@ fun GuestScreen(
             )
 
             Text(
-                text = "Hesap oluşturmadan yolculuğuna başlayabilirsin. " +
-                        "İstediğin zaman hesap oluşturarak kaldığın yerden " +
-                        "devam edebilirsin.", style = BodyLarge,
+                text = localized("loc_welcomescreen_hesap_olusturmadan_yolculuguna_baslayabilirsin") +
+                        localized("loc_welcomescreen_istedigin_zaman_hesap_olusturarak_kaldigin_yerden") +
+                        localized("loc_welcomescreen_devam_edebilirsin"), style = BodyLarge,
                 color = MutedInk
             )
 
@@ -259,15 +261,15 @@ fun GuestScreen(
             )
 
             GuestFeature(
-                text = "Gebelik bilgilerini kaydet"
+                text = localized("loc_welcomescreen_gebelik_bilgilerini_kaydet")
             )
 
             GuestFeature(
-                text = "Bebeğinin gelişimini hafta hafta takip et"
+                text = localized("loc_welcomescreen_bebeginin_gelisimini_hafta_hafta_takip_et")
             )
 
             GuestFeature(
-                text = "Güzel anlarını sakla"
+                text = localized("loc_welcomescreen_guzel_anlarini_sakla")
             )
 
             state.error?.let { error ->
@@ -284,9 +286,9 @@ fun GuestScreen(
 
         PrimaryButton(
             label = if (state.busy) {
-                "Devam ediliyor"
+                localized("loc_welcomescreen_devam_ediliyor")
             } else {
-                "Devam et"
+                localized("common_continue_on")
             },
             enabled = !state.busy,
             onClick = onContinue,
@@ -315,7 +317,7 @@ private fun GuestFeature(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "✓", style = BadgeLabel,
+                text = localized("loc_dhikrscreen__2"), style = BadgeLabel,
                 color = Fuchsia
             )
         }

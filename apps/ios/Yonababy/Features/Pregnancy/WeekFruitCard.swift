@@ -9,7 +9,7 @@ struct WeekFruitCard: View {
                 HStack(spacing: 16) { artwork; caption }
                 VStack(alignment: .leading, spacing: 12) { artwork; caption }
             }
-            Text("Çizim temsilidir ve gerçek boyutta değildir. Benzetme tıbbi ölçüm veya gelişim değerlendirmesi değildir.")
+            Text(L10n.weekfruitcardCizimTemsilidirVeGercekBoyuttaDegildirBenzetmeTibbi)
                 .font(YonababyFont.bodySmall)
                 .foregroundStyle(YonababyColor.muted)
         }
@@ -31,13 +31,13 @@ struct WeekFruitCard: View {
 
     private var caption: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Bu haftanın benzetmesi")
+            Text(L10n.weekfruitcardBuHaftaninBenzetmesi)
                 .font(YonababyFont.bodySmall)
                 .foregroundStyle(YonababyColor.muted)
             Text(fruit.name)
                 .font(YonababyFont.cardTitle)
                 .foregroundStyle(YonababyColor.ink)
-            Text("Bebeğin bu hafta yaklaşık bu büyüklükte.")
+            Text(L10n.weekfruitcardBebeginBuHaftaYaklasikBuBuyuklukte)
                 .font(YonababyFont.bodySmall)
                 .foregroundStyle(YonababyColor.muted)
         }

@@ -13,14 +13,14 @@ struct SettingsPreferenceView: View {
                     .foregroundStyle(YonababyColor.muted)
                     .lineSpacing(4)
                 if let preferences = profile.preferences {
-                    preference("Gelişim", preferences.growth) { var copy = preferences; copy.growth = $0; return copy }
-                    preference("Manevi içerik", preferences.spirit) { var copy = preferences; copy.spirit = $0; return copy }
-                    preference("Bakım", preferences.care) { var copy = preferences; copy.care = $0; return copy }
-                    preference("Anı defteri", preferences.journal) { var copy = preferences; copy.journal = $0; return copy }
+                    preference(L10n.settingscatalogGelisim, preferences.growth) { var copy = preferences; copy.growth = $0; return copy }
+                    preference(L10n.settingscatalogManeviIcerik, preferences.spirit) { var copy = preferences; copy.spirit = $0; return copy }
+                    preference(L10n.inboxviewBakim, preferences.care) { var copy = preferences; copy.care = $0; return copy }
+                    preference(L10n.settingscatalogAniDefteri, preferences.journal) { var copy = preferences; copy.journal = $0; return copy }
                 } else {
-                    Text(profile.notice ?? "Tercihler alınamadı.")
+                    Text(profile.notice ?? L10n.settingssectionsTercihlerAlinamadi)
                         .foregroundStyle(YonababyColor.ink)
-                    Button("Yeniden dene") { Task { _ = await profile.load() } }
+                    Button(L10n.journallistviewYenidenDene) { Task { _ = await profile.load() } }
                         .foregroundStyle(YonababyColor.accent)
                 }
                 if let notice = profile.notice {
@@ -33,7 +33,7 @@ struct SettingsPreferenceView: View {
             .padding(24)
         }
         .background(YonababyColor.background)
-        .navigationTitle("Uygulama tercihleri")
+        .navigationTitle(L10n.settingscatalogUygulamaTercihleri)
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -73,10 +73,10 @@ struct SettingsPrivacyView: View {
                     .buttonStyle(.plain)
                 }
                 if profile.isGuest == false {
-                    Button("Hesap silme talebi") { profile.confirmDeletion = true }
+                    Button(L10n.settingsviewHesapSilmeTalebi) { profile.confirmDeletion = true }
                         .disabled(profile.saving)
                         .foregroundStyle(YonababyColor.ink)
-                        .accessibilityHint("Hesap hemen silinmez")
+                        .accessibilityHint(L10n.settingsaccountviewHesapHemenSilinmez)
                     if let request = profile.account?.deletionRequest {
                         Text(ProfileCopy.deletionStatus(request.status))
                             .foregroundStyle(YonababyColor.ink)
@@ -87,7 +87,7 @@ struct SettingsPrivacyView: View {
             .padding(.vertical, 8)
         }
         .background(YonababyColor.background)
-        .navigationTitle("Gizlilik")
+        .navigationTitle(L10n.settingscatalogGizlilik)
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -100,7 +100,7 @@ struct SettingsSupportView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Sıkça sorulan sorular")
+                Text(L10n.settingsviewSikcaSorulanSorular)
                     .font(YonababyFont.screenTitle)
                     .foregroundStyle(YonababyColor.ink)
                 Text(SettingsCatalog.supportIntro)
@@ -118,7 +118,7 @@ struct SettingsSupportView: View {
                                     .foregroundStyle(YonababyColor.ink)
                                     .multilineTextAlignment(.leading)
                                 Spacer()
-                                Text(expanded == index ? "−" : "+")
+                                Text(expanded == index ? L10n.commonCollapse : L10n.commonExpand)
                                     .font(YonababyFont.screenTitle)
                                     .foregroundStyle(YonababyColor.accent)
                             }
@@ -145,7 +145,7 @@ struct SettingsSupportView: View {
             .padding(.vertical, 12)
         }
         .background(YonababyColor.background)
-        .navigationTitle("Yardım ve destek")
+        .navigationTitle(L10n.settingscatalogYardimVeDestek)
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -164,9 +164,9 @@ struct SettingsAboutView: View {
                 .foregroundStyle(YonababyColor.muted)
                 .lineSpacing(4)
             #if DEBUG
-            Button("Test hatası gönder") { CrashlyticsDebug.sendNonFatal() }
+            Button(L10n.settingssectionsTestHatasiGonder) { CrashlyticsDebug.sendNonFatal() }
                 .buttonStyle(.plain)
-            Button("Test çökmesi") { CrashlyticsDebug.crash() }
+            Button(L10n.settingssectionsTestCokmesi) { CrashlyticsDebug.crash() }
                 .buttonStyle(.plain)
             #endif
             Spacer()
@@ -175,7 +175,7 @@ struct SettingsAboutView: View {
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(YonababyColor.background)
-        .navigationTitle("Hakkında")
+        .navigationTitle(L10n.settingscatalogHakkinda)
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -186,7 +186,7 @@ private func settingsRow(_ title: String) -> some View {
             .font(YonababyFont.cardTitle)
             .foregroundStyle(YonababyColor.ink)
         Spacer()
-        Text("›")
+        Text(L10n.commonDisclosure)
             .font(.system(size: 18))
             .foregroundStyle(YonababyColor.deepFuchsia)
     }

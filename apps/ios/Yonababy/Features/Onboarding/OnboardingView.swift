@@ -49,24 +49,24 @@ struct OnboardingView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .accessibilityLabel("Anne ve bebeği")
+                    .accessibilityLabel(L10n.onboardingviewAnneVeBebegi)
             }
-            Text("BİRLİKTE BÜYÜYEN BİR YOLCULUK")
+            Text(L10n.onboardingviewBirlikteBuyuyenBirYolculuk)
                 .font(YonababyFont.badge)
                 .tracking(0.8)
                 .foregroundStyle(YonababyColor.muted)
-            Text("İçindeki mucizeyle tanışmaya hazır mısın?")
+            Text(L10n.onboardingviewIcindekiMucizeyleTanismayaHazirMisin)
                 .font(YonababyFont.sectionTitle)
                 .foregroundStyle(YonababyColor.ink)
-            Text("Gebelik yolculuğunu hafta hafta keşfet. Bebeğinin gelişimini takip et, güzel anlarını biriktir ve kendine iyi bak.")
+            Text(L10n.onboardingviewGebelikYolculugunuHaftaHaftaKesfetBebegininGelisiminiTakip)
                 .font(YonababyFont.caption)
                 .lineSpacing(6)
                 .foregroundStyle(YonababyColor.muted)
-            PrimaryButton(title: "Yolculuğa başla", enabled: !model.busy) { model.step = .intro }
-            SecondaryButton(title: "Misafir olarak devam et", enabled: !model.busy) {
+            PrimaryButton(title: L10n.onboardingviewYolculugaBasla, enabled: !model.busy) { model.step = .intro }
+            SecondaryButton(title: L10n.onboardingviewMisafirOlarakDevamEt, enabled: !model.busy) {
                 Task { await model.continueAsGuest() }
             }
-            QuietLink(title: "Giriş yap", enabled: !model.busy) { model.step = .login }
+            QuietLink(title: L10n.onboardingviewGirisYap, enabled: !model.busy) { model.step = .login }
             if let notice = model.notice {
                 Text(notice).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.error)
             }
@@ -80,7 +80,7 @@ struct OnboardingView: View {
         let item = slides[min(slide, slides.count - 1)]
         return GeometryReader { geo in
             VStack(alignment: .leading, spacing: 12) {
-                QuietLink(title: "Atla", enabled: !model.busy) {
+                QuietLink(title: L10n.onboardingviewAtla, enabled: !model.busy) {
                     Task { await model.continueAsGuest() }
                 }
                 .padding(.horizontal, 16)
@@ -113,10 +113,10 @@ struct OnboardingView: View {
                                 .foregroundStyle(YonababyColor.ink)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        Text("\(slide + 1) / \(slides.count)")
+                        Text(L10n.onboardingviewFormattedValue(String(describing: slide + 1), String(describing: slides.count)))
                             .font(YonababyFont.bodySmall)
                             .foregroundStyle(YonababyColor.muted)
-                        PrimaryButton(title: slide == slides.count - 1 ? "Başla" : "İleri", enabled: !model.busy) {
+                        PrimaryButton(title: slide == slides.count - 1 ? L10n.onboardingviewBasla : L10n.onboardingviewIleri, enabled: !model.busy) {
                             if slide == slides.count - 1 {
                                 Task { await model.continueAsGuest() }
                             } else {
@@ -134,55 +134,55 @@ struct OnboardingView: View {
 
     private var login: some View {
         VStack(alignment: .leading, spacing: 12) {
-            QuietLink(title: "Geri", enabled: !model.busy) { model.step = .welcome }
+            QuietLink(title: L10n.hospitalbaglibraryviewGeri, enabled: !model.busy) { model.step = .welcome }
             Image(systemName: "heart.fill")
                 .font(.system(size: 34))
                 .foregroundStyle(YonababyColor.deepFuchsia)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 12)
-            Text("Yolculuğuna hoş geldin")
+            Text(L10n.onboardingviewYolculugunaHosGeldin)
                 .font(YonababyFont.heroTitle)
                 .foregroundStyle(YonababyColor.ink)
                 .frame(maxWidth: .infinity)
                 .multilineTextAlignment(.center)
-            Text("Bebeğinle biriktirdiğin güzel anlara kaldığın yerden devam et.")
+            Text(L10n.onboardingviewBebeginleBiriktirdiginGuzelAnlaraKaldiginYerdenDevamEt)
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
                 .frame(maxWidth: .infinity)
                 .multilineTextAlignment(.center)
-            TextField("E-posta", text: $model.email)
+            TextField(L10n.onboardingviewEPosta, text: $model.email)
                 .accessibilityIdentifier("login.email")
                 .textContentType(.username)
                 .textInputAutocapitalization(.never)
                 .keyboardType(.emailAddress)
                 .yonababyField()
-            SecureField("Parola", text: $model.password)
+            SecureField(L10n.onboardingviewParola, text: $model.password)
                 .accessibilityIdentifier("login.password")
                 .textContentType(.password)
                 .yonababyField()
             HStack {
                 Spacer()
-                QuietLink(title: "Parolamı unuttum", enabled: !model.busy) { model.step = .reset }
+                QuietLink(title: L10n.onboardingviewParolamiUnuttum, enabled: !model.busy) { model.step = .reset }
             }
-            PrimaryButton(title: "Giriş yap", enabled: !model.busy) {
+            PrimaryButton(title: L10n.onboardingviewGirisYap, enabled: !model.busy) {
                 Task { await model.login() }
             }
-            SecondaryButton(title: "Google ile giriş yap", enabled: !model.busy) {
+            SecondaryButton(title: L10n.onboardingviewGoogleIleGirisYap, enabled: !model.busy) {
                 Task { await model.google() }
             }
             .accessibilityIdentifier("auth.google")
-            Text("veya")
+            Text(L10n.onboardingviewVeya)
                 .font(YonababyFont.bodySmall)
                 .foregroundStyle(YonababyColor.muted)
                 .frame(maxWidth: .infinity)
             HStack {
                 Spacer()
-                QuietLink(title: "Henüz hesabın yok mu? Kayıt ol", enabled: !model.busy) { model.step = .register }
+                QuietLink(title: L10n.onboardingviewHenuzHesabinYokMuKayitOl, enabled: !model.busy) { model.step = .register }
                 Spacer()
             }
             HStack {
                 Spacer()
-                QuietLink(title: "Misafir olarak devam et", enabled: !model.busy) {
+                QuietLink(title: L10n.onboardingviewMisafirOlarakDevamEt, enabled: !model.busy) {
                     Task { await model.continueAsGuest() }
                 }
                 Spacer()
@@ -192,27 +192,27 @@ struct OnboardingView: View {
 
     private var register: some View {
         VStack(alignment: .leading, spacing: 12) {
-            QuietLink(title: "Geri", enabled: !model.busy) { model.step = .login }
-            Text("Hesabını oluştur")
+            QuietLink(title: L10n.hospitalbaglibraryviewGeri, enabled: !model.busy) { model.step = .login }
+            Text(L10n.onboardingviewHesabiniOlustur)
                 .font(YonababyFont.heroTitle)
                 .foregroundStyle(YonababyColor.ink)
-            Text("Yolculuğunu güvene saklamak için hesabını oluştur.")
+            Text(L10n.onboardingviewYolculugunuGuveneSaklamakIcinHesabiniOlustur)
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
-            field("Ad soyad", text: $model.displayName, identifier: "register.name")
+            field(L10n.onboardingviewAdSoyad, text: $model.displayName, identifier: "register.name")
             if !model.googleRegistrationPending {
                 field("E-posta", text: $model.email, identifier: "register.email")
             }
             if !model.googleRegistrationPending {
-                SecureField("Parola", text: $model.password)
+                SecureField(L10n.onboardingviewParola, text: $model.password)
                     .accessibilityIdentifier("register.password")
                     .textContentType(.newPassword)
                     .yonababyField()
-                Text("En az 12 karakter; harf ve rakam birlikte.")
+                Text(L10n.onboardingviewEnAz12KarakterHarfVeRakamBirlikte)
                     .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.muted)
             }
-            PrimaryButton(title: model.googleRegistrationPending ? "Google kaydını tamamla" : "Hesap oluştur", enabled: !model.busy) {
+            PrimaryButton(title: model.googleRegistrationPending ? L10n.onboardingviewGoogleKaydiniTamamla : L10n.onboardingviewHesapOlustur, enabled: !model.busy) {
                 Task {
                     if model.googleRegistrationPending {
                         await model.completeGoogleRegistration()
@@ -222,14 +222,14 @@ struct OnboardingView: View {
                 }
             }
             if !model.googleRegistrationPending {
-                SecondaryButton(title: "Google ile kayıt ol", enabled: !model.busy) {
+                SecondaryButton(title: L10n.onboardingviewGoogleIleKayitOl, enabled: !model.busy) {
                     Task { await model.google() }
                 }
                 .accessibilityIdentifier("auth.google")
             }
             HStack {
                 Spacer()
-                QuietLink(title: "Zaten hesabın var mı? Giriş yap", enabled: !model.busy) { model.step = .login }
+                QuietLink(title: L10n.onboardingviewZatenHesabinVarMiGirisYap, enabled: !model.busy) { model.step = .login }
                 Spacer()
             }
         }
@@ -237,25 +237,25 @@ struct OnboardingView: View {
 
     private var reset: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Parola sıfırlama")
+            Text(L10n.onboardingviewParolaSifirlama)
                 .font(YonababyFont.heroTitle)
                 .foregroundStyle(YonababyColor.ink)
-            Text("Kayıtlı adres aynı genel yanıtı alır. Kod e-postadaysa aşağıya yazılır.")
+            Text(L10n.onboardingviewKayitliAdresAyniGenelYanitiAlirKodE)
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
             field("E-posta", text: $model.email, identifier: "reset.email")
-            PrimaryButton(title: "Sıfırlama iste", enabled: !model.busy) {
+            PrimaryButton(title: L10n.onboardingviewSifirlamaIste, enabled: !model.busy) {
                 Task { await model.requestPasswordReset() }
             }
-            field("Sıfırlama kodu", text: $model.resetToken, identifier: "reset.token")
-            SecureField("Yeni parola", text: $model.password)
+            field(L10n.onboardingviewSifirlamaKodu, text: $model.resetToken, identifier: "reset.token")
+            SecureField(L10n.onboardingviewYeniParola, text: $model.password)
                 .accessibilityIdentifier("reset.password")
                 .textContentType(.newPassword)
                 .yonababyField()
-            SecondaryButton(title: "Parolayı güncelle", enabled: !model.busy) {
+            SecondaryButton(title: L10n.onboardingviewParolayiGuncelle, enabled: !model.busy) {
                 Task { await model.confirmPasswordReset() }
             }
-            SecondaryButton(title: "Girişe dön", enabled: !model.busy) { model.step = .login }
+            SecondaryButton(title: L10n.onboardingviewGiriseDon, enabled: !model.busy) { model.step = .login }
         }
     }
 
@@ -301,32 +301,32 @@ struct OnboardingView: View {
 
     private var date: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Yolculuğunun başlangıcını belirleyelim.")
+            Text(L10n.onboardingviewYolculugununBaslangiciniBelirleyelim)
                 .font(YonababyFont.heroTitle)
                 .foregroundStyle(YonababyColor.ink)
-            Text("Bebeğinin gelişimini doğru haftada takip edebilmen için bir tarih seç. Haftayı sunucu hesaplar.")
+            Text(L10n.onboardingviewBebegininGelisiminiDogruHaftadaTakipEdebilmenIcinBir)
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
-            Picker("Tarih türü", selection: $model.dateKind) {
-                Text("Son adet").tag("lastPeriod")
-                Text("Tahmini doğum").tag("due")
+            Picker(L10n.babyviewTarihTuru, selection: $model.dateKind) {
+                Text(L10n.babyviewSonAdet).tag("lastPeriod")
+                Text(L10n.babyviewTahminiDogum).tag("due")
             }
             .pickerStyle(.segmented)
             DatePicker(
-                "Gebelik tarihi",
+                L10n.babyviewGebelikTarihi,
                 selection: pregnancyDateBinding,
                 in: pregnancyDateRange,
                 displayedComponents: .date
             )
             .datePickerStyle(.graphical)
-            .environment(\.locale, Locale(identifier: "tr_TR"))
+            .environment(\.locale, L10n.locale)
             .accessibilityIdentifier("pregnancy.date")
             .onAppear {
                 if model.dateText.isEmpty {
                     model.dateText = pregnancyDateFormatter.string(from: Date())
                 }
             }
-            PrimaryButton(title: "Tarihi kaydet", enabled: !model.busy) {
+            PrimaryButton(title: L10n.onboardingviewTarihiKaydet, enabled: !model.busy) {
                 Task { await model.saveDate() }
             }
         }

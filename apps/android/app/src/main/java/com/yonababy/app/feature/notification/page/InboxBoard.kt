@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.notification.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.ScreenTitle
@@ -102,17 +104,17 @@ import com.yonababy.app.ui.MutedInk
 import com.yonababy.app.ui.QuietLink
 import com.yonababy.app.ui.White
 
-private val typeFilters = listOf(
-    null to "Tümü",
-    "DAILY_CONTENT" to "Günlük",
-    "WEEKLY_PREGNANCY" to "Gebelik",
-    "SPIRITUAL" to "Manevi",
-    "CARE" to "Bakım",
-    "FORUM" to "Forum",
-    "SUBSCRIPTION" to "Abonelik",
-    "SYSTEM" to "Sistem",
-    "SECURITY" to "Güvenlik",
-    "ACCOUNT" to "Hesap",
+private val typeFilters get() = listOf(
+    null to localized("common_all"),
+    "DAILY_CONTENT" to localized("loc_inboxboard_gunluk"),
+    "WEEKLY_PREGNANCY" to localized("loc_screenchrome_gebelik"),
+    "SPIRITUAL" to localized("loc_topleveldestination_manevi"),
+    "CARE" to localized("loc_settingsscreens_bakim"),
+    "FORUM" to localized("loc_inboxboard_forum"),
+    "SUBSCRIPTION" to localized("loc_inboxboard_abonelik"),
+    "SYSTEM" to localized("loc_spiritpages_sistem"),
+    "SECURITY" to localized("loc_inboxboard_guvenlik"),
+    "ACCOUNT" to localized("loc_inboxboard_hesap"),
 )
 
 private val dayOrder = listOf(NoticeDay.Today, NoticeDay.Yesterday, NoticeDay.Earlier)
@@ -248,7 +250,7 @@ private fun InboxHeader(
                     .clip(CircleShape)
                     .background(Fuchsia)
                     .padding(horizontal = 7.dp, vertical = 2.dp)
-                    .semantics { contentDescription = "$unread okunmamış bildirim" },
+                    .semantics { contentDescription = localized("loc_inboxboard_okunmamis_bildirim", unread) },
             )
         }
         Spacer(Modifier.weight(1f))
@@ -308,7 +310,7 @@ private fun TypeFilter(selected: String?, onSelect: (String?) -> Unit, modifier:
                 .clip(chipShape)
                 .background(if (active) FuchsiaWash else White)
                 .border(1.dp, if (active) Fuchsia else Border, chipShape)
-                .semantics { role = Role.Button; contentDescription = "Filtre, $label" }
+                .semantics { role = Role.Button; contentDescription = localized("loc_inboxboard_filtre", label) }
                 .clickable { open = true }
                 .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -445,12 +447,12 @@ private fun EmptyInbox(filtered: Boolean) {
         Icon(Icons.Outlined.Notifications, contentDescription = null, tint = Fuchsia, modifier = Modifier.size(48.dp))
         Spacer(Modifier.height(12.dp))
         Text(
-            if (filtered) "Bu süzgeçte bildirim yok" else "Henüz bildirimin yok", style = SectionTitle,
+            if (filtered) localized("loc_inboxboard_bu_suzgecte_bildirim_yok") else localized("loc_inboxboard_henuz_bildirimin_yok"), style = SectionTitle,
             color = Ink,
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            if (filtered) "Başka bir tür seçebilirsin." else "Yeni bildirimlerin burada görünecek.", style = Body,
+            if (filtered) localized("loc_inboxboard_baska_bir_tur_secebilirsin") else localized("loc_inboxboard_yeni_bildirimlerin_burada_gorunecek"), style = Body,
             color = MutedInk,
         )
     }
@@ -493,7 +495,7 @@ private fun NoticeCard(item: InboxNote, onOpen: () -> Unit, onDelete: () -> Unit
         append(noticeKindLabel(item.type))
         append(". ")
         append(item.title)
-        if (!item.isRead) append(". Okunmamış")
+        if (!item.isRead) append(localized("loc_inboxboard_okunmamis"))
     }
     Surface(
         modifier = Modifier

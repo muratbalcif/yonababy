@@ -51,14 +51,20 @@ enum DhikrClockRules {
     static let phone = "phone"
     static let watch = "watch"
     static let targets: Set<Int> = [33, 99, 100, 1000]
-    static let names = [
-        "Subhanallah",
-        "Elhamdulillah",
-        "Allahu Ekber",
-        "La ilahe illallah",
-        "Salavat",
-        "Estağfirullah",
-    ]
+    // Stable persisted/synced preset identifiers. Localize only their display labels.
+    static let names = ["Subhanallah", "Elhamdulillah", "Allahu Ekber", "La ilahe illallah", "Salavat", "Estağfirullah"]
+
+    static func displayName(_ name: String) -> String {
+        switch name {
+        case "Subhanallah": L10n.dhikrmodelsSubhanallah
+        case "Elhamdulillah": L10n.dhikrmodelsElhamdulillah
+        case "Allahu Ekber": L10n.dhikrmodelsAllahuEkber
+        case "La ilahe illallah": L10n.dhikrmodelsLaIlaheIllallah
+        case "Salavat": L10n.dhikrmodelsSalavat
+        case "Estağfirullah": L10n.dhikrmodelsEstagfirullah
+        default: name
+        }
+    }
 
     static func fresh(userId: String, now: Int64) -> DhikrClock {
         DhikrClock(userId: userId, sessionId: String(now), name: names[0], target: 33, haptic: true, slots: [:], updatedAt: now)

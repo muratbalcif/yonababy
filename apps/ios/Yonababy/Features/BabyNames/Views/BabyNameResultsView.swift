@@ -5,19 +5,19 @@ struct BabyNameResultsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Senin için seçtik 💗")
+            Text(L10n.babynameresultsviewSeninIcinSectik)
                 .font(YonababyFont.screenTitle)
                 .foregroundStyle(YonababyColor.ink)
                 .accessibilityAddTraits(.isHeader)
-            Text("Seçtiğin özelliklere uygun isimler.")
+            Text(L10n.babynameresultsviewSectiginOzelliklereUygunIsimler)
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
-            TextField("İsim ara", text: $names.searchText)
+            TextField(L10n.babynameresultsviewIsimAra, text: $names.searchText)
                 .textInputAutocapitalization(.never)
                 .yonababyField()
-                .accessibilityLabel("İsim ara")
+                .accessibilityLabel(L10n.babynameresultsviewIsimAra)
                 .onSubmit { Task { await names.applySearch() } }
-            SecondaryButton(title: "Ara", enabled: !names.loading) {
+            SecondaryButton(title: L10n.guideviewAra, enabled: !names.loading) {
                 Task { await names.applySearch() }
             }
             BabyNameChipFlow(spacing: 8) {
@@ -38,7 +38,7 @@ struct BabyNameResultsView: View {
             if names.loadingMore {
                 Text(BabyNameCopy.loading).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.muted)
             } else if names.hasMore {
-                SecondaryButton(title: "Daha fazla isim", enabled: !names.loading) {
+                SecondaryButton(title: L10n.babynameresultsviewDahaFazlaIsim, enabled: !names.loading) {
                     Task { await names.more() }
                 }
             } else if !names.names.isEmpty {
@@ -63,16 +63,16 @@ struct BabyNameResultsView: View {
                 if let callout = card.callout?.nilIfEmpty {
                     Text(callout).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.ink)
                 }
-                Button(card.favorited ? "Favoriden çıkar" : "Favoriye ekle") {
+                Button(card.favorited ? L10n.babynameresultsviewFavoridenCikar : L10n.babynameresultsviewFavoriyeEkle) {
                     Task { await names.favorite(card.id) }
                 }
                 .font(YonababyFont.sectionTitle)
                 .frame(minHeight: 44)
                 .foregroundStyle(YonababyColor.accent)
-                .accessibilityLabel(card.favorited ? "Favoriden çıkar" : "Favoriye ekle")
-                SecondaryButton(title: "Ayrıntı") { names.show(card) }
+                .accessibilityLabel(card.favorited ? L10n.babynameresultsviewFavoridenCikar : L10n.babynameresultsviewFavoriyeEkle)
+                SecondaryButton(title: L10n.babynameresultsviewAyrinti) { names.show(card) }
                 SecondaryButton(
-                    title: names.currentName?.nilIfEmpty == nil ? "Bu ismi seç" : "Bu isimle değiştir"
+                    title: names.currentName?.nilIfEmpty == nil ? L10n.babynameresultsviewBuIsmiSec : L10n.babynameresultsviewBuIsimleDegistir
                 ) {
                     Task { _ = await names.choose(card.name) }
                 }

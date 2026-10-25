@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.profile.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -133,7 +135,7 @@ private fun StatCard(label: String, count: Int, ready: Boolean, marked: Boolean,
             .semantics { role = Role.Button },
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(if (ready) count.toString() else "–", style = StatValue, color = TextPrimary, maxLines = 1)
+        Text(if (ready) count.toString() else localized("loc_profilecommunity_"), style = StatValue, color = TextPrimary, maxLines = 1)
         Text(label, style = Caption, color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (marked) Text(stringResource(R.string.profile_unread_mark), style = BadgeLabel, color = Fuchsia, maxLines = 1)
     }

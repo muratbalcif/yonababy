@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.notification.model
 
+import com.yonababy.core.watchface.localization.localized
+
 import com.google.firebase.messaging.FirebaseMessaging
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.logging.CrashSignals
@@ -24,13 +26,13 @@ fun registerPushToken(
                 if (register(token)) {
                     onSaved()
                 } else {
-                    onError("Cihaz kaydı yapılamadı.")
+                    onError(localized("loc_pushregistration_cihaz_kaydi_yapilamadi"))
                 }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 if (error !is ApiException && error !is IOException) CrashSignals.sync("push")
-                onError(error.message?.takeIf { it.isNotBlank() } ?: "Cihaz kaydı yapılamadı.")
+                onError(error.message?.takeIf { it.isNotBlank() } ?: localized("loc_pushregistration_cihaz_kaydi_yapilamadi"))
             }
         }
     }
@@ -40,13 +42,13 @@ private fun readFcmToken(onError: (String) -> Unit, onToken: (String) -> Unit) {
     val messaging = try {
         FirebaseMessaging.getInstance()
     } catch (_: Exception) {
-        onError("Bildirim jetonu alınamadı.")
+        onError(localized("loc_pushregistration_bildirim_jetonu_alinamadi"))
         return
     }
     val pending = try {
         messaging.token
     } catch (_: Exception) {
-        onError("Bildirim jetonu alınamadı.")
+        onError(localized("loc_pushregistration_bildirim_jetonu_alinamadi"))
         return
     }
     pending.addOnCompleteListener { task ->
@@ -63,6 +65,6 @@ private fun readFcmToken(onError: (String) -> Unit, onToken: (String) -> Unit) {
         }
         // Network/Play Services errors are transient. Deleting the cached FCM
         // token on failure can worsen recovery; allow the next registration to retry.
-        onError("Bildirim jetonu alınamadı. Bağlantı sağlandığında yeniden denenecek.")
+        onError(localized("loc_pushregistration_bildirim_jetonu_alinamadi_baglanti_saglandiginda_yeniden_denenece"))
     }
 }

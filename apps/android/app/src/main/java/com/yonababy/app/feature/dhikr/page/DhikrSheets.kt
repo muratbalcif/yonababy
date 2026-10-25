@@ -1,5 +1,9 @@
 package com.yonababy.app.feature.dhikr.page
 
+import com.yonababy.core.watchface.dhikrDisplayName
+
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.Display
@@ -112,7 +116,7 @@ fun DhikrPicker(
         Text(stringResource(R.string.suggestions), style = CardTitle, color = TextSecondary)
         dhikrNames.forEach { name ->
             val chosen = sessionDhikrId == null && name == sessionName
-            DhikrChoice(name, null, chosen) { onSelectSuggested(name) }
+            DhikrChoice(dhikrDisplayName(name), null, chosen) { onSelectSuggested(name) }
         }
         Text(stringResource(R.string.my_dhikr), style = CardTitle, color = TextSecondary)
         if (customs.isEmpty()) {
@@ -179,14 +183,14 @@ private fun DhikrChoice(
             .clickable(onClick = onClick)
             .semantics {
                 role = Role.Button
-                contentDescription = if (target == null) name else "$name, $target hedef"
+                contentDescription = if (target == null) name else localized("loc_dhikrsheets_hedef", name, target)
             },
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(if (chosen) "✓ $name" else name, style = BodyLarge, color = TextPrimary)
+                Text(if (chosen) localized("loc_dhikrsheets__2", name) else name, style = BodyLarge, color = TextPrimary)
                 if (target != null) {
-                    Text("$target hedef", style = BodySmall, color = TextSecondary)
+                    Text(stringResource(R.string.loc_dhikrsheets_hedef_2, target), style = BodySmall, color = TextSecondary)
                 }
             }
             menu()
@@ -199,7 +203,7 @@ fun DhikrStats(today: Int, bars: List<DhikrBar>, history: List<DhikrRecord> = em
     val peak = bars.maxOf { it.total }.coerceAtLeast(1)
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(stringResource(R.string.common_today), style = BodySmall, color = TextSecondary)
-        Text("$today", style = Display, color = TextPrimary)
+        Text(stringResource(R.string.loc_hometoday__2, today), style = Display, color = TextPrimary)
         Text(stringResource(R.string.last_days), style = SectionTitle, color = TextPrimary)
         bars.forEach { bar ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -218,7 +222,7 @@ fun DhikrStats(today: Int, bars: List<DhikrBar>, history: List<DhikrRecord> = em
                             .background(DeepFuchsia),
                     )
                 }
-                Text("${bar.total}", style = BodySmall, color = TextPrimary)
+                Text(stringResource(R.string.loc_hometoday__2, bar.total), style = BodySmall, color = TextPrimary)
             }
         }
         if (history.isNotEmpty()) {
@@ -229,7 +233,7 @@ fun DhikrStats(today: Int, bars: List<DhikrBar>, history: List<DhikrRecord> = em
                     .atZone(ZoneId.of("Europe/Istanbul"))
                     .toLocalDate()
                     .format(format)
-                Text("${record.dhikrName}  ${record.count} / ${record.target}  $day", style = BodySmall, color = TextSecondary)
+                Text(stringResource(R.string.loc_dhikrsheets_, dhikrDisplayName(record.dhikrName), record.count, record.target, day), style = BodySmall, color = TextSecondary)
             }
         }
     }

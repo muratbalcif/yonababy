@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.auth.model
 
+import com.yonababy.core.watchface.localization.localized
+
 sealed class CredentialProof {
     data class Token(
         val idToken: String,
@@ -21,11 +23,11 @@ sealed class GoogleSignResult {
 
 fun googleFlowMessage(kind: String): String? = when (kind) {
     "cancelled" -> null
-    "network" -> "Bağlantı kurulamadı. Yeniden dene."
-    "conflict" -> "Bu e-posta mevcut bir hesapla otomatik birleştirilmedi."
-    "invalid" -> "Google kimliği doğrulanamadı."
+    "network" -> localized("loc_identityrules_baglanti_kurulamadi_yeniden_dene")
+    "conflict" -> localized("loc_credentialgateway_bu_e_posta_mevcut_bir_hesapla_otomatik_birlestirilmedi")
+    "invalid" -> localized("loc_credentialgateway_google_kimligi_dogrulanamadi")
     "unconfigured" -> googleUnconfigured
-    else -> "Google ile giriş tamamlanamadı."
+    else -> localized("loc_appviewmodel_google_ile_giris_tamamlanamadi")
 }
 
 interface CredentialGateway {
@@ -48,10 +50,10 @@ interface CredentialGateway {
             override suspend fun emailRegister(email: String, password: String): CredentialProof = CredentialProof.Failed("unconfigured")
 
             override suspend fun sendPasswordReset(email: String): Pair<Int, String> =
-                503 to "Parola sıfırlama e-postası yapılandırılmadı."
+                503 to localized("loc_credentialgateway_parola_sifirlama_e_postasi_yapilandirilmadi")
 
             override suspend fun sendEmailVerification(): Pair<Int, String> =
-                400 to "Doğrulama e-postası gönderilemedi."
+                400 to localized("loc_credentialgateway_dogrulama_e_postasi_gonderilemedi")
 
             override suspend fun google(): GoogleSignResult = GoogleSignResult.Failed("unconfigured")
 

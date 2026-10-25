@@ -87,7 +87,7 @@ final class CoupleInviteModel {
             notice = failure.message
             surface = .failed
         } catch {
-            notice = "Eş paylaşımı alınamadı."
+            notice = L10n.coupleinviteviewEsPaylasimiAlinamadi
             surface = .failed
         }
     }
@@ -103,12 +103,12 @@ final class CoupleInviteModel {
             guard ownerId == userId else { return }
             await load(userId: userId)
             if surface == .pending {
-                notice = "Davet gönderildi."
+                notice = L10n.coupleinviteviewDavetGonderildi
             }
         } catch let failure as APIFailure {
             notice = failure.message
         } catch {
-            notice = "Davet gönderilemedi."
+            notice = L10n.coupleinviteviewDavetGonderilemedi
         }
     }
 }
@@ -126,10 +126,10 @@ struct CoupleInviteView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Eş paylaşımı")
+                Text(L10n.coupleinviteviewEsPaylasimi)
                     .font(YonababyFont.heroTitle)
                     .foregroundStyle(YonababyColor.ink)
-                Text("Davet kabul edilmeden gebelik verilerin paylaşılmaz.")
+                Text(L10n.coupleinviteviewDavetKabulEdilmedenGebelikVerilerinPaylasilmaz)
                     .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -150,31 +150,31 @@ struct CoupleInviteView: View {
     private var content: some View {
         switch model.surface {
         case .loading:
-            ProgressView("Yükleniyor")
+            ProgressView(L10n.homeviewYukleniyor)
         case .account:
-            Text("Eş daveti için hesap gerekir. İstersen şimdi hesap açabilir, vazgeçersen bu ekrandan geri dönebilirsin.")
+            Text(L10n.coupleinviteviewEsDavetiIcinHesapGerekirIstersenSimdiHesap)
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.ink)
                 .fixedSize(horizontal: false, vertical: true)
-            PrimaryButton(title: "Hesap oluştur", enabled: !model.busy, action: onAccount)
+            PrimaryButton(title: L10n.onboardingviewHesapOlustur, enabled: !model.busy, action: onAccount)
         case .pending:
-            Text(model.invitedEmail.isEmpty ? "Davet bekliyor." : "Davet bekliyor: \(model.invitedEmail)")
+            Text(model.invitedEmail.isEmpty ? L10n.coupleinviteviewDavetBekliyor : L10n.coupleinviteviewDavetBekliyor828ef6(String(describing: model.invitedEmail)))
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.ink)
         case .linked:
-            Text("Eş bağlantın açık. Yeni bir davet açılmaz.")
+            Text(L10n.coupleinviteviewEsBaglantinAcikYeniBirDavetAcilmaz)
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.ink)
         case .invite:
-            TextField("Eşinin e-posta adresi", text: $email)
+            TextField(L10n.coupleinviteviewEsininEPostaAdresi, text: $email)
                 .textInputAutocapitalization(.never)
                 .keyboardType(.emailAddress)
                 .yonababyField()
-            PrimaryButton(title: "Eşimi davet et", enabled: !model.busy) {
+            PrimaryButton(title: L10n.coupleinviteviewEsimiDavetEt, enabled: !model.busy) {
                 Task { await model.invite(email: email, userId: userId) }
             }
         case .failed:
-            SecondaryButton(title: "Tekrar dene", enabled: !model.busy) {
+            SecondaryButton(title: L10n.homeviewTekrarDene, enabled: !model.busy) {
                 Task { await model.load(userId: userId) }
             }
         }

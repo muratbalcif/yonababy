@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.guide.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import android.graphics.BitmapFactory
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,7 +41,7 @@ private fun readHttps(address: String): ByteArray? = runCatching {
         instanceFollowRedirects = false
         connectTimeout = 8_000
         readTimeout = 8_000
-        setRequestProperty("Accept", "image/*")
+        setRequestProperty(localized("loc_guidecover_accept"), "image/*")
     }
     try {
         if (connection.responseCode !in 200..299) return null

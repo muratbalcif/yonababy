@@ -146,7 +146,7 @@ func menuLabel(_ title: String) -> some View {
                 .font(YonababyFont.body)
                 .foregroundStyle(YonababyColor.ink)
             Spacer()
-            Text("›")
+            Text(L10n.commonDisclosure)
                 .font(YonababyFont.rowChevron)
                 .foregroundStyle(YonababyColor.deepFuchsia)
         }

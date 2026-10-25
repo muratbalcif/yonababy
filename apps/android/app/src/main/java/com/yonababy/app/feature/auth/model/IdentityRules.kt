@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.auth.model
 
+import com.yonababy.core.watchface.localization.localized
+
 import com.yonababy.app.feature.profile.model.profileNameError
 
 data class FieldErrors(
@@ -26,14 +28,14 @@ fun registrationFieldErrors(
     val nameError = profileNameError(given, family)
     return credentials.copy(
         given = when {
-            given.trim().isEmpty() -> "Adını yaz."
+            given.trim().isEmpty() -> localized("loc_appviewmodel_adini_yaz")
             nameError != null -> nameError
             else -> null
         },
-        family = if (family.trim().isEmpty()) "Soyadını yaz." else null,
+        family = if (family.trim().isEmpty()) localized("loc_appviewmodel_soyadini_yaz") else null,
         passwordAgain = when {
-            again.isEmpty() -> "Parolayı yeniden yaz."
-            password != again -> "Parolalar aynı değil."
+            again.isEmpty() -> localized("loc_identityrules_parolayi_yeniden_yaz")
+            password != again -> localized("loc_identityrules_parolalar_ayni_degil")
             else -> null
         },
     )
@@ -44,21 +46,21 @@ fun accountAction(role: String?, hasSession: Boolean): String =
 
 fun authFailureMessage(status: Int?, serverMessage: String): String {
     if (status == null) {
-        return "Bağlantı kurulamadı. Yeniden dene."
+        return localized("loc_identityrules_baglanti_kurulamadi_yeniden_dene")
     }
     if (status >= 500) {
-        return "İşlem tamamlanamadı. Biraz sonra yeniden dene."
+        return localized("loc_identityrules_islem_tamamlanamadi_biraz_sonra_yeniden_dene")
     }
     val message = serverMessage.trim()
     if (status == 401 || status == 403) {
-        return message.ifBlank { "Kimlik doğrulanamadı." }
+        return message.ifBlank { localized("loc_identityrules_kimlik_dogrulanamadi") }
     }
-    return message.ifBlank { "İşlem tamamlanamadı." }
+    return message.ifBlank { localized("loc_networkcall_islem_tamamlanamadi") }
 }
 
 fun closeFailureMessage(status: Int?, serverMessage: String): String {
     if (status == null) {
-        return "Bağlantı yok. Gebelik kaydı açık kaldı."
+        return localized("loc_identityrules_baglanti_yok_gebelik_kaydi_acik_kaldi")
     }
     return serverMessage
 }
@@ -67,27 +69,27 @@ fun shouldSendClose(confirmed: Boolean, pending: Boolean): Boolean = confirmed &
 
 fun passwordChangeError(current: String, next: String, again: String): String? {
     if (current.isEmpty()) {
-        return "Mevcut parolayı yaz."
+        return localized("loc_identityrules_mevcut_parolayi_yaz")
     }
     val nextError = passwordFieldError(next)
     if (nextError != null) {
         return nextError
     }
     if (next != again) {
-        return "Yeni parolalar aynı değil."
+        return localized("loc_identityrules_yeni_parolalar_ayni_degil")
     }
     if (next == current) {
-        return "Yeni parola mevcut paroladan farklı olmalı."
+        return localized("loc_identityrules_yeni_parola_mevcut_paroladan_farkli_olmali")
     }
     return null
 }
 
-const val googleUnconfigured = "Google girişi yapılandırılmadı. Sahte giriş yapılmaz."
+val googleUnconfigured get() = localized("loc_identityrules_google_girisi_yapilandirilmadi_sahte_giris_yapilmaz")
 
 private fun emailFieldError(email: String): String? {
     val normalized = email.trim().lowercase()
     if (!Regex("""^[^\s@]+@[^\s@]+\.[^\s@]+$""").matches(normalized)) {
-        return "Geçerli bir e-posta yaz."
+        return localized("loc_identityrules_gecerli_bir_e_posta_yaz")
     }
     return null
 }
@@ -97,7 +99,7 @@ private fun passwordFieldError(password: String): String? {
         password.any { it.isLetter() } &&
         password.any { it.isDigit() }
     if (!strong) {
-        return "Parola en az 12 karakter olmalı ve harf ile rakam içermelidir."
+        return localized("loc_identityrules_parola_en_az_12_karakter_olmali_ve_harf_ile_rakam_icermelidir")
     }
     return null
 }

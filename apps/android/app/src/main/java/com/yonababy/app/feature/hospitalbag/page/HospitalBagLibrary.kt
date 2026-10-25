@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.hospitalbag.page
 
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -113,7 +114,7 @@ private fun ListDetail(detail: HospitalBagListDetail, english: Boolean, busy: Bo
                     Column(Modifier.weight(1f)) {
                         Text(if (english) item.nameEn else item.nameTr, style = Body, color = TextPrimary)
                         val quantity = if (english) item.quantityLabelEn else item.quantityLabelTr
-                        Text("$quantity · ${hospitalBagPriorityLabel(item.priority, english)}", style = BodySmall, color = TextSecondary)
+                        Text(stringResource(R.string.loc_hospitalbaglibrary_, quantity, hospitalBagPriorityLabel(item.priority, english)), style = BodySmall, color = TextSecondary)
                         val note = if (english) item.descriptionEn else item.descriptionTr
                         if (!note.isNullOrBlank()) Text(note, style = BodySmall, color = TextSecondary)
                     }

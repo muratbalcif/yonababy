@@ -17,7 +17,7 @@ struct DhikrPickerView: View {
                         notice = error
                         return error
                     }
-                    notice = editing == nil ? "Zikir eklendi." : "Zikir güncellendi."
+                    notice = editing == nil ? L10n.dhikrpickerviewZikirEklendi : L10n.dhikrpickerviewZikirGuncellendi
                     creating = false
                     editing = nil
                     return nil
@@ -30,19 +30,19 @@ struct DhikrPickerView: View {
                     if !notice.isEmpty {
                         Text(notice).foregroundStyle(YonababyColor.accent)
                     }
-                    Section("Önerilenler") {
+                    Section(L10n.dhikrpickerviewOnerilenler) {
                         ForEach(DhikrCatalog.names, id: \.self) { name in
-                            Button(name) {
+                            Button(DhikrClockRules.displayName(name)) {
                                 dhikr.choose(name)
                                 dismiss()
                             }
                             .foregroundStyle(YonababyColor.ink)
-                            .accessibilityLabel(name)
+                            .accessibilityLabel(DhikrClockRules.displayName(name))
                         }
                     }
-                    Section("Benim Zikirlerim") {
+                    Section(L10n.dhikrpickerviewBenimZikirlerim) {
                         if dhikr.saved.customs.isEmpty {
-                            Text("Henüz kendi zikrini eklemedin.")
+                            Text(L10n.dhikrpickerviewHenuzKendiZikriniEklemedin)
                                 .foregroundStyle(YonababyColor.muted)
                         }
                         ForEach(dhikr.saved.customs) { item in
@@ -53,51 +53,51 @@ struct DhikrPickerView: View {
                                 } label: {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(item.name).foregroundStyle(YonababyColor.ink)
-                                        Text("\(item.defaultTarget) hedef")
+                                        Text(L10n.dhikrpickerviewHedef(String(describing: item.defaultTarget)))
                                             .font(YonababyFont.bodySmall)
                                             .foregroundStyle(YonababyColor.muted)
                                     }
                                 }
-                                .accessibilityLabel("\(item.name), \(item.defaultTarget) hedef")
+                                .accessibilityLabel(L10n.dhikrpickerviewHedef1a66c7(String(describing: item.name), String(describing: item.defaultTarget)))
                                 Spacer()
                                 Menu {
-                                    Button("Zikri kullan") {
+                                    Button(L10n.dhikrpickerviewZikriKullan) {
                                         dhikr.useCustom(item.id)
                                         dismiss()
                                     }
-                                    Button("Düzenle") { editing = item }
-                                    Button("Sil", role: .destructive) { pendingDelete = item }
+                                    Button(L10n.babyworldviewDuzenle) { editing = item }
+                                    Button(L10n.journalflowviewSil, role: .destructive) { pendingDelete = item }
                                 } label: {
                                     Image(systemName: "ellipsis")
                                         .frame(width: 44, height: 44)
                                 }
-                                .accessibilityLabel("Zikir işlemleri")
+                                .accessibilityLabel(L10n.dhikrpickerviewZikirIslemleri)
                             }
                         }
                     }
                 }
-                .navigationTitle("Zikri seç")
+                .navigationTitle(L10n.dhikrpickerviewZikriSec)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Kapat") { dismiss() }
+                        Button(L10n.guideviewKapat) { dismiss() }
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Ekle") { creating = true }
-                            .accessibilityLabel("Kendi zikrimi ekle")
+                        Button(L10n.dhikrpickerviewEkle) { creating = true }
+                            .accessibilityLabel(L10n.dhikrpickerviewKendiZikrimiEkle)
                     }
                 }
-                .alert("Bu zikri silmek istiyor musun?", isPresented: Binding(
+                .alert(L10n.dhikrpickerviewBuZikriSilmekIstiyorMusun, isPresented: Binding(
                     get: { pendingDelete != nil },
                     set: { if !$0 { pendingDelete = nil } }
                 )) {
-                    Button("Vazgeç", role: .cancel) { pendingDelete = nil }
-                    Button("Sil", role: .destructive) {
+                    Button(L10n.yonababyappVazgec, role: .cancel) { pendingDelete = nil }
+                    Button(L10n.journalflowviewSil, role: .destructive) {
                         if let pendingDelete { dhikr.deleteCustom(pendingDelete.id) }
                         pendingDelete = nil
                     }
                 } message: {
-                    Text("Bu işlem zikir listesinden kaldırır. Geçmiş zikir kayıtların silinmez.")
+                    Text(L10n.dhikrpickerviewBuIslemZikirListesindenKaldirirGecmisZikirKayitlarin)
                 }
             }
         }
@@ -114,23 +114,23 @@ private struct DhikrCustomForm: View {
 
     var body: some View {
         Form {
-            TextField("Zikir adı", text: $name)
-                .accessibilityLabel("Zikir adı")
-            Picker("Hedef", selection: $target) {
-                ForEach(DhikrCatalog.targets, id: \.self) { Text("\($0)").tag($0) }
+            TextField(L10n.dhikrpickerviewZikirAdi, text: $name)
+                .accessibilityLabel(L10n.dhikrpickerviewZikirAdi)
+            Picker(L10n.dhikrpickerviewHedefdfb4bb, selection: $target) {
+                ForEach(DhikrCatalog.targets, id: \.self) { Text(L10n.commonNumber(String(describing: $0))).tag($0) }
             }
             if let notice {
                 Text(notice).foregroundStyle(YonababyColor.ink)
             }
         }
-        .navigationTitle(editing == nil ? "Yeni zikir" : "Zikri düzenle")
+        .navigationTitle(editing == nil ? L10n.dhikrpickerviewYeniZikir : L10n.dhikrpickerviewZikriDuzenle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Vazgeç", action: onCancel)
+                Button(L10n.yonababyappVazgec, action: onCancel)
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Kaydet") {
+                Button(L10n.hospitalbagviewKaydet) {
                     notice = onSave(name, target)
                 }
             }
@@ -149,34 +149,34 @@ struct DhikrHistoryView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Bugün") {
-                    Text("\(DhikrPolicy.today(saved, day: IstanbulDay.key(for: Date())))")
+                Section(L10n.inboxviewBugun) {
+                    Text(L10n.dhikrpickerviewFormattedValue(String(describing: DhikrPolicy.today(saved, day: IstanbulDay.key(for: Date())))))
                         .font(YonababyFont.heroTitle)
                 }
-                Section("Son 7 gün") {
+                Section(L10n.dhikrpickerviewSon7Gun) {
                     ForEach(DhikrPolicy.weekBars(saved.days, today: Date())) { bar in
                         HStack {
                             Text(bar.label).foregroundStyle(YonababyColor.muted)
                             Spacer()
-                            Text("\(bar.total)").foregroundStyle(YonababyColor.ink)
+                            Text(L10n.commonNumber(String(describing: bar.total))).foregroundStyle(YonababyColor.ink)
                         }
                         .accessibilityElement(children: .combine)
                     }
                 }
                 if !saved.history.isEmpty {
-                    Section("Geçmiş") {
+                    Section(L10n.dhikrpickerviewGecmis) {
                         ForEach(saved.history.suffix(8).reversed()) { record in
-                            Text("\(record.dhikrName)  \(record.count) / \(record.target)")
+                            Text(L10n.dhikrpickerviewFormattedValue27a59a(String(describing: DhikrClockRules.displayName(record.dhikrName)), String(describing: record.count), String(describing: record.target)))
                                 .foregroundStyle(YonababyColor.muted)
                         }
                     }
                 }
             }
-            .navigationTitle("Geçmiş")
+            .navigationTitle(L10n.dhikrpickerviewGecmis)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Kapat") { dismiss() }
+                    Button(L10n.guideviewKapat) { dismiss() }
                 }
             }
         }

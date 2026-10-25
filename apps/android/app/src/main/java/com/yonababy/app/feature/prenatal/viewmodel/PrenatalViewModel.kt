@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.prenatal.viewmodel
 
+import com.yonababy.core.watchface.localization.localized
+
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -53,7 +55,7 @@ class PrenatalViewModel @Inject constructor(
     override fun addCustom(title: String) {
         val name = title.trim()
         if (name.isEmpty()) {
-            stateFlow.update { it.copy(error = "Kontrol adı gerekir.") }
+            stateFlow.update { it.copy(error = localized("loc_prenatalviewmodel_kontrol_adi_gerekir")) }
             return
         }
         viewModelScope.launch {
@@ -94,5 +96,5 @@ class PrenatalViewModel @Inject constructor(
     }
 
     private fun message(error: Exception): String =
-        if (error is ApiException) error.message ?: "İşlem tamamlanamadı." else "İşlem tamamlanamadı."
+        if (error is ApiException) error.message ?: localized("loc_networkcall_islem_tamamlanamadi") else localized("loc_networkcall_islem_tamamlanamadi")
 }

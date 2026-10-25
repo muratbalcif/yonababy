@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.birth.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.BuildConfig
 import com.yonababy.app.R
@@ -98,18 +100,18 @@ fun BirthDialog(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                if (draft.correcting) "Doğum tarihini düzelt" else "Doğum yaptım", style = ScreenTitle,
+                if (draft.correcting) localized("correct_birth_date") else localized("have_given_birth"), style = ScreenTitle,
                 color = TextPrimary,
             )
             Text(copyPregnancyStatusDoesNotChangeUntil, style = Body, color = TextSecondary)
             Text(copyPregnancySummary1, style = CardTitle, color = TextPrimary)
-            pregnancy?.startDate?.let { Text("Başlangıç ${formatIsoDateTr(it)}", style = Body, color = TextSecondary) }
-            pregnancy?.dueDate?.let { Text("Tahmini doğum ${formatIsoDateTr(it)}", style = Body, color = TextSecondary) }
+            pregnancy?.startDate?.let { Text(stringResource(R.string.loc_birthscreens_baslangic, formatIsoDateTr(it)), style = Body, color = TextSecondary) }
+            pregnancy?.dueDate?.let { Text(stringResource(R.string.loc_homesections_tahmini_dogum, formatIsoDateTr(it)), style = Body, color = TextSecondary) }
             if (pregnancy?.status != "born") {
                 homeWeekLine(pregnancy?.week, pregnancy?.day)?.let { Text(it, style = Body, color = TextSecondary) }
             }
             Text(copyBirthDate2, style = ButtonLabel, color = TextPrimary)
-            SecondaryButton(if (draft.date.isBlank()) "Tarih seç" else formatIsoDateTr(draft.date)) {
+            SecondaryButton(if (draft.date.isBlank()) localized("choose_date") else formatIsoDateTr(draft.date)) {
                 val bounds = birthDateBounds(pregnancy?.startDate, istanbulToday())
                 val initial = runCatching { java.time.LocalDate.parse(draft.date) }.getOrNull()?.let { parsed ->
                     if (parsed in bounds) parsed else bounds.endInclusive
@@ -144,10 +146,10 @@ fun PostpartumHome(pregnancy: PregnancySnapshot, onStory: () -> Unit, onCorrect:
         Text(stringResource(R.string.welcome), style = HeroTitle, color = TextPrimary)
         val name = pregnancy.babyName?.takeIf { it.isNotBlank() }
         Text(
-            if (name == null) "Hamilelik anıların duruyor. Bebek takibi bu ekranda yok." else "$name ile bu yolculuk burada duruyor. Hamilelik anıların duruyor.", style = BodyLarge,
+            if (name == null) localized("loc_birthscreens_hamilelik_anilarin_duruyor_bebek_takibi_bu_ekranda_yok") else localized("loc_birthscreens_ile_bu_yolculuk_burada_duruyor_hamilelik_anilarin_duruyor", name), style = BodyLarge,
             color = TextSecondary,
         )
-        pregnancy.birthDate?.let { Text("Doğum tarihi ${formatIsoDateTr(it)}", style = CardTitle, color = TextPrimary) }
+        pregnancy.birthDate?.let { Text(stringResource(R.string.loc_birthscreens_dogum_tarihi, formatIsoDateTr(it)), style = CardTitle, color = TextPrimary) }
         PrimaryButton(defaultStoryTitle, onClick = onStory)
         SecondaryButton(stringResource(R.string.correct_birth_date), onClick = onCorrect)
         QuietLink(stringResource(R.string.marked_by_mistake), onClick = onUndo)
@@ -207,8 +209,8 @@ private fun StoryScreen(
             pregnancy?.babyName?.takeIf { it.isNotBlank() }?.let {
                 Text(it, style = SectionTitle, color = Fuchsia)
             }
-            pregnancy?.birthDate?.let { Text("Doğum tarihi ${formatIsoDateTr(it)}", style = Body, color = TextSecondary) }
-            Text("${items.size} anı", style = BodySmall, color = TextSecondary)
+            pregnancy?.birthDate?.let { Text(stringResource(R.string.loc_birthscreens_dogum_tarihi, formatIsoDateTr(it)), style = Body, color = TextSecondary) }
+            Text(stringResource(R.string.loc_birthscreens_ani, items.size), style = BodySmall, color = TextSecondary)
             StoryPurchaseBar(purchase, onBuy, onRestore, onPdf, onPreview)
         }
         if (loading && items.isEmpty()) Text(stringResource(R.string.common_loading), style = Body, color = TextSecondary)
@@ -221,7 +223,7 @@ private fun StoryScreen(
         }
         if (purchase.busy && !loading) Text(stringResource(R.string.getting_ready), style = Body, color = TextSecondary)
         sections.forEach { section ->
-            Text(if (section.week == null) "Haftası yazılmamış" else "${section.week}. hafta", style = SectionTitle, color = TextPrimary)
+            Text(if (section.week == null) localized("loc_birthscreens_haftasi_yazilmamis") else localized("loc_screenchrome_hafta", section.week), style = SectionTitle, color = TextPrimary)
             section.entries.forEach { entry ->
                 Column(Modifier.fillMaxWidth().background(White, RoundedCornerShape(20.dp)).border(1.dp, Border, RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(entry.displayTitle, style = CardTitle, color = TextPrimary)
@@ -264,14 +266,14 @@ private fun StoryPurchaseBar(purchase: StoryPurchaseUi, onBuy: () -> Unit, onRes
     }
     if (purchase.entitled) {
         if (!trialDownload) {
-            PrimaryButton(if (purchase.busy) stringResource(R.string.getting_ready) else "PDF oluştur", enabled = !purchase.busy, onClick = onPdf)
+            PrimaryButton(if (purchase.busy) stringResource(R.string.getting_ready) else localized("loc_birthscreens_pdf_olustur"), enabled = !purchase.busy, onClick = onPdf)
         }
         purchase.pdf?.let {
             SecondaryButton(copyShareSave, onClick = { shareStoryPdf(context, it) })
         }
     } else if (purchase.configured) {
-        SecondaryButton("Kitabımı Ön İzle", enabled = !purchase.busy, onClick = onPreview)
-        PrimaryButton("Kitabı satın al — ${purchase.priceLabel}", enabled = !purchase.busy, onClick = onBuy)
+        SecondaryButton(localized("loc_birthscreens_kitabimi_on_izle"), enabled = !purchase.busy, onClick = onPreview)
+        PrimaryButton(localized("loc_birthscreens_kitabi_satin_al", purchase.priceLabel), enabled = !purchase.busy, onClick = onBuy)
         SecondaryButton(stringResource(R.string.restore_purchases), enabled = purchase.busy, onClick = onRestore)
     } else if (!trialDownload) {
         Text(stringResource(R.string.purchasing_not_set_up_yet), style = BodySmall, color = TextSecondary)
@@ -285,5 +287,5 @@ private fun shareStoryPdf(context: android.content.Context, file: java.io.File) 
         putExtra(Intent.EXTRA_STREAM, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    context.startActivity(Intent.createChooser(share, "Kitabı paylaş"))
+    context.startActivity(Intent.createChooser(share, localized("loc_birthscreens_kitabi_paylas")))
 }

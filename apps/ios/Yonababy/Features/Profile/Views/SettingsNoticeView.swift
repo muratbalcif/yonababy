@@ -24,7 +24,7 @@ struct SettingsNoticeView: View {
                 SettingsToggle(title: SettingsCatalog.dailyReadings, value: preference.enabled, enabled: loaded && !shell.busy) { checked in
                     Task { await saveDaily(checked, time) }
                 }
-                TextField("Saat (SS:dd)", text: $time)
+                TextField(L10n.settingsnoticeviewSaatSsDd, text: $time)
                     .yonababyField()
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -49,10 +49,10 @@ struct SettingsNoticeView: View {
                         Task { await saveType(item.0, checked) }
                     }
                 }
-                Button("Sistem bildirim izni") { shell.explainNotices = true }
+                Button(L10n.settingsnoticeviewSistemBildirimIzni) { shell.explainNotices = true }
                     .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.accent)
-                    .accessibilityHint("Sistem izni bu düğmeden sonra sorulur")
+                    .accessibilityHint(L10n.settingsnoticeviewSistemIzniBuDugmedenSonraSorulur)
                 if let error {
                     Text(error).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.error)
                 }
@@ -63,7 +63,7 @@ struct SettingsNoticeView: View {
             .padding(24)
         }
         .background(YonababyColor.background)
-        .navigationTitle("Bildirimler")
+        .navigationTitle(L10n.yonababyappBildirimler)
         .navigationBarTitleDisplayMode(.inline)
         .task { await reload() }
     }

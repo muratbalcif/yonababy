@@ -22,25 +22,25 @@ struct PrenatalView: View {
                     if let error = model.error {
                         Text(error).font(YonababyFont.body).foregroundStyle(YonababyColor.fuchsia)
                     }
-                    section("Yaklaşan kontroller", model.board?.upcoming ?? [])
-                    section("Randevu verilenler", model.board?.scheduled ?? [])
-                    section("Hekim önerileri", model.board?.doctorRecommended ?? [])
-                    section("Sonuç bekleyenler", model.board?.resultPending ?? [])
-                    section("Kontrol takvimi", model.board?.calendar ?? [])
-                    section("Tamamlananlar", model.board?.completed ?? [])
-                    Button("Yeni kontrol ekle") { adding = true }
+                    section(L10n.prenatalviewYaklasanKontroller, model.board?.upcoming ?? [])
+                    section(L10n.prenatalviewRandevuVerilenler, model.board?.scheduled ?? [])
+                    section(L10n.prenatalviewHekimOnerileri, model.board?.doctorRecommended ?? [])
+                    section(L10n.prenatalviewSonucBekleyenler, model.board?.resultPending ?? [])
+                    section(L10n.prenatalviewKontrolTakvimi, model.board?.calendar ?? [])
+                    section(L10n.prenatalviewTamamlananlar, model.board?.completed ?? [])
+                    Button(L10n.prenatalviewYeniKontrolEkle) { adding = true }
                         .font(YonababyFont.button)
                         .frame(minHeight: 48)
-                        .accessibilityLabel("Yeni kontrol ekle")
+                        .accessibilityLabel(L10n.prenatalviewYeniKontrolEkle)
                 }
                 .padding(20)
             }
             .background(Color.white)
-            .navigationTitle("Tahlil ve Kontrollerim")
+            .navigationTitle(L10n.prenatalviewTahlilVeKontrollerim)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Geri", action: onClose).accessibilityLabel("Geri")
+                    Button(L10n.hospitalbaglibraryviewGeri, action: onClose).accessibilityLabel(L10n.hospitalbaglibraryviewGeri)
                 }
             }
             .sheet(item: $selected) { item in
@@ -55,14 +55,14 @@ struct PrenatalView: View {
                     onFile: { data, type in Task { await model.attach(item, bytes: data, contentType: type) } }
                 )
             }
-            .alert("Yeni kontrol ekle", isPresented: $adding) {
-                TextField("Kontrol adı", text: $draftName)
-                Button("Kaydet") {
+            .alert(L10n.prenatalviewYeniKontrolEkle, isPresented: $adding) {
+                TextField(L10n.prenatalviewKontrolAdi, text: $draftName)
+                Button(L10n.hospitalbagviewKaydet) {
                     let name = draftName
                     draftName = ""
                     Task { await model.addCustom(name) }
                 }
-                Button("Vazgeç", role: .cancel) { draftName = "" }
+                Button(L10n.yonababyappVazgec, role: .cancel) { draftName = "" }
             }
             .fullScreenCover(isPresented: Binding(get: { guideSlug != nil }, set: { if !$0 { guideSlug = nil } })) {
                 GuideView(model: guide, slug: guideSlug, onClose: { guideSlug = nil })
@@ -74,11 +74,11 @@ struct PrenatalView: View {
     private var weekCard: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let week = model.board?.week {
-                Text("\(week). hafta, \(model.board?.day ?? 0). gün")
+                Text(L10n.homemodelsHaftaGun(String(describing: week), String(describing: model.board?.day ?? 0)))
                     .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.fuchsia)
             } else {
-                Text("Gebelik günü henüz yok")
+                Text(L10n.prenatalviewGebelikGunuHenuzYok)
                     .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.fuchsia)
             }
@@ -151,31 +151,31 @@ private struct PrenatalDetail: View {
                     Text(PrenatalText.kind(item.testKind, english: english)).foregroundStyle(YonababyColor.fuchsia)
                     Text(PrenatalText.screening(item, english: english))
                     if let source = item.sourceName {
-                        Text("Kaynak: \(source) \(item.guidelineVersion ?? "")")
+                        Text(L10n.prenatalviewKaynak(String(describing: source), String(describing: item.guidelineVersion ?? "")))
                     }
                     if let slug = item.guideSlug {
-                        Button("İlgili yazıyı oku") { onGuide(slug) }
+                        Button(L10n.prenatalviewIlgiliYaziyiOku) { onGuide(slug) }
                             .frame(minHeight: 48)
                     }
                 }
-                TextField("Durum", text: $status)
-                TextField("Randevu", text: $appointment)
-                TextField("Hekim", text: $doctor)
-                TextField("Kurum", text: $hospital)
-                TextField("Kişisel not", text: $notes, axis: .vertical)
-                Toggle("Hatırlatma", isOn: $remind)
+                TextField(L10n.prenatalviewDurum, text: $status)
+                TextField(L10n.prenatalviewRandevu, text: $appointment)
+                TextField(L10n.prenatalviewHekim, text: $doctor)
+                TextField(L10n.prenatalviewKurum, text: $hospital)
+                TextField(L10n.prenatalviewKisiselNot, text: $notes, axis: .vertical)
+                Toggle(L10n.prenatalviewHatirlatma, isOn: $remind)
                 if remind {
-                    TextField("Hatırlatma zamanı", text: $reminder)
+                    TextField(L10n.prenatalviewHatirlatmaZamani, text: $reminder)
                 }
-                Text("Yüklenen belge: \(item.attachmentCount)")
+                Text(L10n.prenatalviewYuklenenBelge(String(describing: item.attachmentCount)))
                 if item.recordId != nil {
-                    Button("Sonuç belgesi yükle") { picking = true }
+                    Button(L10n.prenatalviewSonucBelgesiYukle) { picking = true }
                 }
             }
             .navigationTitle(PrenatalText.title(item, english: english))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Kaydet") {
+                    Button(L10n.hospitalbagviewKaydet) {
                         onSave(PrenatalWrite(
                             status: status,
                             appointmentAt: appointment.nilIfEmpty,

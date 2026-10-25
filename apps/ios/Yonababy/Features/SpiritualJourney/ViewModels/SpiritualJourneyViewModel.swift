@@ -114,7 +114,7 @@ final class SpiritualJourneyViewModel {
             guard self.userId == owner, self.day == day, var latest = page else { return }
             guard Self.card(latest, role)?.id == current else { return }
             guard let item, item.id != current else {
-                refreshNotice = "Yeni içerik alınamadı."
+                refreshNotice = L10n.spiritualjourneyviewmodelYeniIcerikAlinamadi
                 APITrace.event("journey refresh role=\(role) empty")
                 return
             }
@@ -136,7 +136,7 @@ final class SpiritualJourneyViewModel {
             APITrace.event("journey refresh role=\(role) offline")
         } catch {
             guard self.userId == owner, self.day == day else { return }
-            refreshNotice = "Yeni içerik alınamadı."
+            refreshNotice = L10n.spiritualjourneyviewmodelYeniIcerikAlinamadi
             APITrace.event("journey refresh role=\(role) failed")
         }
     }
@@ -164,7 +164,7 @@ final class SpiritualJourneyViewModel {
         } catch {
             savedIds = previousIds
             favorites = previousFavorites
-            favoritesNotice = "Favori kaydedilemedi."
+            favoritesNotice = L10n.spiritualjourneyviewmodelFavoriKaydedilemedi
         }
     }
 
@@ -215,7 +215,7 @@ final class SpiritualJourneyViewModel {
                 APITrace.event("spirit detail id=\(trimmed) result=journey")
             } else {
                 detail = nil
-                detailNotice = "İçerik yok."
+                detailNotice = L10n.spiritualjourneyviewmodelIcerikYok
                 APITrace.event("spirit detail id=\(trimmed) result=missing")
             }
         } catch is CancellationError {
@@ -284,7 +284,7 @@ final class SpiritualJourneyViewModel {
         } catch let failure as APIFailure {
             favoritesNotice = failure.message
         } catch {
-            favoritesNotice = "Favoriler alınamadı."
+            favoritesNotice = L10n.spiritualjourneyviewmodelFavorilerAlinamadi
         }
     }
 

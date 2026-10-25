@@ -28,7 +28,7 @@ struct JournalDetailView: View {
                                 .scaledToFit()
                                 .frame(maxWidth: .infinity)
                                 .clipShape(RoundedRectangle(cornerRadius: 16))
-                                .accessibilityLabel("Anı fotoğrafı")
+                                .accessibilityLabel(L10n.journaldetailviewAniFotografi)
                         }
                     }
                     Text(JournalCopy.badge(type: entry.entryType, mood: entry.mood))
@@ -40,18 +40,18 @@ struct JournalDetailView: View {
                             .lineSpacing(8)
                             .foregroundStyle(YonababyColor.ink)
                     }
-                    Text("Bu kayıt tıbbi takip değildir.")
+                    Text(L10n.journaldetailviewBuKayitTibbiTakipDegildir)
                         .font(YonababyFont.bodySmall)
                         .foregroundStyle(YonababyColor.muted)
                     if let notice = detail.notice {
                         Text(notice).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.error)
                     }
                     if detail.busy {
-                        ProgressView("Kaydediliyor")
+                        ProgressView(L10n.journaldetailviewKaydediliyor)
                     }
-                    PrimaryButton(title: "Düzenle", enabled: !detail.busy, action: onEdit)
-                    SecondaryButton(title: "Sil", enabled: !detail.busy) { detail.askDelete() }
-                    QuietLink(title: "İçeriklere dön", action: onBack)
+                    PrimaryButton(title: L10n.babyworldviewDuzenle, enabled: !detail.busy, action: onEdit)
+                    SecondaryButton(title: L10n.journalflowviewSil, enabled: !detail.busy) { detail.askDelete() }
+                    QuietLink(title: L10n.journaldetailviewIceriklereDon, action: onBack)
                 }
                 .padding(20)
             }

@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.spirit.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.SectionTitle
@@ -195,7 +197,7 @@ private fun SpiritMast(onBack: () -> Unit) {
 internal fun SpiritPills(selected: String, onPage: (String) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val id = "favorites"
-        val label = "Favoriler"
+        val label = localized("favorites")
         val on = selected == id
         Surface(
             onClick = { onPage("favorites") },
@@ -208,7 +210,7 @@ internal fun SpiritPills(selected: String, onPage: (String) -> Unit) {
                 .semantics {
                     role = Role.Tab
                     this.selected = on
-                    contentDescription = if (on) "$label seçili" else label
+                    contentDescription = if (on) localized("loc_spiritpages_secili", label) else label
                 },
         ) {
             Box(

@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.forum.data
 
+import com.yonababy.core.watchface.localization.localized
+
 import com.yonababy.app.api.ApiException
 import com.yonababy.app.api.YonababyApi
 import com.yonababy.app.feature.forum.domain.ForumRepository
@@ -170,7 +172,7 @@ class ForumRepositoryImpl @Inject constructor(
         throw error
     } catch (error: Exception) {
         logger.error(LogTags.FORUM, "event=${event}_failed errorType=unknown")
-        AppResult.Error(AppError(AppErrorType.Server, "İşlem tamamlanamadı.", error.javaClass.simpleName))
+        AppResult.Error(AppError(AppErrorType.Server, localized("loc_networkcall_islem_tamamlanamadi"), error.javaClass.simpleName))
     }
 
     private suspend fun <T> call(event: String, block: suspend () -> T): AppResult<T> = try {

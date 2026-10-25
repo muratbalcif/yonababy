@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.daily.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.CardTitle
@@ -61,9 +63,9 @@ fun DailyContentListScreen(
     Column(Modifier.fillMaxSize().background(Page)) {
         ScreenToolbar(stringResource(R.string.readings_today), onBack, inset = false)
         when (dailyCatalog(date, notice, items.size)) {
-            DailyCatalog.Loading -> DailyListMessage("İçerikler yükleniyor.")
-            DailyCatalog.Failed -> DailyListRetry(notice ?: "İçerikler yüklenemedi.", onRetry)
-            DailyCatalog.Empty -> DailyListMessage("Bu hafta için yayımlanmış bir günlük içerik yok.")
+            DailyCatalog.Loading -> DailyListMessage(localized("loc_dailycontentlistscreen_icerikler_yukleniyor"))
+            DailyCatalog.Failed -> DailyListRetry(notice ?: localized("loc_dailycontentlistscreen_icerikler_yuklenemedi"), onRetry)
+            DailyCatalog.Empty -> DailyListMessage(localized("loc_dailycontentlistscreen_bu_hafta_icin_yayimlanmis_bir_gunluk_icerik_yok"))
             DailyCatalog.Ready -> DailyList(items, onOpen)
         }
     }

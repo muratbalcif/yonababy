@@ -44,15 +44,15 @@ struct SpiritFavoritesSheet: View {
                     .foregroundStyle(YonababyColor.watchInk)
                     .frame(width: 44, height: 44)
             }
-            .accessibilityLabel("Geri")
+            .accessibilityLabel(L10n.hospitalbaglibraryviewGeri)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Kaydettiklerim")
+                Text(L10n.spiritfavoritessheetKaydettiklerim)
                     .font(YonababyFont.sectionTitle)
                     .foregroundStyle(YonababyColor.watchInk)
                     .lineLimit(2)
                     .minimumScaleFactor(0.85)
                     .accessibilityAddTraits(.isHeader)
-                Text("Kalbine dokunan içerikler, hep yanında.")
+                Text(L10n.spiritfavoritessheetKalbineDokunanIceriklerHepYaninda)
                     .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.watchMuted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -93,11 +93,11 @@ struct SpiritFavoritesSheet: View {
     private var bodyContent: some View {
         let visible = SpiritFavoritesCopy.visible(spirit.favorites, filter: filter)
         if spirit.favoritesBusy && spirit.favorites.isEmpty {
-            ProgressView("Yükleniyor")
+            ProgressView(L10n.homeviewYukleniyor)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.vertical, 24)
         } else if visible.isEmpty && spirit.favorites.isEmpty && spirit.favoritesNotice != nil {
-            Button("Tekrar dene") {
+            Button(L10n.homeviewTekrarDene) {
                 Task { await spirit.reloadFavorites() }
             }
             .font(YonababyFont.button)
@@ -131,7 +131,7 @@ struct SpiritFavoritesSheet: View {
                             .font(YonababyFont.bodySmall)
                             .foregroundStyle(YonababyColor.watchMuted)
                             .lineLimit(1)
-                        Text(item.title.isEmpty ? "İçerik" : item.title)
+                        Text(item.title.isEmpty ? L10n.spiritfavoritescopyIcerik : item.title)
                             .font(YonababyFont.cardTitle)
                             .foregroundStyle(YonababyColor.watchInk)
                             .lineLimit(2)
@@ -149,7 +149,7 @@ struct SpiritFavoritesSheet: View {
                 }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(SpiritFavoritesCopy.kind(item.type)), \(item.title)")
+            .accessibilityLabel(L10n.homeviewmodelFormattedValue(String(describing: SpiritFavoritesCopy.kind(item.type)), String(describing: item.title)))
             Button {
                 Task { await spirit.toggleFavorite(item.id) }
             } label: {
@@ -159,7 +159,7 @@ struct SpiritFavoritesSheet: View {
                     .frame(width: 48, height: 48)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Kaydettiklerinden çıkar")
+            .accessibilityLabel(L10n.spiritfavoritessheetKaydettiklerindenCikar)
         }
         .padding(.leading, 14)
         .padding(.vertical, 8)
@@ -191,7 +191,7 @@ struct SpiritFavoritesSheet: View {
                 .foregroundStyle(YonababyColor.watchMuted)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            PrimaryButton(title: "İçerikleri keşfet") {
+            PrimaryButton(title: L10n.spiritfavoritessheetIcerikleriKesfet) {
                 spirit.favoritesOpen = false
             }
         }

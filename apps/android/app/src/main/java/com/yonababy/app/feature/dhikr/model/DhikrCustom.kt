@@ -1,12 +1,14 @@
 package com.yonababy.app.feature.dhikr.model
 
+import com.yonababy.core.watchface.localization.localized
+
 import java.util.Locale
 
-const val DHIKR_NAME_EMPTY = "Zikir adını girin."
-const val DHIKR_NAME_SHORT = "Zikir adı en az 2 karakter olmalı."
-const val DHIKR_NAME_LONG = "Zikir adı en fazla 60 karakter olabilir."
-const val DHIKR_NAME_DUPLICATE = "Bu zikir zaten eklenmiş."
-const val DHIKR_CUSTOM_LIMIT = "En fazla 40 zikir ekleyebilirsin."
+val DHIKR_NAME_EMPTY get() = localized("loc_dhikrcustom_zikir_adini_girin")
+val DHIKR_NAME_SHORT get() = localized("loc_dhikrcustom_zikir_adi_en_az_2_karakter_olmali")
+val DHIKR_NAME_LONG get() = localized("loc_dhikrcustom_zikir_adi_en_fazla_60_karakter_olabilir")
+val DHIKR_NAME_DUPLICATE get() = localized("loc_dhikrcustom_bu_zikir_zaten_eklenmis")
+val DHIKR_CUSTOM_LIMIT get() = localized("loc_dhikrcustom_en_fazla_40_zikir_ekleyebilirsin")
 
 private const val CUSTOM_LIMIT = 40
 

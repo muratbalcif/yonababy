@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.dhikr.model
 
+import com.yonababy.core.watchface.localization.localized
+
 import com.google.gson.Gson
 import com.yonababy.core.watchface.DhikrClock
 import com.yonababy.core.watchface.DhikrClockRules
@@ -364,13 +366,13 @@ private fun readCustoms(saved: DhikrWire): List<CustomDhikr> {
 }
 
 private fun dayLabel(day: DayOfWeek): String = when (day) {
-    DayOfWeek.MONDAY -> "Pzt"
-    DayOfWeek.TUESDAY -> "Sal"
-    DayOfWeek.WEDNESDAY -> "Çar"
-    DayOfWeek.THURSDAY -> "Per"
-    DayOfWeek.FRIDAY -> "Cum"
-    DayOfWeek.SATURDAY -> "Cmt"
-    DayOfWeek.SUNDAY -> "Paz"
+    DayOfWeek.MONDAY -> localized("loc_dhikrpolicy_pzt")
+    DayOfWeek.TUESDAY -> localized("loc_dhikrpolicy_sal")
+    DayOfWeek.WEDNESDAY -> localized("loc_dhikrpolicy_car")
+    DayOfWeek.THURSDAY -> localized("loc_dhikrpolicy_per")
+    DayOfWeek.FRIDAY -> localized("loc_dhikrpolicy_cum")
+    DayOfWeek.SATURDAY -> localized("loc_dhikrpolicy_cmt")
+    DayOfWeek.SUNDAY -> localized("loc_dhikrpolicy_paz")
 }
 
 private val dhikrGson = Gson()

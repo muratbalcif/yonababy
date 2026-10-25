@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.auth.data
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
@@ -69,7 +71,7 @@ class CredentialGatewayImpl @Inject constructor(
         }
         return try {
             user.sendEmailVerification().await()
-            200 to "Doğrulama e-postası gönderildi."
+            200 to localized("loc_credentialgatewayimpl_dogrulama_e_postasi_gonderildi")
         } catch (error: Exception) {
             val code = firebaseErrorCode(error)
             logger.warn("auth", "Doğrulama e-postası gönderilemedi: $code")
@@ -169,7 +171,7 @@ private suspend fun <T> com.google.android.gms.tasks.Task<T>.await(): T = suspen
         if (task.isSuccessful && error == null) {
             continuation.resume(task.result)
         } else {
-            continuation.resumeWithException(error ?: IllegalStateException("Firebase görevi tamamlanamadı"))
+            continuation.resumeWithException(error ?: IllegalStateException(localized("loc_credentialgatewayimpl_firebase_gorevi_tamamlanamadi")))
         }
     }
 }

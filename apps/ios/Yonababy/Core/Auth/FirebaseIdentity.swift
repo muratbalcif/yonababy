@@ -10,7 +10,7 @@ struct FirebaseIdentity: IdentityGateway {
         let token = identityToken.trimmingCharacters(in: .whitespacesAndNewlines)
         let nonce = rawNonce.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !token.isEmpty, !nonce.isEmpty else {
-            return .failed("Apple kimliği doğrulanamadı.")
+            return .failed(L10n.firebaseidentityAppleKimligiDogrulanamadi)
         }
         guard FirebaseApp.app() != nil else { return .failed(appleUnconfigured) }
         do {
@@ -21,7 +21,7 @@ struct FirebaseIdentity: IdentityGateway {
             return .ready(firebaseToken, displayName?.nilIfEmpty)
         } catch {
             if FirebaseApp.app() != nil { try? Auth.auth().signOut() }
-            return .failed("Apple ile giriş tamamlanamadı. Tekrar deneyebilirsin.")
+            return .failed(L10n.firebaseidentityAppleIleGirisTamamlanamadiTekrarDeneyebilirsin)
         }
     }
 
@@ -34,14 +34,14 @@ struct FirebaseIdentity: IdentityGateway {
         guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
             .first(where: { $0.activationState == .foregroundActive }),
               var presenter = scene.windows.first(where: \.isKeyWindow)?.rootViewController else {
-            return .failed("Google giriş ekranı açılamadı.")
+            return .failed(L10n.firebaseidentityGoogleGirisEkraniAcilamadi)
         }
         while let presented = presenter.presentedViewController { presenter = presented }
         GIDSignIn.sharedInstance.configuration = GIDConfiguration(clientID: clientID)
         do {
             let result = try await GIDSignIn.sharedInstance.signIn(withPresenting: presenter)
             guard let token = result.user.idToken?.tokenString else {
-                return .failed("Google kimliği doğrulanamadı.")
+                return .failed(L10n.firebaseidentityGoogleKimligiDogrulanamadi)
             }
             let credential = GoogleAuthProvider.credential(withIDToken: token, accessToken: result.user.accessToken.tokenString)
             let firebaseSession = try await Auth.auth().signIn(with: credential)
@@ -58,7 +58,7 @@ struct FirebaseIdentity: IdentityGateway {
             if error.domain == kGIDSignInErrorDomain && error.code == GIDSignInError.Code.canceled.rawValue {
                 return .cancelled
             }
-            return .failed("Google ile giriş tamamlanamadı. Tekrar deneyebilirsin.")
+            return .failed(L10n.firebaseidentityGoogleIleGirisTamamlanamadiTekrarDeneyebilirsin)
         }
     }
 }

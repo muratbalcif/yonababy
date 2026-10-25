@@ -7,11 +7,11 @@ struct ProfileActivitySection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Topluluk hareketlerim")
+            Text(L10n.settingsviewToplulukHareketlerim)
                 .font(YonababyFont.sectionTitle)
                 .foregroundStyle(YonababyColor.ink)
             if activity.guest {
-                Text("Topluluk hareketlerin, hesabını oluşturduğunda burada görünür.")
+                Text(L10n.profileactivityviewToplulukHareketlerinHesabiniOlusturdugundaBuradaGorunur)
                     .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.muted)
             } else {
@@ -24,9 +24,9 @@ struct ProfileActivitySection: View {
 
     private var stats: some View {
         HStack(spacing: 8) {
-            stat("Konularım", activity.topicCount, false) { Task { await activity.select(.topics) } }
-            stat("Yorumlarım", activity.replyCount, false) { Task { await activity.select(.comments) } }
-            stat("Yeni yanıtlar", activity.unreadReplyCount, activity.unreadReplyCount > 0) { Task { await activity.select(.replies) } }
+            stat(L10n.profileactivitymodelKonularim, activity.topicCount, false) { Task { await activity.select(.topics) } }
+            stat(L10n.profileactivitymodelYorumlarim, activity.replyCount, false) { Task { await activity.select(.comments) } }
+            stat(L10n.profileactivityviewYeniYanitlar, activity.unreadReplyCount, activity.unreadReplyCount > 0) { Task { await activity.select(.replies) } }
         }
     }
 
@@ -48,10 +48,10 @@ struct ProfileActivitySection: View {
     @ViewBuilder
     private var list: some View {
         if activity.loading && activity.ready == false {
-            ProgressView("Yükleniyor")
+            ProgressView(L10n.homeviewYukleniyor)
         } else if let notice = activity.notice, currentEmpty {
             Text(notice).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
-            Button("Yeniden dene") { Task { await activity.retry(userId: userId) } }
+            Button(L10n.journallistviewYenidenDene) { Task { await activity.retry(userId: userId) } }
                 .foregroundStyle(YonababyColor.accent)
         } else if currentEmpty {
             Text(emptyText).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
@@ -62,7 +62,7 @@ struct ProfileActivitySection: View {
                     Text(notice).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
                 }
                 if activity.hasMore {
-                    Button(activity.loadingMore ? "Yükleniyor" : "Daha fazla") {
+                    Button(activity.loadingMore ? L10n.homeviewYukleniyor : L10n.guideviewDahaFazla) {
                         Task { await activity.loadMore() }
                     }
                     .disabled(activity.loadingMore)
@@ -81,7 +81,7 @@ struct ProfileActivitySection: View {
                     Text(row.author.nickname).font(YonababyFont.button).lineLimit(1)
                     Text(row.topicTitle ?? "").font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted).lineLimit(1)
                     Text(preview(row)).font(YonababyFont.bodySmall).lineLimit(3)
-                    meta(date(row.createdAt), row.read ? nil : "Yeni")
+                    meta(date(row.createdAt), row.read ? nil : L10n.profileactivityviewYeni)
                 } action: { onOpen(row.topicId ?? "", row.id) }
             }
         case .topics:
@@ -89,7 +89,7 @@ struct ProfileActivitySection: View {
                 card {
                     Text(row.title).font(YonababyFont.button).lineLimit(2)
                     Text(row.category?.name ?? "").font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted).lineLimit(1)
-                    meta("\(row.replyCount) yorum · \(date(row.lastActivityAt ?? row.createdAt))", row.unread ? "Yeni" : nil)
+                    meta(L10n.profileactivityviewYorum(String(describing: row.replyCount), String(describing: date(row.lastActivityAt ?? row.createdAt))), row.unread ? L10n.profileactivityviewYeni : nil)
                 } action: { onOpen(row.id, nil) }
             }
         case .comments:
@@ -97,15 +97,15 @@ struct ProfileActivitySection: View {
                 card {
                     Text(preview(row)).font(YonababyFont.bodySmall).lineLimit(3)
                     Text(row.topicTitle ?? "").font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted).lineLimit(1)
-                    meta("\(row.replyCount) yanıt · \(date(row.createdAt))", nil)
+                    meta(L10n.profileactivityviewYanit(String(describing: row.replyCount), String(describing: date(row.createdAt))), nil)
                 } action: { onOpen(row.topicId ?? "", row.id) }
             }
         case .following:
             ForEach(activity.following) { row in
                 card {
                     Text(row.title).font(YonababyFont.button).lineLimit(2)
-                    meta(date(row.lastActivityAt ?? row.createdAt), row.unread ? "Yeni" : nil)
-                    Button("Takibi bırak") { Task { await activity.unfollow(row.id) } }
+                    meta(date(row.lastActivityAt ?? row.createdAt), row.unread ? L10n.profileactivityviewYeni : nil)
+                    Button(L10n.profileactivityviewTakibiBirak) { Task { await activity.unfollow(row.id) } }
                         .font(YonababyFont.cardTitle)
                         .foregroundStyle(YonababyColor.accent)
                 } action: { onOpen(row.id, nil) }
@@ -116,7 +116,7 @@ struct ProfileActivitySection: View {
     private func stat(_ label: String, _ count: Int, _ marked: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(activity.ready ? "\(count)" : "–")
+                Text(activity.ready ? L10n.commonNumber(String(describing: count)) : L10n.commonPending)
                     .font(YonababyFont.statValue)
                     .foregroundStyle(YonababyColor.ink)
                 Text(label)
@@ -124,7 +124,7 @@ struct ProfileActivitySection: View {
                     .foregroundStyle(YonababyColor.muted)
                     .lineLimit(2)
                 if marked {
-                    Text("Yeni").font(YonababyFont.badge).foregroundStyle(YonababyColor.accent)
+                    Text(L10n.profileactivityviewYeni).font(YonababyFont.badge).foregroundStyle(YonababyColor.accent)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
@@ -135,7 +135,7 @@ struct ProfileActivitySection: View {
             .shadow(color: .black.opacity(0.06), radius: 2, y: 1)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(label), \(activity.ready ? count : 0)")
+        .accessibilityLabel(L10n.homeviewmodelFormattedValue(String(describing: label), String(describing: activity.ready ? count : 0)))
     }
 
     private func card<Content: View>(@ViewBuilder content: () -> Content, action: @escaping () -> Void) -> some View {
@@ -174,17 +174,17 @@ struct ProfileActivitySection: View {
 
     private var emptyText: String {
         switch activity.tab {
-        case .replies: "Yorumlarına doğrudan yanıt henüz yok."
-        case .topics: "Açtığın konu henüz yok."
-        case .comments: "Yazdığın yorum henüz yok."
-        case .following: "Takip ettiğin konu henüz yok."
+        case .replies: L10n.profileactivityviewYorumlarinaDogrudanYanitHenuzYok
+        case .topics: L10n.profileactivityviewActiginKonuHenuzYok
+        case .comments: L10n.profileactivityviewYazdiginYorumHenuzYok
+        case .following: L10n.profileactivityviewTakipEttiginKonuHenuzYok
         }
     }
 
     private func preview(_ row: ForumReply) -> String {
         switch row.status {
-        case "deleted": "Bu içerik silindi."
-        case "hidden": row.body.isEmpty ? "Bu içerik gizlendi." : row.body
+        case "deleted": L10n.profileactivityviewBuIcerikSilindi
+        case "hidden": row.body.isEmpty ? L10n.profileactivityviewBuIcerikGizlendi : row.body
         default: row.body
         }
     }

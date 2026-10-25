@@ -46,7 +46,7 @@ final class PrenatalViewModel {
     func addCustom(_ title: String) async {
         let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else {
-            error = "Kontrol adı gerekir."
+            error = L10n.prenatalviewmodelKontrolAdiGerekir
             return
         }
         let previous = board
@@ -77,6 +77,6 @@ final class PrenatalViewModel {
 
     private static func message(_ error: Error) -> String {
         if let failure = error as? APIFailure, !failure.message.isEmpty { return failure.message }
-        return "İşlem tamamlanamadı."
+        return L10n.apierrorIslemTamamlanamadi
     }
 }

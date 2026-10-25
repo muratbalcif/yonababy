@@ -21,7 +21,7 @@ struct BabyView: View {
                 header
         
                 if home.board == nil && home.busy {
-                    ProgressView("Yükleniyor")
+                    ProgressView(L10n.homeviewYukleniyor)
                 } else if home.board?.status == "born" {
                     PostpartumCard(
                         babyName: home.board?.babyName,
@@ -73,8 +73,8 @@ struct BabyView: View {
                     .foregroundStyle(YonababyColor.ink)
                     .frame(width: 48, height: 48)
             }
-            .accessibilityLabel("Geri")
-            Text("Haftalık gelişim")
+            .accessibilityLabel(L10n.hospitalbaglibraryviewGeri)
+            Text(L10n.babyviewHaftalikGelisim)
                 .font(YonababyFont.sectionTitle)
                 .foregroundStyle(YonababyColor.ink)
                 .lineLimit(1)
@@ -87,7 +87,7 @@ struct BabyView: View {
                     .foregroundStyle(YonababyColor.ink)
                     .frame(width: 48, height: 48)
             }
-            .accessibilityLabel("Paylaş")
+            .accessibilityLabel(L10n.guideviewPaylas)
         }
     }
 
@@ -99,11 +99,11 @@ struct BabyView: View {
     private var shareText: String {
         let week = shownWeek ?? 0
         let name = WeekFruit.forWeek(week)?.name ?? page?.size?.comparisonName.nilIfEmpty
-        var lines = [name == nil ? "\(week). hafta" : "\(week). hafta · \(name ?? "")"]
+        var lines = [name == nil ? L10n.homeviewHaftad56d40(String(describing: week)) : L10n.babyviewHafta(String(describing: week), String(describing: name ?? ""))]
         if let size = page?.size, page?.timing != "unknown" {
-            lines.append("Yaklaşık boy: \(baby.lengthAmount(size.length))")
+            lines.append(L10n.babyviewYaklasikBoy(String(describing: baby.lengthAmount(size.length))))
             if let weight = size.weight, let amount = baby.weightAmount(weight) {
-                lines.append("Yaklaşık ağırlık: \(amount.replacingOccurrences(of: " gr", with: " g"))")
+                lines.append(L10n.babyviewYaklasikAgirlik(String(describing: amount.replacingOccurrences(of: " gr", with: " g"))))
             }
             if let kind = baby.measurementLine(size.length.measurementType) {
                 lines.append(kind)
@@ -120,13 +120,13 @@ struct BabyView: View {
     private var emptyPregnancy: some View {
         YonababyCard {
             VStack(alignment: .leading, spacing: 8) {
-                Text(home.board?.message?.nilIfEmpty ?? "Kayıtlı gebelik tarihi yok.")
+                Text(home.board?.message?.nilIfEmpty ?? L10n.babyviewKayitliGebelikTarihiYok)
                     .font(YonababyFont.bodyLarge)
                     .foregroundStyle(YonababyColor.ink)
                 Text(HomeCopy.missingPregnancy)
                     .font(YonababyFont.bodyLarge)
                     .foregroundStyle(YonababyColor.muted)
-                Button("Gebelik tarihi ekle") { shell.prepareDateEdit() }
+                Button(L10n.homeviewGebelikTarihiEkle) { shell.prepareDateEdit() }
                     .font(YonababyFont.cardTitle)
                     .frame(minHeight: 44)
                     .foregroundStyle(YonababyColor.accent)
@@ -138,7 +138,7 @@ struct BabyView: View {
     @ViewBuilder
     private var nameLink: some View {
         if home.board?.startDate?.nilIfEmpty != nil || home.board?.week != nil || home.board?.babyName?.nilIfEmpty != nil {
-            Button(home.board?.babyName?.nilIfEmpty == nil ? "İsim keşfet" : "İsmi değiştir") {
+            Button(home.board?.babyName?.nilIfEmpty == nil ? L10n.babyviewIsimKesfet : L10n.babyviewIsmiDegistir) {
                 shell.openNames()
             }
             .font(YonababyFont.cardTitle)
@@ -153,7 +153,7 @@ struct BabyView: View {
                 HStack(spacing: 8) {
                     ForEach(0...41, id: \.self) { week in
                         let on = week == selected
-                        Button("\(week)") { open(week) }
+                        Button(L10n.commonNumber(String(describing: week))) { open(week) }
                             .buttonStyle(.plain)
                             .font(on ? YonababyFont.button : YonababyFont.bodySmall)
                             .foregroundStyle(on ? Color.white : YonababyColor.ink)
@@ -161,7 +161,7 @@ struct BabyView: View {
                             .background(on ? YonababyColor.fuchsia : YonababyColor.fuchsiaWash)
                             .clipShape(Circle())
                             .overlay(Circle().stroke(on ? YonababyColor.fuchsia : YonababyColor.border, lineWidth: 1))
-                            .accessibilityLabel(on ? "\(week). hafta, seçili" : "\(week). hafta")
+                            .accessibilityLabel(on ? L10n.babyviewHaftaSecili(String(describing: week)) : L10n.homeviewHaftad56d40(String(describing: week)))
                             .accessibilityAddTraits(on ? .isSelected : [])
                             .id(week)
                     }
@@ -177,14 +177,14 @@ struct BabyView: View {
     @ViewBuilder
     private func weekBody(_ week: Int) -> some View {
         if let current = page?.currentWeek, page?.week != current {
-            Button("Güncel haftaya dön") { open(current) }
+            Button(L10n.babyviewGuncelHaftayaDon) { open(current) }
                 .buttonStyle(.plain)
                 .font(YonababyFont.button)
                 .frame(minHeight: 48, alignment: .leading)
                 .foregroundStyle(YonababyColor.fuchsia)
         }
         if baby.weekBusy && page == nil {
-            Text("Gelişim notu yükleniyor.")
+            Text(L10n.babyviewGelisimNotuYukleniyor)
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
         }
@@ -192,14 +192,14 @@ struct BabyView: View {
             Text(notice)
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
-            Button("Tekrar dene") { open(week) }
+            Button(L10n.homeviewTekrarDene) { open(week) }
                 .buttonStyle(.plain)
                 .font(YonababyFont.button)
                 .frame(minHeight: 48, alignment: .leading)
                 .foregroundStyle(YonababyColor.deepFuchsia)
         }
         if baby.weekNotice == nil, page?.timing == "future" {
-            Text("Bu hafta genel bir bilgilendirmedir. Kişisel bir tahmin değildir.")
+            Text(L10n.babyviewBuHaftaGenelBirBilgilendirmedirKisiselBirTahmin)
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
         }
@@ -212,13 +212,13 @@ struct BabyView: View {
         sectionTabs
         let developmentShown = section == "anne" || page?.content != nil
         if section == "anne" {
-            noteCard(title: "Sende bu hafta", lines: weekParagraphs(page?.content?.motherChanges ?? ""), empty: "Bu hafta için anne notu yok.")
+            noteCard(title: L10n.babyviewSendeBuHafta, lines: weekParagraphs(page?.content?.motherChanges ?? ""), empty: L10n.babyviewBuHaftaIcinAnneNotuYok)
         } else if page?.content == nil {
-            Text("Bu hafta için bebek notu yok.")
+            Text(L10n.babyviewBuHaftaIcinBebekNotuYok)
                 .font(YonababyFont.bodyLarge)
                 .foregroundStyle(YonababyColor.muted)
         } else {
-            noteCard(title: "Bebekte bu hafta", lines: weekParagraphs(page?.content?.babyDevelopment ?? ""), empty: nil, footnote: page?.content?.summary?.nilIfEmpty)
+            noteCard(title: L10n.babyviewBebekteBuHafta, lines: weekParagraphs(page?.content?.babyDevelopment ?? ""), empty: nil, footnote: page?.content?.summary?.nilIfEmpty)
         }
         if developmentShown, shell.ads.showsNative(after: 2, placement: "baby") {
             NativeAdSlot(unitID: shell.ads.nativeUnitID, visible: shell.ads.nativeVisible, placement: "baby")
@@ -253,7 +253,7 @@ struct BabyView: View {
     private func titleBlock(_ week: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             if let trimester = home.board?.trimester, (1...3).contains(trimester) {
-                Text("\(trimester). trimester")
+                Text(L10n.homeviewTrimester(String(describing: trimester)))
                     .font(YonababyFont.badge)
                     .foregroundStyle(YonababyColor.fuchsia)
                     .lineLimit(1)
@@ -262,11 +262,11 @@ struct BabyView: View {
                     .background(YonababyColor.fuchsiaWash)
                     .clipShape(Capsule())
             }
-            Text("\(week). Hafta")
+            Text(L10n.babyviewHaftab922ed(String(describing: week)))
                 .font(YonababyFont.heroTitle)
                 .foregroundStyle(YonababyColor.ink)
                 .lineLimit(1)
-            Text("Birlikte büyümeye devam ediyoruz.")
+            Text(L10n.babyviewBirlikteBuyumeyeDevamEdiyoruz)
                 .font(YonababyFont.body)
                 .foregroundStyle(YonababyColor.muted)
                 .lineLimit(2)
@@ -285,16 +285,16 @@ struct BabyView: View {
                     }
                     .clipped()
                     .clipShape(RoundedRectangle(cornerRadius: 16))
-                    .accessibilityLabel("\(week). hafta gelişim çizimi")
+                    .accessibilityLabel(L10n.homeviewHaftaGelisimCizimi(String(describing: week)))
             } else {
-                Text("Bu hafta için gelişim çizimi yok.")
+                Text(L10n.babyviewBuHaftaIcinGelisimCizimiYok)
                     .font(YonababyFont.body)
                     .foregroundStyle(YonababyColor.muted)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                     .padding(16)
             }
-            Text("Gelişim çizimidir. Tıbbi görüntü veya ölçü değildir.")
+            Text(L10n.babyviewGelisimCizimidirTibbiGoruntuVeyaOlcuDegildir)
                 .font(YonababyFont.caption)
                 .foregroundStyle(YonababyColor.muted)
         }
@@ -307,7 +307,7 @@ struct BabyView: View {
 
     private var sectionTabs: some View {
         HStack(spacing: 0) {
-            ForEach([("bebek", "Bebek"), ("anne", "Anne")], id: \.0) { key, label in
+            ForEach([("bebek", L10n.babyviewBebek), ("anne", L10n.babyviewAnne)], id: \.0) { key, label in
                 let on = section == key
                 Button(label) { section = key }
                     .buttonStyle(.plain)
@@ -330,9 +330,9 @@ struct BabyView: View {
     private func measurements(_ size: WeekSize) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                measureCard("Boy", baby.lengthAmount(size.length))
+                measureCard(L10n.babyviewBoy, baby.lengthAmount(size.length))
                 if let weight = size.weight, let amount = baby.weightAmount(weight) {
-                    measureCard("Ağırlık", amount)
+                    measureCard(L10n.babyviewAgirlik, amount)
                 }
             }
             if let line = baby.measurementLine(size.length.measurementType) {
@@ -360,7 +360,7 @@ struct BabyView: View {
         .background(Color.white)
         .clipShape(RoundedRectangle(cornerRadius: 20))
         .overlay(RoundedRectangle(cornerRadius: 20).stroke(YonababyColor.border, lineWidth: 1))
-        .accessibilityLabel("\(label) \(value)")
+        .accessibilityLabel(L10n.homeviewFormattedValue8d677d(String(describing: label), String(describing: value)))
     }
 
     private func noteCard(title: String, lines: [String], empty: String?, footnote: String? = nil) -> some View {
@@ -379,7 +379,7 @@ struct BabyView: View {
                     .foregroundStyle(YonababyColor.ink)
             }
             if empty == nil {
-                Text("Gelişim kişiden kişiye değişebilir. Bu not teşhis veya tedavi önerisi değildir.")
+                Text(L10n.babyviewGelisimKisidenKisiyeDegisebilirBuNotTeshisVeya)
                     .font(YonababyFont.caption)
                     .foregroundStyle(YonababyColor.muted)
                 if let footnote {
@@ -422,29 +422,29 @@ struct DateEditSheet: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Bir tarihi seç. Haftayı sunucu hesaplar.")
+                Text(L10n.babyviewBirTarihiSecHaftayiSunucuHesaplar)
                     .font(YonababyFont.bodyLarge)
                     .foregroundStyle(YonababyColor.muted)
-                Picker("Tarih türü", selection: $model.dateKind) {
-                    Text("Son adet").tag("lastPeriod")
-                    Text("Tahmini doğum").tag("due")
+                Picker(L10n.babyviewTarihTuru, selection: $model.dateKind) {
+                    Text(L10n.babyviewSonAdet).tag("lastPeriod")
+                    Text(L10n.babyviewTahminiDogum).tag("due")
                 }
                 .pickerStyle(.segmented)
                 .onChange(of: model.dateKind) { _, kind in
                     model.dateText = kind == "due" ? (model.board?.dueDate ?? "") : (model.board?.startDate ?? "")
                 }
-                TextField("2026-01-15", text: $model.dateText)
+                TextField(L10n.babyview20260115, text: $model.dateText)
                     .textInputAutocapitalization(.never)
                     .yonababyField()
                     .accessibilityIdentifier("pregnancy.edit.date")
                 if let notice = model.notice {
                     Text(notice).foregroundStyle(YonababyColor.error)
                 }
-                PrimaryButton(title: "Kaydet", enabled: !model.busy) {
+                PrimaryButton(title: L10n.hospitalbagviewKaydet, enabled: !model.busy) {
                     Task { await model.saveDate() }
                 }
                 if model.board?.status != "born", model.board?.week != nil || model.board?.startDate?.nilIfEmpty != nil {
-                    SecondaryButton(title: "Doğum yaptım", enabled: !model.busy) {
+                    SecondaryButton(title: L10n.birthviewsDogumYaptim, enabled: !model.busy) {
                         model.editingDate = false
                         model.openBirth(correcting: false)
                     }
@@ -453,11 +453,11 @@ struct DateEditSheet: View {
             }
             .padding(24)
             .background(YonababyColor.background)
-            .navigationTitle("Gebelik tarihi")
+            .navigationTitle(L10n.babyviewGebelikTarihi)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Kapat") { model.editingDate = false }
+                    Button(L10n.guideviewKapat) { model.editingDate = false }
                 }
             }
         }
