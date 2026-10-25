@@ -21,6 +21,7 @@ data class JournalUi(
     val hasMore: Boolean = false,
     val selected: JournalEntry? = null,
     val editing: Boolean = false,
+    val editorRevision: Int = 0,
     val confirmDelete: Boolean = false,
     val photoNotice: String? = null,
     val photoSummary: String = "",

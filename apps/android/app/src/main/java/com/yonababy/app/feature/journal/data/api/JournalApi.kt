@@ -58,6 +58,8 @@ data class PhotoAllowanceWire(
     val entryPhotoRemaining: Int,
     val entryPhotoLimit: Int,
     val rewardVerification: Boolean,
+    val userTotalPhotoCount: Int = 0,
+    val freePhotoRemaining: Int = 3,
 )
 
 data class PhotoChallengeWire(

@@ -71,6 +71,7 @@ class JournalViewModel @Inject constructor(
             is JournalEvent.Save -> save(event.title, event.body, event.entryDate, event.mood, event.entryType)
             JournalEvent.AskDelete -> askDelete()
             JournalEvent.CancelDelete -> cancelDelete()
+            JournalEvent.DismissError -> stateFlow.update { it.copy(error = null, photoNotice = null) }
             JournalEvent.ConfirmDelete -> confirmDelete()
             is JournalEvent.StagePhoto -> stagePhoto(event.bytes)
             JournalEvent.AddPhoto -> addPhoto()
@@ -145,7 +146,7 @@ class JournalViewModel @Inject constructor(
         photoAdGeneration += 1
         photoSession.clear()
         publishPhoto()
-        stateFlow.update { it.copy(selected = null, editing = true, error = null, confirmDelete = false, photos = emptyList(), savingPhoto = false, photoPickerRequest = 0) }
+        stateFlow.update { it.copy(selected = null, editing = true, editorRevision = it.editorRevision + 1, error = null, confirmDelete = false, photos = emptyList(), savingPhoto = false, photoPickerRequest = 0) }
     }
 
     fun startEdit() {
@@ -184,7 +185,8 @@ class JournalViewModel @Inject constructor(
                     analytics.track(AnalyticsEvent.JournalEntryCreated(entryType))
                 }
                 if (photoSession.pending == null) {
-                    stateFlow.update { it.copy(loading = false, savingPhoto = false, selected = saved, editing = false) }
+                    photoSession.clear()
+                    stateFlow.update { it.copy(loading = false, savingPhoto = false, selected = saved, editing = false, stagedPreviews = emptyList(), hasStagedPhoto = false, photoNotice = null) }
                     refreshItems()
                     return@launch
                 }
@@ -242,6 +244,8 @@ class JournalViewModel @Inject constructor(
                         stateFlow.update { it.copy(photoPickerRequest = it.photoPickerRequest + 1) }
                     }
                     publishPhoto()
+                } catch (error: ApiException) {
+                    if (ticket == photoAdGeneration) stateFlow.update { it.copy(error = journalErrorCopy(error.status, error.message)) }
                 } finally {
                     if (ticket == photoAdGeneration) stateFlow.update { it.copy(savingPhoto = false) }
                 }

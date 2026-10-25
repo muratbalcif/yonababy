@@ -96,9 +96,17 @@ fun JournalScreen(
         state.selected != null -> "detail:${state.selected.id}"
         else -> "list"
     }
+    state.error?.takeIf { it.isNotBlank() }?.let { message ->
+        AlertDialog(
+            onDismissRequest = { onEvent(JournalEvent.DismissError) },
+            title = { Text("Anı Defteri") },
+            text = { Text(message) },
+            confirmButton = { TextButton(onClick = { onEvent(JournalEvent.DismissError) }) { Text("Tamam") } },
+        )
+    }
     pages.SaveableStateProvider(pageKey) {
         when {
-            state.editing -> key("$userId:${state.selected?.id ?: "new"}") {
+            state.editing -> key("$userId:${state.selected?.id ?: "new"}:${state.editorRevision}") {
                 JournalEditor(
                     state.selected,
                     state,
@@ -133,74 +141,42 @@ private fun JournalDetail(state: JournalUi, guest: Boolean, babyName: String?, o
     }
     Column(Modifier.fillMaxSize().background(JournalPaper)) {
         ScreenToolbar(stringResource(R.string.journal_memory), { onEvent(JournalEvent.BackToList) }, inset = false)
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = Color(0xFFFFFCF8),
-                border = BorderStroke(1.dp, Color(0xFFF0E0DA)),
-                shadowElevation = 3.dp,
-            ) {
-                Column(
-                    Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 28.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text("♡  Bebeğimin Hikayesi", style = BodySmall, color = JournalClay)
-                    Text(journalDateLabel(entry.entryDate, true), style = BodySmall, color = JournalMuted)
-                    journalWeekLabel(entry.pregnancyWeek, entry.pregnancyDay, true)?.let { week ->
-                        Surface(shape = RoundedCornerShape(16.dp), color = JournalWash) {
-                            Text(week, style = BodySmall, color = JournalClay,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
-                        }
-                    }
-                    Text(
-                        if (entry.entryType == "letter") journalLetterHeading(babyName)
-                        else journalTypeLabel(entry.entryType),
-                        style = CardTitle, color = JournalInk,
-                    )
-                    if (!entry.title.isNullOrBlank()) {
-                        Text(entry.title, style = ScreenTitle, color = JournalInk)
-                    }
-                    journalMoodLabel(entry.mood)?.let { feeling ->
-                        Text(feeling, style = Body, color = JournalClay)
-                    }
-                    if (state.photos.size > 1) {
-                        Row(
-                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            state.photos.forEach { bytes ->
-                                JournalPhotoThumb(bytes, 180.dp, JournalPhotoCopy.photoLabel)
-                            }
-                        }
-                    } else {
-                        state.photos.forEach { bytes ->
-                            JournalPhotoThumb(bytes, 280.dp, JournalPhotoCopy.photoLabel, large = true)
-                        }
-                    }
-                    if (entry.body.isNotBlank()) {
-                        Text(entry.body, style = BodyLarge, color = JournalInk)
-                    }
-                    Text("♡  Sevgiyle saklanan bir hatıra", style = BodySmall, color = JournalClay)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(journalDateLabel(entry.entryDate, true), style = BodySmall, color = JournalMuted)
+        journalWeekLabel(entry.pregnancyWeek, entry.pregnancyDay, true)?.let { Text(it, style = BodySmall, color = JournalMuted) }
+        Text(
+            if (entry.entryType == "letter") journalLetterHeading(babyName) else journalTypeLabel(entry.entryType), style = CardTitle,
+            color = JournalInk,
+        )
+        journalMoodLabel(entry.mood)?.let { Text(it, style = BodyLarge, color = JournalInk) }
+        if (state.photos.size > 1) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                state.photos.forEach { bytes ->
+                    JournalPhotoThumb(bytes, 180.dp, JournalPhotoCopy.photoLabel)
                 }
             }
-            Text("📖  Bu sayfa, bebeğinin hatıra kitabının bir parçası.",
-                style = BodySmall, color = JournalMuted)
-            Text(stringResource(R.string.record_not_medical_follow_up), style = BodySmall, color = JournalMuted)
-            if (guest) {
-                Text(stringResource(R.string.memory_belongs_guest_account), style = BodySmall, color = JournalMuted)
+        } else {
+            state.photos.forEach { bytes ->
+                JournalPhotoThumb(bytes, 280.dp, JournalPhotoCopy.photoLabel, large = true)
             }
-            state.error?.let { Text(it, style = BodyLarge, color = ErrorRed) }
-            if (state.loading) CircularProgressIndicator(color = JournalClay)
-            PrimaryButton(stringResource(R.string.common_edit), enabled = !state.loading,
-                onClick = { onEvent(JournalEvent.StartEdit) })
-            SecondaryButton(stringResource(R.string.common_delete), enabled = !state.loading,
-                onClick = { onEvent(JournalEvent.AskDelete) })
-            QuietLink(stringResource(R.string.back_readings), onClick = onBack)
+        }
+        if (!entry.title.isNullOrBlank()) {
+            Text(entry.title, style = ScreenTitle, color = JournalInk)
+        }
+        if (entry.body.isNotBlank()) {
+            Text(entry.body, style = BodyLarge, color = JournalInk)
+        }
+        Text(stringResource(R.string.record_not_medical_follow_up), style = BodySmall, color = JournalMuted)
+        if (guest) {
+            Text(stringResource(R.string.memory_belongs_guest_account), style = BodySmall, color = JournalMuted)
+        }
+
+        if (state.loading) {
+            CircularProgressIndicator(color = JournalClay)
+        }
+        PrimaryButton(stringResource(R.string.common_edit), enabled = !state.loading, onClick = { onEvent(JournalEvent.StartEdit) })
+        SecondaryButton(stringResource(R.string.common_delete), enabled = !state.loading, onClick = { onEvent(JournalEvent.AskDelete) })
+        QuietLink(stringResource(R.string.back_readings), onClick = onBack)
         }
     }
 }
@@ -226,6 +202,14 @@ private fun JournalEditor(
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
     var preparing by rememberSaveable { mutableStateOf(false) }
     var photoSelectionError by rememberSaveable { mutableStateOf<String?>(null) }
+    photoSelectionError?.let { error ->
+        AlertDialog(
+            onDismissRequest = { photoSelectionError = null },
+            title = { Text("Fotoğraf eklenemedi") },
+            text = { Text(error) },
+            confirmButton = { TextButton(onClick = { photoSelectionError = null }) { Text("Tamam") } },
+        )
+    }
     var inspirationExpanded by rememberSaveable { mutableStateOf(false) }
     val dirty = title != existing?.title.orEmpty() || body != existing?.body.orEmpty() || entryDate != (existing?.entryDate ?: istanbulTodayIso()) || mood != existing?.mood || entryType != (existing?.entryType ?: "note")
     val busy = state.loading || state.savingPhoto || preparing
@@ -366,9 +350,9 @@ private fun JournalEditor(
         if (state.selected != null && state.photoNotice != null) {
             Text(stringResource(R.string.journal_text_saved), style = Body, color = JournalInk)
         }
-        photoSelectionError?.let { Text(it, style = Body, color = ErrorRed) }
-        state.photoNotice?.let { Text(it, style = Body, color = ErrorRed) }
-        state.error?.takeIf { it != state.photoNotice }?.let { Text(it, style = Body, color = ErrorRed) }
+
+
+
         if (preparing) {
             Text(stringResource(R.string.journal_photo_preparing), style = BodySmall, color = JournalMuted)
         }

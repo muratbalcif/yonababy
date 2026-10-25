@@ -40,6 +40,8 @@ export type PhotoAllowance = {
   rewardAvailable: number;
   rewardRequired: boolean;
   entryPhotoCount: number;
+  userTotalPhotoCount: number;
+  freePhotoRemaining: number;
   entryPhotoRemaining: number;
   entryPhotoLimit: number;
   rewardVerification: boolean;
@@ -48,20 +50,24 @@ export type PhotoAllowance = {
 export function photoAllowance(input: {
   now: Date;
   entryCount: number;
+  userTotalPhotoCount?: number;
   freeUsed: boolean;
   rewardAvailable: number;
   rewardVerification: boolean;
 }): PhotoAllowance {
   const date = istanbulPhotoDate(input.now);
   const remaining = Math.max(0, diaryPhotoLimit - input.entryCount);
+  const freePhotoRemaining = Math.max(0, 3 - (input.userTotalPhotoCount ?? 0));
   return {
     date,
     resetsOn: nextIstanbulDate(date),
-    freeAvailable: !input.freeUsed,
-    freeUsed: input.freeUsed,
+    freeAvailable: freePhotoRemaining > 0,
+    freeUsed: freePhotoRemaining === 0,
     rewardAvailable: input.rewardAvailable,
-    rewardRequired: input.freeUsed && remaining > 0 && input.rewardAvailable < 1,
+    rewardRequired: freePhotoRemaining === 0 && remaining > 0,
     entryPhotoCount: input.entryCount,
+    userTotalPhotoCount: input.userTotalPhotoCount ?? 0,
+    freePhotoRemaining,
     entryPhotoRemaining: remaining,
     entryPhotoLimit: diaryPhotoLimit,
     rewardVerification: input.rewardVerification,

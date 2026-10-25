@@ -13,19 +13,22 @@ export class PrismaJournalPhotoDirectory {
   ) {}
 
   async snapshot(userId: string, entryId: string, now: Date): Promise<PhotoAllowance> {
-    const owner = await this.prisma.journalEntry.findFirst({ where: { id: entryId, userId }, select: { id: true } });
+    const owner = entryId ? await this.prisma.journalEntry.findFirst({ where: { id: entryId, userId }, select: { id: true } }) : { id: '' };
     if (!owner) {
       throw new ApiError(404, 'journal_not_found', 'Anı bulunamadı.');
     }
     const date = istanbulPhotoDate(now);
-    const [entryCount, day, rewardAvailable] = await Promise.all([
-      this.prisma.journalMedia.count({ where: { entryId, deletedAt: null } }),
+    const [entryCount, userTotalPhotoCount, day, rewardAvailable] = await Promise.all([
+      entryId ? this.prisma.journalMedia.count({ where: { entryId, deletedAt: null } }) : Promise.resolve(0),
+      // Include soft-deleted media: deleting a photo never restores a free credit.
+      this.prisma.journalMedia.count({ where: { entry: { userId } } }),
       this.prisma.journalPhotoDay.findUnique({ where: { userId_localDate: { userId, localDate: utcDate(date) } } }),
       this.prisma.journalPhotoReward.count({ where: { userId, status: 'available' } }),
     ]);
     return photoAllowance({
       now,
       entryCount,
+      userTotalPhotoCount,
       freeUsed: day?.freeUsed === true,
       rewardAvailable,
       rewardVerification: this.ssvEnabled,
