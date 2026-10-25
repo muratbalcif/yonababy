@@ -75,24 +75,38 @@ export async function renderStoryBookPdf(book: StoryBookDocument, preview = fals
 function drawCover(doc: PDFKit.PDFDocument, book: StoryBookDocument) {
   const w = doc.page.width;
   const h = doc.page.height;
-  doc.rect(0, 0, w, h).fill(paper);
-  doc.rect(0, 0, w, 18).fill(fuchsia);
-  doc.circle(w - 48, 130, 145).fill(wash);
-  doc.circle(w - 15, 145, 94).fill('#FBEFF4');
-  doc.circle(65, h - 110, 105).fill(wash);
-  doc.lineWidth(1.2).strokeColor(blush);
-  doc.roundedRect(38, 38, w - 76, h - 76, 12).stroke();
-  doc.fillColor(fuchsia).fontSize(16).text('YONABABY', 65, 84, { characterSpacing: 3 });
-  doc.fillColor(muted).fontSize(10).text('ANILARLA BÜYÜYEN EN GÜZEL YOLCULUK', 65, 115, { width: 400, characterSpacing: 1 });
-  doc.moveTo(65, 165).lineTo(190, 165).strokeColor(blush).stroke();
-  doc.fillColor(ink).fontSize(38).text(book.title, 65, 200, { width: w - 130, lineGap: 12 });
-  const y = Math.max(365, doc.y + 45);
-  doc.fillColor(fuchsia).fontSize(24).text(book.babyName || 'Benim hikâyem', 65, y, { width: w - 130 });
-  if (book.birthDate) {
-    doc.fillColor(muted).fontSize(13).text(`Doğum tarihi  ·  ${turkishDate(book.birthDate)}`, 65, doc.y + 12, { width: w - 130 });
+  doc.rect(0, 0, w, h).fill('#FCF7F3');
+  doc.rect(25, 25, w - 50, h - 50).lineWidth(1.2).strokeColor('#E0B8C4').stroke();
+  doc.rect(35, 35, w - 70, h - 70).lineWidth(0.5).strokeColor('#F0D9DF').stroke();
+  // Abstract botanical-style ornamentation: print friendly vector artwork.
+  doc.save();
+  doc.circle(w / 2, 222, 120).fill('#F9E7EC');
+  doc.circle(w / 2, 222, 95).lineWidth(1).strokeColor('#C99DAF').stroke();
+  for (let i = 0; i < 8; i += 1) {
+    const angle = (i * Math.PI * 2) / 8;
+    const x = w / 2 + Math.cos(angle) * 66;
+    const y = 222 + Math.sin(angle) * 66;
+    doc.ellipse(x, y, 13, 25).fill('#F0CDD8');
   }
-  doc.fillColor(fuchsia).fontSize(14).text('Sevgiyle biriktirdiğim anılar...', 65, h - 180, { width: w - 130 });
-  doc.moveTo(65, h - 120).lineTo(w - 65, h - 120).strokeColor(blush).stroke();
+  doc.circle(w / 2, 222, 31).fill('#FFFCFD');
+  doc.restore();
+  doc.font('Story').fillColor(fuchsia).fontSize(13)
+    .text('Y O N A B A B Y', 70, 90, { width: w - 140, align: 'center' });
+  doc.fillColor(muted).fontSize(12).text('BİR ÖMÜR SAKLANACAK HATIRALAR', 64, 370,
+    { width: w - 128, align: 'center' });
+  const title = book.title || 'Benim Hamilelik Hikâyem';
+  doc.fillColor(ink).fontSize(33).text(title, 60, 422,
+    { width: w - 120, align: 'center', lineGap: 7, height: 125, ellipsis: true });
+  doc.fillColor(fuchsia).fontSize(19)
+    .text(book.babyName?.trim() || 'Bebeğimin hikâyesi', 64, 565,
+      { width: w - 128, align: 'center', height: 55, ellipsis: true });
+  if (book.birthDate) {
+    doc.fillColor(muted).fontSize(11).text(`Doğum tarihi · ${turkishDate(book.birthDate)}`,
+      64, 625, { width: w - 128, align: 'center' });
+  }
+  doc.moveTo(185, h - 116).lineTo(w - 185, h - 116).lineWidth(1).strokeColor(blush).stroke();
+  doc.fillColor(fuchsia).fontSize(12).text('Sevgiyle yazıldı ♡', 75, h - 100,
+    { width: w - 150, align: 'center' });
 }
 
 function drawEmpty(doc: PDFKit.PDFDocument) {
@@ -103,40 +117,70 @@ function drawEmpty(doc: PDFKit.PDFDocument) {
 
 function drawSections(doc: PDFKit.PDFDocument, sections: StorySection[]): number {
   let skipped = 0;
-  doc.fillColor(fuchsia).fontSize(12).text('YONABABY  /  ANILARIM', { characterSpacing: 2 });
-  doc.moveDown(1.2);
-  sections.forEach((section, index) => {
-    if (index > 0) doc.moveDown(1.3);
-    keepTogether(doc, 115);
-    const x = doc.page.margins.left;
-    const y = doc.y;
-    doc.roundedRect(x, y, contentWidth(doc), 48, 10).fill(wash);
-    doc.fillColor(fuchsia).fontSize(21).text(section.week == null ? 'Diğer anılarım' : `${section.week}. Hafta`, x + 16, y + 11, { width: contentWidth(doc) - 32 });
-    doc.y = y + 66;
+  let first = true;
+  sections.forEach((section) => {
+    if (!first) doc.addPage();
+    first = false;
+    doc.font('Story');
+    drawWeekOpening(doc, section.week);
     for (const entry of section.entries) {
-      keepTogether(doc, 115);
-      const left = doc.page.margins.left + 14;
-      const width = contentWidth(doc) - 28;
-      const top = doc.y;
-      const title = entry.title?.trim();
-      const heading = title || 'Bir anım';
-      const headingHeight = doc.heightOfString(heading, { width });
-      doc.roundedRect(doc.page.margins.left, top, contentWidth(doc), 8, 4).fill(wash);
-      doc.y = top + 18;
-      doc.fillColor(fuchsia).fontSize(15).text(heading, left, doc.y, { width });
-      doc.moveDown(0.2);
-      doc.fillColor(muted).fontSize(10).text(entryLine(entry), left, doc.y, { width });
-      doc.moveDown(0.55);
-      doc.fillColor(ink).fontSize(12).text(entry.body, left, doc.y, { width, lineGap: 5 });
-      doc.moveDown(0.65);
+      doc.addPage();
+      doc.font('Story');
+      drawMemoryPage(doc, entry);
       for (const photo of entry.photos ?? []) {
         if (!drawPhoto(doc, photo)) skipped += 1;
+        doc.moveDown(0.7);
       }
-      doc.moveDown(0.7);
-      void headingHeight;
     }
   });
   return skipped;
+}
+
+function drawWeekOpening(doc: PDFKit.PDFDocument, week: number | null) {
+  const w = doc.page.width;
+  const h = doc.page.height;
+  doc.rect(0, 0, w, h).fill(paper);
+  doc.circle(w / 2, h / 2 - 60, 147).fill(wash);
+  doc.circle(w / 2, h / 2 - 60, 125).lineWidth(1.5).strokeColor(blush).stroke();
+  doc.fillColor(fuchsia).fontSize(12)
+    .text('BEBEĞİMİN HİKÂYESİ', 70, 184, { width: w - 140, align: 'center', characterSpacing: 2 });
+  doc.fillColor(ink).fontSize(34)
+    .text(week == null ? 'Diğer Anılarım' : `${week}. Hafta`,
+      75, h / 2 - 92, { width: w - 150, align: 'center' });
+  doc.fillColor(muted).fontSize(14)
+    .text('Birlikte büyüdüğümüz günlerden...', 90, h / 2 + 100,
+      { width: w - 180, align: 'center' });
+}
+
+function drawMemoryPage(doc: PDFKit.PDFDocument, entry: StorySection['entries'][number]) {
+  const w = contentWidth(doc);
+  const x = doc.page.margins.left;
+  const heading = entry.title?.trim() || 'Bir anım';
+  const hasPhotos = (entry.photos?.length ?? 0) > 0;
+  doc.rect(0, 0, doc.page.width, doc.page.height).fill(paper);
+  doc.roundedRect(x, 56, w, 38, 12).fill(wash);
+  doc.fillColor(fuchsia).fontSize(11)
+    .text(hasPhotos ? 'FOTOĞRAFLI ANIM' : 'BEBEĞİME BİR HATIRA',
+      x + 16, 68, { width: w - 32, characterSpacing: 1 });
+  doc.fillColor(muted).fontSize(11).text(entryLine(entry), x, 120, { width: w });
+  doc.fillColor(ink).fontSize(24).text(heading, x, 163,
+    { width: w, lineGap: 6 });
+  const separator = Math.max(215, doc.y + 14);
+  if (separator > doc.page.height - 170) {
+    doc.addPage();
+    doc.font('Story');
+    doc.y = 70;
+  } else {
+    doc.moveTo(x, separator).lineTo(x + w, separator).lineWidth(1).strokeColor(blush).stroke();
+    doc.y = separator + 26;
+  }
+  doc.fillColor(ink).fontSize(12);
+  if (entry.body.trim()) {
+    doc.text(entry.body, x + 5, doc.y, { width: w - 10, lineGap: 7 });
+  } else {
+    doc.text('Bu anı bir fotoğrafla saklandı.', x + 5, doc.y, { width: w - 10 });
+  }
+  doc.moveDown(1.2);
 }
 
 function drawPhoto(doc: PDFKit.PDFDocument, photo: StoryPhoto): boolean {
