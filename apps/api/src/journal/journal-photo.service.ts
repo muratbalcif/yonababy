@@ -29,7 +29,9 @@ export class JournalPhotoService {
       throw new ApiError(404, 'journal_not_found', 'Anı bulunamadı.');
     }
     const parsed = readSsvQuery(query);
-    const trusted = parsed !== null && await this.verify(query);
+    const expectedAdUnit = process.env.ADMOB_JOURNAL_REWARDED_AD_UNIT_ID;
+    const fresh = parsed?.timestamp != null && Math.abs(Date.now() - parsed.timestamp) < 10 * 60 * 1000;
+    const trusted = parsed !== null && Boolean(expectedAdUnit) && parsed.adUnit === expectedAdUnit && fresh && await this.verify(query);
     if (!parsed || !trusted) {
       throw new ApiError(400, 'reward_not_verified', 'Reklam ödülü doğrulanamadı.');
     }

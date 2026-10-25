@@ -33,6 +33,8 @@ struct PhotoAllowance: Decodable, Equatable {
     var entryPhotoRemaining: Int
     var entryPhotoLimit: Int
     var rewardVerification: Bool
+    var userTotalPhotoCount: Int? = nil
+    var freePhotoRemaining: Int? = nil
 }
 
 struct PhotoChallenge: Decodable, Equatable {

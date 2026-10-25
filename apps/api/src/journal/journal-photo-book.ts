@@ -43,6 +43,7 @@ export class MemoryPhotoBook {
       const reward = this.rewards.find((item) => item.userId === userId && item.status === 'available') ?? null;
       const claim = decidePhotoClaim({
         entryCount,
+        lifetimeCount: this.rows.filter(item => item.userId === userId).length,
         freeUsed: this.freeUsed.has(this.dayKey(userId, date)),
         rewardId: reward?.id ?? null,
       });
@@ -60,11 +61,12 @@ export class MemoryPhotoBook {
   }
 
   snapshot(userId: string, entryId: string, now: Date): PhotoAllowance {
-    this.requireOwner(userId, entryId);
+    if (entryId) this.requireOwner(userId, entryId);
     const date = istanbulPhotoDate(now);
     return photoAllowance({
       now,
-      entryCount: this.active(entryId).length,
+      entryCount: entryId ? this.active(entryId).length : 0,
+      userTotalPhotoCount: this.rows.filter(item => item.userId === userId).length,
       freeUsed: this.freeUsed.has(this.dayKey(userId, date)),
       rewardAvailable: this.rewards.filter((item) => item.userId === userId && item.status === 'available').length,
       rewardVerification: this.ssvEnabled,

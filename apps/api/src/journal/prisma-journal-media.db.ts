@@ -21,6 +21,8 @@ export class PrismaJournalMediaStore implements JournalMediaStore {
         throw new ApiError(404, 'journal_not_found', 'Anı bulunamadı.');
       }
       const entryCount = await tx.journalMedia.count({ where: { entryId, deletedAt: null } });
+      // Soft-deleted rows still consume lifetime free quota.
+      const lifetimeCount = await tx.journalMedia.count({ where: { entry: { userId } } });
       const day = await tx.journalPhotoDay.findUnique({
         where: { userId_localDate: { userId, localDate: utcDate(date) } },
       });
@@ -30,6 +32,7 @@ export class PrismaJournalMediaStore implements JournalMediaStore {
       });
       const claim = decidePhotoClaim({
         entryCount,
+        lifetimeCount,
         freeUsed: day?.freeUsed === true,
         rewardId: reward?.id ?? null,
       });

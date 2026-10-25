@@ -96,7 +96,7 @@ fun JournalScreen(
         state.selected != null -> "detail:${state.selected.id}"
         else -> "list"
     }
-    state.error?.takeIf { it.isNotBlank() }?.let { message ->
+    (state.error ?: state.photoNotice)?.takeIf { it.isNotBlank() }?.let { message ->
         AlertDialog(
             onDismissRequest = { onEvent(JournalEvent.DismissError) },
             title = { Text("Anı Defteri") },
@@ -350,7 +350,7 @@ private fun JournalEditor(
         if (state.selected != null && state.photoNotice != null) {
             Text(stringResource(R.string.journal_text_saved), style = Body, color = JournalInk)
         }
-
+        photoSelectionError?.let { Text(it, style = Body, color = ErrorRed) }
 
 
         if (preparing) {

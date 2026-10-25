@@ -282,10 +282,19 @@ class JournalViewModel @Inject constructor(
         stateFlow.update { it.copy(photoRewardApproved = false) }
         val entryId = stateFlow.value.selected?.id
         if (entryId == null && photoSession.isPickerRewardPending()) {
-            if (photoSession.completeDraftPickerReward(earned)) {
-                stateFlow.update { it.copy(photoPickerRequest = it.photoPickerRequest + 1) }
+            viewModelScope.launch {
+                stateFlow.update { it.copy(savingPhoto = true) }
+                try {
+                    if (photoSession.completeDraftPickerReward(earned)) {
+                        stateFlow.update { it.copy(photoPickerRequest = it.photoPickerRequest + 1) }
+                    }
+                    publishPhoto()
+                } catch (error: ApiException) {
+                    stateFlow.update { it.copy(error = journalErrorCopy(error.status, error.message)) }
+                } finally {
+                    stateFlow.update { it.copy(savingPhoto = false) }
+                }
             }
-            publishPhoto()
             return
         }
         if (entryId == null) return

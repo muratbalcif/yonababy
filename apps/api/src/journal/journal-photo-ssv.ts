@@ -7,6 +7,8 @@ export type SsvQuery = {
   customData: string;
   userId: string;
   transactionId: string;
+  adUnit: string | null;
+  timestamp: number | null;
 };
 
 export function readSsvQuery(query: string): SsvQuery | null {
@@ -23,10 +25,13 @@ export function readSsvQuery(query: string): SsvQuery | null {
   const customData = fields.get('custom_data');
   const userId = fields.get('user_id');
   const transactionId = fields.get('transaction_id');
+  const adUnit = fields.get('ad_unit');
+  const timestamp = Number(fields.get('timestamp'));
+
   if (!signature || !keyId || !customData || !userId || !transactionId) {
     return null;
   }
-  return { payload, signature, keyId, customData, userId, transactionId };
+  return { payload, signature, keyId, customData, userId, transactionId, adUnit, timestamp: Number.isFinite(timestamp) ? timestamp : null };
 }
 
 export function verifyAdmobSignature(payload: string, signature: string, key: KeyObject): boolean {

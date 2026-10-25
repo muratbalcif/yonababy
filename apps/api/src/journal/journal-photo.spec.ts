@@ -80,6 +80,39 @@ function harness(verify: (query: string) => Promise<boolean> = async () => true)
   };
 }
 
+
+describe('lifetime free photo enforcement', () => {
+  it('accepts three free uploads across entries and requires a verified credit for the fourth', async () => {
+    const { media, photos, store } = harness();
+    await media.attach(userA, entryA, jpeg, 'image/jpeg', evening);
+    await media.attach(userA, entryB, jpeg, 'image/jpeg', evening);
+    await media.attach(userA, entryA, jpeg, 'image/jpeg', evening);
+    const allowance = await photos.allowance(userA, entryB, evening);
+    expect(allowance.freePhotoRemaining).toBe(0);
+    expect(allowance.userTotalPhotoCount).toBe(3);
+    await expect(media.attach(userA, entryB, jpeg, 'image/jpeg', evening))
+      .rejects.toMatchObject({ status: 403, response: { code: 'diary_photo_reward_required' } });
+    const challenge = await photos.challenge(userA);
+    await photos.acceptSsv(query(userA, challenge.challengeId, 'tx-lifetime-4'));
+    await media.attach(userA, entryB, jpeg, 'image/jpeg', evening);
+    expect(store.book.rows).toHaveLength(4);
+    await expect(media.attach(userA, entryA, jpeg, 'image/jpeg', evening))
+      .rejects.toMatchObject({ status: 403, response: { code: 'diary_photo_reward_required' } });
+  });
+
+  it('does not restore free credits after deleting a photo or crossing midnight', async () => {
+    const { media, photos, store } = harness();
+    await media.attach(userA, entryA, jpeg, 'image/jpeg', evening);
+    await media.attach(userA, entryA, jpeg, 'image/jpeg', evening);
+    await media.attach(userA, entryB, jpeg, 'image/jpeg', evening);
+    store.book.rows[0].deletedAt = evening.toISOString();
+    const after = await photos.allowance(userA, entryA, afterMidnight);
+    expect(after.freePhotoRemaining).toBe(0);
+    await expect(media.attach(userA, entryA, jpeg, 'image/jpeg', afterMidnight))
+      .rejects.toMatchObject({ status: 403, response: { code: 'diary_photo_reward_required' } });
+  });
+});
+
 describe('journal photo allowance', () => {
   it('gives the first Istanbul-day photo for free and asks for a reward on the next one', async () => {
     const { media, photos } = harness();
