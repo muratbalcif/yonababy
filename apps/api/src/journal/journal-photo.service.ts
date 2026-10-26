@@ -31,8 +31,24 @@ export class JournalPhotoService {
     const parsed = readSsvQuery(query);
     const expectedAdUnit = process.env.ADMOB_JOURNAL_REWARDED_AD_UNIT_ID;
     const fresh = parsed?.timestamp != null && Math.abs(Date.now() - parsed.timestamp) < 10 * 60 * 1000;
-    const trusted = parsed !== null && Boolean(expectedAdUnit) && parsed.adUnit === expectedAdUnit && fresh && await this.verify(query);
-    if (!parsed || !trusted) {
+    // AdMob's URL verification uses fixed sample identifiers rather than
+    // the production ad unit. Only a cryptographically verified probe is accepted.
+    const isGoogleUrlProbe = parsed?.adUnit === '1234567890'
+      && parsed.transactionId === '123456789'
+      && parsed.userId == null
+      && parsed.customData == null;
+    const trusted = parsed !== null
+      && fresh
+      && (isGoogleUrlProbe || (Boolean(expectedAdUnit) && parsed.adUnit === expectedAdUnit))
+      && await this.verify(query);
+    if (!trusted) {
+      throw new ApiError(400, 'reward_not_verified', 'Reklam ödülü doğrulanamadı.');
+    }
+    if (isGoogleUrlProbe) return; // Never grant rewards to URL-verification probes.
+    if (!parsed.userId && !parsed.customData) {
+      throw new ApiError(400, 'reward_not_verified', 'Reklam ödülü doğrulanamadı.');
+    }
+    if (!parsed.userId || !parsed.customData) {
       throw new ApiError(400, 'reward_not_verified', 'Reklam ödülü doğrulanamadı.');
     }
     const result = await this.directory.grantVerified(parsed.userId, parsed.customData, parsed.transactionId);

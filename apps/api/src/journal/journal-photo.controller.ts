@@ -33,7 +33,7 @@ export class JournalPhotoSsvController {
   constructor(private readonly photos: JournalPhotoService) {}
 
   @Get('ssv')
-  @HttpCode(204)
+  @HttpCode(200)
   accept(@Req() request: Request) {
     const raw = request.originalUrl || request.url;
     const query = raw.includes('?') ? raw.slice(raw.indexOf('?') + 1) : '';

@@ -257,3 +257,60 @@ describe('admob reward signature', () => {
 function query(userId: string, challengeId: string, transactionId: string): string {
   return `custom_data=${challengeId}&transaction_id=${transactionId}&user_id=${userId}&signature=test&key_id=1`;
 }
+
+
+// AdMob UI URL validation deliberately omits optional user_id / custom_data.
+// The callback is acknowledged only after the cryptographic verifier succeeds.
+describe('SSV URL verification callbacks', () => {
+  it('parses the signed test payload without user_id and custom_data', () => {
+    const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+    const payload = 'ad_unit=123&timestamp=1780000000000&transaction_id=test-no-user';
+    const signature = createSign('SHA256').update(payload).end().sign(privateKey).toString('base64url');
+    const parsed = readSsvQuery(`${payload}&signature=${signature}&key_id=7`);
+    expect(parsed?.userId).toBeNull();
+    expect(parsed?.customData).toBeNull();
+    expect(verifyAdmobSignature(parsed!.payload, parsed!.signature, publicKey)).toBe(true);
+  });
+
+  it('does not issue a credit for a signed callback without user fields', async () => {
+    const { photos, store } = harness();
+    const before = store.book.rewards.length;
+    // The fake verifier stands in for Google's verified signature.
+    // The production verifier remains mandatory.
+    const previous = process.env.ADMOB_JOURNAL_REWARDED_AD_UNIT_ID;
+    process.env.ADMOB_JOURNAL_REWARDED_AD_UNIT_ID = '123';
+    try {
+      const payload = `ad_unit=123&timestamp=${Date.now()}&transaction_id=test-no-user`;
+      await expect(photos.acceptSsv(`${payload}&signature=signature&key_id=7`)).resolves.toBeUndefined();
+      expect(store.book.rewards).toHaveLength(before);
+    } finally {
+      if (previous === undefined) delete process.env.ADMOB_JOURNAL_REWARDED_AD_UNIT_ID;
+      else process.env.ADMOB_JOURNAL_REWARDED_AD_UNIT_ID = previous;
+    }
+  });
+});
+
+describe('AdMob fixed URL validation probe', () => {
+  const callback = (adUnit: string, transaction: string) =>
+    `ad_network=5450213213286189855&ad_unit=${adUnit}&reward_amount=1&reward_item=Reward&timestamp=${Date.now()}&transaction_id=${transaction}&signature=sample&key_id=7`;
+
+  it('acknowledges a verified AdMob URL probe without issuing photo credit', async () => {
+    const { photos, store } = harness(async () => true);
+    const before = store.book.rewards.length;
+    await expect(photos.acceptSsv(callback('1234567890', '123456789'))).resolves.toBeUndefined();
+    expect(store.book.rewards).toHaveLength(before);
+  });
+
+  it('rejects a forged URL probe', async () => {
+    const { photos } = harness(async () => false);
+    await expect(photos.acceptSsv(callback('1234567890', '123456789'))).rejects.toMatchObject({
+      status: 400,
+      response: { code: 'reward_not_verified' },
+    });
+  });
+
+  it('rejects an unknown ad unit even with the test transaction id', async () => {
+    const { photos } = harness(async () => true);
+    await expect(photos.acceptSsv(callback('9876543210', '123456789'))).rejects.toMatchObject({ status: 400 });
+  });
+});
