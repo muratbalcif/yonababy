@@ -46,6 +46,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -221,26 +223,23 @@ private fun JournalDetail(state: JournalUi, guest: Boolean, onEvent: (JournalEve
             journalMoodLabel(entry.mood)?.let { Text(it, style = BodyLarge, color = JournalInk) }
             if (state.photos.size > 1) {
                 Row(
+
                     Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     state.photos.forEach { bytes ->
-                        JournalPhotoThumb(bytes, 180.dp, JournalPhotoCopy.photoLabel)
+                        JournalPhotoThumb(bytes, 100.dp, JournalPhotoCopy.photoLabel)
                     }
                 }
             } else {
                 state.photos.forEach { bytes ->
-                    JournalPhotoThumb(bytes, 280.dp, JournalPhotoCopy.photoLabel, large = true)
+                    JournalPhotoThumb(bytes, 100.dp, JournalPhotoCopy.photoLabel, large = false)
                 }
             }
             if (entry.body.isNotBlank()) {
                 Text(entry.body, style = BodyLarge, color = JournalInk)
             }
-            Text(
-                stringResource(R.string.record_not_medical_follow_up),
-                style = BodySmall,
-                color = JournalMuted
-            )
+
             if (guest) {
                 Text(
                     stringResource(R.string.memory_belongs_guest_account),
@@ -260,9 +259,7 @@ private fun JournalDetail(state: JournalUi, guest: Boolean, onEvent: (JournalEve
                 stringResource(R.string.common_delete),
                 enabled = !state.loading,
                 onClick = { onEvent(JournalEvent.AskDelete) })
-            QuietLink(
-                stringResource(R.string.common_back),
-                onClick = { onEvent(JournalEvent.BackToList) })
+
         }
     }
 }
@@ -482,8 +479,9 @@ private fun JournalEditor(
                 }
             }
             TextButton(onClick = {
-                focusManager.clearFocus(force = true); keyboardController?.hide(); preview =
-                !preview
+                focusManager.clearFocus(force = true);
+                keyboardController?.hide();
+                preview = !preview
             }) {
                 Text(
                     stringResource(if (preview) R.string.journal_return_writing else R.string.journal_read_preview),
@@ -513,57 +511,68 @@ private fun JournalEditor(
                     )
                 }
             } else {
-                BasicTextField(
-                    value = title,
-                    onValueChange = { editText(it, body) },
-                    enabled = !busy,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .aboveKeyboard()
-                        .padding(8.dp)
-                        .border(0.2.dp, JournalClay, RoundedCornerShape(20.dp))
-                        .semantics { contentDescription = titleLabel },
+                Card(
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    border = BorderStroke(1.dp, JournalClay.copy(alpha = 0.10f)),
+                ) {
+                    BasicTextField(
+                        value = title,
+                        onValueChange = { editText(it, body) },
+                        enabled = !busy,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .padding(16.dp)
+                            .aboveKeyboard()
 
-                    textStyle = ScreenTitle.copy(color = JournalInk),
-                    cursorBrush = SolidColor(Fuchsia),
-                    singleLine = true,
-                    decorationBox = { field ->
-                        Box {
-                            if (title.isEmpty()) Text(
-                                titleLabel,
-                                style = ScreenTitle,
-                                color = JournalMuted
-                            )
-                            field()
-                        }
-                    },
-                )
-                BasicTextField(
-                    value = body,
-                    onValueChange = { editText(title, it) },
-                    enabled = !busy,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 280.dp)
-                        .aboveKeyboard()
-                        .padding(8.dp)
-                        .border(0.2.dp, JournalClay, RoundedCornerShape(20.dp))
+                            .semantics { contentDescription = titleLabel },
 
-                        .semantics { contentDescription = bodyLabel },
-                    textStyle = BodyLarge.copy(color = JournalInk, lineHeight = 30.sp),
-                    cursorBrush = SolidColor(Fuchsia),
-                    decorationBox = { field ->
-                        Box {
-                            if (body.isEmpty()) Text(
-                                hint,
-                                style = BodyLarge.copy(lineHeight = 30.sp),
-                                color = JournalMuted
-                            )
-                            field()
-                        }
-                    },
-                )
+                        textStyle = ScreenTitle.copy(color = JournalInk),
+                        cursorBrush = SolidColor(Fuchsia),
+                        singleLine = false,
+                         decorationBox = { field ->
+                              Box {
+                                  if (title.isEmpty()) Text(
+                                      titleLabel,
+                                      style = ScreenTitle,
+                                      color = JournalMuted
+                                  )
+                                  field()
+                              }
+                          },
+                    )
+                }
+                Card(
+
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    border = BorderStroke(1.dp, JournalClay.copy(alpha = 0.10f)),
+                ) {
+                    BasicTextField(
+                        value = body,
+                        onValueChange = { editText(title, it) },
+                        enabled = !busy,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 280.dp)
+                            .aboveKeyboard()
+                            .padding(16.dp)
+                            .semantics { contentDescription = bodyLabel },
+                        textStyle = BodyLarge.copy(color = JournalInk, lineHeight = 30.sp),
+                        cursorBrush = SolidColor(Fuchsia),
+                        decorationBox = { field ->
+                            Box {
+                                if (body.isEmpty()) Text(
+                                    hint,
+                                    style = BodyLarge.copy(lineHeight = 30.sp),
+                                    color = JournalMuted
+                                )
+                                field()
+                            }
+                        },
+                    )
+                }
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(

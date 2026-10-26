@@ -85,6 +85,8 @@ final class JournalEditorViewModel {
 
     func canSave(now: Date = Date()) -> Bool {
         guard bodyCount <= 4000,
+              title.trimmingCharacters(in: .whitespacesAndNewlines).utf16.count <= 120,
+              entryDate >= "1900-01-01",
               let parsedDate = Self.dateFormatter.date(from: entryDate),
               Self.dateFormatter.string(from: parsedDate) == entryDate else { return false }
         return JournalCopy.canSave(

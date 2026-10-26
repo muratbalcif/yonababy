@@ -20,6 +20,11 @@ struct JournalEditorView: View {
                     .font(YonababyFont.sectionTitle)
                     .focused($writingFocused)
                     .accessibilityIdentifier("journal.title")
+                if editor.title.trimmingCharacters(in: .whitespacesAndNewlines).utf16.count > 120 {
+                    Text(L10n.communitycopyBaslikEnFazla120KarakterOlabilir)
+                        .font(YonababyFont.bodySmall)
+                        .foregroundStyle(YonababyColor.error)
+                }
                 TextField(editor.entryType == "letter" ? JournalCopy.letterHeading(babyName) : L10n.journaleditorviewAklindanGecenleriBurayaYaz, text: $editor.body, axis: .vertical)
                     .lineLimit(12...30)
                     .font(YonababyFont.bodyLarge)
@@ -164,10 +169,16 @@ struct JournalEditorView: View {
     @State private var inspirationExpanded = false
     @State private var previewPresented = false
 
+    private var earliestDate: Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Istanbul")!
+        return calendar.date(from: DateComponents(year: 1900, month: 1, day: 1))!
+    }
+
     private var dateControl: some View {
         DatePicker(L10n.journaleditorviewAniTarihi,
                    selection: Binding(get: { editor.selectedDate }, set: { editor.selectedDate = $0 }),
-                   in: ...Date(), displayedComponents: .date)
+                   in: earliestDate...Date(), displayedComponents: .date)
             .labelsHidden()
             .frame(minHeight: 44)
             .environment(\.timeZone, TimeZone(identifier: "Europe/Istanbul")!)

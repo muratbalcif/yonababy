@@ -81,13 +81,13 @@ internal fun JournalBookPreview(
                 Surface(
                     onClick = { onOpen(entry) },
                     modifier = Modifier.fillMaxWidth(),
-                    color = Color(0xFFFFFCF8),
+                    color = Color(0xFFFFFFFF),
                     shape = RoundedCornerShape(20.dp),
                     border = BorderStroke(1.dp, Color(0xFFF0E0DA)),
                     shadowElevation = 2.dp,
                 ) {
                     Column(
-                        Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
+                        Modifier.padding(horizontal = 20.dp, vertical = 24.dp).background(Color.White),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Text(stringResource(R.string.journal_book_page_brand), style = BodySmall, color = DeepFuchsia)
@@ -104,7 +104,7 @@ internal fun JournalBookPreview(
                             Text(stringResource(R.string.journal_book_mood, it), style = BodySmall, color = DeepFuchsia)
                         }
                         state.thumbs[entry.id]?.let { bytes ->
-                            JournalPhotoThumb(bytes, 250.dp, entry.displayTitle, large = true)
+                            JournalPhotoThumb(bytes, 100.dp, entry.displayTitle, large = true)
                         }
                         val story = entry.body.ifBlank { entry.preview }
                         if (story.isNotBlank()) {

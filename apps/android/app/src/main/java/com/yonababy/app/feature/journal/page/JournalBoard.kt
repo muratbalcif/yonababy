@@ -68,10 +68,18 @@ import com.yonababy.core.designsystem.theme.BodySmall
 import com.yonababy.core.designsystem.theme.BadgeLabel
 
 @Composable
-internal fun JournalBoard(state: JournalUi, guest: Boolean, onEvent: (JournalEvent) -> Unit, onBack: () -> Unit, onBookPreview: () -> Unit = {}) {
+internal fun JournalBoard(
+    state: JournalUi,
+    guest: Boolean,
+    onEvent: (JournalEvent) -> Unit,
+    onBack: () -> Unit,
+    onBookPreview: () -> Unit = {}
+) {
     val copyCommonRetry = stringResource(R.string.common_retry)
     val empty = !state.loading && state.error == null && state.items.isEmpty()
-    Column(Modifier.fillMaxSize().background(Page)) {
+    Column(Modifier
+        .fillMaxSize()
+        .background(Page)) {
         ScreenToolbar(stringResource(R.string.my_journal), onBack, inset = false)
         LazyColumn(
             modifier = Modifier.weight(1f),
@@ -79,23 +87,21 @@ internal fun JournalBoard(state: JournalUi, guest: Boolean, onEvent: (JournalEve
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
-                Text(stringResource(R.string.journal_timeline_title), style = com.yonababy.core.designsystem.theme.ScreenTitle,
-                    color = TextPrimary, modifier = Modifier.padding(bottom = 8.dp))
                 Text(
                     stringResource(R.string.gentle_moments_journey_live_here), style = BodyLarge,
                     color = TextSecondary,
                 )
-            }
-            item {
-                PrimaryButton(stringResource(R.string.add_new_memory), enabled = !state.loading) { onEvent(JournalEvent.StartCreate) }
+
                 TextButton(onClick = onBookPreview, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.journal_book_open), style = Body, color = Fuchsia)
                 }
             }
+
             if (guest) {
                 item {
                     Text(
-                        stringResource(R.string.memories_stay_guest_account_if_create), style = BodySmall,
+                        stringResource(R.string.memories_stay_guest_account_if_create),
+                        style = BodySmall,
                         color = TextSecondary,
                     )
                 }
@@ -114,37 +120,91 @@ internal fun JournalBoard(state: JournalUi, guest: Boolean, onEvent: (JournalEve
             if (empty) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(stringResource(R.string.do_not_have_memory_yet), style = SectionTitle, color = TextPrimary)
-                        Text(stringResource(R.string.would_like_write_about_day), style = BodyLarge, color = TextSecondary)
-                        Text(stringResource(R.string.journal_empty_note), style = Body, color = TextSecondary)
+                        Text(
+                            stringResource(R.string.do_not_have_memory_yet),
+                            style = SectionTitle,
+                            color = TextPrimary
+                        )
+                        Text(
+                            stringResource(R.string.would_like_write_about_day),
+                            style = BodyLarge,
+                            color = TextSecondary
+                        )
+                        Text(
+                            stringResource(R.string.journal_empty_note),
+                            style = Body,
+                            color = TextSecondary
+                        )
                     }
                 }
             }
             itemsIndexed(state.items, key = { _, entry -> entry.id }) { index, entry ->
                 val date = runCatching { LocalDate.parse(entry.entryDate) }.getOrNull()
                 if (index == 0 || state.items[index - 1].entryDate.take(7) != entry.entryDate.take(7)) {
-                    Text(date?.format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault())) ?: entry.entryDate,
-                        style = CardTitle, color = Fuchsia, modifier = Modifier.padding(top = 12.dp, bottom = 16.dp))
+                    Text(
+                        date?.format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault()))
+                            ?: entry.entryDate,
+                        style = CardTitle,
+                        color = Fuchsia,
+                        modifier = Modifier.padding(top = 12.dp, bottom = 16.dp)
+                    )
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(Modifier.width(46.dp).padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(date?.dayOfMonth?.toString() ?: entry.entryDate, style = SectionTitle, color = Fuchsia)
-                        date?.let { Text(it.format(DateTimeFormatter.ofPattern("EEE", Locale.getDefault())), style = BadgeLabel, color = TextSecondary) }
+                    Column(
+                        Modifier
+                            .width(46.dp)
+                            .padding(top = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            date?.dayOfMonth?.toString() ?: entry.entryDate,
+                            style = SectionTitle,
+                            color = Fuchsia
+                        )
+                        date?.let {
+                            Text(
+                                it.format(
+                                    DateTimeFormatter.ofPattern(
+                                        "EEE",
+                                        Locale.getDefault()
+                                    )
+                                ), style = BadgeLabel, color = TextSecondary
+                            )
+                        }
                     }
-                    JournalMemoryCard(entry, state.thumbs[entry.id], Modifier.weight(1f)) { onEvent(JournalEvent.Open(entry)) }
+                    JournalMemoryCard(entry, state.thumbs[entry.id], Modifier.weight(1f)) {
+                        onEvent(
+                            JournalEvent.Open(entry)
+                        )
+                    }
                 }
             }
             if (state.hasMore) {
                 item {
-                    SecondaryButton(stringResource(R.string.see_more), enabled = !state.loading) { onEvent(JournalEvent.Load(false)) }
+                    SecondaryButton(
+                        stringResource(R.string.see_more),
+                        enabled = !state.loading
+                    ) { onEvent(JournalEvent.Load(false)) }
                 }
             }
+
+        }
+
+        PrimaryButton(stringResource(R.string.add_new_memory), enabled = !state.loading) {
+            onEvent(
+                JournalEvent.StartCreate
+            )
         }
     }
 }
 
 @Composable
-private fun JournalMemoryCard(entry: JournalEntry, thumb: ByteArray?, modifier: Modifier = Modifier, onOpen: () -> Unit) {
+private fun JournalMemoryCard(
+    entry: JournalEntry,
+    thumb: ByteArray?,
+    modifier: Modifier = Modifier,
+    onOpen: () -> Unit
+) {
     val title = entry.displayTitle
     val week = journalWeekLabel(entry.pregnancyWeek, entry.pregnancyDay, false)
     val preview = entry.body.ifBlank { entry.preview }
@@ -152,42 +212,78 @@ private fun JournalMemoryCard(entry: JournalEntry, thumb: ByteArray?, modifier: 
         onClick = onOpen,
         shape = RoundedCornerShape(4.dp),
         color = Page,
-        modifier = modifier.fillMaxWidth().semantics { role = Role.Button; contentDescription = title },
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics { role = Role.Button; contentDescription = title },
     ) {
         Column(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.padding(vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = CardTitle, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                week?.let { Text(it, style = BodySmall, color = TextSecondary) }
-                Text(journalListBadge(entry.entryType, entry.mood), style = BodySmall, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (preview.isNotBlank()) {
-                    Text(preview, style = BodySmall, color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Row(
+                Modifier.padding(vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        title,
+                        style = CardTitle,
+                        color = TextPrimary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    week?.let { Text(it, style = BodySmall, color = TextSecondary) }
+                    Text(
+                        journalListBadge(entry.entryType, entry.mood),
+                        style = BodySmall,
+                        color = TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (preview.isNotBlank()) {
+                        Text(
+                            preview,
+                            style = BodySmall,
+                            color = TextSecondary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
+                if (thumb != null) JournalPhotoThumb(thumb, 64.dp, title)
+                else Icon(
+                    journalTypeIcon(entry.entryType),
+                    contentDescription = journalTypeLabel(entry.entryType),
+                    tint = Fuchsia,
+                    modifier = Modifier.size(22.dp)
+                )
             }
-            if (thumb != null) JournalPhotoThumb(thumb, 64.dp, title)
-            else Icon(journalTypeIcon(entry.entryType), contentDescription = journalTypeLabel(entry.entryType), tint = Fuchsia, modifier = Modifier.size(22.dp))
-        }
-        HorizontalDivider(color = Border)
+            HorizontalDivider(color = Border)
         }
     }
 }
 
 @Composable
-internal fun JournalPhotoThumb(bytes: ByteArray, size: Dp, description: String?, large: Boolean = false) {
-    val bitmap = remember(bytes, large) { decodeJournalPreview(bytes, if (large) 1080 else 256) } ?: return
+internal fun JournalPhotoThumb(
+    bytes: ByteArray,
+    size: Dp,
+    description: String?,
+    large: Boolean = false
+) {
+    val bitmap =
+        remember(bytes, large) { decodeJournalPreview(bytes, if (large) 1080 else 256) } ?: return
     Image(
         bitmap.asImageBitmap(),
         contentDescription = description,
         modifier = if (large) {
-            Modifier.fillMaxWidth().heightIn(max = size).clip(RoundedCornerShape(16.dp))
+            Modifier
+                .fillMaxWidth()
+                .heightIn(max = size)
+                .clip(RoundedCornerShape(16.dp))
         } else {
-            Modifier.size(size).clip(RoundedCornerShape(12.dp))
+            Modifier
+                .size(size)
+                .clip(RoundedCornerShape(12.dp))
         },
-        contentScale = if (large) ContentScale.Fit else ContentScale.Crop,
+        contentScale = ContentScale.Fit,
     )
 }
 
