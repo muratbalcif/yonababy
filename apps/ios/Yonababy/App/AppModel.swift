@@ -45,6 +45,7 @@ final class AppModel {
     var session: Session?
     var editingDate = false
     var journalOpen = false
+    var journalOrigin: ShellTab = .home
     var bagOpen = false
     var prenatalOpen = false
     var guideOpen = false
@@ -638,12 +639,19 @@ final class AppModel {
     }
 
     func openStoryEntry(_ entry: JournalEntry) {
+        journalEditor.reset()
+        journalPhotos.clear()
+        journalOrigin = tab
         journalDetail.open(entry)
         storyOpen = false
         journalOpen = true
     }
 
     func openJournal(week: Int? = nil) {
+        journalEditor.reset()
+        journalDetail.reset()
+        journalPhotos.clear()
+        journalOrigin = tab
         journalList.weekFilter = week
         journalOpen = true
     }
@@ -663,6 +671,7 @@ final class AppModel {
 
     func closeJournal() {
         journalOpen = false
+        journalPhotos.clear()
         journalEditor.reset()
         journalDetail.reset()
     }

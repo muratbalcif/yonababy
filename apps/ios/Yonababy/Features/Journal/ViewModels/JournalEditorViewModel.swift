@@ -10,8 +10,68 @@ final class JournalEditorViewModel {
 
     var editing = false
     var existing: JournalEntry?
-    var title = ""
-    var body = ""
+    var title = "" { didSet { recordText() } }
+    var body = "" { didSet { recordText() } }
+    private var textHistory: [TextSnapshot] = [.init(title: "", body: "")]
+    private var textPosition = 0
+    private var restoringText = false
+
+    private struct TextSnapshot: Equatable {
+        var title: String
+        var body: String
+    }
+
+    var bodyCount: Int { body.utf16.count }
+    var canUndoText: Bool { textPosition > 0 }
+    var canRedoText: Bool { textPosition + 1 < textHistory.count }
+
+    private func recordText() {
+        guard !restoringText else { return }
+        let snapshot = TextSnapshot(title: title, body: body)
+        guard textHistory[textPosition] != snapshot else { return }
+        textHistory = Array(textHistory.prefix(textPosition + 1))
+        textHistory.append(snapshot)
+        if textHistory.count > 100 { textHistory.removeFirst() }
+        textPosition = textHistory.count - 1
+    }
+
+    private func resetTextHistory() {
+        textHistory = [.init(title: title, body: body)]
+        textPosition = 0
+    }
+
+    func undoText() {
+        guard canUndoText, !busy else { return }
+        restoreText(at: textPosition - 1)
+    }
+
+    func redoText() {
+        guard canRedoText, !busy else { return }
+        restoreText(at: textPosition + 1)
+    }
+
+    private func restoreText(at position: Int) {
+        restoringText = true
+        textPosition = position
+        title = textHistory[position].title
+        body = textHistory[position].body
+        restoringText = false
+    }
+
+    private static let dateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = TimeZone(identifier: "Europe/Istanbul")
+        formatter.dateFormat = "yyyy-MM-dd"
+        formatter.isLenient = false
+        return formatter
+    }()
+
+    var selectedDate: Date {
+        get { Self.dateFormatter.date(from: entryDate) ?? Date() }
+        set { entryDate = Self.dateFormatter.string(from: newValue) }
+    }
     var entryDate = ""
     var mood: String?
     var entryType = "note"
@@ -24,7 +84,10 @@ final class JournalEditorViewModel {
     }
 
     func canSave(now: Date = Date()) -> Bool {
-        JournalCopy.canSave(
+        guard bodyCount <= 4000,
+              let parsedDate = Self.dateFormatter.date(from: entryDate),
+              Self.dateFormatter.string(from: parsedDate) == entryDate else { return false }
+        return JournalCopy.canSave(
             type: entryType,
             body: body,
             mood: mood,
@@ -53,6 +116,7 @@ final class JournalEditorViewModel {
         mood = nil
         entryType = "note"
         notice = nil
+        resetTextHistory()
         editing = true
     }
 
@@ -66,6 +130,7 @@ final class JournalEditorViewModel {
         mood = entry.mood
         entryType = entry.entryType
         notice = nil
+        resetTextHistory()
         editing = true
     }
 
@@ -73,6 +138,7 @@ final class JournalEditorViewModel {
         generation += 1
         busy = false
         editing = false
+        resetTextHistory()
         notice = nil
     }
 
@@ -120,6 +186,8 @@ final class JournalEditorViewModel {
         entryDate = ""
         mood = nil
         entryType = "note"
+        originDate = ""
+        resetTextHistory()
         busy = false
         notice = nil
     }

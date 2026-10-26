@@ -75,6 +75,19 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PresentationViewModelTest {
+    @Test fun loadingTheJournalListClosesTheSavedBookPreview() {
+        val model = JournalViewModel(FakeJournal())
+        model.onEvent(JournalEvent.OpenBookPreview)
+        assertTrue(model.state.value.bookPreview)
+        model.load(reset = false)
+        assertTrue(model.state.value.bookPreview)
+        model.load(reset = true)
+        assertFalse(model.state.value.bookPreview)
+        model.onEvent(JournalEvent.OpenBookPreview)
+        model.onEvent(JournalEvent.StartCreate)
+        assertFalse(model.state.value.bookPreview)
+    }
+
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())

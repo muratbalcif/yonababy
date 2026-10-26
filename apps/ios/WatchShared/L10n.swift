@@ -2169,4 +2169,28 @@ enum L10n {
     static var journalphotomodelRewardVerificationUnavailable: String { text("journalphotomodel.reward_verification_unavailable") }
 
     static var journalphotomodelRewardVerificationDelayed: String { text("journalphotomodel.reward_verification_delayed") }
+
+    static var journalwritingNew: String { text("journalwriting.new") }
+
+    static var journalwritingOptionalTitle: String { text("journalwriting.optional_title") }
+
+    static var journalwritingUndo: String { text("journalwriting.undo") }
+
+    static var journalwritingRedo: String { text("journalwriting.redo") }
+
+    static var journalwritingPreview: String { text("journalwriting.preview") }
+
+    static var journalwritingDone: String { text("journalwriting.done") }
+
+    static var journalwritingKind: String { text("journalwriting.kind") }
+
+    static var journalwritingMood: String { text("journalwriting.mood") }
+
+    static func journalwritingCount(_ value0: String) -> String {
+        String(format: text("journalwriting.count"), locale: locale, arguments: [value0])
+    }
+
+    static var journalwritingPreviewEmpty: String { text("journalwriting.preview_empty") }
+
+    static var journalwritingClosePreview: String { text("journalwriting.close_preview") }
 }

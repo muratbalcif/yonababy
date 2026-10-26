@@ -23,11 +23,13 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -39,7 +41,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Button
+import androidx.compose.material3.ShapeDefaults
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.SolidColor
+import com.yonababy.app.feature.journal.model.JournalTextHistory
+import com.yonababy.app.feature.journal.model.journalDraftCanSave
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -72,7 +84,6 @@ import com.yonababy.app.feature.journal.model.journalComposerTypes
 import com.yonababy.app.feature.journal.model.journalDateLabel
 import com.yonababy.app.feature.journal.model.journalFeelingChoices
 import com.yonababy.app.feature.journal.model.journalMoodLabel
-import com.yonababy.app.feature.journal.model.journalSuggestions
 import com.yonababy.app.feature.journal.model.journalLetterHeading
 import com.yonababy.app.feature.journal.model.journalTypeLabel
 import com.yonababy.app.feature.journal.model.journalWeekLabel
@@ -87,10 +98,14 @@ fun JournalScreen(
     onBack: () -> Unit,
     onEvent: (JournalEvent) -> Unit,
 ) {
+    val bookPreview = state.bookPreview
     BackHandler(enabled = !state.editing) {
-        if (state.selected != null) onEvent(JournalEvent.BackToList) else onBack()
+        when {
+            state.selected != null -> onEvent(JournalEvent.BackToList)
+            bookPreview -> onEvent(JournalEvent.CloseBookPreview)
+            else -> onBack()
+        }
     }
-    var bookPreview by rememberSaveable(userId) { mutableStateOf(false) }
     val pages = rememberSaveableStateHolder()
     val pageKey = "$userId:" + when {
         state.editing -> "editor:${state.selected?.id ?: "new"}"
@@ -103,7 +118,13 @@ fun JournalScreen(
             onDismissRequest = { onEvent(JournalEvent.DismissError) },
             title = { Text(stringResource(R.string.journal_screen_title)) },
             text = { Text(message) },
-            confirmButton = { TextButton(onClick = { onEvent(JournalEvent.DismissError) }) { Text(stringResource(R.string.common_acknowledge)) } },
+            confirmButton = {
+                TextButton(onClick = { onEvent(JournalEvent.DismissError) }) {
+                    Text(
+                        stringResource(R.string.common_acknowledge)
+                    )
+                }
+            },
         )
     }
     pages.SaveableStateProvider(pageKey) {
@@ -113,76 +134,140 @@ fun JournalScreen(
                     state.selected,
                     state,
                     babyName,
-                    onSave = { title, body, date, mood, type -> onEvent(JournalEvent.Save(title, body, date, mood, type)) },
+                    onSave = { title, body, date, mood, type ->
+                        onEvent(
+                            JournalEvent.Save(
+                                title,
+                                body,
+                                date,
+                                mood,
+                                type
+                            )
+                        )
+                    },
                     onClose = { onEvent(JournalEvent.CloseEditor) },
                     onEvent = onEvent,
                 )
             }
-            state.selected != null -> JournalDetail(state, guest, babyName, onEvent, onBack)
-            bookPreview -> JournalBookPreview(state, babyName,
-                onClose = { bookPreview = false },
+
+            state.selected != null -> JournalDetail(state, guest, onEvent)
+            bookPreview -> JournalBookPreview(
+                state, babyName,
+                onClose = { onEvent(JournalEvent.CloseBookPreview) },
                 onLoadMore = { onEvent(JournalEvent.Load(false)) },
                 onOpen = { onEvent(JournalEvent.Open(it)) },
-                onCreate = { bookPreview = false; onEvent(JournalEvent.StartCreate) })
-            else -> JournalBoard(state, guest, onEvent, onBack, onBookPreview = { bookPreview = true })
+                onCreate = { onEvent(JournalEvent.StartCreate) })
+
+            else -> JournalBoard(
+                state,
+                guest,
+                onEvent,
+                onBack,
+                onBookPreview = { onEvent(JournalEvent.OpenBookPreview) })
         }
     }
 }
 
 @Composable
-private fun JournalDetail(state: JournalUi, guest: Boolean, babyName: String?, onEvent: (JournalEvent) -> Unit, onBack: () -> Unit) {
+private fun JournalDetail(state: JournalUi, guest: Boolean, onEvent: (JournalEvent) -> Unit) {
     val entry = state.selected ?: return
     if (state.confirmDelete) {
         AlertDialog(
             onDismissRequest = { onEvent(JournalEvent.CancelDelete) },
             title = { Text(stringResource(R.string.delete_memory)) },
             text = { Text(stringResource(R.string.sure_want_delete_memory)) },
-            confirmButton = { TextButton(onClick = { onEvent(JournalEvent.ConfirmDelete) }) { Text(stringResource(R.string.common_delete)) } },
-            dismissButton = { TextButton(onClick = { onEvent(JournalEvent.CancelDelete) }) { Text(stringResource(R.string.common_cancel)) } },
+            confirmButton = {
+                TextButton(onClick = { onEvent(JournalEvent.ConfirmDelete) }) {
+                    Text(
+                        stringResource(R.string.common_delete)
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { onEvent(JournalEvent.CancelDelete) }) {
+                    Text(
+                        stringResource(R.string.common_cancel)
+                    )
+                }
+            },
         )
     }
-    Column(Modifier.fillMaxSize().background(JournalPaper)) {
-        ScreenToolbar(stringResource(R.string.journal_memory), { onEvent(JournalEvent.BackToList) }, inset = false)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(journalDateLabel(entry.entryDate, true), style = BodySmall, color = JournalMuted)
-        journalWeekLabel(entry.pregnancyWeek, entry.pregnancyDay, true)?.let { Text(it, style = BodySmall, color = JournalMuted) }
-        Text(
-            if (entry.entryType == "letter") journalLetterHeading(babyName) else journalTypeLabel(entry.entryType), style = CardTitle,
-            color = JournalInk,
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(JournalPaper)
+    ) {
+        ScreenToolbar(
+            stringResource(R.string.journal_memory),
+            { onEvent(JournalEvent.BackToList) },
+            inset = false
         )
-        journalMoodLabel(entry.mood)?.let { Text(it, style = BodyLarge, color = JournalInk) }
-        if (state.photos.size > 1) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(journalDateLabel(entry.entryDate, true), style = BodySmall, color = JournalMuted)
+            journalWeekLabel(entry.pregnancyWeek, entry.pregnancyDay, true)?.let {
+                Text(
+                    it,
+                    style = BodySmall,
+                    color = JournalMuted
+                )
+            }
+            Text(entry.displayTitle, style = ScreenTitle, color = JournalInk)
+            journalMoodLabel(entry.mood)?.let { Text(it, style = BodyLarge, color = JournalInk) }
+            if (state.photos.size > 1) {
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    state.photos.forEach { bytes ->
+                        JournalPhotoThumb(bytes, 180.dp, JournalPhotoCopy.photoLabel)
+                    }
+                }
+            } else {
                 state.photos.forEach { bytes ->
-                    JournalPhotoThumb(bytes, 180.dp, JournalPhotoCopy.photoLabel)
+                    JournalPhotoThumb(bytes, 280.dp, JournalPhotoCopy.photoLabel, large = true)
                 }
             }
-        } else {
-            state.photos.forEach { bytes ->
-                JournalPhotoThumb(bytes, 280.dp, JournalPhotoCopy.photoLabel, large = true)
+            if (entry.body.isNotBlank()) {
+                Text(entry.body, style = BodyLarge, color = JournalInk)
             }
-        }
-        if (!entry.title.isNullOrBlank()) {
-            Text(entry.title, style = ScreenTitle, color = JournalInk)
-        }
-        if (entry.body.isNotBlank()) {
-            Text(entry.body, style = BodyLarge, color = JournalInk)
-        }
-        Text(stringResource(R.string.record_not_medical_follow_up), style = BodySmall, color = JournalMuted)
-        if (guest) {
-            Text(stringResource(R.string.memory_belongs_guest_account), style = BodySmall, color = JournalMuted)
-        }
+            Text(
+                stringResource(R.string.record_not_medical_follow_up),
+                style = BodySmall,
+                color = JournalMuted
+            )
+            if (guest) {
+                Text(
+                    stringResource(R.string.memory_belongs_guest_account),
+                    style = BodySmall,
+                    color = JournalMuted
+                )
+            }
 
-        if (state.loading) {
-            CircularProgressIndicator(color = JournalClay)
-        }
-        PrimaryButton(stringResource(R.string.common_edit), enabled = !state.loading, onClick = { onEvent(JournalEvent.StartEdit) })
-        SecondaryButton(stringResource(R.string.common_delete), enabled = !state.loading, onClick = { onEvent(JournalEvent.AskDelete) })
-        QuietLink(stringResource(R.string.back_readings), onClick = onBack)
+            if (state.loading) {
+                CircularProgressIndicator(color = JournalClay)
+            }
+            PrimaryButton(
+                stringResource(R.string.common_edit),
+                enabled = !state.loading,
+                onClick = { onEvent(JournalEvent.StartEdit) })
+            SecondaryButton(
+                stringResource(R.string.common_delete),
+                enabled = !state.loading,
+                onClick = { onEvent(JournalEvent.AskDelete) })
+            QuietLink(
+                stringResource(R.string.common_back),
+                onClick = { onEvent(JournalEvent.BackToList) })
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun JournalEditor(
     existing: JournalEntry?,
@@ -209,41 +294,92 @@ private fun JournalEditor(
             onDismissRequest = { photoSelectionError = null },
             title = { Text(stringResource(R.string.journal_photo_error_title)) },
             text = { Text(error) },
-            confirmButton = { TextButton(onClick = { photoSelectionError = null }) { Text(stringResource(R.string.common_acknowledge)) } },
+            confirmButton = {
+                TextButton(onClick = { photoSelectionError = null }) {
+                    Text(
+                        stringResource(R.string.common_acknowledge)
+                    )
+                }
+            },
         )
     }
     var inspirationExpanded by rememberSaveable { mutableStateOf(false) }
-    val dirty = title != existing?.title.orEmpty() || body != existing?.body.orEmpty() || entryDate != (existing?.entryDate ?: istanbulTodayIso()) || mood != existing?.mood || entryType != (existing?.entryType ?: "note")
+    var moodExpanded by rememberSaveable { mutableStateOf(false) }
+    var typeExpanded by remember { mutableStateOf(false) }
+    var preview by rememberSaveable { mutableStateOf(false) }
+    var history by remember {
+        mutableStateOf(
+            JournalTextHistory(
+                "${existing?.id}:${state.editorRevision}",
+                title,
+                body
+            )
+        )
+    }
+
+    fun editText(newTitle: String, newBody: String) {
+        history = history.edit(newTitle, newBody)
+        title = newTitle
+        body = newBody
+    }
+
+    fun restoreText(next: JournalTextHistory) {
+        history = next
+        title = next.title
+        body = next.body
+    }
+
+    val dirty =
+        title != existing?.title.orEmpty() || body != existing?.body.orEmpty() || entryDate != (existing?.entryDate
+            ?: istanbulTodayIso()) || mood != existing?.mood || entryType != (existing?.entryType
+            ?: "note")
     val busy = state.loading || state.savingPhoto || preparing
-    val canSave = if (entryType == "feeling") !mood.isNullOrBlank() else body.isNotBlank()
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        focusManager.clearFocus(force = true)
-        keyboardController?.hide()
-        val uris = listOfNotNull(uri)
-        if (uris.isNotEmpty()) scope.launch {
-            preparing = true
-            photoSelectionError = null
-            try {
-                var prepared = 0
-                uris.take(state.photoRemaining).forEach { uri ->
-                    val bytes = runCatching { withContext(Dispatchers.IO) { journalJpeg(context, uri) } }.getOrNull()
-                    if (bytes != null) {
-                        onEvent(JournalEvent.StagePhoto(bytes))
-                        prepared++
+    val canSave = title.trim().length <= 120 && journalDraftCanSave(
+        entryType,
+        body,
+        mood,
+        entryDate,
+        istanbulTodayIso()
+    )
+    val picker =
+        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            focusManager.clearFocus(force = true)
+            keyboardController?.hide()
+            val uris = listOfNotNull(uri)
+            if (uris.isNotEmpty()) scope.launch {
+                preparing = true
+                photoSelectionError = null
+                try {
+                    var prepared = 0
+                    uris.take(state.photoRemaining).forEach { uri ->
+                        val bytes = runCatching {
+                            withContext(Dispatchers.IO) {
+                                journalJpeg(
+                                    context,
+                                    uri
+                                )
+                            }
+                        }.getOrNull()
+                        if (bytes != null) {
+                            onEvent(JournalEvent.StagePhoto(bytes))
+                            prepared++
+                        }
                     }
-                }
-                if (prepared < uris.size) {
-                    photoSelectionError = if (prepared == 0) {
-                        localized("loc_journalscreen_fotograf_hazirlanamadi_lutfen_jpeg_png_veya_desteklenen_baska_bir")
-                    } else {
-                        localized("loc_journalscreen_gorsel_eklenemedi_bir_aniya_en_fazla_3_gorsel_eklenebilir", uris.size - prepared)
+                    if (prepared < uris.size) {
+                        photoSelectionError = if (prepared == 0) {
+                            localized("loc_journalscreen_fotograf_hazirlanamadi_lutfen_jpeg_png_veya_desteklenen_baska_bir")
+                        } else {
+                            localized(
+                                "loc_journalscreen_gorsel_eklenemedi_bir_aniya_en_fazla_3_gorsel_eklenebilir",
+                                uris.size - prepared
+                            )
+                        }
                     }
+                } finally {
+                    preparing = false
                 }
-            } finally {
-                preparing = false
             }
         }
-    }
     LaunchedEffect(state.photoPickerRequest) {
         if (state.photoPickerRequest > 0) {
             focusManager.clearFocus(force = true)
@@ -252,194 +388,347 @@ private fun JournalEditor(
             onEvent(JournalEvent.PickerOpened)
         }
     }
-    val hint = if (entryType == "letter") journalLetterHeading(babyName) else stringResource(R.string.journal_body_hint)
+    val titleLabel = stringResource(R.string.journal_title_optional)
+    val bodyLabel =
+        stringResource(if (entryType == "feeling") R.string.journal_feeling_note else R.string.journal_body_label)
+    val hint =
+        if (entryType == "letter") journalLetterHeading(babyName) else stringResource(R.string.journal_body_hint)
+
     fun leave() {
         if (dirty || state.hasStagedPhoto) confirmLeave = true else onClose()
     }
-    BackHandler { leave() }
+    BackHandler { if (preview) preview = false else leave() }
     if (confirmLeave) {
         AlertDialog(
             onDismissRequest = { confirmLeave = false },
             title = { Text(stringResource(R.string.changes_were_not_saved)) },
             text = { Text(stringResource(R.string.do_want_leave)) },
             confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.common_leave)) } },
-            dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(stringResource(R.string.journal_stay)) } },
+            dismissButton = {
+                TextButton(onClick = {
+                    confirmLeave = false
+                }) { Text(stringResource(R.string.journal_stay)) }
+            },
         )
     }
-    Column(Modifier.fillMaxSize().background(JournalPaper).imePadding()) {
-        ScreenToolbar(stringResource(if (existing == null) R.string.journal_write_today else R.string.journal_edit_memory), ::leave, inset = false)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(
-            onClick = {
-                val date = runCatching { LocalDate.parse(entryDate) }.getOrElse { LocalDate.parse(istanbulTodayIso()) }
-                DatePickerDialog(context, { _, year, month, day ->
-                    entryDate = "%04d-%02d-%02d".format(year, month + 1, day)
-                }, date.year, date.monthValue - 1, date.dayOfMonth).show()
-            },
-            shape = RoundedCornerShape(24.dp),
-            color = JournalWash,
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(JournalPaper)
+            .imePadding()
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(stringResource(R.string.journal_date_decorated, journalDateLabel(entryDate, true)), style = BodySmall,
-                color = JournalClay, modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
-        }
-        Text(if (existing == null) stringResource(R.string.journal_new_warm_title) else stringResource(R.string.journal_edit_warm_title),
-            style = ScreenTitle, color = JournalInk)
-        Text(stringResource(R.string.journal_write_warm), style = Body, color = JournalMuted)
-        JournalTypeCards(journalComposerTypes(existing?.entryType), entryType) { entryType = it }
-        Text(stringResource(R.string.how_feeling_today), style = CardTitle, color = JournalInk)
-        FeelingRow(journalFeelingChoices(mood), mood) { mood = if (mood == it) null else it }
-        if (entryType == "moment") {
-            ChoiceRow(journalSuggestions, title, { it }) { title = it }
-        }
-        OutlinedTextField(
-            title,
-            { title = it },
-            modifier = Modifier.fillMaxWidth().aboveKeyboard(),
-            label = { Text(stringResource(R.string.journal_title_optional)) },
-            singleLine = true,
-        )
-        OutlinedTextField(
-            body,
-            { body = it },
-            modifier = Modifier.fillMaxWidth().aboveKeyboard(),
-            label = { Text(stringResource(if (entryType == "feeling") R.string.journal_feeling_note else R.string.journal_body_label)) },
-            placeholder = { Text(hint, color = JournalMuted) },
-            minLines = 8,
-        )
-        TextButton(onClick = { inspirationExpanded = !inspirationExpanded }, enabled = !busy) {
-            Text(if (inspirationExpanded) stringResource(R.string.journal_hide_inspiration) else stringResource(R.string.journal_show_inspiration),
-                color = JournalClay)
-        }
-        if (inspirationExpanded) JournalInspirationCard(body = body, busy = busy, onBodyChange = { body = it })
-        Text(stringResource(R.string.journal_book_inclusion_note), style = BodySmall, color = JournalMuted)
-        Text(stringResource(R.string.record_not_medical_follow_up_if), style = BodySmall, color = JournalMuted)
-        if (state.stagedPreviews.isNotEmpty()) {
-            Text(stringResource(R.string.loc_journalscreen_gorsel_secildi_gorselleri_yuklemek_icin_kaydet_dugmesine_dokun, state.stagedPreviews.size), style = BodySmall, color = JournalInk)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                state.stagedPreviews.forEach { JournalPhotoThumb(it, 64.dp, JournalPhotoCopy.chosen) }
+            TextButton(onClick = ::leave) {
+                Text(
+                    stringResource(R.string.common_close),
+                    color = Fuchsia
+                )
             }
-        }
-        Surface(
-            onClick = {
+            Text(
+                stringResource(if (existing == null) R.string.journal_new_memory else R.string.journal_edit_memory),
+                style = CardTitle, modifier = Modifier.weight(1f), color = JournalInk
+            )
+            Button(enabled = !busy && canSave, onClick = {
                 focusManager.clearFocus(force = true)
                 keyboardController?.hide()
-                onEvent(JournalEvent.ChoosePhoto)
-            },
-            enabled = state.photoRemaining > 0 && !busy,
-            shape = RoundedCornerShape(20.dp),
-            color = JournalWash,
-            border = BorderStroke(1.dp, JournalClay.copy(alpha = 0.45f)),
+                onSave(title, body, entryDate, mood, entryType)
+            }) { Text(stringResource(R.string.common_save)) }
+        }
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("📷", fontSize = 28.sp)
-                Text(stringResource(if (state.photoPickerNeedsReward) R.string.journal_photo_watch_add else R.string.choose_photo_ultrasound),
-                    style = CardTitle, color = JournalInk)
-                Text(state.photoSummary.ifBlank { stringResource(R.string.photos_ultrasound_images_use_same_allowance) },
-                    style = BodySmall, color = JournalMuted)
-            }
-        }
-        if (state.hasStagedPhoto && state.selected != null && !busy) {
-            SecondaryButton(localized("loc_journalscreen_secilen_fotograflari_yuklemeyi_tekrar_dene"), onClick = { onEvent(JournalEvent.AddPhoto) })
-        }
-        if (state.hasStagedPhoto) {
-            val note = when {
-                state.rewardRequired -> JournalPhotoCopy.watch
-                state.stagedPreviews.size > 1 -> JournalPhotoCopy.laterNeedsAd
-                else -> JournalPhotoCopy.withSave
-            }
-            Text(note, style = BodySmall, color = JournalMuted)
-        }
-        if (state.selected != null && state.photoNotice != null) {
-            Text(stringResource(R.string.journal_text_saved), style = Body, color = JournalInk)
-        }
-        photoSelectionError?.let { Text(it, style = Body, color = ErrorRed) }
-
-
-        if (preparing) {
-            Text(stringResource(R.string.journal_photo_preparing), style = BodySmall, color = JournalMuted)
-        }
-        if (state.loading) {
-            Text(stringResource(R.string.journal_saving_text), style = BodySmall, color = JournalMuted)
-        }
-        if (state.savingPhoto) {
-            Text(stringResource(R.string.journal_saving_photo), style = BodySmall, color = JournalMuted)
-        }
-        }
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-            PrimaryButton(
-                stringResource(R.string.journal_save_decorated, stringResource(R.string.common_save)),
-                enabled = !busy && canSave,
-                onClick = { onSave(title, body, entryDate, mood, entryType) },
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun JournalTypeCards(values: List<String>, current: String, onSelect: (String) -> Unit) {
-    FlowRow(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        values.forEach { type ->
-            val chosen = type == current
-            Surface(
-                onClick = { onSelect(type) },
-                shape = RoundedCornerShape(18.dp),
-                color = if (chosen) JournalWash else Color.White,
-                border = BorderStroke(1.dp, if (chosen) JournalClay else JournalLeaf),
-                modifier = Modifier.heightIn(min = 76.dp).semantics {
-                    selected = chosen
-                    contentDescription = journalTypeLabel(type)
-                },
-            ) {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(when(type) {
-                        "letter" -> "💌"
-                        "feeling" -> "💕"
-                        "moment" -> "📸"
-                        else -> "📖"
-                    }, fontSize = 22.sp)
-                    Text(journalTypeLabel(type), style = BodySmall,
-                        color = if (chosen) JournalClay else JournalInk)
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = {
+                    val date = runCatching { LocalDate.parse(entryDate) }.getOrElse {
+                        LocalDate.parse(istanbulTodayIso())
+                    }
+                    DatePickerDialog(context, { _, year, month, day ->
+                        entryDate = LocalDate.of(year, month + 1, day).toString()
+                    }, date.year, date.monthValue - 1, date.dayOfMonth).apply {
+                        datePicker.maxDate = System.currentTimeMillis()
+                        datePicker.minDate =
+                            LocalDate.of(1900, 1, 1).atStartOfDay(java.time.ZoneId.systemDefault())
+                                .toInstant().toEpochMilli()
+                    }.show()
+                }, enabled = !busy) {
+                    Text(
+                        journalDateLabel(entryDate, true),
+                        style = BodySmall,
+                        color = Fuchsia
+                    )
+                }
+                Column {
+                    TextButton(onClick = { typeExpanded = true }, enabled = !busy) {
+                        Text(journalTypeLabel(entryType), style = BodySmall, color = Fuchsia)
+                    }
+                    DropdownMenu(
+                        expanded = typeExpanded,
+                        onDismissRequest = { typeExpanded = false }) {
+                        journalComposerTypes(existing?.entryType).forEach { type ->
+                            DropdownMenuItem(text = { Text(journalTypeLabel(type)) }, onClick = {
+                                entryType = type; typeExpanded = false
+                            })
+                        }
+                    }
                 }
             }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ChoiceRow(values: List<String>, current: String?, label: (String) -> String, onSelect: (String) -> Unit) {
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        values.forEach { value ->
-            val chosen = value == current
-            Surface(
-                onClick = { onSelect(value) },
-                shape = RoundedCornerShape(20.dp),
-                color = if (chosen) JournalWash else Color.White,
-                border = BorderStroke(1.dp, if (chosen) JournalClay else JournalLeaf),
-                modifier = Modifier.heightIn(min = 48.dp).semantics {
-                    selected = chosen
-                    contentDescription = label(value)
-                },
-            ) {
+            TextButton(onClick = {
+                focusManager.clearFocus(force = true); keyboardController?.hide(); preview =
+                !preview
+            }) {
                 Text(
-                    label(value), style = BodySmall,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-                    color = if (chosen) JournalClay else JournalInk,
+                    stringResource(if (preview) R.string.journal_return_writing else R.string.journal_read_preview),
+                    color = Fuchsia
+                )
+            }
+            if (preview) {
+                Text(
+                    title.ifBlank { stringResource(R.string.journal_untitled) },
+                    style = ScreenTitle,
+                    color = JournalInk
+                )
+                Text(journalDateLabel(entryDate, true), style = BodySmall, color = JournalMuted)
+                journalMoodLabel(mood)?.let { Text(it, style = Body, color = JournalMuted) }
+                Text(
+                    body.ifBlank { stringResource(R.string.journal_preview_empty) },
+                    style = BodyLarge.copy(lineHeight = 30.sp),
+                    color = JournalInk,
+                    modifier = Modifier.heightIn(min = 280.dp)
+                )
+                (state.photos + state.stagedPreviews).forEach {
+                    JournalPhotoThumb(
+                        it,
+                        280.dp,
+                        JournalPhotoCopy.photoLabel,
+                        large = true
+                    )
+                }
+            } else {
+                BasicTextField(
+                    value = title,
+                    onValueChange = { editText(it, body) },
+                    enabled = !busy,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .aboveKeyboard()
+                        .padding(8.dp)
+                        .border(0.2.dp, JournalClay, RoundedCornerShape(20.dp))
+                        .semantics { contentDescription = titleLabel },
+
+                    textStyle = ScreenTitle.copy(color = JournalInk),
+                    cursorBrush = SolidColor(Fuchsia),
+                    singleLine = true,
+                    decorationBox = { field ->
+                        Box {
+                            if (title.isEmpty()) Text(
+                                titleLabel,
+                                style = ScreenTitle,
+                                color = JournalMuted
+                            )
+                            field()
+                        }
+                    },
+                )
+                BasicTextField(
+                    value = body,
+                    onValueChange = { editText(title, it) },
+                    enabled = !busy,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 280.dp)
+                        .aboveKeyboard()
+                        .padding(8.dp)
+                        .border(0.2.dp, JournalClay, RoundedCornerShape(20.dp))
+
+                        .semantics { contentDescription = bodyLabel },
+                    textStyle = BodyLarge.copy(color = JournalInk, lineHeight = 30.sp),
+                    cursorBrush = SolidColor(Fuchsia),
+                    decorationBox = { field ->
+                        Box {
+                            if (body.isEmpty()) Text(
+                                hint,
+                                style = BodyLarge.copy(lineHeight = 30.sp),
+                                color = JournalMuted
+                            )
+                            field()
+                        }
+                    },
+                )
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(
+                    enabled = !busy && !preview && history.canUndo,
+                    onClick = { restoreText(history.undo()) }) {
+                    Text(stringResource(R.string.journal_undo))
+                }
+                TextButton(
+                    enabled = !busy && !preview && history.canRedo,
+                    onClick = { restoreText(history.redo()) }) {
+                    Text(stringResource(R.string.journal_redo))
+                }
+
+                Text(
+                    stringResource(R.string.journal_character_count, body.length),
+                    style = BodySmall,
+                    color = if (body.length > 4000) ErrorRed else JournalMuted,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            if (title.trim().length > 120) Text(
+                stringResource(R.string.journal_title_limit),
+                style = BodySmall,
+                color = ErrorRed
+            )
+            HorizontalDivider(color = Border)
+
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (!preview) {
+                    TextButton(onClick = { moodExpanded = !moodExpanded }, enabled = !busy) {
+                        Text(
+                            journalMoodLabel(mood) ?: stringResource(R.string.how_feeling_today),
+                            color = Fuchsia
+                        )
+                    }
+                    if (moodExpanded) FeelingRow(journalFeelingChoices(mood), mood) {
+                        mood = if (mood == it) null else it
+                    }
+                    TextButton(
+                        onClick = { inspirationExpanded = !inspirationExpanded },
+                        enabled = !busy
+                    ) {
+                        Text(
+                            stringResource(if (inspirationExpanded) R.string.journal_hide_inspiration else R.string.journal_show_inspiration),
+                            color = Fuchsia
+                        )
+                    }
+                    if (inspirationExpanded) JournalInspirationCard(
+                        body = body,
+                        busy = busy,
+                        onBodyChange = { editText(title, it) })
+                }
+            }
+
+            if (state.stagedPreviews.isNotEmpty()) {
+                Text(
+                    stringResource(
+                        R.string.loc_journalscreen_gorsel_secildi_gorselleri_yuklemek_icin_kaydet_dugmesine_dokun,
+                        state.stagedPreviews.size
+                    ), style = BodySmall, color = JournalInk
+                )
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    state.stagedPreviews.forEach {
+                        JournalPhotoThumb(
+                            it,
+                            64.dp,
+                            JournalPhotoCopy.chosen
+                        )
+                    }
+                }
+            }
+            Surface(
+                onClick = {
+                    focusManager.clearFocus(force = true)
+                    keyboardController?.hide()
+                    onEvent(JournalEvent.ChoosePhoto)
+                },
+                enabled = state.photoRemaining > 0 && !busy,
+                shape = RoundedCornerShape(20.dp),
+                color = JournalWash,
+                border = BorderStroke(1.dp, JournalClay.copy(alpha = 0.45f)),
+            ) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        stringResource(if (state.photoPickerNeedsReward) R.string.journal_photo_watch_add else R.string.choose_photo_ultrasound),
+                        style = CardTitle, color = JournalInk
+                    )
+                    Text(
+                        state.photoSummary.ifBlank { stringResource(R.string.photos_ultrasound_images_use_same_allowance) },
+                        style = BodySmall, color = JournalMuted
+                    )
+                }
+            }
+            if (state.hasStagedPhoto && state.selected != null && !busy) {
+                SecondaryButton(
+                    localized("loc_journalscreen_secilen_fotograflari_yuklemeyi_tekrar_dene"),
+                    onClick = { onEvent(JournalEvent.AddPhoto) })
+            }
+            if (state.hasStagedPhoto) {
+                val note = when {
+                    state.rewardRequired -> JournalPhotoCopy.watch
+                    state.stagedPreviews.size > 1 -> JournalPhotoCopy.laterNeedsAd
+                    else -> JournalPhotoCopy.withSave
+                }
+                Text(note, style = BodySmall, color = JournalMuted)
+            }
+            if (state.selected != null && state.photoNotice != null) {
+                Text(stringResource(R.string.journal_text_saved), style = Body, color = JournalInk)
+            }
+
+            photoSelectionError?.let { Text(it, style = Body, color = ErrorRed) }
+
+
+            if (preparing) {
+                Text(
+                    stringResource(R.string.journal_photo_preparing),
+                    style = BodySmall,
+                    color = JournalMuted
+                )
+            }
+            Text(
+                stringResource(R.string.journal_book_inclusion_note),
+                style = BodySmall,
+                color = JournalMuted
+            )
+            Text(
+                stringResource(R.string.record_not_medical_follow_up_if),
+                style = BodySmall,
+                color = JournalMuted
+            )
+            if (state.loading) {
+                Text(
+                    stringResource(R.string.journal_saving_text),
+                    style = BodySmall,
+                    color = JournalMuted
+                )
+            }
+            if (state.savingPhoto) {
+                Text(
+                    stringResource(R.string.journal_saving_photo),
+                    style = BodySmall,
+                    color = JournalMuted
                 )
             }
         }
+
     }
 }
 
 @Composable
 private fun FeelingRow(values: List<String>, current: String?, onSelect: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         values.forEach { value ->
             val chosen = value == current
             val label = journalMoodLabel(value) ?: value
@@ -448,10 +737,12 @@ private fun FeelingRow(values: List<String>, current: String?, onSelect: (String
                 shape = RoundedCornerShape(20.dp),
                 color = if (chosen) JournalWash else Color.White,
                 border = BorderStroke(1.dp, if (chosen) JournalClay else JournalLeaf),
-                modifier = Modifier.heightIn(min = 48.dp).semantics {
-                    selected = chosen
-                    contentDescription = label
-                },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .semantics {
+                        selected = chosen
+                        contentDescription = label
+                    },
             ) {
                 Text(
                     label, style = BodySmall,

@@ -145,7 +145,7 @@ fun AppNavHost() {
             onShellVisible = model::syncNoticeAccess,
         ) {
         Surface(modifier = Modifier.fillMaxSize(), color = Cream) {
-            val tab = activeTab(state.route, state.dailyOrigin, state.bagOrigin, state.prenatalOrigin, state.guideOrigin)
+            val tab = activeTab(state.route, state.dailyOrigin, state.bagOrigin, state.prenatalOrigin, state.guideOrigin, state.journalOrigin)
             if (tab == null) {
                 Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                     Box(Modifier.weight(1f)) {
@@ -309,10 +309,9 @@ private fun ShellRoutes(
             onBirth = { LaunchInbox.spiritStart = "birth"; LaunchInbox.publish(); model.openSpirit() },
             onSpiritDaily = { LaunchInbox.spiritStart = "daily"; LaunchInbox.publish(); model.openSpirit() },
             onSpiritPrayers = { LaunchInbox.spiritStart = "place:dua"; LaunchInbox.publish(); model.openSpirit() },
-            onJournal = { LaunchInbox.journalCreate = true; LaunchInbox.publish(); model.openJournal() },
+            onJournal = { LaunchInbox.showJournalList(); model.openJournal() },
             onOpenJournal = {
-                LaunchInbox.journalCreate = false
-                LaunchInbox.journalEntry = null
+                LaunchInbox.showJournalList()
                 model.openJournal()
             },
             onOpenLatest = { entry -> LaunchInbox.journalEntry = entry; LaunchInbox.publish(); model.openJournal() },
@@ -353,7 +352,7 @@ private fun ShellRoutes(
             model::backWithinShell,
         )
         Route.Readings -> ReadingsRoute(state.dailyReadings, state.dailyDate, state.dailyNotice, model::backWithinShell)
-        Route.Journal -> JournalRoute(state.userId, state.role == "guest", state.pregnancy?.babyName, model::openContent, playPhoto)
+        Route.Journal -> JournalRoute(state.userId, state.role == "guest", state.pregnancy?.babyName, model::backWithinShell, playPhoto)
         Route.HospitalBag -> com.yonababy.app.feature.hospitalbag.presentation.HospitalBagRoute(model::backWithinShell) { model.openGuide("dogum-oncesi-hekim-gorusmesi") }
         Route.Prenatal -> com.yonababy.app.feature.prenatal.presentation.PrenatalRoute(model::backWithinShell) { model.openGuide(it) }
         Route.Guide -> com.yonababy.app.feature.guide.presentation.GuideRoute(state.guideSlug, model::backWithinShell)

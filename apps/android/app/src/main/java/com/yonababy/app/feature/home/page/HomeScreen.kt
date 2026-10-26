@@ -126,8 +126,8 @@ fun HomeScreen(
     val hello = homeHello(homeGreeting(hour), state.displayName)
     val initial = homeMark(state.displayName, state.role)
     val daily = state.dailyItem?.takeIf { it.title.isNotBlank() }
-    val writeTitle = stringResource(R.string.journal_write_today)
-    val writeNote = stringResource(R.string.home_write_note)
+    val writeTitle = stringResource(R.string.home_menu_journal)
+    val writeNote = stringResource(R.string.baby_memories_all)
     val spiritLabel = stringResource(R.string.spiritual_journey_label)
     val spiritNote = stringResource(R.string.home_spirit_note)
     val communityLabel = stringResource(R.string.community)
@@ -141,7 +141,7 @@ fun HomeScreen(
     val actions = buildList {
         add(TodayAction(prenatalLabel, prenatalNote, Icons.Outlined.DateRange, onPrenatal))
         add(TodayAction(bagLabel, bagNote, Icons.AutoMirrored.Outlined.List, onHospitalBag))
-        add(TodayAction(writeTitle, writeNote, Icons.Outlined.Create, onJournal))
+        add(TodayAction(writeTitle, writeNote, Icons.Outlined.Create, onOpenJournal))
         if (spiritOn) add(TodayAction(spiritLabel, spiritNote, Icons.Outlined.FavoriteBorder, onSpirit))
         add(TodayAction(communityLabel, communityNote, Icons.Outlined.Person, onForum))
         add(TodayAction(namesLabel, namesNote, Icons.Outlined.Star, onBabyName))

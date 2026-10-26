@@ -12,28 +12,47 @@ struct JournalEditorView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text(editor.existing == nil ? L10n.homeviewBugununuYaz : L10n.journaleditorviewAniyiDuzenle)
-                    .font(YonababyFont.heroTitle)
-                    .foregroundStyle(YonababyColor.ink)
-                    .accessibilityAddTraits(.isHeader)
-                typeRow
-                Text(L10n.journaleditorviewBugunNasilHissediyorsun)
-                    .font(YonababyFont.cardTitle)
-                    .foregroundStyle(YonababyColor.ink)
-                feelingRow
-                TextField(L10n.journaleditorviewBaslik, text: $editor.title)
-                    .yonababyField()
+                ViewThatFits(in: .horizontal) {
+                    HStack { dateControl; typeControl }
+                    VStack(alignment: .leading) { dateControl; typeControl }
+                }
+                TextField(L10n.journalwritingOptionalTitle, text: $editor.title, axis: .vertical)
+                    .font(YonababyFont.sectionTitle)
+                    .focused($writingFocused)
                     .accessibilityIdentifier("journal.title")
                 TextField(editor.entryType == "letter" ? JournalCopy.letterHeading(babyName) : L10n.journaleditorviewAklindanGecenleriBurayaYaz, text: $editor.body, axis: .vertical)
-                    .lineLimit(4...8)
-                    .yonababyField()
+                    .lineLimit(12...30)
+                    .font(YonababyFont.bodyLarge)
+                    .lineSpacing(8)
+                    .focused($writingFocused)
                     .accessibilityIdentifier("journal.body")
-                JournalInspirationView(text: $editor.body, busy: editor.busy || photos.busy)
-                TextField(L10n.babyview20260115, text: $editor.entryDate)
-                    .textInputAutocapitalization(.never)
-                    .yonababyField()
-                    .accessibilityIdentifier("journal.date")
-                    .accessibilityLabel(L10n.journaleditorviewAniTarihi)
+                HStack {
+                    Button { editor.undoText() } label: {
+                        Label(L10n.journalwritingUndo, systemImage: "arrow.uturn.backward").labelStyle(.iconOnly)
+                    }.disabled(!editor.canUndoText || editor.busy)
+                    Button { editor.redoText() } label: {
+                        Label(L10n.journalwritingRedo, systemImage: "arrow.uturn.forward").labelStyle(.iconOnly)
+                    }.disabled(!editor.canRedoText || editor.busy)
+                    Spacer()
+                    Text(L10n.journalwritingCount(String(editor.bodyCount)))
+                        .font(YonababyFont.bodySmall)
+                        .foregroundStyle(editor.bodyCount > 4000 ? YonababyColor.error : YonababyColor.muted)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                Button(L10n.journalwritingPreview) { writingFocused = false; previewPresented = true }
+                    .frame(minHeight: 44)
+                DisclosureGroup(isExpanded: $moodExpanded) {
+                    feelingRow
+                } label: {
+                    Text(editor.mood.flatMap { JournalCopy.moodLabel($0) } ?? L10n.journalwritingMood)
+                        .frame(minHeight: 44)
+                }
+                DisclosureGroup(isExpanded: $inspirationExpanded) {
+                    JournalInspirationView(text: $editor.body, busy: editor.busy || photos.busy)
+                } label: {
+                    Text(L10n.journalinspirationviewYazmayaIlhamAl).frame(minHeight: 44)
+                }
                 Text(JournalCopy.disclaimer)
                     .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.muted)
@@ -44,13 +63,19 @@ struct JournalEditorView: View {
                 if editor.busy {
                     ProgressView(L10n.journaldetailviewKaydediliyor)
                 }
-                PrimaryButton(title: L10n.hospitalbagviewKaydet, enabled: editor.canSave() && !editor.busy && !photos.busy && !photos.confirmPhotoReward && !photos.pickerPresented, action: onSave)
-                SecondaryButton(title: L10n.yonababyappVazgec, enabled: !editor.busy, action: onClose)
             }
             .padding(20)
         }
+        .safeAreaInset(edge: .top, spacing: 0) { editorBar }
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button(L10n.journalwritingDone) { writingFocused = false }
+            }
+        }
+        .sheet(isPresented: $previewPresented) { preview }
         .scrollDismissesKeyboard(.interactively)
-        .background(YonababyColor.background)
+        .background(YonababyColor.white)
         .onChange(of: photoItems) { _, items in
             guard !items.isEmpty else { return }
             let ticket = photos.beginPreparingSelection()
@@ -134,15 +159,75 @@ struct JournalEditorView: View {
         return max(0, slots - photos.queued.count)
     }
 
-    private var typeRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(JournalCopy.composerTypes(current: editor.entryType), id: \.self) { type in
-                    choice(JournalCopy.typeLabel(type), selected: editor.entryType == type) {
-                        editor.entryType = type
-                    }
-                }
+    @FocusState private var writingFocused: Bool
+    @State private var moodExpanded = false
+    @State private var inspirationExpanded = false
+    @State private var previewPresented = false
+
+    private var dateControl: some View {
+        DatePicker(L10n.journaleditorviewAniTarihi,
+                   selection: Binding(get: { editor.selectedDate }, set: { editor.selectedDate = $0 }),
+                   in: ...Date(), displayedComponents: .date)
+            .labelsHidden()
+            .frame(minHeight: 44)
+            .environment(\.timeZone, TimeZone(identifier: "Europe/Istanbul")!)
+            .accessibilityLabel(L10n.journaleditorviewAniTarihi)
+            .accessibilityIdentifier("journal.date")
+    }
+
+    private var typeControl: some View {
+        Picker(L10n.journalwritingKind, selection: $editor.entryType) {
+            ForEach(JournalCopy.composerTypes(current: editor.entryType), id: \.self) { type in
+                Text(JournalCopy.typeLabel(type)).tag(type)
             }
+        }
+        .pickerStyle(.menu)
+        .frame(minHeight: 44)
+    }
+
+    private var editorBar: some View {
+        HStack(spacing: 12) {
+            Button(action: onClose) {
+                Label(L10n.guideviewKapat, systemImage: "xmark").labelStyle(.iconOnly)
+                    .frame(minWidth: 44, minHeight: 44)
+            }.disabled(editor.busy)
+            Text(editor.existing == nil ? L10n.journalwritingNew : L10n.journaleditorviewAniyiDuzenle)
+                .font(YonababyFont.cardTitle).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            Button(L10n.hospitalbagviewKaydet, action: onSave)
+                .buttonStyle(.borderedProminent)
+                .frame(minHeight: 44)
+                .disabled(!editor.canSave() || editor.busy || photos.busy || photos.confirmPhotoReward || photos.pickerPresented)
+        }
+        .tint(YonababyColor.fuchsia)
+        .padding(.horizontal, 12)
+        .background(YonababyColor.white)
+    }
+
+    private var preview: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    Text(JournalCopy.dateLabel(editor.entryDate)).font(YonababyFont.bodySmall)
+                    if !editor.title.isEmpty {
+                        Text(editor.title).font(YonababyFont.sectionTitle)
+                    }
+                    if let mood = JournalCopy.moodLabel(editor.mood) {
+                        Text(mood).font(YonababyFont.badge)
+                    }
+                    Text(editor.body.isEmpty ? L10n.journalwritingPreviewEmpty : editor.body)
+                        .font(YonababyFont.bodyLarge).lineSpacing(8).textSelection(.enabled)
+                    ForEach(Array((photos.sent + photos.queued).enumerated()), id: \.offset) { _, data in
+                        if let image = UIImage(data: data) {
+                            Image(uiImage: image).resizable().scaledToFit()
+                                .accessibilityLabel(L10n.journaleditorviewSecilenFotograf)
+                        }
+                    }
+                }.frame(maxWidth: .infinity, alignment: .leading).padding(20)
+            }
+            .navigationTitle(L10n.journalwritingPreview)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button(L10n.journalwritingClosePreview) { previewPresented = false } }
         }
     }
 

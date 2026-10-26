@@ -42,7 +42,13 @@ Android ve iOS yayımlanmış yazıları `GET /api/v1/pregnancy-guide` ile okur.
 Gebelik bilgisi ile manevi içerik görsel ve metinsel olarak ayrıştırılır. Manevi modül tercihe bağlıdır. Kaynak bilgisi içerik detayında görülebilir. Haftalık boy ve kilo `GET /api/v1/pregnancy/weeks/{week}` yanıtındaki `size` alanındadır. Uzunluk santimetre, ağırlık gramdır. Ölçüm tipi `crown_rump` veya `crown_heel` olur. Aynı haftanın yerel kaydı bu ölçüyü de tutar. Kayıtta ölçü yoksa ağ yeniden denenir. Ağ kesilince son kayıt gösterilir. Ölçü yoksa kart gizlenir.
 
 ## Günlük/Anı
-Kayıt oluşturma, düzenleme, silme ve medya ekleme desteklenir. V1 ekranı günlük, bebeğe mektup ve duygu seçer. Fotoğraf alanı kapalıdır. Kayıtlar varsayılan olarak özeldir; paylaşım için açık kullanıcı eylemi gerekir.
+Ana sayfadaki **Anı defterim** kısayolu listeyi açar; yeni anı düzenleyicisini kendiliğinden açmaz. Ana Sayfa seçili kalır, geri Ana Sayfa'ya döner. Anı defteri diğer ekranlardan açıldığında o ekranın sekmesini ve dönüş hedefini korur. iOS'ta akış sekme içeriğinde gösterilir; Android journal origin bilgisini tutar. Açık kalmış kitap önizlemesi veya eski kayıt, açık bir listeye gitme isteğini geçersiz kılamaz.
+
+Anılar tarih sütunlu zaman çizgisinde gösterilir. Gerçek kapak varsa kullanılır; sıraya göre süs veya işlevsiz favori simgesi yoktur. Boş/hatalı/yükleniyor durumları, misafir notu ve sayfalama korunur. Mevcut hatıra kitabı erişimi Android listesinde ikincil bağlantıdır; iOS hikâye/kitap akışı mevcut giriş noktalarındadır.
+
+Yazma ekranında Kaydet ve kapat üsttedir. Native tarih/tür, isteğe bağlı başlık ve geniş düz metin alanı önceliklidir. Duygu ve ilham gerektiğinde açılır. Geri al/yinele yalnız mevcut düzenleyici oturumunda kalır, yeni anı/hesapta temizlenir. Sayaç 4000 UTF-16 sınırını gösterir; fazla metin silinmez, kayıt engellenir. Okuma önizlemesi kaydetmeden incelenir. Duygu türü yalnız ruh haliyle kaydedilebilir. Yeni metinler dil kaynaklarındadır; API/veri modeli, otomatik kayıt veya zengin HTML biçimi eklenmez. Kirli taslak uyarısı, fotoğraf hazırlama/yükleme ve reklam onayı korunur.
+
+Kayıt oluşturma, düzenleme, silme ve medya ekleme desteklenir. Ekran günlük, bebeğe mektup ve duygu seçer. Fotoğraf ve ultrason mevcut özel medya, hesap kotası ve ödüllü reklam onayı akışını kullanır. Kayıtlar varsayılan olarak özeldir; paylaşım için açık kullanıcı eylemi gerekir.
 
 ## Bildirimler
 Bildirim izni gerekçesiyle birlikte ve ihtiyaç anında istenir. Tercihler kolayca kapatılabilir; düşük sıklık ve kullanıcı kontrolü esastır.

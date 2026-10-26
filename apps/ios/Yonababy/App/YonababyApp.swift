@@ -31,12 +31,15 @@ struct RootView: View {
             if model.entered {
                 TabView(selection: $model.tab) {
                     HomeView(home: model.homeScreen, baby: model.babyScreen, shell: model)
+                        .modifier(JournalTabContent(model: model, tab: .home))
                         .tabItem { Label(L10n.yonababyappAnaSayfa, image: "tab_home") }
                         .tag(ShellTab.home)
                     BabyView(home: model.homeScreen, baby: model.babyScreen, shell: model)
+                        .modifier(JournalTabContent(model: model, tab: .baby))
                         .tabItem { Label(L10n.yonababyappBebegim, image: "tab_heart") }
                         .tag(ShellTab.baby)
                     SpiritualJourneyView(spirit: model.spiritScreen, shell: model)
+                        .modifier(JournalTabContent(model: model, tab: .spirit))
                         .tabItem { Label(L10n.yonababyappManevi, image: "tab_book") }
                         .tag(ShellTab.spirit)
                     CommunityView(
@@ -55,9 +58,11 @@ struct RootView: View {
                         },
                         loadUnread: { (try? await model.settings.unreadCount()) ?? 0 }
                     )
+                        .modifier(JournalTabContent(model: model, tab: .community))
                         .tabItem { Label(L10n.yonababyappTopluluk, image: "tab_community") }
                         .tag(ShellTab.community)
                     ProfileView(profile: model.profileScreen, activity: model.profileActivity, shell: model)
+                        .modifier(JournalTabContent(model: model, tab: .profile))
                         .tabItem { Label(L10n.yonababyappProfil, image: "tab_person") }
                         .tag(ShellTab.profile)
                 }
@@ -180,7 +185,19 @@ struct RootView: View {
         .fullScreenCover(isPresented: $model.guideOpen, onDismiss: { model.guideSlug = nil }) {
             GuideView(model: model.guideScreen, slug: model.guideSlug, onClose: { model.guideOpen = false })
         }
-        .fullScreenCover(isPresented: $model.journalOpen) {
+
+    }
+}
+
+
+/// The journal belongs to the tab that opened it, including its native tab bar.
+private struct JournalTabContent: ViewModifier {
+    @Bindable var model: AppModel
+    var tab: ShellTab
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if model.journalOpen && model.journalOrigin == tab {
             JournalFlowView(
                 list: model.journalList,
                 detail: model.journalDetail,
@@ -191,6 +208,8 @@ struct RootView: View {
                 onClose: { model.closeJournal() },
                 onChanged: { await model.reloadHome() }
             )
+        } else {
+            content
         }
     }
 }

@@ -338,7 +338,7 @@ struct HomeView: View {
         var tiles: [(title: String, note: String, symbol: String, action: () -> Void)] = [
             (L10n.homeviewYaklasanKontroller, L10n.homeviewHekiminPlanladigiTahlilVeMuayeneler, "calendar", { shell.openPrenatal() }),
             (L10n.hospitalbagviewDogumCantam, L10n.homeviewAnneBebekBelgeVeRefakatci, "list.bullet", { shell.openBag() }),
-            (L10n.homeviewBugununuYaz, L10n.homeviewBirAniBirak, "square.and.pencil", { shell.openJournal() }),
+            (L10n.settingsviewAniDefterim, L10n.babyworldviewTumAnilariGor, "book.closed", { shell.openJournal() }),
         ]
         if board.spiritEnabled {
             tiles.append((L10n.homeviewManeviYolculuk, L10n.homeviewNiyetVeDua, "heart", { shell.tab = .spirit }))

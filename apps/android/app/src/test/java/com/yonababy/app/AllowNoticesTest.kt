@@ -32,6 +32,39 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AllowNoticesTest {
+    @Test fun journalKeepsTheWeekAndClearsItsOriginWhenSwitchingTabs() {
+        val (model, shell) = app(ChoiceNotices(null))
+        shell.flow.value = UiState(route = Route.Week(24))
+        model.openJournal()
+        assertEquals(Route.Week(24), model.state.value.journalOrigin)
+        model.backWithinShell()
+        assertEquals(Route.Week(24), model.state.value.route)
+        model.openHome()
+        model.openJournal()
+        model.openTab(com.yonababy.app.ui.MainTab.Home)
+        assertEquals(Route.Journal, model.state.value.route)
+        model.openTab(com.yonababy.app.ui.MainTab.Content)
+        assertEquals(Route.Content, model.state.value.route)
+        assertNull(model.state.value.journalOrigin)
+    }
+
+    @Test fun journalReturnsToTheHomeThatOpenedIt() {
+        val (model, shell) = app(ChoiceNotices(null))
+        shell.flow.value = UiState(route = Route.Home)
+        model.openJournal()
+        model.openJournal() // A repeated intent keeps the original return destination.
+        model.backWithinShell()
+        assertEquals(Route.Home, model.state.value.route)
+    }
+
+    @Test fun journalReturnsToTheContentThatOpenedIt() {
+        val (model, shell) = app(ChoiceNotices(null))
+        shell.flow.value = UiState(route = Route.Content)
+        model.openJournal()
+        model.backWithinShell()
+        assertEquals(Route.Content, model.state.value.route)
+    }
+
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())

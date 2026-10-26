@@ -33,6 +33,84 @@ final class JournalModelTests: XCTestCase {
         XCTAssertEqual(failed.notice, "alınamadı")
     }
 
+    func testTextHistoryBranchesAndResetsBetweenDrafts() {
+        let editor = JournalEditorViewModel(journal: FakeJournalRepository())
+        editor.beginCreate(now: journalDay(10))
+        editor.body = "Bir"
+        editor.body = "İki"
+        editor.undoText()
+        XCTAssertEqual(editor.body, "Bir")
+        XCTAssertTrue(editor.canRedoText)
+        editor.title = "Başlık"
+        XCTAssertFalse(editor.canRedoText)
+        editor.undoText()
+        XCTAssertEqual(editor.title, "")
+        editor.redoText()
+        XCTAssertEqual(editor.title, "Başlık")
+        editor.beginEdit(sampleEntry())
+        XCTAssertFalse(editor.canUndoText)
+        XCTAssertFalse(editor.canRedoText)
+        editor.body = "Değişti"
+        editor.undoText()
+        XCTAssertEqual(editor.body, "Bugün sakin")
+        editor.reset()
+        XCTAssertFalse(editor.canUndoText)
+        editor.beginCreate(now: journalDay(10))
+        XCTAssertFalse(editor.canRedoText)
+    }
+
+    func testNativeDateRoundTripsAndInvalidDatesCannotSave() {
+        let editor = JournalEditorViewModel(journal: FakeJournalRepository())
+        editor.beginCreate(now: journalDay(10))
+        editor.body = "Metin"
+        editor.selectedDate = journalDay(9)
+        XCTAssertEqual(editor.entryDate, "2026-10-09")
+        XCTAssertTrue(editor.canSave(now: journalDay(10)))
+        editor.entryDate = "2026-02-31"
+        XCTAssertFalse(editor.canSave(now: journalDay(10)))
+        editor.entryDate = "2026-10-11"
+        XCTAssertFalse(editor.canSave(now: journalDay(10)))
+    }
+
+    func testTitleUTF16AndEarliestSupportedDateBounds() {
+        let editor = JournalEditorViewModel(journal: FakeJournalRepository())
+        editor.beginCreate(now: journalDay(10))
+        editor.body = "Metin"
+        editor.title = String(repeating: "😀", count: 60)
+        XCTAssertTrue(editor.canSave(now: journalDay(10)))
+        editor.title += "x"
+        XCTAssertFalse(editor.canSave(now: journalDay(10)))
+        editor.title = " " + String(repeating: "😀", count: 60) + " "
+        XCTAssertTrue(editor.canSave(now: journalDay(10)))
+        editor.title = ""
+        editor.entryDate = "1899-12-31"
+        XCTAssertFalse(editor.canSave(now: journalDay(10)))
+        editor.entryDate = "1900-01-01"
+        XCTAssertTrue(editor.canSave(now: journalDay(10)))
+    }
+
+    func testInspirationUndoAndUTF16LimitPreserveDraft() {
+        let editor = JournalEditorViewModel(journal: FakeJournalRepository())
+        editor.beginCreate(now: journalDay(10))
+        editor.body = "Kendi sözlerim"
+        editor.body = JournalInspiration.append(to: editor.body, suggestion: "İlham")!
+        editor.undoText()
+        XCTAssertEqual(editor.body, "Kendi sözlerim")
+        editor.redoText()
+        XCTAssertEqual(editor.body, "Kendi sözlerim\n\nİlham")
+        editor.body = String(repeating: "😀", count: 2000)
+        XCTAssertEqual(editor.bodyCount, 4000)
+        XCTAssertTrue(editor.canSave(now: journalDay(10)))
+        XCTAssertNil(JournalInspiration.append(to: editor.body, suggestion: "x"))
+        editor.body += "x"
+        XCTAssertEqual(editor.bodyCount, 4001)
+        XCTAssertFalse(editor.canSave(now: journalDay(10)))
+        editor.body = ""
+        editor.entryType = "feeling"
+        editor.mood = JournalCopy.feelings[0]
+        XCTAssertTrue(editor.canSave(now: journalDay(10)))
+    }
+
     func testCreateSuccessAndFailureKeepsTheDraft() async {
         let repository = FakeJournalRepository()
         let editor = JournalEditorViewModel(journal: repository)

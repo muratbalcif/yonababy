@@ -4,6 +4,30 @@ import XCTest
 
 @MainActor
 final class AuthNoticeTests: XCTestCase {
+    func testOpeningJournalStartsTheListInItsOriginatingTab() {
+        let model = AppModel(tokens: MemoryTokenStore(), transport: NoticeTransport(), push: QuietPush())
+        model.tab = .home
+        model.journalEditor.beginCreate()
+        model.journalEditor.body = "Old draft"
+        model.journalDetail.open(JournalEntry(id: "old", displayTitle: "Old entry"))
+        model.openJournal()
+        XCTAssertEqual(model.tab, .home)
+        XCTAssertTrue(model.journalOpen)
+        XCTAssertFalse(model.journalEditor.editing)
+        XCTAssertNil(model.journalDetail.entry)
+        model.closeJournal()
+        XCTAssertEqual(model.tab, .home)
+    }
+
+    func testOpeningJournalFromSpiritPreservesTheSpiritTab() {
+        let model = AppModel(tokens: MemoryTokenStore(), transport: NoticeTransport(), push: QuietPush())
+        model.tab = .spirit
+        model.openJournal()
+        XCTAssertEqual(model.tab, .spirit)
+        model.closeJournal()
+        XCTAssertEqual(model.tab, .spirit)
+    }
+
     func testPushSyncCannotRegisterAgainWhileLogoutIsPending() async {
         let notices = MemoryNoticePreferences()
         notices.saveChoice("allow")

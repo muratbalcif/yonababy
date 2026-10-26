@@ -136,9 +136,9 @@ class AppViewModel @Inject constructor(
 
     fun openTab(tab: MainTab) {
         val state = stateFlow.value
-        val next = tabRoot(state.route, tab, state.dailyOrigin, state.bagOrigin, state.prenatalOrigin, state.guideOrigin) ?: return
+        val next = tabRoot(state.route, tab, state.dailyOrigin, state.bagOrigin, state.prenatalOrigin, state.guideOrigin, state.journalOrigin) ?: return
         shell.dailyBack = null
-        stateFlow.update { it.copy(dailyOrigin = null, bagOrigin = null, bagReturn = null, prenatalOrigin = null, guideOrigin = null, guideSlug = null) }
+        stateFlow.update { it.copy(dailyOrigin = null, journalOrigin = null, bagOrigin = null, bagReturn = null, prenatalOrigin = null, guideOrigin = null, guideSlug = null) }
         when (next) {
             Route.Home -> openHome()
             Route.Pregnancy -> shell.signal(ShellSignal.OpenPregnancy)
@@ -150,6 +150,12 @@ class AppViewModel @Inject constructor(
     }
 
     fun backWithinShell() {
+        if (stateFlow.value.route == Route.Journal) {
+            val origin = stateFlow.value.journalOrigin ?: Route.Home
+            stateFlow.update { it.copy(journalOrigin = null) }
+            if (origin == Route.Home) openHome() else move(origin)
+            return
+        }
         if (stateFlow.value.route == Route.Guide) {
             val origin = stateFlow.value.guideOrigin ?: Route.Home
             stateFlow.update { it.copy(guideOrigin = null, guideSlug = null) }
@@ -220,7 +226,10 @@ class AppViewModel @Inject constructor(
         }
     }
 
-    fun openJournal() = stateFlow.update { it.copy(route = Route.Journal, error = null) }
+    fun openJournal() = stateFlow.update { current ->
+        val origin = if (current.route == Route.Journal) current.journalOrigin ?: Route.Home else current.route
+        current.copy(route = Route.Journal, journalOrigin = origin, error = null)
+    }
     fun openBabyName() = move(Route.BabyName)
     fun openReminders() = stateFlow.update { it.copy(route = Route.Reminders, error = null) }
     fun openCouple() = stateFlow.update { it.copy(route = Route.Couple, error = null) }

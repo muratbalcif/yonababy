@@ -5,6 +5,8 @@ import com.yonababy.app.feature.journal.model.JournalEntry
 sealed interface JournalEvent {
     data class Load(val reset: Boolean = true) : JournalEvent
     data class Open(val entry: JournalEntry) : JournalEvent
+    data object OpenBookPreview : JournalEvent
+    data object CloseBookPreview : JournalEvent
     data object StartCreate : JournalEvent
     data object StartEdit : JournalEvent
     data object CloseEditor : JournalEvent

@@ -1,10 +1,8 @@
 package com.yonababy.app.feature.journal.page
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,11 +12,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.TextButton
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Create
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Star
@@ -42,11 +44,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yonababy.app.R
 import com.yonababy.app.feature.journal.model.JournalEntry
 import com.yonababy.app.feature.journal.model.journalListBadge
-import com.yonababy.app.feature.journal.model.journalListDate
 import com.yonababy.app.feature.journal.model.journalTypeLabel
 import com.yonababy.app.feature.journal.model.journalWeekLabel
 import com.yonababy.app.feature.journal.presentation.JournalEvent
@@ -54,7 +54,6 @@ import com.yonababy.app.feature.journal.state.JournalUi
 import com.yonababy.app.ui.Border
 import com.yonababy.app.ui.ErrorRed
 import com.yonababy.app.ui.Fuchsia
-import com.yonababy.app.ui.FuchsiaWash
 import com.yonababy.app.ui.Page
 import com.yonababy.app.ui.PrimaryButton
 import com.yonababy.app.ui.ScreenToolbar
@@ -80,29 +79,18 @@ internal fun JournalBoard(state: JournalUi, guest: Boolean, onEvent: (JournalEve
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
+                Text(stringResource(R.string.journal_timeline_title), style = com.yonababy.core.designsystem.theme.ScreenTitle,
+                    color = TextPrimary, modifier = Modifier.padding(bottom = 8.dp))
                 Text(
                     stringResource(R.string.gentle_moments_journey_live_here), style = BodyLarge,
                     color = TextSecondary,
                 )
             }
             item {
-                Surface(
-                    onClick = onBookPreview,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
-                    color = FuchsiaWash,
-                    border = BorderStroke(1.dp, Fuchsia.copy(alpha = 0.35f)),
-                ) {
-                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Text(stringResource(R.string.journal_book_teaser_title), style = SectionTitle, color = TextPrimary)
-                        Text(stringResource(R.string.journal_book_teaser_note),
-                            style = Body, color = TextSecondary)
-                        Text(stringResource(R.string.journal_book_open), style = BodySmall, color = Fuchsia)
-                    }
-                }
-            }
-            item {
                 PrimaryButton(stringResource(R.string.add_new_memory), enabled = !state.loading) { onEvent(JournalEvent.StartCreate) }
+                TextButton(onClick = onBookPreview, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.journal_book_open), style = Body, color = Fuchsia)
+                }
             }
             if (guest) {
                 item {
@@ -132,8 +120,19 @@ internal fun JournalBoard(state: JournalUi, guest: Boolean, onEvent: (JournalEve
                     }
                 }
             }
-            items(state.items, key = { it.id }) { entry ->
-                JournalMemoryCard(entry, state.thumbs[entry.id]) { onEvent(JournalEvent.Open(entry)) }
+            itemsIndexed(state.items, key = { _, entry -> entry.id }) { index, entry ->
+                val date = runCatching { LocalDate.parse(entry.entryDate) }.getOrNull()
+                if (index == 0 || state.items[index - 1].entryDate.take(7) != entry.entryDate.take(7)) {
+                    Text(date?.format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault())) ?: entry.entryDate,
+                        style = CardTitle, color = Fuchsia, modifier = Modifier.padding(top = 12.dp, bottom = 16.dp))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.width(46.dp).padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(date?.dayOfMonth?.toString() ?: entry.entryDate, style = SectionTitle, color = Fuchsia)
+                        date?.let { Text(it.format(DateTimeFormatter.ofPattern("EEE", Locale.getDefault())), style = BadgeLabel, color = TextSecondary) }
+                    }
+                    JournalMemoryCard(entry, state.thumbs[entry.id], Modifier.weight(1f)) { onEvent(JournalEvent.Open(entry)) }
+                }
             }
             if (state.hasMore) {
                 item {
@@ -145,42 +144,34 @@ internal fun JournalBoard(state: JournalUi, guest: Boolean, onEvent: (JournalEve
 }
 
 @Composable
-private fun JournalMemoryCard(entry: JournalEntry, thumb: ByteArray?, onOpen: () -> Unit) {
+private fun JournalMemoryCard(entry: JournalEntry, thumb: ByteArray?, modifier: Modifier = Modifier, onOpen: () -> Unit) {
     val title = entry.displayTitle
     val week = journalWeekLabel(entry.pregnancyWeek, entry.pregnancyDay, false)
     val preview = entry.body.ifBlank { entry.preview }
     Surface(
         onClick = onOpen,
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(4.dp),
         color = Page,
-        border = BorderStroke(1.dp, Border),
-        modifier = Modifier.fillMaxWidth().semantics { role = Role.Button; contentDescription = title },
+        modifier = modifier.fillMaxWidth().semantics { role = Role.Button; contentDescription = title },
     ) {
+        Column(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.padding(14.dp),
+            Modifier.padding(vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (thumb != null) {
-                JournalPhotoThumb(thumb, 72.dp, title)
-            } else {
-                Box(
-                    Modifier.size(72.dp).clip(CircleShape).background(FuchsiaWash),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(journalTypeIcon(entry.entryType), contentDescription = journalTypeLabel(entry.entryType), tint = Fuchsia, modifier = Modifier.size(28.dp))
-                }
-            }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, style = CardTitle, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(journalListDate(entry.entryDate), style = BadgeLabel, color = Fuchsia)
                 week?.let { Text(it, style = BodySmall, color = TextSecondary) }
                 Text(journalListBadge(entry.entryType, entry.mood), style = BodySmall, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (preview.isNotBlank()) {
                     Text(preview, style = BodySmall, color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(22.dp))
+            if (thumb != null) JournalPhotoThumb(thumb, 64.dp, title)
+            else Icon(journalTypeIcon(entry.entryType), contentDescription = journalTypeLabel(entry.entryType), tint = Fuchsia, modifier = Modifier.size(22.dp))
+        }
+        HorizontalDivider(color = Border)
         }
     }
 }

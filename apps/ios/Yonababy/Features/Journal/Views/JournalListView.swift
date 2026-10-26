@@ -12,7 +12,7 @@ struct JournalListView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text(L10n.journallistviewAnneGunlugum)
-                    .font(YonababyFont.sectionTitle)
+                    .font(YonababyFont.heroTitle)
                     .foregroundStyle(YonababyColor.ink)
                     .accessibilityAddTraits(.isHeader)
                 Text(L10n.journallistviewBuYolculugunGuzelAnlariBurada)
@@ -37,29 +37,58 @@ struct JournalListView: View {
                     Text(JournalCopy.emptyTitle).font(YonababyFont.cardTitle).foregroundStyle(YonababyColor.ink)
                     Text(JournalCopy.emptyNote).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.muted)
                 }
-                ForEach(Array(list.items.enumerated()), id: \.element.id) { index, entry in
+                if !list.items.isEmpty, let notice = list.notice {
+                    Text(notice).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.error)
+                    SecondaryButton(title: L10n.journallistviewYenidenDene, enabled: !list.busy) {
+                        Task { await list.load() }
+                    }
+                }
+                ForEach(list.items) { entry in
                     Button { onOpen(entry) } label: {
-                        JournalMemoryCard(
-                            title: entry.displayTitle,
-                            date: JournalCopy.dateLabel(entry.entryDate),
-                            preview: entry.preview.nilIfEmpty ?? entry.body,
-                            art: index % 3,
-                            thumb: list.thumbs[entry.id]
-                        )
+                        HStack(alignment: .top, spacing: 14) {
+                            VStack(spacing: 8) {
+                                Text(JournalCopy.dateLabel(entry.entryDate))
+                                    .font(YonababyFont.badge)
+                                    .foregroundStyle(YonababyColor.fuchsia)
+                                    .multilineTextAlignment(.center)
+                                Circle().fill(YonababyColor.fuchsia).frame(width: 7, height: 7)
+                                Rectangle().fill(YonababyColor.border).frame(width: 1).frame(minHeight: 48)
+                            }
+                            .frame(width: 66)
+                            JournalMemoryCard(
+                                title: entry.displayTitle,
+                                date: JournalCopy.weekLine(week: entry.pregnancyWeek, day: entry.pregnancyDay) ?? "",
+                                preview: entry.preview.nilIfEmpty ?? entry.body,
+                                art: 0,
+                                thumb: list.thumbs[entry.id],
+                                mood: JournalCopy.moodLabel(entry.mood),
+                                type: entry.entryType
+                            )
+                        }
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(entry.displayTitle)
                 }
                 if list.hasMore {
                     SecondaryButton(title: L10n.guideviewDahaFazla, enabled: !list.busy) {
                         Task { await list.more() }
                     }
                 }
-                SecondaryButton(title: L10n.guideviewKapat, enabled: !list.busy, action: onClose)
             }
             .padding(20)
         }
-        .background(YonababyColor.background)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            HStack {
+                Button(action: onClose) {
+                    Label(L10n.guideviewKapat, systemImage: "chevron.left")
+                        .frame(minHeight: 44)
+                }
+                Spacer()
+            }
+            .tint(YonababyColor.fuchsia)
+            .padding(.horizontal, 20)
+            .background(YonababyColor.white)
+        }
+        .background(YonababyColor.white)
         .task { await list.load() }
     }
 }
@@ -68,77 +97,42 @@ struct JournalMemoryCard: View {
     var title: String
     var date: String
     var preview: String
+    // Retained for existing capture fixtures; cards no longer derive art from order.
     var art: Int
     var thumb: Data? = nil
+    var mood: String? = nil
+    var type = "note"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                HStack(spacing: 6) {
-                    Image("ic_date")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 14, height: 14)
-                    Text(date).font(YonababyFont.badge)
-                }
-                .foregroundStyle(YonababyColor.fuchsia)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(YonababyColor.fuchsiaWash)
-                .clipShape(Capsule())
-                Spacer()
-                Image("ic_favorite")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 20, height: 20)
-                    .accessibilityHidden(true)
+            if !date.isEmpty {
+                Text(date).font(YonababyFont.badge).foregroundStyle(YonababyColor.muted)
             }
-            HStack(spacing: 8) {
-                if let thumb, let image = UIImage(data: thumb) {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 24, height: 24)
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
-                        .accessibilityHidden(true)
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .font(YonababyFont.cardTitle)
-                        .foregroundStyle(YonababyColor.ink)
-                        .lineLimit(2)
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(title).font(YonababyFont.cardTitle).foregroundStyle(YonababyColor.ink)
                     if !preview.isEmpty {
-                        Text(preview)
-                            .font(YonababyFont.bodySmall)
-                            .foregroundStyle(YonababyColor.muted)
-                            .lineLimit(2)
+                        Text(preview).font(YonababyFont.bodyLarge)
+                            .foregroundStyle(YonababyColor.muted).lineLimit(2)
+                    }
+                    if let mood {
+                        Text(mood).font(YonababyFont.badge).foregroundStyle(YonababyColor.fuchsia)
                     }
                 }
                 Spacer(minLength: 0)
-                Image(JournalArt.name(art))
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 72, height: 72)
-                    .accessibilityHidden(true)
-                Image(systemName: "chevron.right")
-                    .foregroundStyle(YonababyColor.muted)
+                if let thumb, let image = UIImage(data: thumb) {
+                    Image(uiImage: image).resizable().scaledToFill()
+                        .frame(width: 64, height: 72)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                        .accessibilityHidden(true)
+                } else {
+                    Image(systemName: type == "letter" ? "envelope" : type == "feeling" ? "heart.text.clipboard" : "pencil.line")
+                        .foregroundStyle(YonababyColor.fuchsia).accessibilityHidden(true)
+                }
             }
+            Divider().padding(.top, 10)
         }
-        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(YonababyColor.white)
-        .clipShape(RoundedRectangle(cornerRadius: 22))
-        .overlay(RoundedRectangle(cornerRadius: 22).stroke(YonababyColor.border, lineWidth: 1))
         .accessibilityElement(children: .combine)
-    }
-}
-
-enum JournalArt {
-    static func name(_ index: Int) -> String {
-        switch index % 3 {
-        case 0: "journal_art_hearts"
-        case 1: "journal_art_feet"
-        default: "journal_art_letter"
-        }
     }
 }

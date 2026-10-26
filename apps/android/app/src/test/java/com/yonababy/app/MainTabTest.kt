@@ -16,6 +16,34 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MainTabTest {
+    @Test fun openingTheJournalListClearsStaleCreateEntryAndWeekIntents() {
+        val inbox = com.yonababy.app.navigation.LaunchInbox
+        inbox.journalCreate = true
+        inbox.journalWeek = 24
+        inbox.journalEntry = com.yonababy.app.feature.journal.model.JournalEntry(
+            "old", "old", "old", "body", "body", "2026-10-25", null, null, null, "note", "", ""
+        )
+        val previous = inbox.ticks.value
+        inbox.showJournalList()
+        assertFalse(inbox.journalCreate)
+        assertNull(inbox.journalWeek)
+        assertNull(inbox.journalEntry)
+        assertTrue(inbox.ticks.value > previous)
+    }
+
+    @Test fun journalRetainsEachEntryPointsTab() {
+        assertEquals(MainTab.Home, activeTab(Route.Journal, journalOrigin = Route.Home))
+        assertEquals(MainTab.Content, activeTab(Route.Journal, journalOrigin = Route.Content))
+        assertEquals(MainTab.Pregnancy, activeTab(Route.Journal, journalOrigin = Route.Week(24)))
+        assertNull(tabRoot(Route.Journal, MainTab.Home, journalOrigin = Route.Home))
+        assertEquals(Route.Content, tabRoot(Route.Journal, MainTab.Content, journalOrigin = Route.Home))
+    }
+
+    @Test fun journalDefaultsToTheHomeTab() {
+        assertEquals(MainTab.Home, Route.Journal.mainTab())
+        assertEquals(Route.Home, shellBackTarget(Route.Journal))
+    }
+
     @Test
     fun homeIsTheStartTab() {
         assertEquals(MainTab.Home, Route.Home.mainTab())
@@ -55,7 +83,7 @@ class MainTabTest {
         assertNull(tabRoot(Route.Home, MainTab.Home))
         assertNull(tabRoot(Route.Week(8), MainTab.Pregnancy))
         assertNull(tabRoot(Route.Forum, MainTab.Community))
-        assertNull(tabRoot(Route.Journal, MainTab.Content))
+        assertNull(tabRoot(Route.Journal, MainTab.Home))
         assertNull(tabRoot(Route.Reminders, MainTab.Profile))
     }
 
@@ -70,7 +98,7 @@ class MainTabTest {
         assertEquals(MainTab.Content, activeTab(Route.Daily, Route.Content))
         assertEquals(MainTab.Content, activeTab(Route.Daily, null))
         assertEquals(MainTab.Home, Route.Readings.mainTab())
-        assertEquals(MainTab.Content, Route.Journal.mainTab())
+        assertEquals(MainTab.Home, Route.Journal.mainTab())
         assertEquals(MainTab.Community, Route.Forum.mainTab())
         assertEquals(MainTab.Profile, Route.Deletion.mainTab())
         assertEquals(MainTab.Profile, Route.Settings.mainTab())
@@ -119,7 +147,7 @@ class MainTabTest {
         assertEquals("Günün İçerikleri", routeTitle(Route.Readings))
         assertEquals(false, showsShellToolbar(Route.Readings))
         assertEquals(false, showsShellToolbar(Route.Daily))
-        assertEquals(Route.Content, shellBackTarget(Route.Journal))
+        assertEquals(Route.Home, shellBackTarget(Route.Journal))
         assertEquals(Route.Profile, shellBackTarget(Route.Settings))
         assertEquals(Route.Profile, shellBackTarget(Route.ProfileEdit))
         assertEquals(Route.Settings, shellBackTarget(Route.Notifications))

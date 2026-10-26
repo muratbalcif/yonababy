@@ -10,8 +10,8 @@ typealias MainTab = TopLevelDestination
 
 fun Route.mainTab(): MainTab? = destinationTab()
 
-fun activeTab(route: Route, dailyOrigin: Route? = null, bagOrigin: Route? = null, prenatalOrigin: Route? = null, guideOrigin: Route? = null): MainTab? = destinationActiveTab(route, dailyOrigin, bagOrigin, prenatalOrigin, guideOrigin)
+fun activeTab(route: Route, dailyOrigin: Route? = null, bagOrigin: Route? = null, prenatalOrigin: Route? = null, guideOrigin: Route? = null, journalOrigin: Route? = null): MainTab? = destinationActiveTab(route, dailyOrigin, bagOrigin, prenatalOrigin, guideOrigin, journalOrigin)
 
-fun tabRoot(current: Route, tab: MainTab, dailyOrigin: Route? = null, bagOrigin: Route? = null, prenatalOrigin: Route? = null, guideOrigin: Route? = null): Route? = destinationRoot(current, tab, dailyOrigin, bagOrigin, prenatalOrigin, guideOrigin)
+fun tabRoot(current: Route, tab: MainTab, dailyOrigin: Route? = null, bagOrigin: Route? = null, prenatalOrigin: Route? = null, guideOrigin: Route? = null, journalOrigin: Route? = null): Route? = destinationRoot(current, tab, dailyOrigin, bagOrigin, prenatalOrigin, guideOrigin, journalOrigin)
 
 fun shellBackTarget(route: Route): Route? = destinationBack(route)

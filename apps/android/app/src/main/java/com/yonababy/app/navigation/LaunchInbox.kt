@@ -19,6 +19,13 @@ object LaunchInbox {
     @Volatile var journalWeek: Int? = null
     @Volatile var communityTab: ProfileCommunityTab? = null
 
+    fun showJournalList() {
+        journalCreate = false
+        journalEntry = null
+        journalWeek = null
+        publish()
+    }
+
     fun publish() {
         ticksFlow.value = ticksFlow.value + 1
     }

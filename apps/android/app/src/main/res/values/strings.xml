@@ -1360,4 +1360,14 @@
     <string name="journal_book_inclusion_note">"📖  Bu anı bebeğinin hatıra kitabında yer alacak."</string>
     <string name="journal_date_decorated">"📅  %1$s  ✎"</string>
     <string name="journal_save_decorated">"♥  %1$s"</string>
+    <string name="journal_new_memory">Yeni anı</string>
+    <string name="journal_return_writing">Yazmaya dön</string>
+    <string name="journal_read_preview">Okuma önizlemesi</string>
+    <string name="journal_untitled">Başlıksız anı</string>
+    <string name="journal_preview_empty">Bu anıya henüz yazı eklenmedi.</string>
+    <string name="journal_undo">Geri al</string>
+    <string name="journal_redo">Yinele</string>
+    <string name="journal_character_count">%1$d / 4000</string>
+    <string name="journal_title_limit">Başlık en fazla 120 karakter olabilir.</string>
+    <string name="journal_timeline_title">Anne Günlüğüm</string>
 </resources>

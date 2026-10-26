@@ -64,6 +64,8 @@ class JournalViewModel @Inject constructor(
         when (event) {
             is JournalEvent.Load -> load(event.reset)
             is JournalEvent.Open -> open(event.entry)
+            JournalEvent.OpenBookPreview -> stateFlow.update { it.copy(bookPreview = true) }
+            JournalEvent.CloseBookPreview -> stateFlow.update { it.copy(bookPreview = false) }
             JournalEvent.StartCreate -> startCreate()
             JournalEvent.StartEdit -> startEdit()
             JournalEvent.CloseEditor -> closeEditor()
@@ -103,6 +105,7 @@ class JournalViewModel @Inject constructor(
                     items = it.items,
                     selected = if (reset) null else it.selected,
                     editing = if (reset) false else it.editing,
+                    bookPreview = if (reset) false else it.bookPreview,
                     confirmDelete = if (reset) false else it.confirmDelete,
                 )
             }
@@ -146,7 +149,7 @@ class JournalViewModel @Inject constructor(
         photoAdGeneration += 1
         photoSession.clear()
         publishPhoto()
-        stateFlow.update { it.copy(selected = null, loading = false, editing = true, editorRevision = it.editorRevision + 1, error = null, confirmDelete = false, photos = emptyList(), savingPhoto = false, photoPickerRequest = 0) }
+        stateFlow.update { it.copy(selected = null, bookPreview = false, loading = false, editing = true, editorRevision = it.editorRevision + 1, error = null, confirmDelete = false, photos = emptyList(), savingPhoto = false, photoPickerRequest = 0) }
     }
 
     fun startEdit() {

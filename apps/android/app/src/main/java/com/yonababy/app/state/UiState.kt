@@ -40,6 +40,7 @@ data class UiState(
     val dailyReadings: List<DailyItem> = emptyList(),
     val dailyFocus: DailyItem? = null,
     val dailyOrigin: Route? = null,
+    val journalOrigin: Route? = null,
     val bagOrigin: Route? = null,
     val prenatalOrigin: Route? = null,
     val guideOrigin: Route? = null,

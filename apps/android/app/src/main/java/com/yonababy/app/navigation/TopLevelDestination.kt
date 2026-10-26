@@ -15,9 +15,9 @@ enum class TopLevelDestination(private val labelKey: String) {
 }
 
 fun Route.mainTab(): TopLevelDestination? = when (this) {
-    Route.Home, Route.Readings, Route.Story -> TopLevelDestination.Home
+    Route.Home, Route.Readings, Route.Story, Route.Journal -> TopLevelDestination.Home
     Route.Pregnancy, Route.BabyName, is Route.Week -> TopLevelDestination.Pregnancy
-    Route.Content, Route.Spirit, Route.Dhikr, Route.Daily, Route.Journal -> TopLevelDestination.Content
+    Route.Content, Route.Spirit, Route.Dhikr, Route.Daily -> TopLevelDestination.Content
     Route.HospitalBag, Route.Prenatal, Route.Guide -> null
     Route.Forum -> TopLevelDestination.Community
     Route.Profile, Route.ProfileEdit, Route.PregnancyDates, Route.Settings, Route.Account,
@@ -27,7 +27,8 @@ fun Route.mainTab(): TopLevelDestination? = when (this) {
     else -> null
 }
 
-fun activeTab(route: Route, dailyOrigin: Route? = null, bagOrigin: Route? = null, prenatalOrigin: Route? = null, guideOrigin: Route? = null): TopLevelDestination? {
+fun activeTab(route: Route, dailyOrigin: Route? = null, bagOrigin: Route? = null, prenatalOrigin: Route? = null, guideOrigin: Route? = null, journalOrigin: Route? = null): TopLevelDestination? {
+    if (route == Route.Journal) return journalOrigin?.mainTab() ?: TopLevelDestination.Home
     if (route == Route.Daily) return dailyOrigin?.mainTab() ?: TopLevelDestination.Content
     if (route == Route.HospitalBag) return bagOrigin?.mainTab() ?: TopLevelDestination.Home
     if (route == Route.Prenatal) return prenatalOrigin?.mainTab() ?: TopLevelDestination.Home
@@ -44,8 +45,8 @@ private fun tabOf(origin: Route?, bagOrigin: Route?, prenatalOrigin: Route?): To
     }
 }
 
-fun tabRoot(current: Route, tab: TopLevelDestination, dailyOrigin: Route? = null, bagOrigin: Route? = null, prenatalOrigin: Route? = null, guideOrigin: Route? = null): Route? {
-    if (activeTab(current, dailyOrigin, bagOrigin, prenatalOrigin, guideOrigin) == tab) return null
+fun tabRoot(current: Route, tab: TopLevelDestination, dailyOrigin: Route? = null, bagOrigin: Route? = null, prenatalOrigin: Route? = null, guideOrigin: Route? = null, journalOrigin: Route? = null): Route? {
+    if (activeTab(current, dailyOrigin, bagOrigin, prenatalOrigin, guideOrigin, journalOrigin) == tab) return null
     return when (tab) {
         TopLevelDestination.Home -> Route.Home
         TopLevelDestination.Pregnancy -> Route.Pregnancy
@@ -63,7 +64,8 @@ fun routeMemoryKey(route: Route): String = when (route) {
 fun shellBackTarget(route: Route): Route? = when (route) {
     Route.Pregnancy, Route.Content, Route.Spirit, Route.Profile, Route.Readings, Route.Story -> Route.Home
     is Route.Week, Route.BabyName -> Route.Home
-    Route.Daily, Route.Journal -> Route.Content
+    Route.Daily -> Route.Content
+    Route.Journal -> Route.Home
     Route.Dhikr -> Route.Spirit
     Route.Settings, Route.ProfileEdit, Route.PregnancyDates -> Route.Profile
     Route.Inbox -> Route.Notifications
