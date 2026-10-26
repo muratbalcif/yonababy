@@ -1009,7 +1009,7 @@
     <string name="loc_spiritlibrary_duayi_yenile">Refresh prayer</string>
     <string name="loc_spiritlibrary_ayeti_yenile">Refresh verse</string>
     <string name="loc_spiritlibrary_niyeti_yenile">Refresh intention</string>
-    <string name="loc_spiritlibrary_bugun_dusun_icerigini_yenile">Refresh today\\'s reflection</string>
+    <string name="loc_spiritlibrary_bugun_dusun_icerigini_yenile">Refresh today\'s reflection</string>
     <string name="loc_spiritlibrary_icerigi_yenile">Refresh content</string>
     <string name="loc_spiritlibrary_haftanin_duasi">Prayer of the week</string>
     <string name="loc_spiritlibrary_ilham_verici_yazi">Inspirational article</string>
@@ -1123,9 +1123,9 @@
     <string name="loc_journal_ilk_kalp_atisi">First heartbeat</string>
     <string name="loc_journal_ilk_hareket">First movement</string>
     <string name="loc_journal_ozel_gun">Special day</string>
-    <string name="loc_journal_doktor_ziyareti">Doctor\\'s visit</string>
+    <string name="loc_journal_doktor_ziyareti">Doctor\'s visit</string>
     <string name="loc_journalphoto_bugunun_ucretsiz_fotograf_hakki_kullanilabilir">Your free photo allowance is available today.</string>
-    <string name="loc_journalphoto_gunluk_ucretsiz_fotograf_hakkini_kullandin">You\\'ve used today\\'s free photo allowance.</string>
+    <string name="loc_journalphoto_gunluk_ucretsiz_fotograf_hakkini_kullandin">You\'ve used today\'s free photo allowance.</string>
     <string name="loc_journalphoto_bu_fotografi_eklemek_icin_bir_odullu_reklam_izle">Watch a rewarded ad to add this photo.</string>
     <string name="loc_journalphoto_reklami_tamamla_1_fotograf_ekleme_hakki_kazan">Complete the ad to earn 1 photo upload.</string>
     <string name="loc_journalphoto_bu_aniya_en_fazla_3_fotograf_ekleyebilirsin">You can add up to 3 photos to this memory.</string>
@@ -1165,7 +1165,7 @@
     <string name="loc_settingsscreens_gebelik_haftam_nasil_hesaplaniyor">How is my pregnancy week calculated?</string>
     <string name="loc_settingsscreens_gebelik_haftasi_uygulamaya_girdigin_gebelik_tarihine_gore_hesapla">Your pregnancy week is calculated using the pregnancy date you entered in the app. Your week and day are shown on the home screen and in the pregnancy card on your profile.</string>
     <string name="loc_settingsscreens_tahmini_dogum_tarihi_nasil_belirleniyor">How is my estimated due date determined?</string>
-    <string name="loc_settingsscreens_tahmini_dogum_tarihi_gebelik_bilgilerindeki_tarihten_hesaplanir_v">Your estimated due date is calculated from the date in your pregnancy information and shown on your profile\\'s pregnancy journey card.</string>
+    <string name="loc_settingsscreens_tahmini_dogum_tarihi_gebelik_bilgilerindeki_tarihten_hesaplanir_v">Your estimated due date is calculated from the date in your pregnancy information and shown on your profile\'s pregnancy journey card.</string>
     <string name="loc_settingsscreens_misafir_olarak_uygulamayi_kullanabilir_miyim">Can I use the app as a guest?</string>
     <string name="loc_settingsscreens_evet_hesap_olusturmadan_misafir_olarak_devam_edebilir_ve_temel_ge">Yes. You can continue as a guest without creating an account and use the basic pregnancy features. You can create an account later.</string>
     <string name="loc_settingsscreens_gebelik_bilgilerimi_degistirebilir_miyim">Can I change my pregnancy information?</string>
@@ -1183,7 +1183,7 @@
     <string name="loc_settingsscreens_yonababy_tibbi_danismanlik_verir_mi">Does YonaBaby provide medical advice?</string>
     <string name="loc_settingsscreens_hayir_yonababy_bir_saglik_hizmeti_veya_dini_otorite_degildir_uygu">No. YonaBaby is not a healthcare provider or religious authority. The information in the app does not replace professional medical care.</string>
     <string name="loc_settingsscreens_surum">Version %1$s</string>
-    <string name="loc_hometoday_bugunun_manevi_yolculugu_devamini_oku">Today\\'s spiritual journey, read more</string>
+    <string name="loc_hometoday_bugunun_manevi_yolculugu_devamini_oku">Today\'s spiritual journey, read more</string>
     <string name="loc_hometoday_bebegim">My baby %1$s 💗</string>
     <string name="loc_hometoday_doguma_hazirlik">Preparing for birth</string>
     <string name="loc_homelayout_hamilelik_haftasi">Pregnancy Week</string>

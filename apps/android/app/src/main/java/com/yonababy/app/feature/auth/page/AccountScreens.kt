@@ -68,7 +68,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import com.yonababy.core.designsystem.R
+import com.yonababy.app.R
+
 internal data class IntroSlide(
     @DrawableRes val art: Int,
     val title: String,
