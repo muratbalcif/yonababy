@@ -245,14 +245,14 @@ private fun AuthRoutes(state: UiState, model: AppViewModel) {
                 Route.Welcome, Route.Held -> WelcomeScreen(
                     state,
                     onIntro = model::openIntro,
-                    onStartGuest = model::openGuest,
+                    onStartGuest = model::continueAsGuest,
                     onLogin = model::openLogin,
                     onRetry = model::retrySession,
                     onAskRelease = model::askRelease,
                     onRelease = model::releaseSession,
                     onCancelRelease = model::cancelRelease,
                 )
-                Route.Intro -> IntroScreen(onGuest = model::openGuest, onRegister = model::openRegister)
+                Route.Intro -> IntroScreen(onGuest = model::continueAsGuest, onRegister = model::openRegister, busy = state.busy, error = state.error)
                 Route.Guest -> {
                     BackHandler(onBack = model::backToWelcome)
                     GuestScreen(state, onBack = model::backToWelcome, onContinue = model::continueAsGuest)

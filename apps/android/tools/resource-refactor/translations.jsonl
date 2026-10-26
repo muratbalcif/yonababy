@@ -271,7 +271,7 @@
 {"tr": "Misafir olarak devam et", "key": "continue_as_guest", "en": "Continue as a guest"}
 {"tr": "Misafir oturumu", "key": "guest_session", "en": "Guest session"}
 {"tr": "Misafir oturumu açık. E-posta, parola ve Google kaydı bu oturumda yok.", "key": "guest_session_open_session_has_no", "en": "The guest session is open. This session has no email, password, or Google record."}
-{"tr": "NUR sana bebeğinin haftalık gelişimini, günlük manevi içerikleri, forumdaki cevapları ve günlük gebelik içeriklerini zamanında hatırlatabilir.", "key": "nur_can_remind_time_babys_weekly", "en": "NUR can remind you, in time, of your baby's weekly development, daily spiritual readings, replies in the community, and daily pregnancy readings."}
+{"tr": "Yonababy sana bebeğinin haftalık gelişimini, günlük manevi içerikleri, forumdaki cevapları ve günlük gebelik içeriklerini zamanında hatırlatabilir.", "key": "nur_can_remind_time_babys_weekly", "en": "NUR can remind you, in time, of your baby's weekly development, daily spiritual readings, replies in the community, and daily pregnancy readings."}
 {"tr": "Nasıl hissediyorsun?", "key": "how_feeling", "en": "How are you feeling?"}
 {"tr": "Not, isteğe bağlı", "key": "note_optional", "en": "A note, optional"}
 {"tr": "Okuma ayarları", "key": "reading_settings", "en": "Reading settings"}

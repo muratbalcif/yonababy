@@ -12,13 +12,12 @@ class IntroSlidesTest {
                 R.drawable.onboarding_growth,
                 R.drawable.onboarding_spirit,
                 R.drawable.onboarding_journal,
-                R.drawable.onboarding_family,
             ),
             introSlides.map { it.art },
         )
-        val spouse = introSlides.last()
-        assertEquals("Bu yolculuk birlikte daha güzel 💕", spouse.title)
-        assertEquals(false, spouse.title.contains("Eşimi Davet Et"))
-        assertEquals(true, spouse.note.contains("eşinizle paylaşabilirsiniz"))
+        val journal = introSlides.last()
+        assertEquals("Anılarını sakla", journal.title)
+        assertEquals(false, journal.title.contains("Eşimi Davet Et"))
+        assertEquals(true, journal.note.contains("Profil"))
     }
 }

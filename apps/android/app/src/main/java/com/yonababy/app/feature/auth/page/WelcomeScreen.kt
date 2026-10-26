@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.auth.page
 
+import android.annotation.SuppressLint
 import com.yonababy.core.watchface.localization.localized
 
 import androidx.compose.ui.res.stringResource
@@ -14,6 +15,8 @@ import com.yonababy.core.designsystem.theme.BadgeLabel
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +27,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -31,6 +35,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -42,6 +47,7 @@ import com.yonababy.app.state.UiState
 import com.yonababy.app.ui.*
 
 
+@SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
 fun WelcomeScreen(
     state: UiState,
@@ -53,137 +59,117 @@ fun WelcomeScreen(
     onRelease: () -> Unit,
     onCancelRelease: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        Modifier
             .fillMaxSize()
             .background(Background)
-            .padding(horizontal = 24.dp),
     ) {
-
-
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1.2f),
-         ) {
-            Text(
-                text = localized("loc_welcomescreen_atla"), style = ButtonLabel,
-                color = Fuchsia,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(top = 8.dp).clickable(enabled = true){
-                        onLogin()
-                    }
-            )
-            WelcomeHero(modifier = Modifier.align(Alignment.BottomCenter))
-        }
-
-        Spacer(modifier = Modifier.padding(top = 16.dp))
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-
-            Text(
-                text = stringResource(R.string.journey_grows_together), style = ButtonLabel,
-                color = MutedInk,
-                letterSpacing = 0.8.sp
-            )
-
-            Text(
-                text = stringResource(R.string.ready_meet_miracle_carry), style = SectionTitle,
-                color = Ink
-            )
-
-            Text(
-                text = localized("loc_welcomescreen_gebelik_yolculugunu_hafta_hafta_kesfet") +
-                        localized("loc_welcomescreen_bebeginin_gelisimini_takip_et_guzel_anlarini") +
-                        localized("loc_welcomescreen_biriktir_ve_kendine_iyi_bak"),
-                style = Body,
-                color = MutedInk
-            )
-
-            state.error?.let { error ->
+        val imageHeight = if (maxHeight < 480.dp || LocalDensity.current.fontScale > 1.3f)
+            (maxHeight * 0.40f).coerceIn(
+                32.dp,
+                120.dp
+            ) else (maxHeight * 0.50f).coerceAtMost(600.dp)
+        val actionsMaxHeight = maxHeight * 0.6f
+        Column(Modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp)) {
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                if (state.route !is Route.Held) {
+                    androidx.compose.material3.TextButton(
+                        onClick = onStartGuest, enabled = !state.busy,
+                        modifier = Modifier.align(Alignment.End)
+                    ) { Text(localized("loc_welcomescreen_atla"), color = Fuchsia) }
+                }
+                WelcomeHero(Modifier
+                    .fillMaxWidth()
+                    .height(imageHeight))
                 Text(
-                    text = error, style = BodySmall,
-                    color = ErrorRed
+                    stringResource(R.string.onboarding_welcome_title),
+                    style = SectionTitle,
+                    color = Ink
                 )
+                Text(
+                    stringResource(R.string.onboarding_welcome_body),
+                    style = BodyLarge,
+                    color = MutedInk
+                )
+                state.error?.let { Text(it, style = BodySmall, color = ErrorRed) }
             }
-        }
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = actionsMaxHeight)
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = 12.dp)
+            ) {
+                if (state.route is Route.Held) {
 
-        Spacer(
-            modifier = Modifier.height(20.dp)
-        )
+                    PrimaryButton(
+                        label = stringResource(R.string.common_retry),
+                        enabled = !state.busy,
+                        onClick = onRetry,
+                    )
 
-        if (state.route is Route.Held) {
+                    Spacer(
+                        modifier = Modifier.height(4.dp)
+                    )
 
-            PrimaryButton(
-                label = stringResource(R.string.common_retry),
-                enabled = !state.busy,
-                onClick = onRetry,
-            )
+                    if (state.confirmRelease) {
 
-            Spacer(
-                modifier = Modifier.height(4.dp)
-            )
+                        ReleaseSessionCard()
 
-            if (state.confirmRelease) {
+                        PrimaryButton(
+                            label = stringResource(R.string.leave_session),
+                            enabled = !state.busy,
+                            onClick = onRelease,
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        SecondaryButton(
+                            label = stringResource(R.string.common_cancel),
+                            enabled = !state.busy,
+                            onClick = onCancelRelease,
+                        )
 
-                ReleaseSessionCard()
+                    } else {
 
-                PrimaryButton(
-                    label = stringResource(R.string.leave_session),
-                    enabled = !state.busy,
-                    onClick = onRelease,
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                SecondaryButton(
-                    label = stringResource(R.string.common_cancel),
-                    enabled = !state.busy,
-                    onClick = onCancelRelease,
-                )
+                        QuietLink(
+                            label = stringResource(R.string.leave_saved_session),
+                            enabled = !state.busy,
+                            onClick = onAskRelease,
+                        )
+                    }
 
-            } else {
+                } else {
 
-                QuietLink(
-                    label = stringResource(R.string.leave_saved_session),
-                    enabled = !state.busy,
-                    onClick = onAskRelease,
-                )
+                    PrimaryButton(
+                        label = stringResource(R.string.begin_journey),
+                        enabled = !state.busy,
+                        onClick = onIntro,
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+                    SecondaryButton(
+                        label = stringResource(R.string.already_have_account_sign),
+                        enabled = !state.busy,
+                        onClick = onLogin,
+                    )
+                    Spacer(modifier = Modifier.padding(bottom = 24.dp))
+
+                }
             }
-
-        } else {
-
-            PrimaryButton(
-                label = stringResource(R.string.begin_journey),
-                enabled = !state.busy,
-                onClick = onIntro,
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-            SecondaryButton(
-                label = stringResource(R.string.already_have_account_sign),
-                enabled = !state.busy,
-                onClick = onLogin,
-            )
-            Spacer(modifier = Modifier.padding(bottom = 24.dp))
-
         }
     }
 }
 
 @Composable
 private fun WelcomeHero(modifier: Modifier) {
-    Image(
-        painter = painterResource(R.drawable.welcome_hero),
-        contentDescription = stringResource(R.string.mother_baby),
-        modifier = modifier
-            .fillMaxWidth()
-
-            .padding(horizontal = 8.dp),
-        contentScale = ContentScale.FillWidth
-    )
+    OnboardingArt(R.drawable.welcome_hero, stringResource(R.string.mother_baby), modifier)
 }
 
 @Composable
@@ -204,7 +190,8 @@ private fun ReleaseSessionCard() {
 
         Text(
             text = localized("loc_welcomescreen_oturumu_birakirsan_yalnizca_bu_cihazdaki") +
-                    localized("loc_welcomescreen_oturum_silinir_sunucudaki_hesabin_silinmez"), style = BodySmall,
+                    localized("loc_welcomescreen_oturum_silinir_sunucudaki_hesabin_silinmez"),
+            style = BodySmall,
             color = MutedInk
         )
     }

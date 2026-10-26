@@ -354,7 +354,7 @@
     <string name="loading_notifications">Bildirimler yükleniyor</string>
     <string name="notifications_could_not_loaded">Bildirimler yüklenemedi</string>
     <string name="follow_journey_notifications">Bildirimlerle yolculuğunu takip et</string>
-    <string name="nur_can_remind_time_babys_weekly">NUR sana bebeğinin haftalık gelişimini, günlük manevi içerikleri, forumdaki cevapları ve günlük gebelik içeriklerini zamanında hatırlatabilir.</string>
+    <string name="nur_can_remind_time_babys_weekly">Yonababy sana bebeğinin haftalık gelişimini, günlük manevi içerikleri, forumdaki cevapları ve günlük gebelik içeriklerini zamanında hatırlatabilir.</string>
     <string name="turn_notifications">Bildirimleri Aç</string>
     <string name="not_now">Şimdilik Değil</string>
     <string name="notification_permission_off_hear_nur_turn">Bildirim izni kapalı. NUR\'dan bildirim alabilmek için cihaz ayarlarından bildirimleri açmalısın.</string>
@@ -1017,14 +1017,14 @@
     <string name="loc_welcomescreen_bebeginin_gelisimini_hafta_hafta_takip_et">"Bebeğinin gelişimini hafta hafta takip et"</string>
     <string name="loc_welcomescreen_guzel_anlarini_sakla">"Güzel anlarını sakla"</string>
     <string name="loc_welcomescreen_devam_ediliyor">"Devam ediliyor"</string>
-    <string name="loc_accountscreens_hafta_hafta_bebeginin_gelisimini_takip_et">"Hafta hafta bebeğinin gelişimini takip et"</string>
-    <string name="loc_accountscreens_bebeginin_buyume_surecini_anlasilir_ve_guvenilir_bilgilerle_kesfe">"Bebeğinin büyüme sürecini anlaşılır ve güvenilir bilgilerle keşfet."</string>
+    <string name="loc_accountscreens_hafta_hafta_bebeginin_gelisimini_takip_et">Hafta hafta yanında</string>
+    <string name="loc_accountscreens_bebeginin_buyume_surecini_anlasilir_ve_guvenilir_bilgilerle_kesfe">Bebeğinin gelişimini haftana uygun bilgilerle takip et.</string>
     <string name="loc_accountscreens_gebelik_ve_bebek_gelisimini_gosteren_cizim">"Gebelik ve bebek gelişimini gösteren çizim"</string>
-    <string name="loc_accountscreens_manevi_yolculuguna_eslik_eden_icerikler">"Manevi yolculuğuna eşlik eden içerikler"</string>
-    <string name="loc_accountscreens_istege_bagli_manevi_icerik_bu_yolculukta_yaninda_durabilir">"İsteğe bağlı manevi içerik, bu yolculukta yanında durabilir."</string>
+    <string name="loc_accountscreens_manevi_yolculuguna_eslik_eden_icerikler">Dilersen manevi bir eşlik</string>
+    <string name="loc_accountscreens_istege_bagli_manevi_icerik_bu_yolculukta_yaninda_durabilir">Kaynaklı dua ve manevi içerikleri istediğin zaman keşfet.</string>
     <string name="loc_accountscreens_manevi_icerikleri_gosteren_cizim">"Manevi içerikleri gösteren çizim"</string>
-    <string name="loc_accountscreens_guzel_anlarini_biriktir">"Güzel anlarını biriktir"</string>
-    <string name="loc_accountscreens_ani_defterinde_bu_yolculugun_senin_icin_degerli_anlarini_saklayab">"Anı defterinde bu yolculuğun senin için değerli anlarını saklayabilirsin."</string>
+    <string name="loc_accountscreens_guzel_anlarini_biriktir">Anılarını sakla</string>
+    <string name="loc_accountscreens_ani_defterinde_bu_yolculugun_senin_icin_degerli_anlarini_saklayab">Notlarını ve fotoğraflarını sana özel anı defterinde biriktir.</string>
     <string name="loc_accountscreens_ani_defterini_gosteren_cizim">"Anı defterini gösteren çizim"</string>
     <string name="loc_accountscreens_bu_yolculuk_birlikte_daha_guzel">"Bu yolculuk birlikte daha güzel 💕"</string>
     <string name="loc_accountscreens_bebeginizin_gelisimini_ozel_anlarinizi_ve_gebelik_yolculugunuzu_e">"Bebeğinizin gelişimini, özel anlarınızı ve gebelik yolculuğunuzu eşinizle birlikte takip edebilirsiniz."</string>
@@ -1370,4 +1370,7 @@
     <string name="journal_character_count">%1$d / 4000</string>
     <string name="journal_title_limit">Başlık en fazla 120 karakter olabilir.</string>
     <string name="journal_timeline_title">Anne Günlüğüm</string>
+    <string name="onboarding_welcome_title">Birlikte, hafta hafta</string>
+    <string name="onboarding_welcome_body">Bebeğinin gelişimini takip et, anılarını sakla.</string>
+    <string name="onboarding_spouse_note">Eşini daha sonra Profil &gt; Eşimi Davet Et bölümünden davet edebilirsin.</string>
 </resources>

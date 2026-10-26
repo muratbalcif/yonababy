@@ -14,6 +14,20 @@ import com.yonababy.app.state.UiState
 import com.yonababy.app.ui.*
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
@@ -47,6 +61,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -81,55 +96,58 @@ internal val introSlides get() = listOf(
         localized("loc_accountscreens_guzel_anlarini_biriktir"),
         localized("loc_accountscreens_ani_defterinde_bu_yolculugun_senin_icin_degerli_anlarini_saklayab"),
         localized("loc_accountscreens_ani_defterini_gosteren_cizim"),
+        localized("onboarding_spouse_note"),
     ),
-    IntroSlide(
-        R.drawable.onboarding_family,
-        localized("loc_accountscreens_bu_yolculuk_birlikte_daha_guzel"),
-        localized("loc_accountscreens_bebeginizin_gelisimini_ozel_anlarinizi_ve_gebelik_yolculugunuzu_e"),
-        localized("loc_accountscreens_anne_ve_esi"),
-        localized("loc_accountscreens_dilediginiz_zaman_profil_esimi_davet_et_bolumunden_esinizi_davet_"),
-    ),
+
 )
 
-@SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
-fun IntroScreen(onGuest: () -> Unit, onRegister: () -> Unit) {
+fun IntroScreen(onGuest: () -> Unit, onRegister: () -> Unit, busy: Boolean = false, error: String? = null) {
     var index by rememberSaveable { mutableIntStateOf(0) }
-    val slide = introSlides[index]
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val imageHeight = maxHeight / 2
+    val current = index.coerceIn(0, introSlides.lastIndex)
+    val slide = introSlides[current]
+    val pageLabel = stringResource(R.string.loc_accountscreens_, current + 1, introSlides.size)
+    BoxWithConstraints(Modifier.fillMaxSize().background(Background)) {
+        val compact = maxHeight < 480.dp || LocalDensity.current.fontScale > 1.3f
+        val imageHeight = if (compact) (maxHeight * 0.24f).coerceAtMost(250.dp)
+            else (maxHeight * 0.44f).coerceAtMost(400.dp)
         Column(Modifier.fillMaxSize()) {
-            Text(
-                text = localized("loc_welcomescreen_atla"),
-                style = ButtonLabel,
-                color = Fuchsia,
-                modifier = Modifier
-                    .padding(top = 8.dp, start = 16.dp, end = 16.dp)
-                    .clickable { onGuest() },
-            )
-            WelcomeHero(
-                slide,
-                Modifier
-                    .padding(horizontal = 16.dp)
-                    .fillMaxWidth()
-                    .height(imageHeight),
-            )
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(slide.title, style = SectionTitle, color = Ink)
-                Text(slide.body, style = BodySmall, color = MutedInk)
-                if (slide.note.isNotEmpty()) {
-                    Text(slide.note, style = BodySmall, color = Ink)
+            androidx.compose.material3.TextButton(onClick = onGuest, enabled = !busy,
+                modifier = Modifier.align(Alignment.End).padding(horizontal = 16.dp)) {
+                Text(localized("loc_welcomescreen_atla"), color = Fuchsia)
+            }
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val viewport = maxHeight
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = viewport).padding(horizontal = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    OnboardingArt(slide.art, slide.description, Modifier.fillMaxWidth().height(imageHeight))
+                    Spacer(Modifier.height(24.dp))
+                    Text(slide.title, style = SectionTitle, color = Ink, textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(10.dp))
+                    Text(slide.body, style = BodySmall, color = MutedInk, textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth())
+                    if (slide.note.isNotEmpty()) {
+                        Spacer(Modifier.height(10.dp))
+                        Text(slide.note, style = BodySmall, color = MutedInk, textAlign = TextAlign.Center)
+                    }
+                    error?.let { Text(it, style = BodySmall, color = ErrorRed, textAlign = TextAlign.Center) }
+                    Spacer(Modifier.height(12.dp))
                 }
-                Text(stringResource(R.string.loc_accountscreens_, index + 1, introSlides.size), style = BodySmall, color = MutedInk)
-                PrimaryButton(if (index == introSlides.lastIndex) localized("loc_accountscreens_basla") else localized("loc_accountscreens_ileri")) {
-                    if (index == introSlides.lastIndex) onGuest() else index += 1
+            }
+            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier.clearAndSetSemantics { contentDescription = pageLabel }) {
+                    repeat(introSlides.size) { page ->
+                        Box(Modifier.width(if (page == current) 18.dp else 6.dp).height(6.dp)
+                            .clip(CircleShape).background(if (page == current) Fuchsia else Fuchsia.copy(alpha = 0.20f)))
+                    }
+                }
+                Box(Modifier.fillMaxWidth().clip(CircleShape)) {
+                    PrimaryButton(if (current == introSlides.lastIndex) localized("loc_accountscreens_basla") else localized("loc_accountscreens_ileri"), enabled = !busy) {
+                        if (current == introSlides.lastIndex) onGuest() else index = current + 1
+                    }
                 }
             }
         }
@@ -137,15 +155,23 @@ fun IntroScreen(onGuest: () -> Unit, onRegister: () -> Unit) {
 }
 
 @Composable
-private fun WelcomeHero(slide: IntroSlide, modifier: Modifier) {
-    Image(
-        painter = painterResource(slide.art),
-        contentDescription = slide.description,
-        modifier = modifier
-            .clip(RoundedCornerShape(28.dp))
-            .border(1.dp, FuchsiaWash, RoundedCornerShape(28.dp)),
-        contentScale = ContentScale.Crop
-    )
+internal fun OnboardingArt(@DrawableRes art: Int, description: String, modifier: Modifier = Modifier) {
+    val painter = painterResource(art)
+    val intrinsic = painter.intrinsicSize
+    val ratio = (intrinsic.width / intrinsic.height).takeIf { it.isFinite() && it > 0 } ?: 1f
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val artWidth = minOf(maxWidth, maxHeight * ratio)
+        Image(painter = painter, contentDescription = description, contentScale = ContentScale.Fit,
+            modifier = Modifier.size(artWidth, artWidth / ratio)
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    drawRect(Brush.horizontalGradient(0f to Color.Transparent, 0.08f to Color.Black,
+                        0.92f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+                    drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.08f to Color.Black,
+                        0.88f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+                })
+    }
 }
 
 @Composable
