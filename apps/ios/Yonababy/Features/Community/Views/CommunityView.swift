@@ -284,8 +284,8 @@ struct CommunityView: View {
                                 Task { await list.more(guest: guest) }
                             }
                         }
-                    if list.tab == .latest, ads.bannerVisible, ads.showsForumBanner(index: index) {
-                        BannerAdView(unitID: ads.bannerUnitID)
+                    if list.tab == .latest, ads.nativeVisible, ads.showsForumBanner(index: index) {
+                        NativeAdSlot(unitID: ads.nativeUnitID(for: "forum"), visible: ads.nativeVisible, placement: "forum")
                     }
                 }
                 if let notice = list.notice, !list.items.isEmpty {

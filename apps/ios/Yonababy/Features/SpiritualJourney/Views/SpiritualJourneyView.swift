@@ -40,7 +40,7 @@ struct SpiritualJourneyView: View {
                     ForEach(Array(spirit.stops.enumerated()), id: \.element.id) { index, stop in
                         stopCard(stop)
                         if shell.ads.showsNative(after: index + 1, placement: "spiritual") {
-                            NativeAdSlot(unitID: shell.ads.nativeUnitID, visible: shell.ads.nativeVisible, placement: "spiritual")
+                            NativeAdSlot(unitID: shell.ads.nativeUnitID(for: "spiritual"), visible: shell.ads.nativeVisible, placement: "spiritual")
                         }
                     }
                 }
@@ -48,21 +48,6 @@ struct SpiritualJourneyView: View {
                     Text(refreshNotice)
                         .font(YonababyFont.bodySmall)
                         .foregroundStyle(YonababyColor.error)
-                }
-                Text(L10n.spiritualjourneyviewDogumaHazirlik)
-                    .font(YonababyFont.cardTitle)
-                    .foregroundStyle(YonababyColor.ink)
-                    .accessibilityAddTraits(.isHeader)
-                Button(L10n.hospitalbagviewDogumCantam) { shell.openBag() }
-                    .font(YonababyFont.button)
-                    .frame(minHeight: 48)
-                    .accessibilityLabel(L10n.spiritualjourneyviewDogumaHazirlikDogumCantam)
-                Button(L10n.spiritualjourneyviewZikirmatik) { shell.dhikrOpen = true }
-                    .font(YonababyFont.bodySmall)
-                    .frame(minHeight: 44, alignment: .leading)
-                    .foregroundStyle(YonababyColor.muted)
-                if shell.ads.bannerVisible, !keyboard.visible {
-                    BannerAdView(unitID: shell.ads.bannerUnitID)
                 }
                 if spirit.page == nil, let notice = spirit.notice {
                     Text(notice)

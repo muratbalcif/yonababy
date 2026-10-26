@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.yonababy.app.R
 import com.yonababy.app.feature.pregnancy.model.WeekFruit
+import com.yonababy.app.ui.Fuchsia
 import com.yonababy.app.ui.FuchsiaWash
 import com.yonababy.app.ui.TextPrimary
 import com.yonababy.app.ui.TextSecondary
@@ -27,22 +28,21 @@ import com.yonababy.core.designsystem.theme.BodySmall
 import com.yonababy.core.designsystem.theme.CardTitle
 
 @Composable
-internal fun WeekFruitCard(fruit: WeekFruit) {
+internal fun WeekFruitCard(fruit: WeekFruit, week: Int) {
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(FuchsiaWash)
             .semantics(mergeDescendants = true) {}.padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Image(painterResource(fruitDrawable(fruit.assetName)), contentDescription = null, modifier = Modifier.size(88.dp))
+            Image(painterResource(fruitDrawable(fruit.assetName)), contentDescription = null, modifier = Modifier.size(88.dp).background(FuchsiaWash))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.week_fruit_heading), style = BodySmall, color = TextSecondary)
+                Text(stringResource(R.string.week_fruit_heading), style = BodySmall, color = Fuchsia)
                 Text(fruit.name, style = CardTitle, color = TextPrimary)
                 Text(stringResource(R.string.week_fruit_comparison), style = BodySmall, color = TextSecondary)
             }
         }
-        Text(stringResource(R.string.week_fruit_disclaimer), style = BodySmall, color = TextSecondary)
-    }
+     }
 }
 
 private fun fruitDrawable(assetName: String): Int = when (assetName) {

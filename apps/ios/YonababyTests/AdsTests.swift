@@ -146,10 +146,44 @@ final class AdsPolicyTests: XCTestCase {
         let testAppOnly = AdConfiguration(appID: AdTestUnits.app, banner: "real", interstitial: "real", rewarded: "real", native: "real", usesTestUnits: false)
         XCTAssertFalse(testAppOnly.canStartSDK)
     }
+
+    func testNativeUnitsFollowThePageAndUnknownPagesUseHome() {
+        let configuration = AdConfiguration.release
+        XCTAssertEqual(configuration.nativeUnitID(for: "home"), AdReleaseUnits.homeNative)
+        XCTAssertEqual(configuration.nativeUnitID(for: "baby"), AdReleaseUnits.babyDevelopNative)
+        XCTAssertEqual(configuration.nativeUnitID(for: "spiritual"), AdReleaseUnits.spiritualNative)
+        XCTAssertEqual(configuration.nativeUnitID(for: "forum"), AdReleaseUnits.forumNative)
+        XCTAssertEqual(configuration.nativeUnitID(for: "unknown"), AdReleaseUnits.homeNative)
+        XCTAssertEqual(configuration.banner, AdReleaseUnits.banner)
+        XCTAssertEqual(configuration.interstitial, AdReleaseUnits.interstitial)
+        XCTAssertEqual(configuration.rewarded, AdReleaseUnits.rewarded)
+    }
+
+    func testDebugUsesTestNativeUnitsOnEveryPage() {
+        for page in ["home", "baby", "spiritual", "forum", "unknown"] {
+            XCTAssertEqual(AdConfiguration.current.nativeUnitID(for: page), AdTestUnits.native)
+        }
+    }
+
+    func testMissingPageUnitMakesReleaseConfigurationUnready() {
+        var configuration = AdConfiguration.release
+        XCTAssertTrue(configuration.unitsReady)
+        configuration.nativeUnits["spiritual"] = ""
+        XCTAssertFalse(configuration.unitsReady)
+    }
 }
 
 @MainActor
 final class AdManagerTests: XCTestCase {
+    func testManagerPassesTheRequestedPageToUnitSelection() {
+        var configuration = AdConfiguration.current
+        configuration.nativeUnits = ["home": "home-unit", "spiritual": "spiritual-unit"]
+        let ads = readyAds(client: ScriptFullScreen(interstitialReady: false, rewardedReady: false), configuration: configuration)
+        XCTAssertEqual(ads.nativeUnitID(for: "home"), "home-unit")
+        XCTAssertEqual(ads.nativeUnitID(for: "spiritual"), "spiritual-unit")
+        XCTAssertEqual(ads.nativeUnitID(for: "unknown"), configuration.native)
+    }
+
     func testMissingConfigurationKeepsTheAppAdFree() async {
         let client = ScriptFullScreen(interstitialReady: true, rewardedReady: true)
         let ads = readyAds(client: client, configuration: AdConfiguration(appID: "", banner: "", interstitial: "", rewarded: "", native: "", usesTestUnits: false))

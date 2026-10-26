@@ -18,7 +18,7 @@ struct HomeView: View {
                     ForEach(Array(cards.enumerated()), id: \.offset) { index, card in
                         card
                         if shell.ads.showsNative(after: index + 1, placement: "home") {
-                            NativeAdSlot(unitID: shell.ads.nativeUnitID, visible: shell.ads.nativeVisible, placement: "home")
+                            NativeAdSlot(unitID: shell.ads.nativeUnitID(for: "home"), visible: shell.ads.nativeVisible, placement: "home")
                         }
                     }
                 }

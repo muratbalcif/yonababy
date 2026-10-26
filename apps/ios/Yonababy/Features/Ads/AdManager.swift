@@ -7,7 +7,7 @@ protocol AdServing: AnyObject {
     var nativeVisible: Bool { get }
     var privacyOptions: Bool { get }
     var bannerUnitID: String { get }
-    var nativeUnitID: String { get }
+    func nativeUnitID(for placement: String) -> String
     func bind(userId: String)
     func markNavigationReady()
     func scene(active: Bool, now: Date)
@@ -140,7 +140,7 @@ final class QuietAds: AdServing {
     var nativeVisible: Bool { false }
     var privacyOptions: Bool { false }
     var bannerUnitID: String { "" }
-    var nativeUnitID: String { "" }
+    func nativeUnitID(for placement: String) -> String { "" }
     func bind(userId: String) {}
     func markNavigationReady() {}
     func scene(active: Bool, now: Date) {}
@@ -183,7 +183,7 @@ final class AdManager: AdServing {
     private var settingsSync: AdsSettingsSync?
 
     var bannerUnitID: String { configuration.banner }
-    var nativeUnitID: String { configuration.native }
+    func nativeUnitID(for placement: String) -> String { configuration.nativeUnitID(for: placement) }
 
     init(
         store: any AdCountStoring,

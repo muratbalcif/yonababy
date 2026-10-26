@@ -221,7 +221,7 @@ struct BabyView: View {
             noteCard(title: L10n.babyviewBebekteBuHafta, lines: weekParagraphs(page?.content?.babyDevelopment ?? ""), empty: nil, footnote: page?.content?.summary?.nilIfEmpty)
         }
         if developmentShown, shell.ads.showsNative(after: 2, placement: "baby") {
-            NativeAdSlot(unitID: shell.ads.nativeUnitID, visible: shell.ads.nativeVisible, placement: "baby")
+            NativeAdSlot(unitID: shell.ads.nativeUnitID(for: "baby"), visible: shell.ads.nativeVisible, placement: "baby")
         }
         BabyWorldCard(
             babyName: home.board?.babyName,

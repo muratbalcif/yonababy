@@ -1,10 +1,11 @@
 <resources>
     <string name="app_name">Yonababy</string>
+
     <string name="notifications">Bildirimler</string>
     <string name="important_notifications">Önemli bildirimler</string>
     <string name="my_journal">Anne Günlüğüm</string>
     <string name="gentle_moments_journey_live_here">Bu yolculuğun güzel anları burada.</string>
-    <string name="add_new_memory">+  Yeni anı ekle</string>
+    <string name="add_new_memory">+ Yeni anı ekle</string>
     <string name="memories_stay_guest_account_if_create">Anılar bu misafir hesabında durur. Hesabını oluşturursan aynı kayıtlar kalır. Başka bir hesapla giriş bu anıları taşımaz.</string>
     <string name="common_retry">Tekrar dene</string>
     <string name="do_not_have_memory_yet">Henüz bir anın yok.</string>
@@ -1373,4 +1374,19 @@
     <string name="onboarding_welcome_title">Birlikte, hafta hafta</string>
     <string name="onboarding_welcome_body">Bebeğinin gelişimini takip et, anılarını sakla.</string>
     <string name="onboarding_spouse_note">Eşini daha sonra Profil &gt; Eşimi Davet Et bölümünden davet edebilirsin.</string>
+    <string name="journal_inspiration_title">Yazmaya ilham al</string>
+    <string name="journal_inspiration_hint">Bir başlangıç seç, kendi kelimelerinle devam et.</string>
+    <string name="journal_inspiration_letter">Bebeğime not</string>
+    <string name="journal_inspiration_feelings">Bugünkü duygularım</string>
+    <string name="journal_inspiration_photo">Fotoğrafın hikâyesi</string>
+    <string name="journal_inspiration_next">Başka öneri</string>
+    <string name="journal_inspiration_insert">Metne ekle</string>
+    <string name="journal_inspiration_limit">Öneri eklenemedi. Anı metni en fazla 4.000 karakter olabilir. Yazdıkların korunuyor.</string>
+    <string name="journal_photo_watch_add">Reklam izle, fotoğraf ekle</string>
+    <string name="journal_photo_ad_title">Bir fotoğraf daha ekle</string>
+    <string name="journal_photo_ad_message">Bu anıya ikinci ve sonraki fotoğrafları eklemek için bir ödüllü reklam izlemen gerekir. Reklamı tamamladıktan sonra bir fotoğraf seçebilirsin. Devam etmek ister misin?</string>
+    <string name="week_fruit_heading">Bu haftanın benzetmesi</string>
+    <string name="week_fruit_comparison">Bebeğin bu hafta yaklaşık bu büyüklükte.</string>
+    <string name="week_fruit_disclaimer">Çizim temsilidir ve gerçek boyutta değildir. Benzetme tıbbi ölçüm veya gelişim değerlendirmesi değildir.</string>
+
 </resources>

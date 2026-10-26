@@ -68,8 +68,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.yonababy.app.R
+import com.yonababy.core.designsystem.R
 internal data class IntroSlide(
     @DrawableRes val art: Int,
     val title: String,
@@ -78,74 +77,141 @@ internal data class IntroSlide(
     val note: String = "",
 )
 
-internal val introSlides get() = listOf(
-    IntroSlide(
-        R.drawable.onboarding_growth,
-        localized("loc_accountscreens_hafta_hafta_bebeginin_gelisimini_takip_et"),
-        localized("loc_accountscreens_bebeginin_buyume_surecini_anlasilir_ve_guvenilir_bilgilerle_kesfe"),
-        localized("loc_accountscreens_gebelik_ve_bebek_gelisimini_gosteren_cizim"),
-    ),
-    IntroSlide(
-        R.drawable.onboarding_spirit,
-        localized("loc_accountscreens_manevi_yolculuguna_eslik_eden_icerikler"),
-        localized("loc_accountscreens_istege_bagli_manevi_icerik_bu_yolculukta_yaninda_durabilir"),
-        localized("loc_accountscreens_manevi_icerikleri_gosteren_cizim"),
-    ),
-    IntroSlide(
-        R.drawable.onboarding_journal,
-        localized("loc_accountscreens_guzel_anlarini_biriktir"),
-        localized("loc_accountscreens_ani_defterinde_bu_yolculugun_senin_icin_degerli_anlarini_saklayab"),
-        localized("loc_accountscreens_ani_defterini_gosteren_cizim"),
-        localized("onboarding_spouse_note"),
-    ),
+internal val introSlides
+    get() = listOf(
+        IntroSlide(
+            R.drawable.onboarding_growth,
+            localized("loc_accountscreens_hafta_hafta_bebeginin_gelisimini_takip_et"),
+            localized("loc_accountscreens_bebeginin_buyume_surecini_anlasilir_ve_guvenilir_bilgilerle_kesfe"),
+            localized("loc_accountscreens_gebelik_ve_bebek_gelisimini_gosteren_cizim"),
+        ),
+        IntroSlide(
+            R.drawable.onboarding_spirit,
+            localized("loc_accountscreens_manevi_yolculuguna_eslik_eden_icerikler"),
+            localized("loc_accountscreens_istege_bagli_manevi_icerik_bu_yolculukta_yaninda_durabilir"),
+            localized("loc_accountscreens_manevi_icerikleri_gosteren_cizim"),
+        ),
+        IntroSlide(
+            R.drawable.onboarding_journal,
+            localized("loc_accountscreens_guzel_anlarini_biriktir"),
+            localized("loc_accountscreens_ani_defterinde_bu_yolculugun_senin_icin_degerli_anlarini_saklayab"),
+            localized("loc_accountscreens_ani_defterini_gosteren_cizim"),
+            localized("onboarding_spouse_note"),
+        ),
 
-)
+        )
 
+@SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
-fun IntroScreen(onGuest: () -> Unit, onRegister: () -> Unit, busy: Boolean = false, error: String? = null) {
+fun IntroScreen(
+    onGuest: () -> Unit,
+    onRegister: () -> Unit,
+    busy: Boolean = false,
+    error: String? = null
+) {
     var index by rememberSaveable { mutableIntStateOf(0) }
     val current = index.coerceIn(0, introSlides.lastIndex)
     val slide = introSlides[current]
     val pageLabel = stringResource(R.string.loc_accountscreens_, current + 1, introSlides.size)
-    BoxWithConstraints(Modifier.fillMaxSize().background(Background)) {
+    BoxWithConstraints(Modifier
+        .fillMaxSize()
+        .background(Background)) {
         val compact = maxHeight < 480.dp || LocalDensity.current.fontScale > 1.3f
         val imageHeight = if (compact) (maxHeight * 0.24f).coerceAtMost(250.dp)
-            else (maxHeight * 0.44f).coerceAtMost(400.dp)
+        else (maxHeight * 0.44f).coerceAtMost(400.dp)
         Column(Modifier.fillMaxSize()) {
-            androidx.compose.material3.TextButton(onClick = onGuest, enabled = !busy,
-                modifier = Modifier.align(Alignment.End).padding(horizontal = 16.dp)) {
+            androidx.compose.material3.TextButton(
+                onClick = onGuest, enabled = !busy,
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .padding(horizontal = 16.dp)
+            ) {
                 Text(localized("loc_welcomescreen_atla"), color = Fuchsia)
             }
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            BoxWithConstraints(Modifier
+                .weight(1f)
+                .fillMaxWidth()) {
                 val viewport = maxHeight
-                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = viewport).padding(horizontal = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    OnboardingArt(slide.art, slide.description, Modifier.fillMaxWidth().height(imageHeight))
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = viewport)
+                        .padding(horizontal = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    OnboardingArt(
+                        slide.art,
+                        slide.description,
+                        Modifier
+                            .fillMaxWidth()
+                            .height(imageHeight)
+                    )
                     Spacer(Modifier.height(24.dp))
-                    Text(slide.title, style = SectionTitle, color = Ink, textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth())
+                    Text(
+                        slide.title,
+                        style = SectionTitle,
+                        color = Ink,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     Spacer(Modifier.height(10.dp))
-                    Text(slide.body, style = BodySmall, color = MutedInk, textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth())
+                    Text(
+                        slide.body,
+                        style = BodySmall,
+                        color = MutedInk,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     if (slide.note.isNotEmpty()) {
                         Spacer(Modifier.height(10.dp))
-                        Text(slide.note, style = BodySmall, color = MutedInk, textAlign = TextAlign.Center)
+                        Text(
+                            slide.note,
+                            style = BodySmall,
+                            color = MutedInk,
+                            textAlign = TextAlign.Center
+                        )
                     }
-                    error?.let { Text(it, style = BodySmall, color = ErrorRed, textAlign = TextAlign.Center) }
+                    error?.let {
+                        Text(
+                            it,
+                            style = BodySmall,
+                            color = ErrorRed,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                     Spacer(Modifier.height(12.dp))
                 }
             }
-            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp),
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
                     modifier = Modifier.clearAndSetSemantics { contentDescription = pageLabel }) {
                     repeat(introSlides.size) { page ->
-                        Box(Modifier.width(if (page == current) 18.dp else 6.dp).height(6.dp)
-                            .clip(CircleShape).background(if (page == current) Fuchsia else Fuchsia.copy(alpha = 0.20f)))
+                        Box(
+                            Modifier
+                                .width(if (page == current) 18.dp else 6.dp)
+                                .height(6.dp)
+                                .clip(CircleShape)
+                                .background(if (page == current) Fuchsia else Fuchsia.copy(alpha = 0.20f))
+                        )
                     }
                 }
-                Box(Modifier.fillMaxWidth().clip(CircleShape)) {
-                    PrimaryButton(if (current == introSlides.lastIndex) localized("loc_accountscreens_basla") else localized("loc_accountscreens_ileri"), enabled = !busy) {
+                Box(Modifier
+                    .fillMaxWidth()
+                    .clip(CircleShape)) {
+                    PrimaryButton(
+                        if (current == introSlides.lastIndex) localized("loc_accountscreens_basla") else localized(
+                            "loc_accountscreens_ileri"
+                        ), enabled = !busy
+                    ) {
                         if (current == introSlides.lastIndex) onGuest() else index = current + 1
                     }
                 }
@@ -154,22 +220,37 @@ fun IntroScreen(onGuest: () -> Unit, onRegister: () -> Unit, busy: Boolean = fal
     }
 }
 
+@SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
-internal fun OnboardingArt(@DrawableRes art: Int, description: String, modifier: Modifier = Modifier) {
+internal fun OnboardingArt(
+    @DrawableRes art: Int,
+    description: String,
+    modifier: Modifier = Modifier
+) {
     val painter = painterResource(art)
     val intrinsic = painter.intrinsicSize
     val ratio = (intrinsic.width / intrinsic.height).takeIf { it.isFinite() && it > 0 } ?: 1f
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val artWidth = minOf(maxWidth, maxHeight * ratio)
-        Image(painter = painter, contentDescription = description, contentScale = ContentScale.Fit,
-            modifier = Modifier.size(artWidth, artWidth / ratio)
+        Image(
+            painter = painter, contentDescription = description, contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .size(artWidth, artWidth / ratio)
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawContent()
-                    drawRect(Brush.horizontalGradient(0f to Color.Transparent, 0.08f to Color.Black,
-                        0.92f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
-                    drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.08f to Color.Black,
-                        0.88f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+                    drawRect(
+                        Brush.horizontalGradient(
+                            0f to Color.Transparent, 0.08f to Color.Black,
+                            0.92f to Color.Black, 1f to Color.Transparent
+                        ), blendMode = BlendMode.DstIn
+                    )
+                    drawRect(
+                        Brush.verticalGradient(
+                            0f to Color.Transparent, 0.08f to Color.Black,
+                            0.88f to Color.Black, 1f to Color.Transparent
+                        ), blendMode = BlendMode.DstIn
+                    )
                 })
     }
 }
@@ -187,14 +268,17 @@ fun CredentialsScreen(
     onCompleteGoogle: (String, String) -> Unit,
 ) {
     val copyCommonBack = stringResource(R.string.common_back)
-    val copyGuestRecordLinkedAccountDataStays1 = stringResource(R.string.guest_record_linked_account_data_stays)
-    val copySigningExistingAccountDoesNotMove2 = stringResource(R.string.signing_existing_account_does_not_move)
+    val copyGuestRecordLinkedAccountDataStays1 =
+        stringResource(R.string.guest_record_linked_account_data_stays)
+    val copySigningExistingAccountDoesNotMove2 =
+        stringResource(R.string.signing_existing_account_does_not_move)
     val copyCommonGivenName3 = stringResource(R.string.common_given_name)
     val copyCommonFamilyName4 = stringResource(R.string.common_family_name)
     val copyEmailAddress5 = stringResource(R.string.email_address)
     val copyPassword6 = stringResource(R.string.password)
     val copyPasswordAgain7 = stringResource(R.string.password_again)
-    val copyAtLeast12CharactersUsingBoth8 = stringResource(R.string.at_least_12_characters_using_both)
+    val copyAtLeast12CharactersUsingBoth8 =
+        stringResource(R.string.at_least_12_characters_using_both)
     val copyForgotMyPassword9 = stringResource(R.string.forgot_my_password)
     val copyContinueAsGuest10 = stringResource(R.string.continue_as_guest)
     var given by rememberSaveable { mutableStateOf("") }
@@ -217,20 +301,37 @@ fun CredentialsScreen(
             QuietLink(copyCommonBack, enabled = !state.busy, onClick = onBack)
         }
         if (login) {
-            Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.clip(RoundedCornerShape(28.dp)).background(FuchsiaWash).padding(20.dp)) {
-                    Text(stringResource(R.string.loc_accountscreens__2), style = HeroTitle, color = Fuchsia)
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp, bottom = 6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(FuchsiaWash)
+                        .padding(20.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.loc_accountscreens__2),
+                        style = HeroTitle,
+                        color = Fuchsia
+                    )
                 }
             }
         }
         Text(
-            if (login) localized("loc_accountscreens_yolculuguna_hos_geldin") else localized("loc_accountscreens_hesabini_olustur"), style = HeroTitle,
+            if (login) localized("loc_accountscreens_yolculuguna_hos_geldin") else localized("loc_accountscreens_hesabini_olustur"),
+            style = HeroTitle,
             color = Ink,
             modifier = if (login) Modifier.fillMaxWidth() else Modifier,
             textAlign = if (login) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start,
         )
         Text(
-            if (login) localized("loc_accountscreens_bebeginle_biriktirdigin_guzel_anlara_kaldigin_yerden_devam_et") else localized("loc_accountscreens_yolculugunu_guvene_saklamak_icin_hesabini_olustur"), style = BodyLarge,
+            if (login) localized("loc_accountscreens_bebeginle_biriktirdigin_guzel_anlara_kaldigin_yerden_devam_et") else localized(
+                "loc_accountscreens_yolculugunu_guvene_saklamak_icin_hesabini_olustur"
+            ), style = BodyLarge,
             color = MutedInk,
             textAlign = if (login) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start,
         )
@@ -250,7 +351,9 @@ fun CredentialsScreen(
             OutlinedTextField(
                 given,
                 { given = it },
-                Modifier.fillMaxWidth().aboveKeyboard(),
+                Modifier
+                    .fillMaxWidth()
+                    .aboveKeyboard(),
                 label = { Text(copyCommonGivenName3) },
                 singleLine = true,
                 isError = state.fields.given != null,
@@ -258,7 +361,9 @@ fun CredentialsScreen(
             OutlinedTextField(
                 family,
                 { family = it },
-                Modifier.fillMaxWidth().aboveKeyboard(),
+                Modifier
+                    .fillMaxWidth()
+                    .aboveKeyboard(),
                 label = { Text(copyCommonFamilyName4) },
                 singleLine = true,
                 isError = state.fields.family != null,
@@ -267,7 +372,9 @@ fun CredentialsScreen(
         OutlinedTextField(
             email,
             { if (!state.googlePending) email = it },
-            Modifier.fillMaxWidth().aboveKeyboard(),
+            Modifier
+                .fillMaxWidth()
+                .aboveKeyboard(),
             label = { Text(copyEmailAddress5) },
             singleLine = true,
             readOnly = state.googlePending,
@@ -277,7 +384,9 @@ fun CredentialsScreen(
         if (!state.googlePending) OutlinedTextField(
             password,
             { password = it },
-            Modifier.fillMaxWidth().aboveKeyboard(),
+            Modifier
+                .fillMaxWidth()
+                .aboveKeyboard(),
             label = { Text(copyPassword6) },
             singleLine = true,
             visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
@@ -285,9 +394,14 @@ fun CredentialsScreen(
             trailingIcon = {
                 IconButton(onClick = { showPassword = !showPassword }) {
                     Icon(
-                          if (showPassword) painterResource(R.drawable.outline_visibility_24) else painterResource(R.drawable.outline_visibility_off_24),
-                        contentDescription = if (showPassword) localized("loc_accountscreens_parolayi_gizle") else localized("loc_accountscreens_parolayi_goster")
-                    )                }
+                        if (showPassword) painterResource(R.drawable.outline_visibility_24) else painterResource(
+                            R.drawable.outline_visibility_off_24
+                        ),
+                        contentDescription = if (showPassword) localized("loc_accountscreens_parolayi_gizle") else localized(
+                            "loc_accountscreens_parolayi_goster"
+                        )
+                    )
+                }
             },
             isError = state.fields.password != null,
             supportingText = { state.fields.password?.let { Text(it) } })
@@ -295,7 +409,9 @@ fun CredentialsScreen(
             OutlinedTextField(
                 again,
                 { again = it },
-                Modifier.fillMaxWidth().aboveKeyboard(),
+                Modifier
+                    .fillMaxWidth()
+                    .aboveKeyboard(),
                 label = { Text(copyPasswordAgain7) },
                 singleLine = true,
                 visualTransformation = if (showAgain) VisualTransformation.None else PasswordVisualTransformation(),
@@ -303,8 +419,12 @@ fun CredentialsScreen(
                 trailingIcon = {
                     IconButton(onClick = { showAgain = !showAgain }) {
                         Icon(
-                            if (showAgain) painterResource(R.drawable.outline_visibility_24) else painterResource(R.drawable.outline_visibility_off_24),
-                            contentDescription = if (showAgain) localized("loc_accountscreens_parolayi_gizle") else localized("loc_accountscreens_parolayi_goster")
+                            if (showAgain) painterResource(R.drawable.outline_visibility_24) else painterResource(
+                                R.drawable.outline_visibility_off_24
+                            ),
+                            contentDescription = if (showAgain) localized("loc_accountscreens_parolayi_gizle") else localized(
+                                "loc_accountscreens_parolayi_goster"
+                            )
                         )
                     }
                 },
@@ -341,11 +461,19 @@ fun CredentialsScreen(
                 if (login) localized("loc_accountscreens_google_ile_giris_yap") else localized("loc_accountscreens_google_ile_kayit_ol"),
                 enabled = !state.busy,
             ) { onGoogle(given, family) }
-            Text(stringResource(R.string.loc_accountscreens_veya), style = BodySmall, color = MutedInk, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(
+                stringResource(R.string.loc_accountscreens_veya),
+                style = BodySmall,
+                color = MutedInk,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
         }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             QuietLink(
-                if (login) localized("loc_accountscreens_henuz_hesabin_yok_mu_kayit_ol") else localized("loc_accountscreens_zaten_hesabin_var_mi_giris_yap"),
+                if (login) localized("loc_accountscreens_henuz_hesabin_yok_mu_kayit_ol") else localized(
+                    "loc_accountscreens_zaten_hesabin_var_mi_giris_yap"
+                ),
                 enabled = !state.busy,
                 onClick = onSwitch,
             )
@@ -375,7 +503,9 @@ fun ForgotScreen(state: UiState, onSubmit: (String) -> Unit, onBack: () -> Unit)
         OutlinedTextField(
             email,
             { email = it },
-            Modifier.fillMaxWidth().aboveKeyboard(),
+            Modifier
+                .fillMaxWidth()
+                .aboveKeyboard(),
             label = { Text(stringResource(R.string.loc_accountscreens_e_posta)) },
             singleLine = true
         )
@@ -400,12 +530,17 @@ fun DeletionScreen(state: UiState, onRequest: () -> Unit, onCancel: () -> Unit) 
         )
         state.deletion?.let {
             Text(
-                localized("loc_accountscreens_talep_durumu_tarih", it.status, it.requestedAt), style = BodyLarge,
+                localized("loc_accountscreens_talep_durumu_tarih", it.status, it.requestedAt),
+                style = BodyLarge,
                 color = Ink
             )
         }
         state.error?.let { Text(it, style = BodyLarge, color = ErrorRed) }
-        SecondaryButton(stringResource(R.string.create_deletion_request), enabled = !state.busy, onClick = onRequest)
+        SecondaryButton(
+            stringResource(R.string.create_deletion_request),
+            enabled = !state.busy,
+            onClick = onRequest
+        )
         if (state.deletion?.status == "pending") SecondaryButton(
             stringResource(R.string.cancel_request),
             enabled = !state.busy,

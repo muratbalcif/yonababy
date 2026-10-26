@@ -29,7 +29,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -70,6 +69,7 @@ import com.yonababy.app.feature.pregnancy.state.PregnancySourceUi
 import com.yonababy.app.feature.pregnancy.state.PregnancyUiState
 import com.yonababy.app.feature.journal.model.JournalEntry
 import com.yonababy.app.feature.journal.state.WeekMemoryUi
+import com.yonababy.app.feature.pregnancy.model.WeekFruit
 import com.yonababy.app.feature.pregnancy.weekBabyDrawable
 import com.yonababy.app.ui.Border
 import com.yonababy.app.ui.DeepFuchsia
@@ -79,7 +79,6 @@ import com.yonababy.app.ui.Ink
 import com.yonababy.app.ui.MutedInk
 import com.yonababy.app.ui.SurfaceWhite
 import com.yonababy.app.ui.TextPrimary
-import com.yonababy.app.ui.TextSecondary
 import com.yonababy.core.designsystem.theme.HeroTitle
 import com.yonababy.core.designsystem.theme.SectionTitle
 import com.yonababy.core.designsystem.theme.CardTitle
@@ -141,7 +140,7 @@ fun WeekDetail(
         state.future?.let { Text(it, style = BodyLarge, color = MutedInk) }
         WeekHeading(state.week, trimester)
         BabyIllustration(state.week)
-        com.yonababy.app.feature.pregnancy.model.WeekFruit.forWeek(state.week)?.let { WeekFruitCard(it) }
+        WeekFruit.forWeek(state.week)?.let { WeekFruitCard(it, state.week) }
         state.size?.let { Measurements(it) }
         var section by remember(state.week) { mutableStateOf("bebek") }
         SectionTabs(section) { section = it }

@@ -32,7 +32,6 @@ import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,11 +42,9 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.ads.page.CountedCard
 import com.yonababy.app.feature.ads.page.CardCounter
 import com.yonababy.app.feature.home.model.daysUntil
-import com.yonababy.app.feature.home.model.homeDevelopmentFailed
 import com.yonababy.app.feature.home.model.homeGreeting
 import com.yonababy.app.feature.home.model.homeGuideCards
 import com.yonababy.app.feature.home.model.homeHello
@@ -57,6 +54,8 @@ import com.yonababy.app.feature.reminder.model.reminderTypeLabel
 import com.yonababy.app.feature.home.state.HomeDash
 import com.yonababy.app.feature.birth.page.PostpartumHome
 import com.yonababy.app.feature.journal.model.JournalEntry
+import com.yonababy.app.feature.pregnancy.components.WeekFruitCard
+import com.yonababy.app.feature.pregnancy.model.WeekFruit
 import com.yonababy.app.feature.pregnancy.model.formatDueCompact
 import com.yonababy.app.feature.pregnancy.model.formatIsoDateTr
 import com.yonababy.app.feature.pregnancy.model.homeCopy
@@ -183,18 +182,6 @@ fun HomeScreen(
                 }
             }
         }
-       /* if (state.preferences.growth && pregnancy?.week != null && !born) {
-            item {
-                val article = state.homeArticle
-                val waiting = state.busy && article == null && state.homeNote == null
-                when {
-                    waiting -> CountedCard(cards, "home") { TodaySkeleton(140.dp) }
-                    article != null -> CountedCard(cards, "home") { TodayBabyCard(pregnancy.week, article, onOpenWeek) }
-                    homeDevelopmentFailed(state.homeNote) -> CountedCard(cards, "home") { TodayRetry(onRetryDevelopment) }
-                    else -> CountedCard(cards, "home") { TodayQuiet(stringResource(R.string.home_growth_missing)) }
-                }
-            }
-        }*/
         item {
             val waiting = state.dailyDate == null && state.dailyNotice == null && daily == null
             val failed = daily == null && state.dailyNotice != null
