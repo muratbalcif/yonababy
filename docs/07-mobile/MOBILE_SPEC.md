@@ -12,7 +12,7 @@ Telefon, saat ve widget arayüz metinleri native dil kaynaklarından okunur. Tü
 Değişkenli cümlelerde parametreli kaynaklar kullanılır; cümle parçaları çevrilmiş metinden sonra birleştirilmez. API kodları, kayıt ve senkronizasyon kimlikleri görünen etiketten ayrıdır. Sunucudan gelen yayımlanmış içerik bu kataloglara taşınmaz. Kaynak anahtarları ve çeviri biçim parametreleri `python3 scripts/check-mobile-localization.py` ile denetlenir. iOS kataloğu değişince `python3 apps/ios/Localization/generate_l10n.py` tipli erişimi yeniler; CI `--check` ile güncelliğini kontrol eder.
 
 ## Temel gezinme
-- Onboarding ve hesap akışı. Tanıtım dört slayttır; her slayt yerel bir çizim gösterir: gelişim, manevi içerik, anı ve eş paylaşımı. Eş slaytı davet başlatmaz. Kurulumun tarih adımı slaytlardan sonradır.
+- Onboarding ve hesap akışı. Tanıtım üç kısa slayttır: gelişim, isteğe bağlı manevi içerik ve özel anı defteri. Eş daveti son slayttaki kısa Profil notudur; davet başlatmaz. Referans düzene göre üst görsel ve kısa metin ortalanır; görsel kenarları native alfa maskesiyle beyaz zemine yumuşak karışır. Görseller kırpılmadan orantılı sığar; kısa ekran ve büyük yazıda görsel alanı küçülür. Metin kayar, sayfa noktaları ve kapsül biçimli İleri/Başla alt eylemi görünür kalır. Android tanıtımın sonunda veya Atla ile mevcut misafir oturumunu açar; ek misafir açıklama ekranını tekrarlamaz. Karşılama giriş bağlantısını ve kayıtlı oturum kurtarmasını korur. Kurulumun tarih adımı slaytlardan sonradır.
 - Ana sayfa
 - Gebelik haftası detayları
 - Manevi/günlük içerik

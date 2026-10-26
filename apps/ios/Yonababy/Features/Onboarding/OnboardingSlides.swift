@@ -24,12 +24,6 @@ let onboardingSlides: [OnboardingSlide] = [
         art: "onboarding_journal",
         title: L10n.onboardingslidesGuzelAnlariniBiriktir,
         body: L10n.onboardingslidesAniDefterindeBuYolculugunSeninIcinDegerliAnlarini,
-        note: ""
-    ),
-    OnboardingSlide(
-        art: "onboarding_family",
-        title: L10n.onboardingslidesBuYolculukBirlikteDahaGuzel,
-        body: L10n.onboardingslidesBebeginizinGelisiminiOzelAnlariniziVeGebelikYolculugunuzuEsinizle,
-        note: L10n.onboardingslidesDilediginizZamanProfilEsimiDavetEtBolumundenEsinizi
+        note: L10n.onboardingcompactSpouseNote
     ),
 ]

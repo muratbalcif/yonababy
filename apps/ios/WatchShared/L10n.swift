@@ -2193,4 +2193,10 @@ enum L10n {
     static var journalwritingPreviewEmpty: String { text("journalwriting.preview_empty") }
 
     static var journalwritingClosePreview: String { text("journalwriting.close_preview") }
+
+    static var onboardingcompactWelcomeTitle: String { text("onboardingcompact.welcome_title") }
+
+    static var onboardingcompactWelcomeBody: String { text("onboardingcompact.welcome_body") }
+
+    static var onboardingcompactSpouseNote: String { text("onboardingcompact.spouse_note") }
 }

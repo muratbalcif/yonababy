@@ -3483,7 +3483,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hafta hafta bebeğinin gelişimini takip et"
+            "value": "Hafta hafta yanında"
           }
         }
       }
@@ -3494,7 +3494,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bebeğinin büyüme sürecini anlaşılır ve güvenilir bilgilerle keşfet."
+            "value": "Bebeğinin gelişimini haftana uygun bilgilerle takip et."
           }
         }
       }
@@ -3505,7 +3505,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Manevi yolculuğuna eşlik eden içerikler"
+            "value": "Dilersen manevi bir eşlik"
           }
         }
       }
@@ -3516,7 +3516,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "İsteğe bağlı manevi içerik, bu yolculukta yanında durabilir."
+            "value": "Kaynaklı dua ve manevi içerikleri istediğin zaman keşfet."
           }
         }
       }
@@ -3527,7 +3527,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Güzel anlarını biriktir"
+            "value": "Anılarını sakla"
           }
         }
       }
@@ -3538,7 +3538,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anı defterinde bu yolculuğun senin için değerli anlarını saklayabilirsin."
+            "value": "Notlarını ve fotoğraflarını sana özel anı defterinde biriktir."
           }
         }
       }
@@ -11041,6 +11041,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yazmaya dön"
+          }
+        }
+      }
+    },
+    "onboardingcompact.welcome_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Birlikte, hafta hafta"
+          }
+        }
+      }
+    },
+    "onboardingcompact.welcome_body": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bebeğinin gelişimini takip et, anılarını sakla."
+          }
+        }
+      }
+    },
+    "onboardingcompact.spouse_note": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eşini daha sonra Profil > Eşimi Davet Et bölümünden davet edebilirsin."
           }
         }
       }

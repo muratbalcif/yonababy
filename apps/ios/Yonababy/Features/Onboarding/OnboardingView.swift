@@ -3,6 +3,7 @@ import SwiftUI
 struct OnboardingView: View {
     @Bindable var model: AppModel
     @State private var slide = 0
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private let slides = onboardingSlides
 
@@ -42,94 +43,135 @@ struct OnboardingView: View {
         .background(YonababyColor.background)
     }
 
+    private func artHeight(_ height: CGFloat, welcome: Bool = false) -> CGFloat {
+        if typeSize.isAccessibilitySize || height < 480 { return min(120, height * 0.20) }
+        return min(welcome ? 280 : 320, height * (welcome ? 0.36 : 0.44))
+    }
+
     private var welcome: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if let hero = YonababyArt.image("welcome_hero") {
-                Image(uiImage: hero)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .accessibilityLabel(L10n.onboardingviewAnneVeBebegi)
+        GeometryReader { geo in
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        HStack {
+                            Spacer()
+                            QuietLink(title: L10n.onboardingviewAtla, enabled: !model.busy) {
+                                Task { await model.continueAsGuest() }
+                            }
+                            .accessibilityIdentifier("onboarding.skip")
+                        }
+                        onboardingArt("welcome_hero", height: artHeight(geo.size.height, welcome: true))
+                            .accessibilityLabel(L10n.onboardingviewAnneVeBebegi)
+                            .accessibilityIdentifier("onboarding.welcome.art")
+                        Text(L10n.onboardingcompactWelcomeTitle)
+                            .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                            .accessibilityIdentifier("onboarding.welcome")
+                            .font(YonababyFont.sectionTitle)
+                            .foregroundStyle(YonababyColor.ink)
+                        Text(L10n.onboardingcompactWelcomeBody)
+                            .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                            .font(YonababyFont.bodyLarge)
+                            .foregroundStyle(YonababyColor.muted)
+                        if let notice = model.notice {
+                            Text(notice).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.error)
+                        }
+                    }
+                }
+                VStack(spacing: 12) {
+                    PrimaryButton(title: L10n.onboardingviewYolculugaBasla, enabled: !model.busy) { slide = 0; model.step = .intro }
+                    QuietLink(title: L10n.onboardingviewGirisYap, enabled: !model.busy) { model.step = .login }
+                }
+                .padding(.top, 16)
             }
-            Text(L10n.onboardingviewBirlikteBuyuyenBirYolculuk)
-                .font(YonababyFont.badge)
-                .tracking(0.8)
-                .foregroundStyle(YonababyColor.muted)
-            Text(L10n.onboardingviewIcindekiMucizeyleTanismayaHazirMisin)
-                .font(YonababyFont.sectionTitle)
-                .foregroundStyle(YonababyColor.ink)
-            Text(L10n.onboardingviewGebelikYolculugunuHaftaHaftaKesfetBebegininGelisiminiTakip)
-                .font(YonababyFont.caption)
-                .lineSpacing(6)
-                .foregroundStyle(YonababyColor.muted)
-            PrimaryButton(title: L10n.onboardingviewYolculugaBasla, enabled: !model.busy) { model.step = .intro }
-            SecondaryButton(title: L10n.onboardingviewMisafirOlarakDevamEt, enabled: !model.busy) {
-                Task { await model.continueAsGuest() }
-            }
-            QuietLink(title: L10n.onboardingviewGirisYap, enabled: !model.busy) { model.step = .login }
-            if let notice = model.notice {
-                Text(notice).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.error)
-            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 20)
         }
-        .padding(.horizontal, 24)
-        .padding(.bottom, 24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
     }
 
     private var intro: some View {
-        let item = slides[min(slide, slides.count - 1)]
+        let current = min(max(0, slide), slides.count - 1)
+        let item = slides[current]
         return GeometryReader { geo in
-            VStack(alignment: .leading, spacing: 12) {
-                QuietLink(title: L10n.onboardingviewAtla, enabled: !model.busy) {
-                    Task { await model.continueAsGuest() }
+            VStack(spacing: 0) {
+                HStack {
+                    Spacer()
+                    QuietLink(title: L10n.onboardingviewAtla, enabled: !model.busy) {
+                        Task { await model.continueAsGuest() }
+                    }
                 }
-                .padding(.horizontal, 16)
-                if let art = YonababyArt.image(item.art) {
-                    Image(uiImage: art)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(maxWidth: .infinity)
-                        .frame(height: geo.size.height / 2)
-                        .clipped()
-                        .clipShape(RoundedRectangle(cornerRadius: 28))
-                        .overlay(RoundedRectangle(cornerRadius: 28).stroke(YonababyColor.fuchsiaWash, lineWidth: 1))
-                        .padding(.horizontal, 16)
-                        .accessibilityLabel(item.title)
-                }
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text(item.title)
-                            .font(YonababyFont.sectionTitle)
-                            .foregroundStyle(YonababyColor.ink)
-                            .accessibilityIdentifier(item.art == "onboarding_family" ? "onboarding.spouse" : "onboarding.slide")
-                        Text(item.body)
-                            .font(YonababyFont.bodySmall)
-                            .lineSpacing(6)
-                            .foregroundStyle(YonababyColor.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if !item.note.isEmpty {
-                            Text(item.note)
-                                .font(YonababyFont.bodySmall)
+                .padding(.horizontal, 24)
+                GeometryReader { viewport in
+                    ScrollView {
+                        VStack(spacing: 12) {
+                            onboardingArt(item.art, height: artHeight(geo.size.height))
+                                .accessibilityLabel(item.title)
+                                .accessibilityIdentifier("onboarding.art")
+                                .padding(.bottom, 12)
+                            Text(item.title)
+                                .font(YonababyFont.sectionTitle)
                                 .foregroundStyle(YonababyColor.ink)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Text(L10n.onboardingviewFormattedValue(String(describing: slide + 1), String(describing: slides.count)))
-                            .font(YonababyFont.bodySmall)
-                            .foregroundStyle(YonababyColor.muted)
-                        PrimaryButton(title: slide == slides.count - 1 ? L10n.onboardingviewBasla : L10n.onboardingviewIleri, enabled: !model.busy) {
-                            if slide == slides.count - 1 {
-                                Task { await model.continueAsGuest() }
-                            } else {
-                                slide += 1
+                                .accessibilityIdentifier("onboarding.slide")
+                            Text(item.body)
+                                .font(YonababyFont.bodySmall)
+                                .foregroundStyle(YonababyColor.muted)
+                            if !item.note.isEmpty {
+                                Text(item.note).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
+                                    .accessibilityIdentifier("onboarding.spouse")
+                            }
+                            if let notice = model.notice {
+                                Text(notice).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.error)
                             }
                         }
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 24)
+                        .padding(.vertical, 12)
+                        .frame(maxWidth: .infinity, minHeight: viewport.size.height)
                     }
-                    .padding(16)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                VStack(spacing: 20) {
+                    HStack(spacing: 5) {
+                        ForEach(slides.indices, id: \.self) { page in
+                            Capsule().fill(page == current ? YonababyColor.fuchsia : YonababyColor.fuchsia.opacity(0.20))
+                                .frame(width: page == current ? 18 : 6, height: 6)
+                        }
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(L10n.onboardingviewFormattedValue(String(current + 1), String(slides.count)))
+                    .accessibilityValue(String(current + 1))
+                    .accessibilityIdentifier("onboarding.pages")
+                    PrimaryButton(title: current == slides.count - 1 ? L10n.onboardingviewBasla : L10n.onboardingviewIleri, enabled: !model.busy) {
+                        if current == slides.count - 1 {
+                            Task { await model.continueAsGuest() }
+                        } else {
+                            slide = current + 1
+                        }
+                    }
+                    .clipShape(Capsule())
+                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 20)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    @ViewBuilder
+    private func onboardingArt(_ name: String, height: CGFloat) -> some View {
+        if let art = YonababyArt.image(name) {
+            Image(uiImage: art)
+                .resizable().scaledToFit()
+                .mask {
+                    LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.08),
+                                           .init(color: .black, location: 0.88), .init(color: .clear, location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
+                    .mask {
+                        LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.08),
+                                               .init(color: .black, location: 0.92), .init(color: .clear, location: 1)],
+                                       startPoint: .leading, endPoint: .trailing)
+                    }
+                }
+                .frame(height: height)
+                .frame(maxWidth: .infinity)
+        }
     }
 
     private var login: some View {

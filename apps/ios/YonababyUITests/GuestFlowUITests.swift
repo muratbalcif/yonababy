@@ -12,9 +12,9 @@ final class GuestFlowUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-reset-session"]
         app.launch()
-        let welcome = app.staticTexts["İçindeki mucizeyle tanışmaya hazır mısın?"]
+        let welcome = app.staticTexts["onboarding.welcome"]
         XCTAssertTrue(welcome.waitForExistence(timeout: 8))
-        app.buttons["Misafir olarak devam et"].tap()
+        app.buttons["onboarding.skip"].tap()
         XCTAssertTrue(app.staticTexts["Yolculuğunun başlangıcını belirleyelim."].waitForExistence(timeout: 25))
         let date = app.textFields["pregnancy.date"]
         date.tap()
@@ -27,15 +27,15 @@ final class GuestFlowUITests: XCTestCase {
         let again = XCUIApplication()
         again.launch()
         XCTAssertTrue(again.staticTexts[label].waitForExistence(timeout: 25))
-        XCTAssertFalse(again.staticTexts["İçindeki mucizeyle tanışmaya hazır mısın?"].exists)
+        XCTAssertFalse(again.staticTexts["onboarding.welcome"].exists)
     }
 
     func testGuestSpiritualJourneyShowsPublishedStops() {
         let app = XCUIApplication()
         app.launchArguments = ["-reset-session"]
         app.launch()
-        XCTAssertTrue(app.buttons["Misafir olarak devam et"].waitForExistence(timeout: 8))
-        app.buttons["Misafir olarak devam et"].tap()
+        XCTAssertTrue(app.buttons["onboarding.skip"].waitForExistence(timeout: 8))
+        app.buttons["onboarding.skip"].tap()
         XCTAssertTrue(app.staticTexts["Yolculuğunun başlangıcını belirleyelim."].waitForExistence(timeout: 25))
         let date = app.textFields["pregnancy.date"]
         date.tap()
@@ -85,13 +85,13 @@ final class GuestFlowUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-reset-session"]
         app.launch()
-        guard app.buttons["Misafir olarak devam et"].waitForExistence(timeout: 12) else {
+        guard app.buttons["onboarding.skip"].waitForExistence(timeout: 12) else {
             mark("guest_onboarding", "FAIL", "welcome_missing")
             for name in pendingScenarios { mark(name, "NOT_TESTED", "onboarding_failed") }
             if failed { XCTFail("guest spiritual detail flow") }
             return
         }
-        app.buttons["Misafir olarak devam et"].tap()
+        app.buttons["onboarding.skip"].tap()
         guard app.staticTexts["Yolculuğunun başlangıcını belirleyelim."].waitForExistence(timeout: 25) else {
             mark("guest_onboarding", "FAIL", "date_step_missing")
             for name in pendingScenarios { mark(name, "NOT_TESTED", "onboarding_failed") }
@@ -418,5 +418,38 @@ final class GuestFlowUITests: XCTestCase {
         } else {
             app.swipeDown()
         }
+    }
+}
+
+
+/// Local presentation check: never starts a guest session or submits a date.
+final class OnboardingPresentationUITests: XCTestCase {
+    func testThreeShortSlidesKeepTheirArtAndContinueButtonVisible() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset-session"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["onboarding.welcome"].waitForExistence(timeout: 15))
+        app.buttons["Yolculuğa başla"].tap()
+        for (index, title) in ["Hafta hafta yanında", "Dilersen manevi bir eşlik", "Anılarını sakla"].enumerated() {
+            XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5))
+            let pages = app.otherElements["onboarding.pages"]
+            XCTAssertTrue(pages.exists)
+            XCTAssertEqual(pages.value as? String, String(index + 1))
+            let art = app.images["onboarding.art"]
+            XCTAssertTrue(art.exists)
+            XCTAssertGreaterThan(art.frame.height, 32)
+            XCTAssertLessThanOrEqual(art.frame.height, app.frame.height * 0.48)
+            let next = app.buttons[index == 2 ? "Başla" : "İleri"]
+            XCTAssertTrue(next.isHittable)
+            XCTAssertLessThanOrEqual(next.frame.maxY, app.frame.maxY)
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "onboarding-\(index + 1)"
+            shot.lifetime = .keepAlways
+            add(shot)
+            if index < 2 { next.tap() }
+        }
+        XCTAssertTrue(app.staticTexts["onboarding.spouse"].exists)
+        app.terminate()
     }
 }
