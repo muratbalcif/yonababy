@@ -29,9 +29,18 @@ final class JournalPhotoTests: XCTestCase {
         XCTAssertEqual(rewards.calls, 0)
     }
 
-    func testSecondPhotoWaitsForExplicitConfirmation() async {
+    func testLegacyAllowanceKeepsItsExplicitFreePhoto() async {
+        let repository = PhotoJournal()
+        repository.allowance.freePhotoRemaining = nil
+        let model = JournalPhotoModel(journal: repository, rewards: PhotoReward())
+        await model.requestPicker(entryId: nil)
+        XCTAssertTrue(model.pickerPresented)
+        XCTAssertFalse(model.confirmPhotoReward)
+    }
+
+    func testExhaustedFreePhotosWaitForExplicitConfirmation() async {
         let rewards = PhotoReward()
-        let model = JournalPhotoModel(journal: PhotoJournal(), rewards: rewards)
+        let model = JournalPhotoModel(journal: PhotoJournal(freePhotoRemaining: 0), rewards: rewards)
         model.stage(Data([1]))
         await model.requestPicker(entryId: nil)
         XCTAssertTrue(model.confirmPhotoReward)
@@ -42,7 +51,7 @@ final class JournalPhotoTests: XCTestCase {
 
     func testCancellingConfirmationPreservesTheDraftAndDoesNotPlayAnAd() async {
         let rewards = PhotoReward()
-        let model = JournalPhotoModel(journal: PhotoJournal(), rewards: rewards)
+        let model = JournalPhotoModel(journal: PhotoJournal(freePhotoRemaining: 0), rewards: rewards)
         model.stage(Data([1]))
         await model.requestPicker(entryId: nil)
         model.cancelPhotoReward()
@@ -54,8 +63,9 @@ final class JournalPhotoTests: XCTestCase {
     }
 
     func testCompletedAdOpensOnePhotoPickerAndSaveDoesNotReplayIt() async {
-        let repository = PhotoJournal()
+        let repository = PhotoJournal(freePhotoRemaining: 0)
         let rewards = PhotoReward()
+        rewards.onWatch = { repository.allowance.rewardAvailable += 1 }
         let model = JournalPhotoModel(journal: repository, rewards: rewards)
         model.stage(Data([1]))
         await model.requestPicker(entryId: nil)
@@ -77,8 +87,10 @@ final class JournalPhotoTests: XCTestCase {
     }
 
     func testClosingPickerKeepsTheEarnedSelectionCredit() async {
+        let repository = PhotoJournal(freePhotoRemaining: 0)
         let rewards = PhotoReward()
-        let model = JournalPhotoModel(journal: PhotoJournal(), rewards: rewards)
+        rewards.onWatch = { repository.allowance.rewardAvailable += 1 }
+        let model = JournalPhotoModel(journal: repository, rewards: rewards)
         model.stage(Data([1]))
         await model.requestPicker(entryId: nil)
         await model.approvePhotoReward()
@@ -93,7 +105,7 @@ final class JournalPhotoTests: XCTestCase {
     func testUnavailableAdDoesNotOpenThePickerOrDiscardPhotos() async {
         let rewards = PhotoReward()
         rewards.result = .unavailable
-        let model = JournalPhotoModel(journal: PhotoJournal(), rewards: rewards)
+        let model = JournalPhotoModel(journal: PhotoJournal(freePhotoRemaining: 0), rewards: rewards)
         model.stage(Data([1]))
         await model.requestPicker(entryId: nil)
         await model.approvePhotoReward()
@@ -104,7 +116,7 @@ final class JournalPhotoTests: XCTestCase {
 
     func testRewardCannotReopenAnEditorThatWasCleared() async {
         let rewards = PhotoReward()
-        let model = JournalPhotoModel(journal: PhotoJournal(), rewards: rewards)
+        let model = JournalPhotoModel(journal: PhotoJournal(freePhotoRemaining: 0), rewards: rewards)
         model.stage(Data([1]))
         await model.requestPicker(entryId: nil)
         rewards.onWatch = { model.clear() }
@@ -150,16 +162,18 @@ final class JournalPhotoTests: XCTestCase {
         XCTAssertEqual(model.notice, JournalCopy.photoLimit)
     }
 
-    func testExistingPhotosRequireConfirmationBeforeAnotherSelection() async {
+    func testExistingPhotosUseTheAccountsRemainingFreeAllowance() async {
         let repository = PhotoJournal()
         repository.allowance.entryPhotoCount = 1
         repository.allowance.entryPhotoRemaining = 2
+        repository.allowance.userTotalPhotoCount = 1
+        repository.allowance.freePhotoRemaining = 2
         let rewards = PhotoReward()
         let model = JournalPhotoModel(journal: repository, rewards: rewards)
         await model.requestPicker(entryId: "entry")
-        XCTAssertTrue(model.confirmPhotoReward)
-        XCTAssertTrue(model.pickerNeedsReward)
-        XCTAssertFalse(model.pickerPresented)
+        XCTAssertFalse(model.confirmPhotoReward)
+        XCTAssertFalse(model.pickerNeedsReward)
+        XCTAssertTrue(model.pickerPresented)
         XCTAssertEqual(rewards.calls, 0)
     }
 }
@@ -188,10 +202,20 @@ private final class PhotoJournal: JournalRepositoryProtocol, @unchecked Sendable
         entryPhotoCount: 0,
         entryPhotoRemaining: 3,
         entryPhotoLimit: 3,
-        rewardVerification: true
+        rewardVerification: true,
+        userTotalPhotoCount: 0,
+        freePhotoRemaining: 3
     )
     var uploads = 0
     var uploadError: APIFailure?
+
+    init(freePhotoRemaining: Int = 3) {
+        allowance.freePhotoRemaining = freePhotoRemaining
+        allowance.userTotalPhotoCount = 3 - freePhotoRemaining
+        allowance.freeAvailable = freePhotoRemaining > 0
+        allowance.freeUsed = freePhotoRemaining == 0
+        allowance.rewardRequired = freePhotoRemaining == 0
+    }
 
     func list(page: Int, limit: Int) async throws -> JournalListPage {
         JournalListPage(items: [], page: 1, hasMore: false)
@@ -224,6 +248,8 @@ private final class PhotoJournal: JournalRepositoryProtocol, @unchecked Sendable
         allowance.entryPhotoRemaining = max(0, allowance.entryPhotoLimit - allowance.entryPhotoCount)
         allowance.freeAvailable = false
         allowance.freeUsed = true
+        allowance.userTotalPhotoCount = (allowance.userTotalPhotoCount ?? 0) + 1
+        allowance.freePhotoRemaining = max(0, 3 - (allowance.userTotalPhotoCount ?? 0))
         allowance.rewardAvailable = max(0, allowance.rewardAvailable - 1)
         allowance.rewardRequired = allowance.entryPhotoRemaining > 0 && allowance.rewardAvailable < 1
         return JournalMediaItem(id: "m\(uploads)")

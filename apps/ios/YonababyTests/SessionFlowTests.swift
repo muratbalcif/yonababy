@@ -144,6 +144,10 @@ final class SessionFlowTests: XCTestCase {
     }
 
     func testGuestJourneyReachesTheWatchOnTheSameContract() async {
+        // This assertion must not be satisfied by an earlier run's disk cache.
+        let cache = JourneyDayCache(defaults: .standard)
+        cache.clear(userId: "guest-watch")
+        defer { cache.clear(userId: "guest-watch") }
         let store = MemoryTokenStore()
         let transport = SessionTransport()
         let watch = RecordingWatch()

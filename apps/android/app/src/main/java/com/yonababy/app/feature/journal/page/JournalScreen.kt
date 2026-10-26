@@ -1,5 +1,7 @@
 package com.yonababy.app.feature.journal.page
 
+import com.yonababy.core.watchface.localization.localized
+
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.ScreenTitle
@@ -99,9 +101,9 @@ fun JournalScreen(
     (state.error ?: state.photoNotice)?.takeIf { it.isNotBlank() }?.let { message ->
         AlertDialog(
             onDismissRequest = { onEvent(JournalEvent.DismissError) },
-            title = { Text("Anı Defteri") },
+            title = { Text(stringResource(R.string.journal_screen_title)) },
             text = { Text(message) },
-            confirmButton = { TextButton(onClick = { onEvent(JournalEvent.DismissError) }) { Text("Tamam") } },
+            confirmButton = { TextButton(onClick = { onEvent(JournalEvent.DismissError) }) { Text(stringResource(R.string.common_acknowledge)) } },
         )
     }
     pages.SaveableStateProvider(pageKey) {
@@ -205,9 +207,9 @@ private fun JournalEditor(
     photoSelectionError?.let { error ->
         AlertDialog(
             onDismissRequest = { photoSelectionError = null },
-            title = { Text("Fotoğraf eklenemedi") },
+            title = { Text(stringResource(R.string.journal_photo_error_title)) },
             text = { Text(error) },
-            confirmButton = { TextButton(onClick = { photoSelectionError = null }) { Text("Tamam") } },
+            confirmButton = { TextButton(onClick = { photoSelectionError = null }) { Text(stringResource(R.string.common_acknowledge)) } },
         )
     }
     var inspirationExpanded by rememberSaveable { mutableStateOf(false) }
@@ -232,9 +234,9 @@ private fun JournalEditor(
                 }
                 if (prepared < uris.size) {
                     photoSelectionError = if (prepared == 0) {
-                        "Fotoğraf hazırlanamadı. Lütfen JPEG, PNG veya desteklenen başka bir görsel seçip tekrar dene."
+                        localized("loc_journalscreen_fotograf_hazirlanamadi_lutfen_jpeg_png_veya_desteklenen_baska_bir")
                     } else {
-                        "${uris.size - prepared} görsel eklenemedi. Bir anıya en fazla 3 görsel eklenebilir."
+                        localized("loc_journalscreen_gorsel_eklenemedi_bir_aniya_en_fazla_3_gorsel_eklenebilir", uris.size - prepared)
                     }
                 }
             } finally {
@@ -277,10 +279,10 @@ private fun JournalEditor(
             shape = RoundedCornerShape(24.dp),
             color = JournalWash,
         ) {
-            Text("📅  " + journalDateLabel(entryDate, true) + "  ✎", style = BodySmall,
+            Text(stringResource(R.string.journal_date_decorated, journalDateLabel(entryDate, true)), style = BodySmall,
                 color = JournalClay, modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
         }
-        Text(if (existing == null) "Bugünden bir iz bırak ✨" else "Anını güzelleştir ✨",
+        Text(if (existing == null) stringResource(R.string.journal_new_warm_title) else stringResource(R.string.journal_edit_warm_title),
             style = ScreenTitle, color = JournalInk)
         Text(stringResource(R.string.journal_write_warm), style = Body, color = JournalMuted)
         JournalTypeCards(journalComposerTypes(existing?.entryType), entryType) { entryType = it }
@@ -305,14 +307,14 @@ private fun JournalEditor(
             minLines = 8,
         )
         TextButton(onClick = { inspirationExpanded = !inspirationExpanded }, enabled = !busy) {
-            Text(if (inspirationExpanded) "✦  İlham önerilerini gizle" else "✦  Yazmak için ilham al",
+            Text(if (inspirationExpanded) stringResource(R.string.journal_hide_inspiration) else stringResource(R.string.journal_show_inspiration),
                 color = JournalClay)
         }
         if (inspirationExpanded) JournalInspirationCard(body = body, busy = busy, onBodyChange = { body = it })
-        Text("📖  Bu anı bebeğinin hatıra kitabında yer alacak.", style = BodySmall, color = JournalMuted)
+        Text(stringResource(R.string.journal_book_inclusion_note), style = BodySmall, color = JournalMuted)
         Text(stringResource(R.string.record_not_medical_follow_up_if), style = BodySmall, color = JournalMuted)
         if (state.stagedPreviews.isNotEmpty()) {
-            Text("${state.stagedPreviews.size} görsel seçildi. Görselleri yüklemek için Kaydet düğmesine dokun.", style = BodySmall, color = JournalInk)
+            Text(stringResource(R.string.loc_journalscreen_gorsel_secildi_gorselleri_yuklemek_icin_kaydet_dugmesine_dokun, state.stagedPreviews.size), style = BodySmall, color = JournalInk)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 state.stagedPreviews.forEach { JournalPhotoThumb(it, 64.dp, JournalPhotoCopy.chosen) }
             }
@@ -337,7 +339,7 @@ private fun JournalEditor(
             }
         }
         if (state.hasStagedPhoto && state.selected != null && !busy) {
-            SecondaryButton("Seçilen fotoğrafları yüklemeyi tekrar dene", onClick = { onEvent(JournalEvent.AddPhoto) })
+            SecondaryButton(localized("loc_journalscreen_secilen_fotograflari_yuklemeyi_tekrar_dene"), onClick = { onEvent(JournalEvent.AddPhoto) })
         }
         if (state.hasStagedPhoto) {
             val note = when {
@@ -365,7 +367,7 @@ private fun JournalEditor(
         }
         Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
             PrimaryButton(
-                "♥  " + stringResource(R.string.common_save),
+                stringResource(R.string.journal_save_decorated, stringResource(R.string.common_save)),
                 enabled = !busy && canSave,
                 onClick = { onSave(title, body, entryDate, mood, entryType) },
             )

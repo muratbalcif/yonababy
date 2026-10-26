@@ -2159,4 +2159,14 @@ enum L10n {
     static var commonPending: String { text("common.pending") }
 
     static var communityUnreadOverflow: String { text("community.unread.overflow") }
+
+    static var journalphotomodelRewardCompletedChoosePhoto: String { text("journalphotomodel.reward_completed_choose_photo") }
+
+    static var journalphotomodelFirstThreePhotosFree: String { text("journalphotomodel.first_three_photos_free") }
+
+    static var journalphotomodelLaterPhotosNeedReward: String { text("journalphotomodel.later_photos_need_reward") }
+
+    static var journalphotomodelRewardVerificationUnavailable: String { text("journalphotomodel.reward_verification_unavailable") }
+
+    static var journalphotomodelRewardVerificationDelayed: String { text("journalphotomodel.reward_verification_delayed") }
 }

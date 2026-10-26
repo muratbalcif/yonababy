@@ -54,7 +54,7 @@ describe('ads settings', () => {
     const db = world(null);
     db.adPlacementConfig.findUnique = async () => stored;
     db.adPlacementConfig.upsert = async ({ create }: { create?: Record<string, unknown> }) => {
-      stored = create ?? null;
+      stored = create ?? {};
       return stored;
     };
     const service = new AdsSettingsService(db as never);

@@ -10868,6 +10868,61 @@
           }
         }
       }
+    },
+    "journalphotomodel.reward_completed_choose_photo": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reklam tamamlandı. Bir fotoğraf seçebilirsin."
+          }
+        }
+      }
+    },
+    "journalphotomodel.first_three_photos_free": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İlk 3 fotoğrafın ücretsizdir."
+          }
+        }
+      }
+    },
+    "journalphotomodel.later_photos_need_reward": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonraki her fotoğraf için ödüllü reklam gerekir."
+          }
+        }
+      }
+    },
+    "journalphotomodel.reward_verification_unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reklam doğrulaması şu anda kullanılamıyor."
+          }
+        }
+      }
+    },
+    "journalphotomodel.reward_verification_delayed": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reklam doğrulaması gecikti. Daha sonra tekrar dene."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

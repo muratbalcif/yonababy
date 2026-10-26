@@ -67,15 +67,17 @@ final class JournalPhotoModel {
     }
 
     var pickerNeedsReward: Bool {
-        queued.count >= (allowance?.freePhotoRemaining ?? 0) && pickerCredits == 0
+        // Older API payloads expose only the single freeAvailable selection.
+        let free = allowance?.freePhotoRemaining ?? (allowance?.freeAvailable == true ? 1 : 0)
+        return queued.count >= free && pickerCredits == 0
     }
 
     var summary: String {
         if photoCount >= 3 { return JournalCopy.photoLimit }
-        if pickerCredits > 0 { return "Reklam tamamlandı. Bir fotoğraf seçebilirsin." }
+        if pickerCredits > 0 { return L10n.journalphotomodelRewardCompletedChoosePhoto }
         return (allowance?.freePhotoRemaining ?? 0) > queued.count
-            ? "İlk 3 fotoğrafın ücretsizdir."
-            : "Sonraki her fotoğraf için ödüllü reklam gerekir."
+            ? L10n.journalphotomodelFirstThreePhotosFree
+            : L10n.journalphotomodelLaterPhotosNeedReward
     }
 
     func requestPicker(entryId: String?) async {
@@ -107,8 +109,10 @@ final class JournalPhotoModel {
         let challenge: PhotoChallenge
         do {
             challenge = try await journal.photoChallenge()
+            guard ticket == generation else { return }
         } catch {
-            notice = "Reklam doğrulaması şu anda kullanılamıyor."
+            guard ticket == generation else { return }
+            notice = L10n.journalphotomodelRewardVerificationUnavailable
             return
         }
         rewardCountBeforeAd = allowance?.rewardAvailable ?? 0
@@ -121,14 +125,16 @@ final class JournalPhotoModel {
         var verified = false
         for _ in 0..<12 {
             try? await Task.sleep(for: .seconds(1))
+            guard ticket == generation, !Task.isCancelled else { return }
             await refresh(entryId: "")
+            guard ticket == generation else { return }
             if (allowance?.rewardAvailable ?? 0) > rewardCountBeforeAd {
                 verified = true
                 break
             }
         }
         guard verified else {
-            notice = "Reklam doğrulaması gecikti. Daha sonra tekrar dene."
+            notice = L10n.journalphotomodelRewardVerificationDelayed
             return
         }
         pickerCredits += 1
@@ -159,6 +165,7 @@ final class JournalPhotoModel {
         pickerPresented = false
         busy = false
         notice = nil
+        uploads = 0
     }
 
     func refresh(entryId: String) async {
@@ -177,19 +184,23 @@ final class JournalPhotoModel {
     }
 
     func submit(entryId: String) async {
+        let ticket = generation
         guard !queued.isEmpty, !busy else { return }
         busy = true
-        defer { busy = false }
+        defer { if ticket == generation { busy = false } }
         while queued.first != nil {
             let uploaded = await submitOne(entryId)
+            guard ticket == generation else { return }
             if !uploaded { return }
         }
     }
 
     private func submitOne(_ entryId: String) async -> Bool {
+        let ticket = generation
         guard let pending = queued.first else { return false }
         if allowance == nil {
             await refresh(entryId: entryId)
+            guard ticket == generation else { return false }
         }
         guard let allowance else { return false }
         if allowance.entryPhotoRemaining == 0 {
@@ -201,8 +212,10 @@ final class JournalPhotoModel {
     }
 
     private func upload(_ entryId: String, _ bytes: Data) async -> Bool {
+        let ticket = generation
         do {
             _ = try await journal.uploadPhoto(entryId: entryId, jpeg: bytes)
+            guard ticket == generation else { return false }
             if !queued.isEmpty { queued.removeFirst() }
             sent.append(bytes)
             notice = nil
@@ -210,9 +223,11 @@ final class JournalPhotoModel {
             await refresh(entryId: entryId)
             return true
         } catch let failure as APIFailure {
+            guard ticket == generation else { return false }
             notice = photoFailure(failure.code)
             return false
         } catch {
+            guard ticket == generation else { return false }
             notice = JournalCopy.photoKept
             return false
         }

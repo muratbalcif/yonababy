@@ -65,11 +65,14 @@ struct JournalFlowView: View {
     }
 
     private func save() async {
+        let ticket = photos.selectionGeneration
         let staged = !photos.queued.isEmpty
         guard let saved = await editor.save() else { return }
+        guard ticket == photos.selectionGeneration else { return }
         if staged {
             await photos.submit(entryId: saved.id)
         }
+        guard ticket == photos.selectionGeneration else { return }
         if photos.pending != nil {
             editor.beginEdit(saved)
             return
@@ -81,12 +84,16 @@ struct JournalFlowView: View {
             detail.open(saved)
         }
         await list.load()
+        guard ticket == photos.selectionGeneration else { return }
         await onChanged()
     }
 
     private func delete() async {
+        let ticket = photos.selectionGeneration
         guard await detail.remove() else { return }
+        guard ticket == photos.selectionGeneration else { return }
         await list.load()
+        guard ticket == photos.selectionGeneration else { return }
         await onChanged()
     }
 }

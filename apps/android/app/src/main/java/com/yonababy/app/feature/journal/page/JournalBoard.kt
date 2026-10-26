@@ -94,10 +94,10 @@ internal fun JournalBoard(state: JournalUi, guest: Boolean, onEvent: (JournalEve
                     border = BorderStroke(1.dp, Fuchsia.copy(alpha = 0.35f)),
                 ) {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Text("📖  Bebeğimin Hatıra Kitabı", style = SectionTitle, color = TextPrimary)
-                        Text("Hamilelik boyunca biriken sayfalarını canlı önizle.",
+                        Text(stringResource(R.string.journal_book_teaser_title), style = SectionTitle, color = TextPrimary)
+                        Text(stringResource(R.string.journal_book_teaser_note),
                             style = Body, color = TextSecondary)
-                        Text("Kitabımı görüntüle  →", style = BodySmall, color = Fuchsia)
+                        Text(stringResource(R.string.journal_book_open), style = BodySmall, color = Fuchsia)
                     }
                 }
             }

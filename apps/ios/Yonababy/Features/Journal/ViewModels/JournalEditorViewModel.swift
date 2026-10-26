@@ -6,6 +6,8 @@ import Observation
 final class JournalEditorViewModel {
     private let journal: any JournalRepositoryProtocol
 
+    private var generation = 0
+
     var editing = false
     var existing: JournalEntry?
     var title = ""
@@ -41,6 +43,8 @@ final class JournalEditorViewModel {
     }
 
     func beginCreate(now: Date = Date()) {
+        generation += 1
+        busy = false
         existing = nil
         title = ""
         body = ""
@@ -53,6 +57,8 @@ final class JournalEditorViewModel {
     }
 
     func beginEdit(_ entry: JournalEntry) {
+        generation += 1
+        busy = false
         existing = entry
         title = entry.title ?? ""
         body = entry.body
@@ -64,15 +70,18 @@ final class JournalEditorViewModel {
     }
 
     func close() {
+        generation += 1
+        busy = false
         editing = false
         notice = nil
     }
 
     func save(now: Date = Date()) async -> JournalEntry? {
+        let ticket = generation
         guard canSave(now: now), !busy else { return nil }
         busy = true
         notice = nil
-        defer { busy = false }
+        defer { if ticket == generation { busy = false } }
         let payload = JournalWriteBody(
             title: title.nilIfEmpty,
             body: body.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -87,19 +96,23 @@ final class JournalEditorViewModel {
             } else {
                 saved = try await journal.create(payload)
             }
+            guard ticket == generation else { return nil }
             editing = false
             self.existing = nil
             return saved
         } catch let failure as APIFailure {
+            guard ticket == generation else { return nil }
             notice = failure.message
             return nil
         } catch {
+            guard ticket == generation else { return nil }
             notice = JournalCopy.saveFailed
             return nil
         }
     }
 
     func reset() {
+        generation += 1
         editing = false
         existing = nil
         title = ""

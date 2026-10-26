@@ -54,6 +54,8 @@ class JournalPhotoSession(
 
     fun clear() {
         generation += 1
+        busy = false
+        uploads = 0
         queued.clear()
         sent.clear()
         notice = null
@@ -66,11 +68,13 @@ class JournalPhotoSession(
     }
 
     suspend fun requestDraftPickerReward(): Boolean {
-        refresh("")
+        val ticket = generation
+        if (!refresh("") || ticket != generation) return false
         val free = allowance?.freePhotoRemaining ?: 0
         if (queued.size + sent.size < free + draftRewardCredits) return true
         rewardCountBeforeAd = allowance?.rewardAvailable ?: 0
         val challenge = photos.challenge()
+        if (ticket != generation) return false
         pickerRewardPending = true
         challengeId = challenge.customData
         notice = JournalPhotoCopy.watch
@@ -78,9 +82,12 @@ class JournalPhotoSession(
     }
 
     suspend fun completeDraftPickerReward(earned: Boolean): Boolean {
+        val ticket = generation
         pickerRewardPending = false
         challengeId = null
-        if (!earned || !awaitVerifiedCredit()) {
+        val verified = earned && awaitVerifiedCredit()
+        if (ticket != generation) return false
+        if (!verified) {
             notice = JournalPhotoCopy.adUnavailable
             return false
         }
@@ -97,21 +104,25 @@ class JournalPhotoSession(
             notice = JournalPhotoCopy.limit
             return false
         }
-        // A completed ad grants one local picker opening, even when SSV is disabled.
+        // Only a server-verified credit grants the next picker opening.
         if (pickerCredits > 0) return true
         if (queued.size < slot.freePhotoRemaining) return true
         rewardCountBeforeAd = allowance?.rewardAvailable ?: 0
         val challenge = photos.challenge()
+        if (ticket != generation) return false
         pickerRewardPending = true
         challengeId = challenge.customData
         notice = JournalPhotoCopy.watch
         return false
     }
 
-    fun pickerNeedsReward(entryId: String?): Boolean = if (entryId == null) {
-        queued.size + sent.size >= (allowance?.freePhotoRemaining ?: 0) + draftRewardCredits
-    } else {
-        pickerCredits == 0 && queued.size >= (allowance?.freePhotoRemaining ?: 0)
+    fun pickerNeedsReward(entryId: String?): Boolean {
+        val slot = allowance ?: return false
+        return if (entryId == null) {
+            queued.size + sent.size >= slot.freePhotoRemaining + draftRewardCredits
+        } else {
+            pickerCredits == 0 && queued.size >= slot.freePhotoRemaining
+        }
     }
 
     fun cancelReward() {
@@ -123,14 +134,17 @@ class JournalPhotoSession(
     fun isPickerRewardPending() = pickerRewardPending
 
     suspend fun completePickerReward(entryId: String, earned: Boolean): Boolean {
+        val ticket = generation
         pickerRewardPending = false
         challengeId = null
         if (!earned) {
             notice = JournalPhotoCopy.adUnavailable
             return false
         }
-        if (!awaitVerifiedCredit()) {
-            notice = "Reklam doğrulaması henüz alınamadı. Daha sonra tekrar dene."
+        val verified = awaitVerifiedCredit()
+        if (ticket != generation) return false
+        if (!verified) {
+            notice = JournalPhotoCopy.adUnavailable
             return false
         }
         pickerCredits += 1
@@ -139,25 +153,28 @@ class JournalPhotoSession(
     }
 
     private suspend fun awaitVerifiedCredit(): Boolean {
+        val ticket = generation
         val baseline = rewardCountBeforeAd
         repeat(12) {
             kotlinx.coroutines.delay(1000)
-            refresh("")
+            if (ticket != generation || !refresh("")) return false
             if ((allowance?.rewardAvailable ?: 0) > baseline) return true
         }
         return false
     }
 
     suspend fun awaitDraftRewards(entryId: String): Boolean {
+        val ticket = generation
         if (draftRewardPendingVerification == 0) return true
         repeat(10) {
-            refresh(entryId)
+            if (ticket != generation || !refresh(entryId)) return false
             if ((allowance?.rewardAvailable ?: 0) >= draftRewardPendingVerification) {
                 draftRewardPendingVerification = 0
                 return true
             }
             kotlinx.coroutines.delay(1000)
         }
+        if (ticket != generation) return false
         notice = localized("loc_journalphotosession_reklam_odulu_henuz_sunucuda_dogrulanmadi_fotograflar_secili_kaldi")
         return false
     }
@@ -171,19 +188,23 @@ class JournalPhotoSession(
     }
 
     suspend fun begin(entryId: String?): PhotoStep {
+        val ticket = generation
         if (queued.isEmpty()) return PhotoStep.Held
         if (entryId.isNullOrBlank()) {
             notice = JournalPhotoCopy.saveFirst
             return PhotoStep.Held
         }
         if (busy) return PhotoStep.Held
-        if (allowance == null) refresh(entryId)
+        if (allowance == null && !refresh(entryId)) return PhotoStep.Held
+        if (ticket != generation) return PhotoStep.Held
         return proceed(entryId)
     }
 
     private suspend fun proceed(entryId: String): PhotoStep {
+        val ticket = generation
         val bytes = queued.firstOrNull() ?: return PhotoStep.Uploaded
-        if (allowance == null) refresh(entryId)
+        if (allowance == null && !refresh(entryId)) return PhotoStep.Held
+        if (ticket != generation) return PhotoStep.Held
         val slot = allowance ?: return PhotoStep.Held
         if (slot.entryPhotoRemaining == 0) {
             notice = JournalPhotoCopy.limit
@@ -194,6 +215,7 @@ class JournalPhotoSession(
     }
 
     suspend fun finishReward(entryId: String, earned: Boolean): PhotoStep {
+        val ticket = generation
         val bytes = pending
         val challenge = challengeId
         challengeId = null
@@ -203,7 +225,7 @@ class JournalPhotoSession(
             return PhotoStep.Held
         }
         val before = allowance?.rewardAvailable ?: 0
-        refresh(entryId)
+        if (!refresh(entryId) || ticket != generation) return PhotoStep.Held
         if ((allowance?.rewardAvailable ?: 0) <= before) {
             notice = JournalPhotoCopy.adUnavailable
             return PhotoStep.Held
@@ -212,19 +234,22 @@ class JournalPhotoSession(
     }
 
     private suspend fun upload(entryId: String, bytes: ByteArray): PhotoStep {
+        val ticket = generation
         busy = true
         try {
             photos.upload(entryId, bytes)
+            if (ticket != generation) return PhotoStep.Held
             if (queued.isNotEmpty()) queued.removeFirst()
             sent.add(bytes)
             notice = null
             uploads += 1
-            refresh(entryId)
+            if (!refresh(entryId)) return PhotoStep.Held
         } catch (error: ApiException) {
+            if (ticket != generation) return PhotoStep.Held
             notice = photoFailure(error.code) + localized("loc_journalphotosession_http_kod", error.status, error.code)
             return PhotoStep.Held
         } finally {
-            busy = false
+            if (ticket == generation) busy = false
         }
         return proceed(entryId)
     }

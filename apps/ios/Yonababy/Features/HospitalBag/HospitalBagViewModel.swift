@@ -7,6 +7,7 @@ final class HospitalBagViewModel {
     private let bags: any HospitalBagRepositoryProtocol
     var bag: HospitalBag?
     var error: String?
+    private var generation = 0
     var busy = false
     var confirmReset = false
     var page = "mine"
@@ -22,61 +23,81 @@ final class HospitalBagViewModel {
     }
 
     func load() async {
+        let ticket = generation
         busy = true
-        defer { busy = false }
+        defer { if ticket == generation { busy = false } }
         do {
-            bag = try await bags.load()
+            let loaded = try await bags.load()
+            guard ticket == generation else { return }
+            bag = loaded
             error = nil
         } catch {
+            guard ticket == generation else { return }
             self.error = HospitalBagViewModel.message(error)
         }
         do {
-            lists = try await bags.lists()
+            let loaded = try await bags.lists()
+            guard ticket == generation else { return }
+            lists = loaded
             listsError = nil
         } catch {
+            guard ticket == generation else { return }
             listsError = HospitalBagViewModel.message(error)
         }
         do {
-            guides = try await bags.guides()
+            let loaded = try await bags.guides()
+            guard ticket == generation else { return }
+            guides = loaded
             guidesError = nil
         } catch {
+            guard ticket == generation else { return }
             guidesError = HospitalBagViewModel.message(error)
         }
     }
 
     func openList(code: String) async {
+        let ticket = generation
         do {
-            openList = try await bags.list(code: code)
+            let loaded = try await bags.list(code: code)
+            guard ticket == generation else { return }
+            openList = loaded
             listsError = nil
         } catch {
+            guard ticket == generation else { return }
             listsError = HospitalBagViewModel.message(error)
         }
     }
 
     func applyList(code: String, itemIds: [String]?) async {
+        let ticket = generation
         let previous = bag
         do {
             let result = try await bags.applyList(code: code, itemIds: itemIds)
+            guard ticket == generation else { return }
             bag = result.bag
             openList = nil
             notice = L10n.hospitalbagviewmodelUrunEklendiUrunZatenCantandaydi(String(describing: result.added), String(describing: result.alreadyPresent))
             listsError = nil
         } catch {
+            guard ticket == generation else { return }
             bag = previous
             listsError = HospitalBagViewModel.message(error)
         }
     }
 
     func toggle(_ item: HospitalBagItem) async {
+        let ticket = generation
         let next = item.status == "PACKED" ? "NOT_STARTED" : "PACKED"
         await write(item, HospitalBagWrite(templateItemId: item.templateItemId, status: next, quantity: item.quantity, note: item.note))
     }
 
     func setStatus(_ item: HospitalBagItem, status: String) async {
+        let ticket = generation
         await write(item, HospitalBagWrite(templateItemId: item.templateItemId, status: status, quantity: item.quantity, note: item.note))
     }
 
     func saveDetails(_ item: HospitalBagItem, quantity: Int, note: String) async {
+        let ticket = generation
         guard quantity >= 0 else {
             error = L10n.hospitalbagviewmodelMiktarNegatifOlamaz
             return
@@ -85,27 +106,35 @@ final class HospitalBagViewModel {
     }
 
     func addCustom(categoryId: String, name: String, quantity: Int) async {
+        let ticket = generation
         let previous = bag
         busy = true
-        defer { busy = false }
+        defer { if ticket == generation { busy = false } }
         do {
-            bag = try await bags.add(HospitalBagWrite(categoryId: categoryId, customName: name.trimmingCharacters(in: .whitespacesAndNewlines), status: "NOT_STARTED", quantity: quantity))
+            let loaded = try await bags.add(HospitalBagWrite(categoryId: categoryId, customName: name.trimmingCharacters(in: .whitespacesAndNewlines), status: "NOT_STARTED", quantity: quantity))
+            guard ticket == generation else { return }
+            bag = loaded
             error = nil
         } catch {
+            guard ticket == generation else { return }
             bag = previous
             self.error = HospitalBagViewModel.message(error)
         }
     }
 
     func remove(_ item: HospitalBagItem) async {
+        let ticket = generation
         if let id = item.recordId {
             let previous = bag
             busy = true
-            defer { busy = false }
+            defer { if ticket == generation { busy = false } }
             do {
-                bag = try await bags.remove(id: id)
+                let loaded = try await bags.remove(id: id)
+                guard ticket == generation else { return }
+                bag = loaded
                 error = nil
             } catch {
+            guard ticket == generation else { return }
                 bag = previous
                 self.error = HospitalBagViewModel.message(error)
             }
@@ -115,34 +144,59 @@ final class HospitalBagViewModel {
     }
 
     func reset() async {
+        let ticket = generation
         let previous = bag
         confirmReset = false
         busy = true
-        defer { busy = false }
+        defer { if ticket == generation { busy = false } }
         do {
-            bag = try await bags.reset()
+            let loaded = try await bags.reset()
+            guard ticket == generation else { return }
+            bag = loaded
             error = nil
         } catch {
+            guard ticket == generation else { return }
             bag = previous
             self.error = HospitalBagViewModel.message(error)
         }
     }
 
     private func write(_ item: HospitalBagItem, _ body: HospitalBagWrite) async {
+        let ticket = generation
         let previous = bag
         busy = true
-        defer { busy = false }
+        defer { if ticket == generation { busy = false } }
         do {
             if let id = item.recordId {
-                bag = try await bags.update(id: id, body: body)
+                let loaded = try await bags.update(id: id, body: body)
+                guard ticket == generation else { return }
+                bag = loaded
             } else {
-                bag = try await bags.add(body)
+                let loaded = try await bags.add(body)
+                guard ticket == generation else { return }
+                bag = loaded
             }
             error = nil
         } catch {
+            guard ticket == generation else { return }
             bag = previous
             self.error = HospitalBagViewModel.message(error)
         }
+    }
+
+    func clearSession() {
+        generation += 1
+        bag = nil
+        error = nil
+        busy = false
+        confirmReset = false
+        page = "mine"
+        lists = []
+        guides = []
+        listsError = nil
+        guidesError = nil
+        openList = nil
+        notice = nil
     }
 
     private static func message(_ error: Error) -> String {

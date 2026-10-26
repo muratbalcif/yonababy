@@ -6,6 +6,8 @@ import Observation
 final class JournalDetailViewModel {
     private let journal: any JournalRepositoryProtocol
 
+    private var generation = 0
+
     var entry: JournalEntry?
     var images: [Data] = []
     var busy = false
@@ -17,6 +19,8 @@ final class JournalDetailViewModel {
     }
 
     func open(_ entry: JournalEntry) {
+        generation += 1
+        busy = false
         self.entry = entry
         images = []
         notice = nil
@@ -36,11 +40,14 @@ final class JournalDetailViewModel {
     }
 
     func loadImages() async {
+        let ticket = generation
         guard !JournalMediaAccess.closed, let id = entry?.id else { return }
         let rows: [JournalMediaItem]
         do {
             rows = try await journal.mediaList(entryId: id)
+            guard ticket == generation else { return }
         } catch let failure as APIFailure where failure.status == 404 {
+            guard ticket == generation else { return }
             JournalMediaAccess.closed = true
             return
         } catch {
@@ -48,11 +55,12 @@ final class JournalDetailViewModel {
         }
         var loaded: [Data] = []
         for row in rows {
+            guard ticket == generation else { return }
             if let data = try? await journal.mediaContent(entryId: id, mediaId: row.id), !data.isEmpty {
                 loaded.append(data)
             }
         }
-        guard entry?.id == id, !loaded.isEmpty else { return }
+        guard ticket == generation, entry?.id == id, !loaded.isEmpty else { return }
         images = loaded
     }
 
@@ -62,25 +70,30 @@ final class JournalDetailViewModel {
     }
 
     func remove() async -> Bool {
+        let ticket = generation
         guard let entry else { return false }
         busy = true
         notice = nil
         confirm = false
-        defer { busy = false }
+        defer { if ticket == generation { busy = false } }
         do {
             try await journal.remove(id: entry.id)
+            guard ticket == generation else { return false }
             self.entry = nil
             return true
         } catch let failure as APIFailure {
+            guard ticket == generation else { return false }
             notice = failure.message
             return false
         } catch {
+            guard ticket == generation else { return false }
             notice = JournalCopy.failed
             return false
         }
     }
 
     func reset() {
+        generation += 1
         entry = nil
         images = []
         busy = false

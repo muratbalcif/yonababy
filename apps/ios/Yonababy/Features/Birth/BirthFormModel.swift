@@ -6,6 +6,8 @@ import Observation
 final class BirthFormModel {
     private let home: any HomeRepositoryProtocol
 
+    private var generation = 0
+
     var birthDate = ""
     var babyName = ""
     var startDate: String?
@@ -40,6 +42,7 @@ final class BirthFormModel {
     }
 
     func submit() async {
+        let ticket = generation
         let date = birthDate
         let name = babyName
         if let issue = BirthRules.issue(birthDate: date, startDate: startDate, today: today()) {
@@ -50,23 +53,40 @@ final class BirthFormModel {
         }
         busy = true
         notice = nil
-        defer { busy = false }
+        defer { if ticket == generation { busy = false } }
         let sent = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let baby = sent.isEmpty ? nil : sent
         do {
-            saved = if correcting {
+            let result = if correcting {
                 try await home.correctBirth(birthDate: date, babyName: baby)
             } else {
                 try await home.recordBirth(birthDate: date, babyName: baby)
             }
+            guard ticket == generation else { return }
+            saved = result
         } catch let failure as APIFailure {
+            guard ticket == generation else { return }
             notice = failure.message
             birthDate = date
             babyName = name
         } catch {
+            guard ticket == generation else { return }
             notice = L10n.birthformmodelDogumKaydiTamamlanamadi
             birthDate = date
             babyName = name
         }
     }
+    func clearSession() {
+        generation += 1
+        birthDate = ""
+        babyName = ""
+        startDate = nil
+        dueDate = nil
+        weekLine = nil
+        correcting = false
+        notice = nil
+        busy = false
+        saved = nil
+    }
+
 }

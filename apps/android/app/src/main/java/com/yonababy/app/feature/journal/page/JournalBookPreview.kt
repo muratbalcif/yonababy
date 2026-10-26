@@ -16,6 +16,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.yonababy.app.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,7 +46,7 @@ internal fun JournalBookPreview(
 ) {
     val entries = state.items.sortedWith(compareBy<JournalEntry> { it.entryDate }.thenBy { it.createdAt })
     Column(Modifier.fillMaxSize().background(Page)) {
-        ScreenToolbar("Hatıra Kitabım", onClose, inset = false)
+        ScreenToolbar(stringResource(R.string.journal_book_title), onClose, inset = false)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
@@ -57,22 +59,22 @@ internal fun JournalBookPreview(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("♡  YONABABY", style = BodySmall, color = DeepFuchsia)
+                        Text(stringResource(R.string.journal_book_brand), style = BodySmall, color = DeepFuchsia)
                         Text(
-                            babyName?.takeIf { it.isNotBlank() }?.let { "$it için hatıralar" }
-                                ?: "Bebeğimin Hikâyesi",
+                            babyName?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.journal_book_named_title, it) }
+                                ?: stringResource(R.string.journal_book_default_title),
                             style = ScreenTitle, color = TextPrimary,
                         )
-                        Text("Sen büyürken biriktirdiğimiz güzel anlar…", style = BodyLarge, color = TextSecondary)
-                        Text("${entries.size} anı yüklendi" + if (state.hasMore) " · Daha fazla sayfa var" else "",
+                        Text(stringResource(R.string.journal_book_cover_note), style = BodyLarge, color = TextSecondary)
+                        Text(stringResource(if (state.hasMore) R.string.journal_book_count_more else R.string.journal_book_count, entries.size),
                             style = BodySmall, color = DeepFuchsia)
                     }
                 }
             }
             if (entries.isEmpty() && !state.loading) {
                 item {
-                    Text("Kitabının ilk sayfası henüz yazılmadı.", style = CardTitle, color = TextPrimary)
-                    PrimaryButton("İlk anımı yaz", onClick = onCreate)
+                    Text(stringResource(R.string.journal_book_empty), style = CardTitle, color = TextPrimary)
+                    PrimaryButton(stringResource(R.string.journal_book_first_memory), onClick = onCreate)
                 }
             }
             items(entries, key = { it.id }) { entry ->
@@ -88,7 +90,7 @@ internal fun JournalBookPreview(
                         Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Text("♡  BEBEĞİMİN HİKÂYESİ", style = BodySmall, color = DeepFuchsia)
+                        Text(stringResource(R.string.journal_book_page_brand), style = BodySmall, color = DeepFuchsia)
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(journalDateLabel(entry.entryDate, true), style = BodySmall, color = TextSecondary)
                             journalWeekLabel(entry.pregnancyWeek, entry.pregnancyDay, false)?.let {
@@ -99,7 +101,7 @@ internal fun JournalBookPreview(
                             style = ScreenTitle, color = TextPrimary)
                         Text(journalTypeLabel(entry.entryType), style = BodySmall, color = DeepFuchsia)
                         journalMoodLabel(entry.mood)?.let {
-                            Text("♡  $it", style = BodySmall, color = DeepFuchsia)
+                            Text(stringResource(R.string.journal_book_mood, it), style = BodySmall, color = DeepFuchsia)
                         }
                         state.thumbs[entry.id]?.let { bytes ->
                             JournalPhotoThumb(bytes, 250.dp, entry.displayTitle, large = true)
@@ -109,7 +111,7 @@ internal fun JournalBookPreview(
                             Text(story, style = BodyLarge, color = TextPrimary,
                                 maxLines = 10, overflow = TextOverflow.Ellipsis)
                         }
-                        Text("Sayfayı aç ve tamamını oku  →", style = BodySmall, color = DeepFuchsia)
+                        Text(stringResource(R.string.journal_book_read_page), style = BodySmall, color = DeepFuchsia)
                     }
                 }
             }
@@ -120,13 +122,13 @@ internal fun JournalBookPreview(
                 item { Text(error, style = BodySmall, color = ErrorRed) }
             }
             if (state.hasMore) {
-                item { SecondaryButton("Sonraki sayfaları yükle", enabled = !state.loading, onClick = onLoadMore) }
+                item { SecondaryButton(stringResource(R.string.journal_book_load_more), enabled = !state.loading, onClick = onLoadMore) }
             }
             if (entries.isNotEmpty()) {
-                item { SecondaryButton("Yeni bir anı ekle", onClick = onCreate) }
+                item { SecondaryButton(stringResource(R.string.journal_book_new_memory), onClick = onCreate) }
             }
             item {
-                Text("Canlı önizleme, kayıtlı anılarını gösterir. PDF kitap tasarımı farklı olabilir.",
+                Text(stringResource(R.string.journal_book_disclaimer),
                     style = BodySmall, color = TextSecondary)
             }
         }

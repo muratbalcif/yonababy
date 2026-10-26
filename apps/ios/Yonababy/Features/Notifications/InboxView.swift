@@ -26,6 +26,7 @@ struct ReadStamp: Decodable {
 @Observable
 final class InboxViewModel {
     private let api: APIClient
+    private var generation = 0
     var items: [InboxNote] = []
     var unreadOnly = false
     var busy = false
@@ -39,50 +40,71 @@ final class InboxViewModel {
     }
 
     func load() async {
+        generation += 1
         page = 1
         items = []
-        await fetch(reset: true)
+        await fetch(page: 1, reset: true)
     }
 
     func more() async {
         guard hasNext, !busy else { return }
-        page += 1
-        await fetch(reset: false)
+        await fetch(page: page + 1, reset: false)
     }
 
     func markRead(_ id: String) async {
-        guard let index = items.firstIndex(where: { $0.id == id }), !items[index].isRead else { return }
+        guard items.contains(where: { $0.id == id && !$0.isRead }) else { return }
+        let ticket = generation
         do {
             let _: ReadStamp = try await api.patch(Endpoint.notificationRead(id), body: EmptyJSON())
+            guard ticket == generation, let index = items.firstIndex(where: { $0.id == id }) else { return }
             items[index].isRead = true
         } catch {
+            guard ticket == generation else { return }
             notice = (error as? APIFailure)?.message ?? L10n.inboxviewOkunduIsaretlenemedi
         }
     }
 
     func markAll() async {
+        let ticket = generation
         do {
             let _: ReadStamp = try await api.patch(Endpoint.notificationsReadAll, body: EmptyJSON())
+            guard ticket == generation else { return }
             for index in items.indices { items[index].isRead = true }
         } catch {
+            guard ticket == generation else { return }
             notice = (error as? APIFailure)?.message ?? L10n.inboxviewOkunduIsaretlenemedi
         }
     }
 
-    private func fetch(reset: Bool) async {
+    func reset() {
+        generation += 1
+        items = []
+        unreadOnly = false
+        busy = false
+        notice = nil
+        page = 1
+        hasNext = false
+        selected = nil
+    }
+
+    private func fetch(page requestedPage: Int, reset: Bool) async {
+        let ticket = generation
         busy = true
         notice = nil
-        defer { busy = false }
+        defer { if ticket == generation { busy = false } }
         do {
-            let loaded: InboxPage = try await api.get(Endpoint.notifications(page: page, unread: unreadOnly))
+            let loaded: InboxPage = try await api.get(Endpoint.notifications(page: requestedPage, unread: unreadOnly))
+            guard ticket == generation else { return }
             if reset {
                 items = loaded.items
             } else {
                 let known = Set(items.map(\.id))
                 items.append(contentsOf: loaded.items.filter { !known.contains($0.id) })
             }
+            page = requestedPage
             hasNext = loaded.hasNext
         } catch {
+            guard ticket == generation else { return }
             if reset { items = [] }
             notice = (error as? APIFailure)?.message ?? L10n.inboxviewBildirimlerAlinamadi
         }

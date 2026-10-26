@@ -22,7 +22,11 @@ enum ShellTab: String, CaseIterable, Identifiable {
 @MainActor
 @Observable
 final class AppModel {
-    var step: OnboardingStep = .welcome
+    var step: OnboardingStep = .welcome {
+        didSet {
+            if oldValue == .register, step != .register { clearProviderRegistration() }
+        }
+    }
     var entered = false
     var busy = false
     var notice: String?
@@ -31,6 +35,7 @@ final class AppModel {
     var displayName = ""
     var resetToken = ""
     private var pendingGoogleToken: String?
+    private var authGeneration = 0
     var googleRegistrationPending = false
     var foreground = true
     var banner: RemoteNotice?
@@ -252,7 +257,13 @@ final class AppModel {
     }
 
     func google() async {
-        switch await identity.google() {
+        guard !busy else { return }
+        let ticket = authGeneration
+        busy = true
+        defer { if ticket == authGeneration { busy = false } }
+        let result = await identity.google()
+        guard ticket == authGeneration else { return }
+        switch result {
         case .cancelled:
             return
         case .failed(let message):
@@ -266,45 +277,57 @@ final class AppModel {
                 notice = L10n.appmodelGoogleHesabinDogrulandiKaydiTamamlamakIcinAdiniYaz
                 return
             }
-            await finishProvider(idToken: idToken, displayName: resolvedName)
+            if await finishProvider(idToken: idToken, displayName: resolvedName) {
+                clearProviderRegistration()
+            }
         }
     }
 
     func completeGoogleRegistration() async {
-        guard let token = pendingGoogleToken else { return }
+        guard !busy, let token = pendingGoogleToken else { return }
         guard let name = displayName.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty else {
             notice = L10n.appmodelKaydiTamamlamakIcinAdiniYaz
             return
         }
-        await finishProvider(idToken: token, displayName: name)
-        if session != nil {
-            pendingGoogleToken = nil
-            googleRegistrationPending = false
-        }
+        if await finishProvider(idToken: token, displayName: name) { clearProviderRegistration() }
     }
 
     func apple(identityToken: String, rawNonce: String, displayName: String?) async {
-        switch await identity.apple(identityToken: identityToken, rawNonce: rawNonce, displayName: displayName) {
+        guard !busy else { return }
+        let ticket = authGeneration
+        busy = true
+        defer { if ticket == authGeneration { busy = false } }
+        let result = await identity.apple(identityToken: identityToken, rawNonce: rawNonce, displayName: displayName)
+        guard ticket == authGeneration else { return }
+        switch result {
         case .failed(let message):
             notice = message
         case .ready(let idToken, let name):
-            await finishProvider(idToken: idToken, displayName: name?.nilIfEmpty ?? self.displayName.nilIfEmpty)
+            if await finishProvider(idToken: idToken, displayName: name?.nilIfEmpty ?? self.displayName.nilIfEmpty) {
+                clearProviderRegistration()
+            }
         }
     }
 
-    private func finishProvider(idToken: String, displayName: String?) async {
+    @discardableResult
+    private func finishProvider(idToken: String, displayName: String?) async -> Bool {
         if session?.status == "guest" {
             guard let name = displayName?.nilIfEmpty else {
                 notice = appleNeedsName
-                return
+                return false
             }
-            await runAuth { try await auth.upgradeGuest(idToken: idToken, displayName: name) }
-            return
+            return await runAuth { try await auth.upgradeGuest(idToken: idToken, displayName: name) }
         }
-        await runAuth { try await auth.firebase(idToken: idToken, displayName: displayName) }
+        return await runAuth { try await auth.firebase(idToken: idToken, displayName: displayName) }
+    }
+
+    private func clearProviderRegistration() {
+        pendingGoogleToken = nil
+        googleRegistrationPending = false
     }
 
     func openAccountEntry(_ next: OnboardingStep) {
+        clearProviderRegistration()
         notice = nil
         step = next
         if coupleOpen {
@@ -332,21 +355,28 @@ final class AppModel {
     }
 
     func linkGoogleAccount() async -> String? {
-        switch await identity.google() {
+        guard !busy else { return nil }
+        let ticket = authGeneration
+        busy = true
+        defer { if ticket == authGeneration { busy = false } }
+        let result = await identity.google()
+        guard ticket == authGeneration else { return nil }
+        switch result {
         case .cancelled:
             return nil
         case .failed(let message):
             return message
         case .token(let idToken, _):
-            busy = true
             notice = nil
-            defer { busy = false }
             do {
                 let nextSession = try await auth.linkFirebase(idToken: idToken)
+                guard ticket == authGeneration else { return nil }
                 return store(nextSession, notice: SettingsCatalog.googleLinkedNotice)
             } catch let failure as APIFailure {
+                guard ticket == authGeneration else { return nil }
                 return failure.message
             } catch {
+                guard ticket == authGeneration else { return nil }
                 return SettingsCatalog.accountsNotMerged
             }
         }
@@ -718,6 +748,14 @@ final class AppModel {
     }
 
     func signOut() {
+        authGeneration += 1
+        busy = false
+        clearProviderRegistration()
+        email = ""
+        password = ""
+        displayName = ""
+        resetToken = ""
+        dateText = ""
         if let userId = session?.userId {
             homeRepository.journeyCache.clear(userId: userId)
         }
@@ -730,6 +768,7 @@ final class AppModel {
         journalList.reset()
         journalDetail.reset()
         journalEditor.reset()
+        clearAdditionalPrivateScreens()
         communityList.reset()
         topicDetail.reset()
         profileActivity.reset()
@@ -752,6 +791,7 @@ final class AppModel {
         banner = nil
         ads.bind(userId: "")
         entered = false
+        tab = .home
         step = .welcome
         notice = nil
     }
@@ -832,13 +872,46 @@ final class AppModel {
         if let previous = session?.userId, !previous.isEmpty, previous != next.userId {
             watch.clear()
             homeScreen.reset()
+            babyScreen.reset()
             spiritScreen.reset()
+            journalList.reset()
+            journalDetail.reset()
+            journalEditor.reset()
+            communityList.reset()
+            topicDetail.reset()
+            topicComposer.reset()
+            profileScreen.reset()
+            profileActivity.reset()
+            namesScreen.reset()
+            dhikrScreen.close()
+            clearAdditionalPrivateScreens()
             homeRepository.journeyCache.clear(userId: previous)
             coupleOpen = false
             resumeCouple = false
             coupleScreen.reset()
         }
         session = next
+    }
+
+    private func clearAdditionalPrivateScreens() {
+        journalPhotos.clear()
+        prenatalScreen.clearSession()
+        bagScreen.clearSession()
+        inboxScreen.reset()
+        birthForm.clearSession()
+        storyScreen.clearSession()
+        journalOpen = false
+        bagOpen = false
+        prenatalOpen = false
+        inboxOpen = false
+        birthOpen = false
+        storyOpen = false
+        guideOpen = false
+        guideSlug = nil
+        pendingLink = nil
+        banner = nil
+        inbox = LinkInbox()
+        JournalMediaAccess.closed = false
     }
 
     private func store(_ next: Session, notice saved: String) -> String? {
@@ -849,45 +922,59 @@ final class AppModel {
         return nil
     }
 
-    private func runAuth(_ work: () async throws -> Session) async {
+    @discardableResult
+    private func runAuth(_ work: () async throws -> Session) async -> Bool {
+        let ticket = authGeneration
         busy = true
         notice = nil
-        defer { busy = false }
+        defer { if ticket == authGeneration { busy = false } }
         do {
             let next = try await work()
+            guard ticket == authGeneration else { return false }
             let stored = tokens.save(StoredTokens(accessToken: next.accessToken, refreshToken: next.refreshToken))
             guard stored == errSecSuccess else {
                 notice = L10n.appmodelOturumBuCihazdaSaklanamadi
-                return
+                return false
             }
             adopt(next)
             await syncRegisteredPush()
+            guard ticket == authGeneration else { return false }
             accountAuth = false
             flushLinks()
             do {
-                if try await homeRepository.pregnancy() == nil {
+                let pregnancy = try await homeRepository.pregnancy()
+                guard ticket == authGeneration else { return false }
+                if pregnancy == nil {
                     step = .date
                 } else {
                     entered = true
                     flushLinks()
                 }
             } catch let failure as APIFailure where failure.status == 401 || failure.status == 403 {
+                guard ticket == authGeneration else { return false }
                 signOut()
                 notice = failure.message
+                return false
             } catch let failure as APIFailure {
+                guard ticket == authGeneration else { return false }
                 entered = true
                 flushLinks()
                 notice = failure.message
             } catch {
+                guard ticket == authGeneration else { return false }
                 entered = true
                 flushLinks()
                 notice = L10n.appmodelGebelikBilgisiAlinamadi
             }
+            return true
         } catch let failure as APIFailure {
+            guard ticket == authGeneration else { return false }
             notice = failure.message
         } catch {
+            guard ticket == authGeneration else { return false }
             notice = L10n.appmodelOturumAcilamadi
         }
+        return false
     }
 }
 
