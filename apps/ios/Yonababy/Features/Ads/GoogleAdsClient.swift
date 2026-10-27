@@ -293,13 +293,16 @@ final class GoogleConsentClient: AdConsentClient {
         guard AdConfiguration.current.canStartSDK else {
             return AdConsentSnapshot(status: .unknown, permitted: false, privacyOptions: false)
         }
-        guard let host = AdHost.controller() else {
-            return AdConsentSnapshot(status: .unknown, permitted: false, privacyOptions: false, retry: true)
-        }
         let parameters = RequestParameters()
         parameters.isTaggedForUnderAgeOfConsent = false
         let updated = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
             ConsentInformation.shared.requestConsentInfoUpdate(with: parameters) { error in
+                if let error {
+                    NSLog("YonaBabyAds UMP_UPDATE_FAILED domain=%@ code=%ld", (error as NSError).domain, (error as NSError).code)
+                    #if DEBUG
+                    NSLog("YonaBabyAds UMP_UPDATE_DETAIL %@", error.localizedDescription)
+                    #endif
+                }
                 continuation.resume(returning: error == nil)
             }
         }
@@ -307,7 +310,11 @@ final class GoogleConsentClient: AdConsentClient {
             return AdConsentSnapshot(status: .unknown, permitted: false, privacyOptions: false)
         }
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            ConsentForm.loadAndPresentIfRequired(from: host) { _ in
+            // UMP can resolve the main window itself while SwiftUI is activating its scene.
+            ConsentForm.loadAndPresentIfRequired(from: AdHost.controller()) { error in
+                if let error {
+                    NSLog("YonaBabyAds UMP_FORM_FAILED domain=%@ code=%ld", (error as NSError).domain, (error as NSError).code)
+                }
                 continuation.resume()
             }
         }

@@ -5,6 +5,43 @@ import XCTest
 
 @MainActor
 final class ScreenCaptureTests: XCTestCase {
+    func testBabyScreenKeepsContentInsideTheViewportAfterCenteringTheWeek() async throws {
+        let shell = AppModel(tokens: MemoryTokenStore(), transport: LayoutOfflineTransport())
+        shell.board = HomeBoard(week: 7, day: 0, development: "", dailyTitle: "", dailySummary: "", intentionTitle: "",
+                                weekPage: WeekPayload(week: 7, currentWeek: 7, timing: "current", content: WeekNote(babyDevelopment: "Bu haftanın gelişim notu."), size: nil))
+        let controller = UIHostingController(rootView: BabyView(home: shell.homeScreen, baby: shell.babyScreen, shell: shell))
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let previousWindow = scene.windows.first { $0.isKeyWindow }
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; previousWindow?.makeKeyAndVisible() }
+        controller.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(400))
+        let scrolls = descendants(controller.view).compactMap { $0 as? UIScrollView }
+        let vertical = try XCTUnwrap(scrolls.first { $0.contentSize.height > $0.bounds.height + 1 })
+        for (width, week) in [(390, 7), (320, 8), (430, 37), (390, 41)] {
+            window.frame.size.width = CGFloat(width)
+            shell.babyScreen.focusWeek = week
+            controller.view.setNeedsLayout()
+            controller.view.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(400))
+            XCTAssertLessThanOrEqual(vertical.contentSize.width, vertical.bounds.width + 1)
+            XCTAssertEqual(vertical.contentOffset.x, 0, accuracy: 1)
+        }
+        let attachment = XCTAttachment(image: UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        })
+        attachment.name = "baby-viewport"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func descendants(_ view: UIView) -> [UIView] {
+        view.subviews.flatMap { [$0] + descendants($0) }
+    }
+
     func testRenderCheckedScreensWithoutProduction() throws {
         let folder = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("yonababy-ios-shots", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -59,6 +96,12 @@ final class ScreenCaptureTests: XCTestCase {
         let image = renderer.uiImage
         let data = try XCTUnwrap(image?.pngData())
         try data.write(to: folder.appendingPathComponent("\(name).png"))
+    }
+}
+
+private struct LayoutOfflineTransport: HTTPTransport {
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        throw URLError(.notConnectedToInternet)
     }
 }
 

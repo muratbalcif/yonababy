@@ -222,8 +222,8 @@ final class AdManager: AdServing {
     }
 
     func markNavigationReady() {
-        guard !navigationReady else { return }
         navigationReady = true
+        guard !consentRequested else { return }
         consentTask = Task { await refreshConsentIfNeeded() }
         consumeSession(now: Date())
     }
@@ -239,6 +239,7 @@ final class AdManager: AdServing {
     func scene(active: Bool, now: Date) {
         foreground = active
         if active {
+            if navigationReady { markNavigationReady() }
             if pendingSession {
                 consumeSession(now: now)
                 return

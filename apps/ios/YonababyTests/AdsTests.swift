@@ -175,6 +175,19 @@ final class AdsPolicyTests: XCTestCase {
 
 @MainActor
 final class AdManagerTests: XCTestCase {
+    func testForegroundRetriesConsentWhenTheInitialHostWasNotReady() async {
+        let consent = ScriptConsent(AdConsentSnapshot(status: .unknown, permitted: false, privacyOptions: false, retry: true))
+        let ads = AdManager(store: MemoryAdCounts(), client: ScriptFullScreen(interstitialReady: false, rewardedReady: false), consent: consent, configuration: .current)
+        ads.bind(userId: "user")
+        ads.markNavigationReady()
+        await ads.waitForConsent()
+        XCTAssertFalse(ads.nativeVisible)
+        consent.snapshot = AdConsentSnapshot(status: .notRequired, permitted: true, privacyOptions: false)
+        ads.scene(active: true, now: Date())
+        await ads.waitForConsent()
+        XCTAssertTrue(ads.nativeVisible)
+    }
+
     func testManagerPassesTheRequestedPageToUnitSelection() {
         var configuration = AdConfiguration.current
         configuration.nativeUnits = ["home": "home-unit", "spiritual": "spiritual-unit"]

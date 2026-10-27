@@ -1,7 +1,6 @@
 package com.yonababy.app.feature.ads.page
 
 import android.app.Activity
-import android.content.Context
 import android.util.Log
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -35,11 +34,10 @@ import com.yonababy.app.feature.ads.model.AdUnits
 import com.yonababy.app.feature.ads.model.AdsSettings
 import com.yonababy.app.feature.ads.model.nativeAfterShown
 
-// Retain ads across tab compositions, but never beyond their Activity lifecycle.
+// Retain native ad data across tab compositions, but never beyond the Activity lifecycle.
 private object SessionAdCache {
     private const val NATIVE_TTL_MS = 30 * 60 * 1000L
     private data class NativeEntry(val ad: NativeAd, val loadedAt: Long)
-    private val banners = WeakHashMap<Activity, AdView>()
     private val natives = WeakHashMap<Activity, MutableMap<String, NativeEntry>>()
     private val observed = WeakHashMap<Activity, Boolean>()
     private val loading = WeakHashMap<Activity, MutableSet<String>>()
@@ -48,18 +46,12 @@ private object SessionAdCache {
         if (observed.put(activity, true) != null) return
         (activity as? LifecycleOwner)?.lifecycle?.addObserver(object : DefaultLifecycleObserver {
             override fun onDestroy(owner: LifecycleOwner) {
-                banners.remove(activity)?.destroy()
                 natives.remove(activity)?.values?.forEach { it.ad.destroy() }
                 loading.remove(activity)
                 observed.remove(activity)
                 owner.lifecycle.removeObserver(this)
             }
         })
-    }
-
-    fun banner(activity: Activity, create: () -> AdView): AdView {
-        observe(activity)
-        return banners.getOrPut(activity, create)
     }
 
     fun native(activity: Activity, placement: String): NativeAd? {
@@ -89,7 +81,6 @@ private object SessionAdCache {
     }
 
     fun clear(activity: Activity) {
-        banners.remove(activity)?.destroy()
         natives.remove(activity)?.values?.forEach { it.ad.destroy() }
         loading.remove(activity)
     }
@@ -125,7 +116,8 @@ fun BannerAd(modifier: Modifier = Modifier) {
     AndroidView(
         modifier = modifier.fillMaxWidth(),
         factory = { context ->
-            SessionAdCache.banner(activity) { AdView(activity).apply {
+            // Each Compose slot owns its View; one View cannot have two parents.
+            AdView(activity).apply {
                 visibility = View.GONE
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0)
                 val width = (context.resources.displayMetrics.widthPixels / context.resources.displayMetrics.density).toInt()
@@ -150,9 +142,9 @@ fun BannerAd(modifier: Modifier = Modifier) {
                 } catch (error: RuntimeException) {
                     Log.e("YonaBabyAds", "BANNER_REQUEST_EXCEPTION ${error.javaClass.simpleName}: ${error.message}")
                 }
-            } }
+            }
         },
-        onRelease = { view -> (view.parent as? ViewGroup)?.removeView(view) },
+        onRelease = { view -> view.destroy() },
     )
 }
 
