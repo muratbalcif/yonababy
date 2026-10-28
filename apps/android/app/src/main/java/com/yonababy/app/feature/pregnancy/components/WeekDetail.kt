@@ -137,7 +137,6 @@ fun WeekDetail(
                     .semantics { role = Role.Button },
             )
         }
-        state.future?.let { Text(it, style = BodyLarge, color = MutedInk) }
         WeekHeading(state.week, trimester)
         BabyIllustration(state.week)
         WeekFruit.forWeek(state.week)?.let { WeekFruitCard(it, state.week) }
@@ -166,7 +165,14 @@ fun WeekDetail(
 
 @Composable
 private fun WeekHeading(week: Int, trimester: Int?) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically ) {
+
+        Text(
+            stringResource(R.string.week_heading, week), style = HeroTitle,
+            color = TextPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         if (trimester != null && trimester in 1..3) {
             Text(
                 stringResource(R.string.trimester_chip, trimester), style = BadgeLabel,
@@ -174,23 +180,12 @@ private fun WeekHeading(week: Int, trimester: Int?) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
+
                     .clip(RoundedCornerShape(999.dp))
                     .background(FuchsiaWash)
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                    .padding(horizontal = 20.dp, vertical = 4.dp),
             )
         }
-        Text(
-            stringResource(R.string.week_heading, week), style = HeroTitle,
-            color = TextPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            stringResource(R.string.week_together), style = Body,
-            color = MutedInk,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 

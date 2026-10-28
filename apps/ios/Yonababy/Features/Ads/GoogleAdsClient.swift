@@ -136,31 +136,41 @@ enum AdHost {
 
 struct GoogleBannerRepresentable: UIViewRepresentable {
     var unitID: String
+    var availableWidth: CGFloat
     @Binding var height: CGFloat
 
     func makeCoordinator() -> Coordinator { Coordinator(height: $height) }
 
-    func makeUIView(context: Context) -> BannerView {
-        let banner = BannerView()
+    func makeUIView(context: Context) -> GoogleBannerContainer {
+        let container = GoogleBannerContainer()
+        let banner = container.banner
         banner.adUnitID = unitID
         banner.delegate = context.coordinator
         banner.rootViewController = AdHost.controller()
         banner.isHidden = true
-        return banner
+        return container
     }
 
-    func updateUIView(_ banner: BannerView, context: Context) {
+    func updateUIView(_ container: GoogleBannerContainer, context: Context) {
+        let banner = container.banner
         banner.rootViewController = AdHost.controller()
         guard !unitID.isEmpty else {
             context.coordinator.setHeight(0)
             return
         }
-        let width = max(banner.bounds.width, AdsPolicy.minimumBannerWidth)
-        guard !context.coordinator.started || width != context.coordinator.loadedWidth else { return }
+        let width = floor(availableWidth)
+        guard width > 0 else { return }
+        guard !context.coordinator.started || width != context.coordinator.loadedWidth || unitID != banner.adUnitID else { return }
         context.coordinator.started = true
         context.coordinator.loadedWidth = width
+        banner.adUnitID = unitID
         banner.adSize = currentOrientationAnchoredAdaptiveBanner(width: width)
         banner.load(Request())
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: GoogleBannerContainer, context: Context) -> CGSize? {
+        let width = proposal.width ?? availableWidth
+        return CGSize(width: max(0, width.isFinite ? width : availableWidth), height: max(0, height))
     }
 
     final class Coordinator: NSObject, BannerViewDelegate {
@@ -188,28 +198,67 @@ struct GoogleBannerRepresentable: UIViewRepresentable {
     }
 }
 
+final class GoogleBannerContainer: UIView {
+    let banner = BannerView()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        banner.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(banner)
+        NSLayoutConstraint.activate([
+            banner.leadingAnchor.constraint(equalTo: leadingAnchor),
+            banner.trailingAnchor.constraint(equalTo: trailingAnchor),
+            banner.topAnchor.constraint(equalTo: topAnchor),
+            banner.bottomAnchor.constraint(equalTo: bottomAnchor),
+        ])
+    }
+
+    required init?(coder: NSCoder) { nil }
+}
+
 struct GoogleNativeRepresentable: UIViewRepresentable {
     var unitID: String
     var placement: String
+    var availableWidth: CGFloat
     @Binding var height: CGFloat
 
     func makeCoordinator() -> Coordinator { Coordinator(height: $height) }
 
     func makeUIView(context: Context) -> NativeAdView {
         let view = NativeAdChrome()
-        context.coordinator.load(unitID: unitID, into: view)
         return view
     }
 
-    func updateUIView(_ uiView: NativeAdView, context: Context) {}
+    func updateUIView(_ uiView: NativeAdView, context: Context) {
+        guard let view = uiView as? NativeAdChrome else { return }
+        context.coordinator.update(unitID: unitID, width: availableWidth, into: view)
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: NativeAdView, context: Context) -> CGSize? {
+        let width = proposal.width ?? availableWidth
+        return CGSize(width: max(0, width.isFinite ? width : availableWidth), height: max(0, height))
+    }
 
     final class Coordinator: NSObject, NativeAdLoaderDelegate {
         private var loader: AdLoader?
         private weak var chrome: NativeAdChrome?
+        private var width: CGFloat = 0
+        private var loaded = false
         @Binding var height: CGFloat
 
         init(height: Binding<CGFloat>) {
             _height = height
+        }
+
+        func update(unitID: String, width: CGFloat, into view: NativeAdChrome) {
+            guard width > 0, !unitID.isEmpty else { return }
+            self.width = width
+            chrome = view
+            if loader == nil {
+                load(unitID: unitID, into: view)
+            } else if loaded {
+                updateHeight()
+            }
         }
 
         func load(unitID: String, into view: NativeAdChrome) {
@@ -228,8 +277,19 @@ struct GoogleNativeRepresentable: UIViewRepresentable {
         func adLoader(_ adLoader: AdLoader, didReceive nativeAd: NativeAd) {
             chrome?.bind(nativeAd)
             chrome?.isHidden = false
-            let fitted = chrome?.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize).height ?? 0
-            height = max(fitted, 1)
+            loaded = true
+            updateHeight()
+        }
+
+        private func updateHeight() {
+            guard let chrome, width > 0 else { return }
+            let fitted = chrome.systemLayoutSizeFitting(
+                CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
+                withHorizontalFittingPriority: .required,
+                verticalFittingPriority: .fittingSizeLevel
+            ).height
+            let next = max(fitted, 1)
+            if height != next { height = next }
         }
 
         func adLoader(_ adLoader: AdLoader, didFailToReceiveAdWithError error: Error) {

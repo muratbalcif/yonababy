@@ -66,12 +66,12 @@ export function LandingPage() {
           </div>
           <figure className="yb-hero-visual">
             <Image
-              src="/site/hero.jpg"
-              alt="Yonababy karşılama çizimi: gebeliğini tutan bir anne adayı"
-              width={765}
-              height={1100}
-              priority
-              sizes="(min-width: 900px) 460px, 100vw"
+              src="/site/home-promo.webp"
+              alt="Gebelik haftası ve günlük keşiflerle Yonababy uygulamasını tanı"
+              width={1179}
+              height={2556}
+              preload
+              sizes="(min-width: 900px) 360px, 100vw"
             />
           </figure>
         </section>
@@ -82,11 +82,11 @@ export function LandingPage() {
             <p>İlk heyecandan minik hareketlere kadar, bu yolculuğun her anı sana özel.</p>
           </div>
           <Image
-            src="/site/story.jpg"
-            alt="Yonababy manevi çizimi: pencerede ay, tespih ve fener"
-            width={833}
-            height={1200}
-            sizes="(min-width: 900px) 520px, 100vw"
+            src="/site/week-promo.webp"
+            alt="Bebeğinin hafta hafta gelişimini gösteren Yonababy tanıtımı"
+            width={1179}
+            height={2556}
+            sizes="(min-width: 900px) 360px, 100vw"
           />
         </section>
 

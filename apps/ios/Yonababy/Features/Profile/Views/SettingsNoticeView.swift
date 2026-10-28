@@ -12,61 +12,125 @@ struct SettingsNoticeView: View {
     @State private var keyboard = KeyboardObserver()
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(SettingsCatalog.noticeIntro)
-                    .font(YonababyFont.bodyLarge)
-                    .foregroundStyle(YonababyColor.muted)
-                    .lineSpacing(4)
-                SecondaryButton(title: SettingsCatalog.inboxTitle(unread: unread)) {
-                    shell.inboxOpen = true
-                }
-                SettingsToggle(title: SettingsCatalog.dailyReadings, value: preference.enabled, enabled: loaded && !shell.busy) { checked in
-                    Task { await saveDaily(checked, time) }
-                }
-                TextField(L10n.settingsnoticeviewSaatSsDd, text: $time)
+        GeometryReader { geometry in
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 12) {
+
+                    Text(SettingsCatalog.noticeIntro)
+                        .font(YonababyFont.bodyLarge)
+                        .foregroundStyle(YonababyColor.muted)
+                        .lineSpacing(4)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    SecondaryButton(
+                        title: SettingsCatalog.inboxTitle(unread: unread)
+                    ) {
+                        shell.inboxOpen = true
+                    }
+
+                    SettingsToggle(
+                        title: SettingsCatalog.dailyReadings,
+                        value: preference.enabled,
+                        enabled: loaded && !shell.busy
+                    ) { checked in
+                        Task { await saveDaily(checked, time) }
+                    }
+
+                    TextField(
+                        L10n.settingsnoticeviewSaatSsDd,
+                        text: $time
+                    )
                     .yonababyField()
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                SecondaryButton(title: SettingsCatalog.saveNoticeTime, enabled: loaded && preference.enabled && !shell.busy) {
-                    Task { await saveDaily(true, time) }
-                }
-                ForEach(SettingsCatalog.dailyCategories, id: \.0) { item in
-                    SettingsToggle(title: item.1, value: categories[item.0] != false, enabled: loaded && !shell.busy) { checked in
-                        Task { await saveCategory(item.0, checked) }
+
+                    SecondaryButton(
+                        title: SettingsCatalog.saveNoticeTime,
+                        enabled: loaded && preference.enabled && !shell.busy
+                    ) {
+                        Task { await saveDaily(true, time) }
                     }
-                }
-                Text(SettingsCatalog.categoryNote)
-                    .font(YonababyFont.bodySmall)
-                    .foregroundStyle(YonababyColor.muted)
-                    .lineSpacing(4)
-                Text(SettingsCatalog.noticeSafety)
-                    .font(YonababyFont.bodySmall)
-                    .foregroundStyle(YonababyColor.muted)
-                    .lineSpacing(4)
-                ForEach(SettingsCatalog.noticeTypes, id: \.0) { item in
-                    SettingsToggle(title: item.1, value: noticeOn(item.0), enabled: loaded && !shell.busy) { checked in
-                        Task { await saveType(item.0, checked) }
+
+                    ForEach(SettingsCatalog.dailyCategories, id: \.0) { item in
+                        SettingsToggle(
+                            title: item.1,
+                            value: categories[item.0] != false,
+                            enabled: loaded && !shell.busy
+                        ) { checked in
+                            Task {
+                                await saveCategory(item.0, checked)
+                            }
+                        }
                     }
-                }
-                Button(L10n.settingsnoticeviewSistemBildirimIzni) { shell.explainNotices = true }
+
+                    Text(SettingsCatalog.categoryNote)
+                        .font(YonababyFont.bodySmall)
+                        .foregroundStyle(YonababyColor.muted)
+                        .lineSpacing(4)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text(SettingsCatalog.noticeSafety)
+                        .font(YonababyFont.bodySmall)
+                        .foregroundStyle(YonababyColor.muted)
+                        .lineSpacing(4)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    ForEach(SettingsCatalog.noticeTypes, id: \.0) { item in
+                        SettingsToggle(
+                            title: item.1,
+                            value: noticeOn(item.0),
+                            enabled: loaded && !shell.busy
+                        ) { checked in
+                            Task {
+                                await saveType(item.0, checked)
+                            }
+                        }
+                    }
+
+                    Button(
+                        L10n.settingsnoticeviewSistemBildirimIzni
+                    ) {
+                        shell.explainNotices = true
+                    }
                     .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.accent)
-                    .accessibilityHint(L10n.settingsnoticeviewSistemIzniBuDugmedenSonraSorulur)
-                if let error {
-                    Text(error).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.error)
+                    .accessibilityHint(
+                        L10n.settingsnoticeviewSistemIzniBuDugmedenSonraSorulur
+                    )
+
+                    if let error {
+                        Text(error)
+                            .font(YonababyFont.bodyLarge)
+                            .foregroundStyle(YonababyColor.error)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .frame(
+                    width: max(0, geometry.size.width - 48),
+                    alignment: .leading
+                )
+                .padding(.horizontal, 24)
+                .padding(.vertical, 12)
+
+                // Reklam içerikten bağımsız
                 if shell.ads.bannerVisible, !keyboard.visible {
                     BannerAdView(unitID: shell.ads.bannerUnitID)
+                        .frame(
+                            width: geometry.size.width,
+                            alignment: .center
+                        )
                 }
             }
-            .padding(24)
+            .scrollIndicators(.hidden)
+            .background(YonababyColor.background)
         }
-        .background(YonababyColor.background)
         .navigationTitle(L10n.yonababyappBildirimler)
         .navigationBarTitleDisplayMode(.inline)
-        .task { await reload() }
+        .task {
+            await reload()
+        }
     }
+
 
     private func noticeOn(_ type: String) -> Bool {
         if type == "push" { return preference.pushEnabled }

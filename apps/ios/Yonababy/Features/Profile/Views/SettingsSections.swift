@@ -4,39 +4,101 @@ struct SettingsPreferenceView: View {
     @Bindable var profile: ProfileViewModel
     @Bindable var shell: AppModel
     @State private var keyboard = KeyboardObserver()
-
+    
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(SettingsCatalog.preferenceIntro)
-                    .font(YonababyFont.bodyLarge)
-                    .foregroundStyle(YonababyColor.muted)
-                    .lineSpacing(4)
-                if let preferences = profile.preferences {
-                    preference(L10n.settingscatalogGelisim, preferences.growth) { var copy = preferences; copy.growth = $0; return copy }
-                    preference(L10n.settingscatalogManeviIcerik, preferences.spirit) { var copy = preferences; copy.spirit = $0; return copy }
-                    preference(L10n.inboxviewBakim, preferences.care) { var copy = preferences; copy.care = $0; return copy }
-                    preference(L10n.settingscatalogAniDefteri, preferences.journal) { var copy = preferences; copy.journal = $0; return copy }
-                } else {
-                    Text(profile.notice ?? L10n.settingssectionsTercihlerAlinamadi)
+        GeometryReader { geometry in
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(SettingsCatalog.preferenceIntro)
+                        .font(YonababyFont.bodyLarge)
+                        .foregroundStyle(YonababyColor.muted)
+                        .lineSpacing(4)
+                        .fixedSize(horizontal: false, vertical: true)
+                    
+                    if let preferences = profile.preferences {
+                        preference(
+                            L10n.settingscatalogGelisim,
+                            preferences.growth
+                        ) {
+                            var copy = preferences
+                            copy.growth = $0
+                            return copy
+                        }
+                        
+                        preference(
+                            L10n.settingscatalogManeviIcerik,
+                            preferences.spirit
+                        ) {
+                            var copy = preferences
+                            copy.spirit = $0
+                            return copy
+                        }
+                        
+                        preference(
+                            L10n.inboxviewBakim,
+                            preferences.care
+                        ) {
+                            var copy = preferences
+                            copy.care = $0
+                            return copy
+                        }
+                        
+                        preference(
+                            L10n.settingscatalogAniDefteri,
+                            preferences.journal
+                        ) {
+                            var copy = preferences
+                            copy.journal = $0
+                            return copy
+                        }
+                    } else {
+                        Text(
+                            profile.notice ??
+                            L10n.settingssectionsTercihlerAlinamadi
+                        )
                         .foregroundStyle(YonababyColor.ink)
-                    Button(L10n.journallistviewYenidenDene) { Task { _ = await profile.load() } }
+                        .fixedSize(horizontal: false, vertical: true)
+                        
+                        Button(L10n.journallistviewYenidenDene) {
+                            Task {
+                                _ = await profile.load()
+                            }
+                        }
                         .foregroundStyle(YonababyColor.accent)
+                    }
+                    
+                    if let notice = profile.notice {
+                        Text(notice)
+                            .font(YonababyFont.bodySmall)
+                            .foregroundStyle(YonababyColor.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                if let notice = profile.notice {
-                    Text(notice).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.ink)
-                }
+                .frame(
+                    width: max(0, geometry.size.width - 48),
+                    alignment: .leading
+                )
+                .padding(.horizontal, 24)
+                .padding(.vertical, 12)
+                
+                // Reklam ana VStack dışında
                 if shell.ads.bannerVisible, !keyboard.visible {
                     BannerAdView(unitID: shell.ads.bannerUnitID)
+                        .frame(
+                            width: geometry.size.width,
+                            alignment: .center
+                        )
                 }
             }
-            .padding(24)
+            .scrollIndicators(.hidden)
+            .background(YonababyColor.background)
         }
-        .background(YonababyColor.background)
-        .navigationTitle(L10n.settingscatalogUygulamaTercihleri)
+        .navigationTitle(
+            L10n.settingscatalogUygulamaTercihleri
+        )
         .navigationBarTitleDisplayMode(.inline)
     }
-
+    
     private func preference(_ title: String, _ value: Bool, edit: @escaping (Bool) -> ProfilePreferences) -> some View {
         SettingsToggle(title: title, value: value, enabled: !profile.saving) { next in
             Task {
@@ -47,7 +109,6 @@ struct SettingsPreferenceView: View {
         }
     }
 }
-
 struct SettingsPrivacyView: View {
     @Bindable var profile: ProfileViewModel
     @Bindable var shell: AppModel

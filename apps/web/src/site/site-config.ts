@@ -102,7 +102,7 @@ export type ScreenSlot = {
   id: string;
   title: string;
   detail: string;
-  /** `public/site` altındaki gerçek ekran görüntüsü. Boşsa çerçeve boş kalır. */
+  /** `public/site` altındaki uygulama tanıtım görseli. */
   image: string;
   alt: string;
   width: number;
@@ -113,37 +113,64 @@ export const screenSlots: ScreenSlot[] = [
   {
     id: 'home',
     title: 'Ana sayfa',
-    detail: 'Gebelik haftası',
-    image: '/site/home.png',
-    alt: 'Yonababy ana sayfa: hafta kartı, isim keşfi ve bebeğin bu haftası',
-    width: 1080,
-    height: 2400,
+    detail: 'Gebelik yolculuğunu takip et',
+    image: '/site/home-promo.webp',
+    alt: 'Gebelik haftası ve günlük keşifleri gösteren Yonababy ana sayfa tanıtımı',
+    width: 1179,
+    height: 2556,
   },
   {
     id: 'week',
     title: 'Haftalık gelişim',
-    detail: 'Bebeğin bu haftası',
-    image: '/site/week.png',
-    alt: 'Haftalık gelişim ekranı: hafta seçici, gelişim çizimi ve bebek notu',
-    width: 1080,
-    height: 2400,
-  },
-  {
-    id: 'journal',
-    title: 'Anı günlüğü',
-    detail: 'Sana ait notlar',
-    image: '/site/journal.png',
-    alt: 'Anı günlüğü: henüz kayıt yokken ilk anı yazma ekranı',
-    width: 1080,
-    height: 2400,
+    detail: 'Bebeğinin gelişimini keşfet',
+    image: '/site/week-promo.webp',
+    alt: 'Hafta seçici, gelişim çizimi ve meyve benzetmesiyle haftalık gelişim tanıtımı',
+    width: 1179,
+    height: 2556,
   },
   {
     id: 'spirit',
     title: 'Manevi yolculuk',
-    detail: 'İsteğe bağlı durak',
-    image: '/site/spirit.png',
-    alt: 'Manevi yolculuk: bugünün niyeti ve duası',
-    width: 1080,
-    height: 2400,
+    detail: 'İsteğe bağlı manevi eşlik',
+    image: '/site/spirit-promo.webp',
+    alt: 'Niyet ve dua kartlarıyla isteğe bağlı manevi yolculuk tanıtımı',
+    width: 1179,
+    height: 2556,
+  },
+  {
+    id: 'community',
+    title: 'Topluluk',
+    detail: 'Diğer annelerle paylaş',
+    image: '/site/community-promo.webp',
+    alt: 'Konu ve yorum listesiyle Yonababy topluluk tanıtımı',
+    width: 1179,
+    height: 2556,
+  },
+  {
+    id: 'categories',
+    title: 'Kategoriler',
+    detail: 'Aradığın konuları kolayca bul',
+    image: '/site/categories-promo.webp',
+    alt: 'Topluluk kategorilerini gösteren Yonababy tanıtımı',
+    width: 1179,
+    height: 2556,
+  },
+  {
+    id: 'profile',
+    title: 'Profil',
+    detail: 'Hareketlerini tek yerde gör',
+    image: '/site/profile-promo.webp',
+    alt: 'Topluluk hareketleri, konular ve yorumlarla Yonababy profil tanıtımı',
+    width: 1179,
+    height: 2556,
+  },
+  {
+    id: 'settings',
+    title: 'Hesap ve ayarlar',
+    detail: 'Tercihlerini kolayca yönet',
+    image: '/site/settings-promo.webp',
+    alt: 'Bildirim, hesap ve gizlilik tercihleriyle Yonababy ayarlar tanıtımı',
+    width: 1179,
+    height: 2556,
   },
 ];

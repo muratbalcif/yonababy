@@ -36,7 +36,7 @@ struct AdConfiguration: Equatable {
 
     var unitsReady: Bool {
         guard AdsPolicy.enabled else { return false }
-        if usesTestUnits { return true }
+        if usesTestUnits { return false }
         return ([banner, interstitial, rewarded, native] + Array(nativeUnits.values)).allSatisfy { !$0.isEmpty }
     }
 
@@ -57,7 +57,7 @@ struct AdConfiguration: Equatable {
             interstitial: AdTestUnits.interstitial,
             rewarded: AdTestUnits.rewarded,
             native: AdTestUnits.native,
-            usesTestUnits: true
+            usesTestUnits: false
         )
         #else
         return .release

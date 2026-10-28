@@ -47,13 +47,14 @@ struct BannerAdView: View {
     @State private var height: CGFloat = 0
 
     var body: some View {
-        Group {
+        GeometryReader { geometry in
             #if canImport(GoogleMobileAds)
-            GoogleBannerRepresentable(unitID: unitID, height: $height)
+            GoogleBannerRepresentable(unitID: unitID, availableWidth: geometry.size.width, height: $height)
+                .frame(width: geometry.size.width, height: height)
             #endif
         }
-        .frame(maxWidth: .infinity)
         .frame(height: height)
+        .clipped()
         .accessibilityLabel(L10n.googleadsclientReklam)
         .accessibilityHidden(height == 0)
     }
@@ -68,10 +69,14 @@ struct NativeAdSlot: View {
     var body: some View {
         if visible, !placement.isEmpty, !unitID.isEmpty {
             #if canImport(GoogleMobileAds)
-            GoogleNativeRepresentable(unitID: unitID, placement: placement, height: $height)
-                .frame(height: height)
-                .accessibilityLabel(L10n.googleadsclientReklam)
-                .accessibilityHidden(height == 0)
+            GeometryReader { geometry in
+                GoogleNativeRepresentable(unitID: unitID, placement: placement, availableWidth: geometry.size.width, height: $height)
+                    .frame(width: geometry.size.width, height: height)
+            }
+            .frame(height: height)
+            .clipped()
+            .accessibilityLabel(L10n.googleadsclientReklam)
+            .accessibilityHidden(height == 0)
             #endif
         }
     }

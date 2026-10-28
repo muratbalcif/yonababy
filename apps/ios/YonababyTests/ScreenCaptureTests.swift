@@ -1,10 +1,114 @@
 import SwiftUI
 import UIKit
+import GoogleMobileAds
 import XCTest
 @testable import Yonababy
 
 @MainActor
 final class ScreenCaptureTests: XCTestCase {
+    func testBannerKeepsTheProposedWidthAfterItsIntrinsicSizeChanges() async throws {
+        let controller = UIHostingController(rootView:
+            GoogleBannerRepresentable(unitID: "", availableWidth: 288, height: .constant(50))
+                .frame(maxWidth: .infinity)
+                .frame(height: 50)
+        )
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let previousWindow = scene.windows.first { $0.isKeyWindow }
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 288, height: 300)
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; previousWindow?.makeKeyAndVisible() }
+        controller.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(150))
+        let banner = try XCTUnwrap(descendants(controller.view).compactMap { $0 as? BannerView }.first)
+        banner.adSize = AdSizeLeaderboard
+        banner.invalidateIntrinsicContentSize()
+        controller.view.setNeedsLayout()
+        controller.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertLessThanOrEqual(banner.bounds.width, 288)
+    }
+
+    func testAdvertisingScreensStayWithinNarrowAndRegularViewports() async throws {
+        let shell = AppModel(tokens: MemoryTokenStore(), transport: LayoutOfflineTransport())
+        shell.board = HomeBoard(week: 7, development: "", dailyTitle: "", dailySummary: "", intentionTitle: "")
+        shell.ads.bannerVisible = true
+        shell.ads.nativeVisible = true
+        let inbox = InboxViewModel(api: APIClient(baseURL: APIConfiguration.fallback, transport: LayoutInboxTransport(), accessToken: { nil }))
+        let screens: [(String, AnyView)] = [
+            ("inbox", AnyView(InboxView(inbox: inbox, onClose: {}, bannerVisible: true, bannerUnitID: AdTestUnits.banner, onOpen: { _ in }))),
+            ("home", AnyView(HomeView(home: shell.homeScreen, baby: shell.babyScreen, shell: shell))),
+            ("baby", AnyView(BabyView(home: shell.homeScreen, baby: shell.babyScreen, shell: shell))),
+            ("spiritual", AnyView(SpiritualJourneyView(spirit: shell.spiritScreen, shell: shell))),
+            ("profile", AnyView(ProfileView(profile: shell.profileScreen, activity: shell.profileActivity, shell: shell))),
+            ("settings", AnyView(SettingsView(profile: shell.profileScreen, activity: shell.profileActivity, shell: shell))),
+            ("preferences", AnyView(SettingsPreferenceView(profile: shell.profileScreen, shell: shell))),
+            ("notifications", AnyView(SettingsNoticeView(profile: shell.profileScreen, shell: shell))),
+            ("support", AnyView(SettingsSupportView(shell: shell))),
+            ("dhikr", AnyView(DhikrView(dhikr: shell.dhikrScreen, userId: "layout", onClose: {}, bannerVisible: true, bannerUnitID: AdTestUnits.banner))),
+            ("community", AnyView(CommunityView(list: shell.communityList, detail: shell.topicDetail, composer: shell.topicComposer, ads: shell.ads, guest: true, forumTopic: nil, forumReply: nil, onOpenedForum: {}))),
+        ]
+        for (name, screen) in screens {
+            for width: CGFloat in [320, 390, 430] {
+                try await checkViewport(screen, name: name, width: width)
+            }
+        }
+    }
+
+    func testNativeTextStaysWithinItsProposedWidth() async throws {
+        let view = AnyView(GeometryReader { geometry in
+            GoogleNativeRepresentable(unitID: "", placement: "layout", availableWidth: geometry.size.width, height: .constant(120))
+        }.frame(height: 120).padding(.horizontal, 16))
+        for width: CGFloat in [320, 390, 430] {
+            try await checkViewport(view, name: "native-text", width: width)
+        }
+    }
+
+    private func checkViewport(_ screen: AnyView, name: String, width: CGFloat) async throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let previous = scene.windows.first { $0.isKeyWindow }
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: width, height: 844)
+        let controller = UIHostingController(rootView: screen)
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        controller.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(150))
+        for banner in descendants(controller.view).compactMap({ $0 as? BannerView }) {
+            banner.adSize = AdSizeLeaderboard
+            banner.invalidateIntrinsicContentSize()
+        }
+        for native in descendants(controller.view).compactMap({ $0 as? NativeAdChrome }) {
+            for label in descendants(native).compactMap({ $0 as? UILabel }) {
+                label.text = String(repeating: "Uzun reklam metni ", count: 30)
+            }
+            native.invalidateIntrinsicContentSize()
+        }
+        controller.view.setNeedsLayout()
+        controller.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(150))
+        for view in descendants(controller.view) {
+            if let scroll = view as? UIScrollView, scroll.contentSize.height > scroll.bounds.height + 1 {
+                XCTAssertLessThanOrEqual(scroll.contentSize.width, scroll.bounds.width + 1, "\(name) \(width): vertical content width")
+            }
+            if view is BannerView || view is NativeAdChrome {
+                let frame = view.convert(view.bounds, to: controller.view)
+                XCTAssertGreaterThanOrEqual(frame.minX, -1, "\(name) \(width): ad left")
+                XCTAssertLessThanOrEqual(frame.maxX, width + 1, "\(name) \(width): ad right")
+            }
+        }
+        if name == "inbox" {
+            let attachment = XCTAttachment(image: UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            })
+            attachment.name = "inbox-\(Int(width))"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+    }
+
     func testBabyScreenKeepsContentInsideTheViewportAfterCenteringTheWeek() async throws {
         let shell = AppModel(tokens: MemoryTokenStore(), transport: LayoutOfflineTransport())
         shell.board = HomeBoard(week: 7, day: 0, development: "", dailyTitle: "", dailySummary: "", intentionTitle: "",
@@ -68,7 +172,7 @@ final class ScreenCaptureTests: XCTestCase {
 
     private var inboxBoard: some View {
         let now = istanbulDate(day: 10, hour: 12)
-        return InboxFeed(
+        return InboxView.InboxFeed(
             notes: [
                 InboxNote(id: "n1", type: "DAILY_CONTENT", title: "Bugünün yazısı", body: "Kısa", deepLink: "nur://home", isRead: false, createdAt: "2026-10-10T08:00:00Z"),
                 InboxNote(id: "n2", type: "WEEKLY_PREGNANCY", title: "Hafta", body: "Okundu", deepLink: "nur://pregnancy/week/12", isRead: true, createdAt: "2026-10-09T08:00:00Z"),
@@ -102,6 +206,15 @@ final class ScreenCaptureTests: XCTestCase {
 private struct LayoutOfflineTransport: HTTPTransport {
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         throw URLError(.notConnectedToInternet)
+    }
+}
+
+private struct LayoutInboxTransport: HTTPTransport {
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let rows: [[String: Any]] = (0..<12).map { index in
+            ["id": "layout-\(index)", "type": "SYSTEM", "title": "Ekrana sığması gereken uzun bildirim başlığı", "body": "Satır sonlarına düzgün bölünen uzun bildirim metni. https://example.com/uzun-bir-baglanti", "deepLink": "nur://home", "isRead": false, "createdAt": "2026-10-27T08:00:00Z"]
+        }
+        return (try JSONSerialization.data(withJSONObject: ["items": rows, "hasNext": false]), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
     }
 }
 

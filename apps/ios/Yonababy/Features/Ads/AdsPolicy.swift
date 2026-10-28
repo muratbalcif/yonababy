@@ -163,7 +163,6 @@ enum AdsPolicy {
     static var spiritualNativePosition: Int { AdsSettingsBook.current.spiritualNativePosition }
     static var babyNativePosition: Int { AdsSettingsBook.current.babyNativePosition }
     static var forumBannerEvery: Int { AdsSettingsBook.current.forumBannerEvery }
-    static let minimumBannerWidth: CGFloat = 320
 
     static func canShow(premium: Bool, age: AdAge, consent: AdConsent, permitted: Bool) -> Bool {
         enabled && !premium && age == .adult && permitted && (consent == .obtained || consent == .notRequired)

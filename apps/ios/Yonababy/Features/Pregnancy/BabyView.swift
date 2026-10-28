@@ -15,52 +15,73 @@ struct BabyView: View {
         Task { await baby.openWeek(week) }
     }
 
+   
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                header
-        
-                if home.board == nil && home.busy {
-                    ProgressView(L10n.homeviewYukleniyor)
-                } else if home.board?.status == "born" {
-                    PostpartumCard(
-                        babyName: home.board?.babyName,
-                        birthDate: home.board?.birthDate,
-                        onStory: { shell.openStory() },
-                        onCorrect: { shell.openBirth(correcting: true) },
-                        onUndo: { shell.undoBirthConfirm = true }
-                    )
-                } else if home.board?.week == nil {
-                    emptyPregnancy
-                } else if let week = shownWeek {
-                    weekChips(week)
-                    self.weekBody(week)
+        GeometryReader { geometry in
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 16) {
+                    header
+
+                    if home.board == nil && home.busy {
+                        ProgressView(L10n.homeviewYukleniyor)
+
+                    } else if home.board?.status == "born" {
+                        PostpartumCard(
+                            babyName: home.board?.babyName,
+                            birthDate: home.board?.birthDate,
+                            onStory: { shell.openStory() },
+                            onCorrect: {
+                                shell.openBirth(correcting: true)
+                            },
+                            onUndo: {
+                                shell.undoBirthConfirm = true
+                            }
+                        )
+
+                    } else if home.board?.week == nil {
+                        emptyPregnancy
+
+                    } else if let week = shownWeek {
+                        weekChips(week)
+                        self.weekBody(week)
+                    }
                 }
+                .frame(
+                    width: max(0, geometry.size.width - 32),
+                    alignment: .leading
+                )
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .containerRelativeFrame(.horizontal, alignment: .leading)
+            .scrollIndicators(.hidden)
+            .background(Color.white.ignoresSafeArea())
         }
-        .background(Color.white.ignoresSafeArea())
         .yonababyBars()
         .onChange(of: shownWeek) { _, _ in
             section = "bebek"
         }
         .task(id: shownWeek) {
-            guard let week = shownWeek, home.board?.status != "born" else { return }
+            guard let week = shownWeek,
+                  home.board?.status != "born"
+            else { return }
+
             await shell.journalList.loadMemory(week: week)
         }
         .task {
             baby.accountId = shell.session?.userId ?? ""
+
             if let week = home.board?.week {
                 await baby.openWeek(week)
             }
         }
         .onChange(of: home.board?.week) { _, week in
             guard let week else { return }
+
             baby.accountId = shell.session?.userId ?? ""
-            Task { await baby.openWeek(week) }
+
+            Task {
+                await baby.openWeek(week)
+            }
         }
     }
 

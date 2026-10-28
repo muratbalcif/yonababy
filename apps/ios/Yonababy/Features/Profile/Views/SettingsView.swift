@@ -7,82 +7,130 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var keyboard = KeyboardObserver()
 
+   
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(L10n.settingsviewYolculugum)
-                    .font(YonababyFont.sectionTitle)
-                    .foregroundStyle(YonababyColor.ink)
-                pregnancyCard
-                menuGroup {
-                    MenuRow(title: L10n.hospitalbagviewDogumCantam) { shell.openBag() }
-                    MenuRow(title: L10n.settingsviewSaglikTakvimim) { shell.openPrenatal() }
-                    MenuRow(title: L10n.babyworldviewBebegiminIsmi) { shell.namesOpen = true }
-                    MenuRow(title: L10n.settingsviewAniDefterim) { shell.openJournal() }
-                    MenuRow(title: L10n.settingsviewFavorilerim) {
-                        shell.tab = .spirit
-                        Task { await shell.spiritScreen.openFavorites() }
-                    }
-                }
-                Text(L10n.settingsviewToplulugum)
-                    .font(YonababyFont.sectionTitle)
-                    .foregroundStyle(YonababyColor.ink)
-                menuGroup {
-                    MenuRow(title: L10n.settingsviewToplulukHareketlerim) { openCommunity(.replies) }
-                    MenuRow(title: L10n.profileactivitymodelKonularim) { openCommunity(.topics) }
-                    MenuRow(title: L10n.profileactivitymodelYorumlarim) { openCommunity(.comments) }
-                    MenuRow(title: L10n.profileactivitymodelTakip) { openCommunity(.following) }
-                }
-                Text(L10n.settingsviewHesapVeAyarlar)
-                    .font(YonababyFont.sectionTitle)
-                    .foregroundStyle(YonababyColor.ink)
-                menuGroup {
-                    SettingsLink(L10n.settingsviewProfiliDuzenle) {
-                        ProfileNameEdit(profile: profile, shell: shell)
-                    }
-                    SettingsLink(L10n.settingscatalogHesapVeGuvenlik) {
-                        SettingsAccountView(profile: profile, shell: shell)
-                    }
-                    SettingsLink(L10n.settingsviewBildirimTercihleri) {
-                        SettingsNoticeView(profile: profile, shell: shell)
-                    }
-                    SettingsLink(L10n.settingscatalogUygulamaTercihleri) {
-                        SettingsPreferenceView(profile: profile, shell: shell)
-                    }
-                    SettingsLink(L10n.settingsviewGizlilikVeGuvenlik) {
-                        SettingsPrivacyView(profile: profile, shell: shell)
-                    }
-                    SettingsLink(L10n.settingsviewSikcaSorulanSorular) {
-                        SettingsSupportView(shell: shell)
-                    }
-                    SettingsLink(L10n.settingscatalogHakkinda) {
-                        SettingsAboutView()
-                    }
-                    if profile.isGuest == false {
-                        Button {
-                            profile.confirmDeletion = true
-                        } label: {
-                            menuLabel(L10n.settingsviewHesapSilmeTalebi)
+        GeometryReader { geometry in
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(L10n.settingsviewYolculugum)
+                        .font(YonababyFont.sectionTitle)
+                        .foregroundStyle(YonababyColor.ink)
+
+                    pregnancyCard
+
+                    menuGroup {
+                        MenuRow(title: L10n.hospitalbagviewDogumCantam) {
+                            shell.openBag()
                         }
-                        .buttonStyle(.plain)
-                        .disabled(profile.saving)
+                        MenuRow(title: L10n.settingsviewSaglikTakvimim) {
+                            shell.openPrenatal()
+                        }
+                        MenuRow(title: L10n.babyworldviewBebegiminIsmi) {
+                            shell.namesOpen = true
+                        }
+                        MenuRow(title: L10n.settingsviewAniDefterim) {
+                            shell.openJournal()
+                        }
+                        MenuRow(title: L10n.settingsviewFavorilerim) {
+                            shell.tab = .spirit
+                            Task {
+                                await shell.spiritScreen.openFavorites()
+                            }
+                        }
+                    }
+
+                    Text(L10n.settingsviewToplulugum)
+                        .font(YonababyFont.sectionTitle)
+                        .foregroundStyle(YonababyColor.ink)
+
+                    menuGroup {
+                        MenuRow(title: L10n.settingsviewToplulukHareketlerim) {
+                            openCommunity(.replies)
+                        }
+                        MenuRow(title: L10n.profileactivitymodelKonularim) {
+                            openCommunity(.topics)
+                        }
+                        MenuRow(title: L10n.profileactivitymodelYorumlarim) {
+                            openCommunity(.comments)
+                        }
+                        MenuRow(title: L10n.profileactivitymodelTakip) {
+                            openCommunity(.following)
+                        }
+                    }
+
+                    Text(L10n.settingsviewHesapVeAyarlar)
+                        .font(YonababyFont.sectionTitle)
+                        .foregroundStyle(YonababyColor.ink)
+
+                    menuGroup {
+                        SettingsLink(L10n.settingsviewProfiliDuzenle) {
+                            ProfileNameEdit(profile: profile, shell: shell)
+                        }
+                        SettingsLink(L10n.settingscatalogHesapVeGuvenlik) {
+                            SettingsAccountView(profile: profile, shell: shell)
+                        }
+                        SettingsLink(L10n.settingsviewBildirimTercihleri) {
+                            SettingsNoticeView(profile: profile, shell: shell)
+                        }
+                        SettingsLink(L10n.settingscatalogUygulamaTercihleri) {
+                            SettingsPreferenceView(profile: profile, shell: shell)
+                        }
+                        SettingsLink(L10n.settingsviewGizlilikVeGuvenlik) {
+                            SettingsPrivacyView(profile: profile, shell: shell)
+                        }
+                        SettingsLink(L10n.settingsviewSikcaSorulanSorular) {
+                            SettingsSupportView(shell: shell)
+                        }
+                        SettingsLink(L10n.settingscatalogHakkinda) {
+                            SettingsAboutView()
+                        }
+
+                        if profile.isGuest == false {
+                            Button {
+                                profile.confirmDeletion = true
+                            } label: {
+                                menuLabel(L10n.settingsviewHesapSilmeTalebi)
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(profile.saving)
+                        }
                     }
                 }
+                .frame(
+                    width: max(0, geometry.size.width - 40),
+                    alignment: .leading
+                )
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
+
+                // Reklam, menülerin genişliğini etkilemesin
                 if shell.ads.bannerVisible, !keyboard.visible {
                     BannerAdView(unitID: shell.ads.bannerUnitID)
+                        .frame(
+                            width: geometry.size.width,
+                            alignment: .center
+                        )
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 8)
+            .scrollIndicators(.hidden)
+            .background(YonababyColor.background)
         }
-        .background(YonababyColor.background)
         .navigationTitle(L10n.settingsviewAyarlar)
         .navigationBarTitleDisplayMode(.inline)
         .yonababyBars()
-        .alert(L10n.settingsviewSilmeTalebi, isPresented: $profile.confirmDeletion) {
+        .alert(
+            L10n.settingsviewSilmeTalebi,
+            isPresented: $profile.confirmDeletion
+        ) {
             Button(L10n.yonababyappVazgec, role: .cancel) {}
-            Button(L10n.settingsviewTalepOlustur, role: .destructive) {
-                Task { await profile.requestDeletion() }
+
+            Button(
+                L10n.settingsviewTalepOlustur,
+                role: .destructive
+            ) {
+                Task {
+                    await profile.requestDeletion()
+                }
             }
         } message: {
             Text(ProfileCopy.deletionNote)

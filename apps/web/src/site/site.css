@@ -198,10 +198,10 @@ body {
 
 .yb-hero-visual img {
   display: block;
-  width: min(100%, 460px);
+  width: min(100%, 360px);
   height: auto;
   margin-left: auto;
-  border-radius: 36px 36px 140px 36px;
+  border-radius: 24px;
   background: var(--yb-wash);
 }
 
@@ -235,7 +235,7 @@ body {
 
 .yb-story img {
   display: block;
-  width: min(100%, 520px);
+  width: min(100%, 360px);
   height: auto;
   margin-left: auto;
   border-radius: 28px;
@@ -294,7 +294,7 @@ body {
 .yb-phone-frame {
   display: grid;
   place-items: center;
-  aspect-ratio: 9 / 20;
+  aspect-ratio: 1179 / 2556;
   overflow: hidden;
   text-align: center;
   background: var(--yb-surface);

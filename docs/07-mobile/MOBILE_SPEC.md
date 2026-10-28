@@ -3,6 +3,8 @@
 ## Teknoloji
 Android Kotlin + Jetpack Compose. iOS ayrı native istemci. Ayrıntı: yonababy-MB-001. Expo kalkar. Yayın derlemesi R8 ile küçülür ve karartılır; JSON alan adları durur. Apple Watch ve Wear OS gebelik özetini telefonun gönderdiği anlık görüntüden okur; saat API çağırmaz.
 
+Android telefon `compileSdk 37` / `targetSdk 37` ile Android 16 ve 17 davranışlarını hedefler; minimum API 26 korunur. Banner reklamlar ekran genişliğini değil yerleştirildikleri alanın genişliğini kullanır; pencere/yön değişiminde yeniden boyutlanır ve 320 dp altındaki alanda gösterilmez. Uyumluluk doğrulaması: `docs/11-testing/2026-10-28-ANDROID_16_17.md`.
+
 ## Yerelleştirme
 
 Bakım ve doğrulama: [LOCALIZATION.md](LOCALIZATION.md).

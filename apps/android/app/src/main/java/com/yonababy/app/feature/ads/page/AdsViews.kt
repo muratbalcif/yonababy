@@ -8,15 +8,19 @@ import java.util.WeakHashMap
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.yonababy.app.logging.LogTags
@@ -113,39 +117,50 @@ fun BannerAd(modifier: Modifier = Modifier) {
     }
     val logger = rememberAppLogger()
     val activity = LocalContext.current as? Activity ?: return
-    AndroidView(
-        modifier = modifier.fillMaxWidth(),
-        factory = { context ->
-            // Each Compose slot owns its View; one View cannot have two parents.
-            AdView(activity).apply {
-                visibility = View.GONE
-                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0)
-                val width = (context.resources.displayMetrics.widthPixels / context.resources.displayMetrics.density).toInt()
-                setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, width.coerceAtLeast(320)))
-                adUnitId = AdUnits.banner()
-                adListener = object : AdListener() {
-                    override fun onAdLoaded() {
-                        visibility = View.VISIBLE
-                        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                        logger.debug(LogTags.ADS, "BANNER_LOADED")
-                        Log.i("YonaBabyAds", "BANNER_LOADED")
-                    }
-
-                    override fun onAdFailedToLoad(error: LoadAdError) {
+    val orientation = LocalConfiguration.current.orientation
+    BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        // Use the actual slot, including parent padding and split-screen constraints.
+        // Keep the 320 dp minimum without forcing a wider ad into a narrow window.
+        val width = maxWidth.value.toInt()
+        if (width < 320 || !constraints.hasBoundedWidth) return@BoxWithConstraints
+        key(activity, width, orientation) {
+            AndroidView(
+                modifier = Modifier.fillMaxWidth(),
+                factory = { context ->
+                    // Each slot and size owns its View; a resized window releases the old ad.
+                    AdView(activity).apply {
                         visibility = View.GONE
-                        Log.e("YonaBabyAds", "BANNER_LOAD_FAILED code=${error.code} domain=${error.domain} message=${error.message}")
+                        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0)
+                        setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, width))
+                        adUnitId = AdUnits.banner()
+                        adListener = object : AdListener() {
+                            override fun onAdLoaded() {
+                                visibility = View.VISIBLE
+                                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                                logger.debug(LogTags.ADS, "BANNER_LOADED")
+                                Log.i("YonaBabyAds", "BANNER_LOADED")
+                            }
+
+                            override fun onAdFailedToLoad(error: LoadAdError) {
+                                visibility = View.GONE
+                                Log.e("YonaBabyAds", "BANNER_LOAD_FAILED code=${error.code} domain=${error.domain} message=${error.message}")
+                            }
+                        }
+                        try {
+                            Log.i("YonaBabyAds", "BANNER_REQUEST")
+                            loadAd(AdRequest.Builder().build())
+                        } catch (error: RuntimeException) {
+                            Log.e("YonaBabyAds", "BANNER_REQUEST_EXCEPTION ${error.javaClass.simpleName}: ${error.message}")
+                        }
                     }
-                }
-                try {
-                    Log.i("YonaBabyAds", "BANNER_REQUEST")
-                    loadAd(AdRequest.Builder().build())
-                } catch (error: RuntimeException) {
-                    Log.e("YonaBabyAds", "BANNER_REQUEST_EXCEPTION ${error.javaClass.simpleName}: ${error.message}")
-                }
-            }
-        },
-        onRelease = { view -> view.destroy() },
-    )
+                },
+                onRelease = { view ->
+                    view.adListener = object : AdListener() {}
+                    view.destroy()
+                },
+            )
+        }
+    }
 }
 
 @Composable

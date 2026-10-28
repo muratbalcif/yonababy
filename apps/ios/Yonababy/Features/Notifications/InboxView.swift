@@ -118,104 +118,213 @@ struct InboxView: View {
     var bannerUnitID = ""
     var onOpen: (InboxNote) -> Void
     @State private var typeFilter = ""
-
+    
     private var visible: [InboxNote] {
         inbox.items.filter { InboxKind.matches($0.type, typeFilter) }
     }
-
+    
+    
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(InboxKind.filters, id: \.key) { filter in
-                                Button(filter.label) { typeFilter = filter.key }
-                                    .font(typeFilter == filter.key ? YonababyFont.button : YonababyFont.bodySmall)
-                                    .padding(.horizontal, 12)
-                                    .frame(minHeight: 36)
-                                    .foregroundStyle(typeFilter == filter.key ? YonababyColor.deepFuchsia : YonababyColor.muted)
-                                    .background(typeFilter == filter.key ? YonababyColor.fuchsiaWash : YonababyColor.white)
-                                    .clipShape(RoundedRectangle(cornerRadius: 16))
-                                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(typeFilter == filter.key ? YonababyColor.fuchsia : YonababyColor.border, lineWidth: 1))
+            GeometryReader { geometry in
+                let contentWidth = max(0, geometry.size.width - 32)
+                
+                ScrollView(.vertical) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        
+                        // Bildirim filtreleri
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(InboxKind.filters, id: \.key) { filter in
+                                    Button {
+                                        typeFilter = filter.key
+                                    } label: {
+                                        Text(filter.label)
+                                            .font(
+                                                typeFilter == filter.key
+                                                ? YonababyFont.button
+                                                : YonababyFont.bodySmall
+                                            )
+                                            .foregroundStyle(
+                                                typeFilter == filter.key
+                                                ? YonababyColor.deepFuchsia
+                                                : YonababyColor.muted
+                                            )
+                                            .padding(.horizontal, 12)
+                                            .frame(minHeight: 36)
+                                            .background(
+                                                typeFilter == filter.key
+                                                ? YonababyColor.fuchsiaWash
+                                                : YonababyColor.white
+                                            )
+                                            .clipShape(
+                                                RoundedRectangle(cornerRadius: 16)
+                                            )
+                                            .overlay {
+                                                RoundedRectangle(cornerRadius: 16)
+                                                    .stroke(
+                                                        typeFilter == filter.key
+                                                        ? YonababyColor.fuchsia
+                                                        : YonababyColor.border,
+                                                        lineWidth: 1
+                                                    )
+                                            }
+                                    }
+                                }
+                            }
+                            .padding(.vertical, 4)
+                        }
+                        .frame(width: contentWidth)
+                        
+                        // Yükleniyor
+                        if inbox.busy && inbox.items.isEmpty {
+                            ProgressView(L10n.homeviewYukleniyor)
+                                .tint(YonababyColor.fuchsia)
+                        }
+                        
+                        // Hata
+                        if let notice = inbox.notice,
+                           inbox.items.isEmpty {
+                            Text(notice)
+                                .font(YonababyFont.bodyLarge)
+                                .foregroundStyle(YonababyColor.error)
+                                .fixedSize(horizontal: false, vertical: true)
+                            
+                            SecondaryButton(
+                                title: L10n.homeviewTekrarDene,
+                                enabled: !inbox.busy
+                            ) {
+                                Task { await inbox.load() }
+                            }
+                        }
+                        
+                        // Boş liste
+                        if !inbox.busy,
+                           inbox.notice == nil,
+                           visible.isEmpty {
+                            Text(
+                                inbox.unreadOnly
+                                ? L10n.inboxviewOkunmamisBildirimYok
+                                : L10n.inboxviewHenuzBildiriminYok
+                            )
+                            .font(YonababyFont.sectionTitle)
+                            .foregroundStyle(YonababyColor.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                        }
+                        
+                        // Bildirim listesi
+                        InboxFeed(notes: visible) { item in
+                            inbox.selected = item
+                            onOpen(item)
+                        }
+                        .frame(
+                            width: contentWidth,
+                            alignment: .leading
+                        )
+                        
+                        if inbox.hasNext {
+                            SecondaryButton(
+                                title: L10n.guideviewDahaFazla,
+                                enabled: !inbox.busy
+                            ) {
+                                Task { await inbox.more() }
                             }
                         }
                     }
-                    if inbox.busy && inbox.items.isEmpty {
-                        ProgressView(L10n.homeviewYukleniyor).tint(YonababyColor.fuchsia)
-                    }
-                    if let notice = inbox.notice, inbox.items.isEmpty {
-                        Text(notice).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.error)
-                        SecondaryButton(title: L10n.homeviewTekrarDene, enabled: !inbox.busy) { Task { await inbox.load() } }
-                    }
-                    if !inbox.busy, inbox.notice == nil, visible.isEmpty {
-                        Text(inbox.unreadOnly ? L10n.inboxviewOkunmamisBildirimYok : L10n.inboxviewHenuzBildiriminYok)
-                            .font(YonababyFont.sectionTitle)
-                            .foregroundStyle(YonababyColor.ink)
-                    }
-                    InboxFeed(notes: visible) { item in
-                        inbox.selected = item
-                        onOpen(item)
-                    }
-                    if inbox.hasNext {
-                        SecondaryButton(title: L10n.guideviewDahaFazla, enabled: !inbox.busy) { Task { await inbox.more() } }
-                    }
+                    .frame(
+                        width: contentWidth,
+                        alignment: .leading
+                    )
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
                 }
-                .padding(16)
+                .scrollIndicators(.hidden)
+                .background(YonababyColor.white)
             }
-            .background(YonababyColor.white)
             .navigationTitle(L10n.yonababyappBildirimler)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(L10n.hospitalbaglibraryviewGeri, action: onClose)
+                    Button(
+                        L10n.hospitalbaglibraryviewGeri,
+                        action: onClose
+                    )
                 }
+                
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(inbox.unreadOnly ? L10n.inboxviewTumu : L10n.inboxviewOkunmamis) {
+                    Button(
+                        inbox.unreadOnly
+                        ? L10n.inboxviewTumu
+                        : L10n.inboxviewOkunmamis
+                    ) {
                         inbox.unreadOnly.toggle()
                         Task { await inbox.load() }
                     }
                 }
+                
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(L10n.inboxviewTumunuOku) { Task { await inbox.markAll() } }
-                        .disabled(inbox.items.allSatisfy(\.isRead))
+                    Button(L10n.inboxviewTumunuOku) {
+                        Task { await inbox.markAll() }
+                    }
+                    .disabled(inbox.items.allSatisfy(\.isRead))
                 }
             }
-            .task { await inbox.load() }
-        }
-        .screenBanner(visible: bannerVisible, unitID: bannerUnitID)
-    }
-}
-
-struct InboxFeed: View {
-    var notes: [InboxNote]
-    var now = Date()
-    var onOpen: (InboxNote) -> Void
-
-    private var sections: [(InboxKind.Day, [InboxNote])] {
-        InboxKind.Day.allCases.compactMap { day in
-            let rows = notes.filter { InboxKind.day($0.createdAt, now: now) == day }
-            return rows.isEmpty ? nil : (day, rows)
-        }
-    }
-
-    var body: some View {
-        ForEach(sections, id: \.0) { day, rows in
-            Text(day.title)
-                .font(YonababyFont.badge)
-                .foregroundStyle(YonababyColor.muted)
-                .padding(.top, 4)
-                .accessibilityAddTraits(.isHeader)
-            ForEach(rows) { item in
-                Button { onOpen(item) } label: {
-                    InboxRow(item: item)
-                }
-                .buttonStyle(.plain)
+            .task {
+                await inbox.load()
             }
         }
+        .screenBanner(
+            visible: bannerVisible,
+            unitID: bannerUnitID
+        )
+    }
+    
+    struct InboxFeed: View {
+        var notes: [InboxNote]
+        var now = Date()
+        var onOpen: (InboxNote) -> Void
+        
+        private var sections: [(InboxKind.Day, [InboxNote])] {
+            InboxKind.Day.allCases.compactMap { day in
+                let rows = notes.filter {
+                    InboxKind.day($0.createdAt, now: now) == day
+                }
+                return rows.isEmpty ? nil : (day, rows)
+            }
+        }
+        
+        var body: some View {
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(sections, id: \.0) { day, rows in
+                    Text(day.title)
+                        .font(YonababyFont.badge)
+                        .foregroundStyle(YonababyColor.muted)
+                        .padding(.top, 4)
+                        .frame(
+                            maxWidth: .infinity,
+                            alignment: .leading
+                        )
+                        .accessibilityAddTraits(.isHeader)
+                    
+                    ForEach(rows) { item in
+                        Button {
+                            onOpen(item)
+                        } label: {
+                            InboxRow(item: item)
+                                .frame(
+                                    maxWidth: .infinity,
+                                    alignment: .leading
+                                )
+                        }
+                        .buttonStyle(.plain)
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }
-
 private struct InboxRow: View {
     var item: InboxNote
 
