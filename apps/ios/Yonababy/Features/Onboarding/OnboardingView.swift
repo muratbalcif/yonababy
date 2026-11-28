@@ -1,8 +1,10 @@
 import SwiftUI
+import AuthenticationServices
 
 struct OnboardingView: View {
     @Bindable var model: AppModel
     @State private var slide = 0
+    @State private var appleNonce: String? = nil
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private let slides = onboardingSlides
@@ -213,6 +215,7 @@ struct OnboardingView: View {
                 Task { await model.google() }
             }
             .accessibilityIdentifier("auth.google")
+            appleSignInButton
             Text(L10n.onboardingviewVeya)
                 .font(YonababyFont.bodySmall)
                 .foregroundStyle(YonababyColor.muted)
@@ -268,6 +271,7 @@ struct OnboardingView: View {
                     Task { await model.google() }
                 }
                 .accessibilityIdentifier("auth.google")
+                appleSignInButton
             }
             HStack {
                 Spacer()
@@ -275,6 +279,41 @@ struct OnboardingView: View {
                 Spacer()
             }
         }
+    }
+
+    private var appleSignInButton: some View {
+        SignInWithAppleButton(.signIn, onRequest: { request in
+            let nonce = AppleSignInNonce.make()
+            appleNonce = nonce
+            request.requestedScopes = [.fullName, .email]
+            request.nonce = AppleSignInNonce.sha256(nonce)
+        }, onCompletion: { result in
+            guard !model.busy else { return }
+            switch result {
+            case .success(let authorization):
+                guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+                      let tokenData = credential.identityToken,
+                      let token = String(data: tokenData, encoding: .utf8),
+                      let nonce = appleNonce else {
+                    model.notice = L10n.firebaseidentityAppleKimligiDogrulanamadi
+                    appleNonce = nil
+                    return
+                }
+                appleNonce = nil
+                let name = AppleGivenName.resolve(credential.fullName, user: credential.user, typed: model.displayName)
+                Task { await model.apple(identityToken: token, rawNonce: nonce, displayName: name) }
+            case .failure(let error):
+                appleNonce = nil
+                if !AppleAuthorization.isCancel(error) {
+                    model.notice = L10n.firebaseidentityAppleIleGirisTamamlanamadiTekrarDeneyebilirsin
+                }
+            }
+        })
+        .signInWithAppleButtonStyle(.black)
+        .frame(height: 50)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .disabled(model.busy)
+        .accessibilityIdentifier("auth.apple")
     }
 
     private var reset: some View {
