@@ -88,6 +88,23 @@ describe('firebase sessions', () => {
     expect(await store.findIdentity(IDENTITY_PROVIDER.firebase, 'uid-other')).toBeNull();
   });
 
+  it.each(['google.com', 'apple.com'])('resumes a verified existing account via %s without changing its id', async (provider) => {
+    const store = new InMemoryIdentityStore();
+    const owner = await store.createPasswordUser({ email: 'ada@gmail.com', passwordHash: 'hash', displayName: 'Ada' });
+    const password = await store.findPasswordIdentity(owner.id);
+    await store.markIdentityVerified(password!.id);
+    const sessions = service(store, new Map([
+      ['firebase-token-verified01', person('uid-new', 'ada@gmail.com', provider)],
+      ['firebase-token-unverified', person('uid-unverified', 'ada@gmail.com', provider, false)],
+    ]));
+    await expectCode(sessions.signIn('firebase-token-unverified'), 'google_account_not_linked');
+    const result = await sessions.signIn('firebase-token-verified01');
+    expect(result.user.id).toBe(owner.id);
+    expect(result.user.displayName).toBe('Ada');
+    expect((await store.findIdentity(IDENTITY_PROVIDER.firebase, 'uid-new'))?.userId).toBe(owner.id);
+    expect((await sessions.signIn('firebase-token-verified01')).user.id).toBe(owner.id);
+  });
+
   it('links a verified Firebase uid only while the password account is signed in', async () => {
     const store = new InMemoryIdentityStore();
     const owner = await store.createPasswordUser({ email: 'ada@example.com', passwordHash: 'hash' });
