@@ -72,6 +72,19 @@ export class FirebaseSessionService {
     return this.store.transaction(async (tx) => {
       const linked = await tx.findIdentity(IDENTITY_PROVIDER.firebase, identity.uid);
       const owner = await tx.findUserByEmail(identity.email);
+      // Never transfer an existing identity or merge a guest's data into another account.
+      // A verified provider email can resume an already verified account, but an
+      // unverified password account must be linked from an authenticated session.
+      if (!linked && owner && !sessionIsGuest && owner.status === USER_STATUS.active &&
+          identity.emailVerified &&
+          (identity.signInProvider === 'apple.com' ||
+            (identity.signInProvider === 'google.com' && identity.email.endsWith('@gmail.com')))) {
+        const existing = await tx.listIdentities(owner.id);
+        if (existing.some((row) => row.emailVerified)) {
+          const attached = await tx.attachFirebase(owner.id, this.input(identity, owner.displayName));
+          return (await this.tokens.issue(tx, attached)).response;
+        }
+      }
       const action = firebaseAccountAction({
         linkedUserId: linked?.userId ?? null,
         emailOwnerId: owner?.id ?? null,
