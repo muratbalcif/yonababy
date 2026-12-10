@@ -55,6 +55,8 @@ struct BannerAdView: View {
         }
         .frame(height: height)
         .clipped()
+        // Gap keeps the banner off adjacent tappable UI (tab bar, list items); only once an ad exists.
+        .padding(.vertical, height > 0 ? 12 : 0)
         .accessibilityLabel(L10n.googleadsclientReklam)
         .accessibilityHidden(height == 0)
     }
@@ -75,6 +77,7 @@ struct NativeAdSlot: View {
             }
             .frame(height: height)
             .clipped()
+            .padding(.vertical, height > 0 ? 12 : 0)
             .accessibilityLabel(L10n.googleadsclientReklam)
             .accessibilityHidden(height == 0)
             #endif
