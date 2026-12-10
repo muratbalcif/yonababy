@@ -46,7 +46,6 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "W10000000000000000000001"
             BuildableName = "YonababyWatch.app"
-            BlueprintName = "YonababyWatch"
             ReferencedContainer = "container:Yonababy.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
@@ -63,7 +62,6 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "W10000000000000000000001"
             BuildableName = "YonababyWatch.app"
-            BlueprintName = "YonababyWatch"
             ReferencedContainer = "container:Yonababy.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>

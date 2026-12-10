@@ -10,6 +10,8 @@ import android.view.ViewGroup
 import android.widget.TextView
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -136,6 +138,9 @@ fun BannerAd(modifier: Modifier = Modifier) {
                         adListener = object : AdListener() {
                             override fun onAdLoaded() {
                                 visibility = View.VISIBLE
+                                // Gap keeps the banner off adjacent tappable UI (nav bar, list items); only once an ad exists.
+                                val gap = (12 * resources.displayMetrics.density).toInt()
+                                setPadding(0, gap, 0, gap)
                                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                                 logger.debug(LogTags.ADS, "BANNER_LOADED")
                                 Log.i("YonaBabyAds", "BANNER_LOADED")
@@ -211,8 +216,9 @@ fun NativeAd(placement: String, modifier: Modifier = Modifier) {
         onDispose { /* The Activity owns the cached ad, not this tab. */ }
     }
     val ad = loaded ?: return
+    // Spacing keeps the ad card visually separated from neighbouring tappable cards.
     AndroidView(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().padding(vertical = 12.dp),
         factory = { host ->
             val view = android.view.LayoutInflater.from(host).inflate(R.layout.ad_native, null) as NativeAdView
             bind(view, ad)
