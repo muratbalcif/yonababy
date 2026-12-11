@@ -2,6 +2,15 @@
 
 package com.yonababy.app.feature.spirit.page
 
+import com.yonababy.core.designsystem.theme.HomeSectionTitle
+import com.yonababy.app.feature.home.page.homePressable
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.size
 import com.yonababy.core.watchface.localization.localized
 
 import androidx.compose.ui.res.stringResource
@@ -42,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yonababy.app.feature.dhikr.model.DhikrSession
 import com.yonababy.app.feature.spirit.model.SpiritItem
 import com.yonababy.app.feature.spirit.model.SpiritJourney
 import com.yonababy.app.feature.spirit.model.SpiritLibrary
@@ -68,6 +78,11 @@ internal fun SpiritPages(
     themes: List<SpiritTheme> = emptyList(),
     week: Int?,
     day: Int?,
+    born: Boolean = false,
+    unread: Int = 0,
+    session: DhikrSession? = null,
+    onNotifications: () -> Unit = {},
+    onProfile: () -> Unit = {},
     reading: SpiritReading,
     palette: SpiritPalette,
     dhikrCount: Int,
@@ -80,7 +95,6 @@ internal fun SpiritPages(
     onTheme: (String) -> Unit,
     onArabic: (Boolean) -> Unit,
     onAwake: (Boolean) -> Unit,
-    onSaveNote: (String) -> Unit,
     onCounter: () -> Unit = {},
     refreshing: Set<String> = emptySet(),
     refreshNotice: String? = null,
@@ -89,11 +103,9 @@ internal fun SpiritPages(
     onDone: (String) -> Unit = {},
     themeSlug: String?,
     themeSaving: Boolean,
-    noteSaving: Boolean,
     onSelectTheme: (String?) -> Unit,
     onRetry: () -> Unit = {},
 ) {
-    val copyCommonBack = stringResource(R.string.common_back)
     val copyChoiceStaysNextDay1 = stringResource(R.string.choice_stays_next_day)
     val scale = reading.scale
     when {
@@ -118,8 +130,7 @@ internal fun SpiritPages(
         page == "history" -> SpiritHistory(history, palette, scale, onPage, onBack)
         page == "reading" -> SpiritReadingPage(reading, palette, onScale, onTheme, onArabic, onAwake, onBack)
         page == "themes" -> SpiritColumn(palette) {
-            SpiritLink(copyCommonBack, palette, onBack)
-            Text(stringResource(R.string.loc_spiritpages_tema), style = HeroTitle.readingScale(scale), color = palette.ink)
+            SpiritPageBar(stringResource(R.string.loc_spiritpages_tema), palette, scale, onBack)
             Text(copyChoiceStaysNextDay1, style = BodyLarge.readingScale(scale), color = palette.muted)
             SpiritThemePicker(themes, themeSlug, themeSaving, onSelectTheme)
         }
@@ -143,25 +154,23 @@ internal fun SpiritPages(
         )
         page.startsWith("place:") -> SpiritDetail(placeFor(library, page), items, week, reading, palette, onPage, { onPage("reading") }, onBack)
         else -> SpiritJourneyHome(
-            journey,
-            week,
-            day,
-            loading,
-            error,
-            noteSaving,
-            onBack,
-            onFavorites = { onPage("favorites") },
-            onOpen = onPage,
-            onThemes = { onPage("themes") },
-            onHistory = { onPage("history") },
-            onReading = { onPage("reading") },
-            onSaveNote = onSaveNote,
-            onCounter = onCounter,
+            journey = journey,
+            week = week,
+            day = day,
+            born = born,
+            loading = loading,
+            error = error,
+            unread = unread,
+            session = session,
             refreshing = refreshing,
             refreshNotice = refreshNotice,
-            onRefresh = onRefresh,
             savedIds = favorites.map { it.id }.toSet(),
             done = done,
+            onNotifications = onNotifications,
+            onProfile = onProfile,
+            onPage = onPage,
+            onCounter = onCounter,
+            onRefresh = onRefresh,
             onFavorite = onFavorite,
             onDone = onDone,
             onRetry = onRetry,
@@ -171,12 +180,10 @@ internal fun SpiritPages(
 
 @Composable
 internal fun SpiritClosed(palette: SpiritPalette, scale: Float, onBack: () -> Unit) {
-    val copyCommonBack = stringResource(R.string.common_back)
     val copySpiritualJourneyLabel1 = stringResource(R.string.spiritual_journey_label)
     val copySpiritualReadingsOff2 = stringResource(R.string.spiritual_readings_off)
     SpiritColumn(palette) {
-        SpiritLink(copyCommonBack, palette, onBack)
-        Text(copySpiritualJourneyLabel1, style = HeroTitle.readingScale(scale), color = palette.ink)
+        SpiritPageBar(copySpiritualJourneyLabel1, palette, scale, onBack)
         Text(copySpiritualReadingsOff2, style = BodyLarge.readingScale(scale), color = palette.ink)
     }
 }
@@ -214,13 +221,11 @@ private fun SpiritThemeItems(
     onBack: () -> Unit,
     onPage: (String) -> Unit,
 ) {
-    val copyCommonBack = stringResource(R.string.common_back)
     val copyCategory1 = stringResource(R.string.category)
     val theme = themes.firstOrNull { it.slug == slug }
     val published = items.filter { theme != null && it.theme == theme.label }
     SpiritColumn(palette) {
-        SpiritLink(copyCommonBack, palette, onBack)
-        Text(theme?.label ?: copyCategory1, style = HeroTitle.readingScale(scale), color = palette.ink)
+        SpiritPageBar(theme?.label ?: copyCategory1, palette, scale, onBack)
         if (published.isEmpty()) {
             Text(unpublishedSpirit, style = BodyLarge.readingScale(scale), color = palette.ink)
         }
@@ -232,12 +237,10 @@ private fun SpiritThemeItems(
 
 @Composable
 private fun SpiritDaily(item: SpiritItem?, palette: SpiritPalette, scale: Float, onBack: () -> Unit, onOpen: (String) -> Unit) {
-    val copyCommonBack = stringResource(R.string.common_back)
     val copyDailyReadingList1 = stringResource(R.string.daily_reading_list)
     val copyThereNoPublishedSpiritualAssignmentToday2 = stringResource(R.string.there_no_published_spiritual_assignment_today)
     SpiritColumn(palette) {
-        SpiritLink(copyCommonBack, palette, onBack)
-        Text(copyDailyReadingList1, style = HeroTitle.readingScale(scale), color = palette.ink)
+        SpiritPageBar(copyDailyReadingList1, palette, scale, onBack)
         if (item == null) {
             Text(copyThereNoPublishedSpiritualAssignmentToday2, style = BodyLarge.readingScale(scale), color = palette.muted)
         } else {
@@ -257,15 +260,13 @@ private fun SpiritDetail(
     onReading: () -> Unit,
     onBack: () -> Unit,
 ) {
-    val copyCommonBack = stringResource(R.string.common_back)
     val copyReadingSettings1 = stringResource(R.string.reading_settings)
     val copyTitleNotDiagnosisTreatmentReligiousRuling2 = stringResource(R.string.title_not_diagnosis_treatment_religious_ruling)
     val published = place?.let { spiritOfferItems(items, week, it.group) }.orEmpty()
     val title = place?.title ?: localized("spirit_favorites_kind_other")
     SpiritColumn(palette) {
-        SpiritLink(copyCommonBack, palette, onBack)
+        SpiritPageBar(title, palette, reading.scale, onBack)
         SpiritLink(copyReadingSettings1, palette, onReading)
-        Text(title, style = HeroTitle.readingScale(reading.scale), color = palette.ink)
         if (published.isEmpty()) {
             Text(place?.let { publishedSpiritText(it.id) } ?: unpublishedSpirit, style = BodyLarge.readingScale(reading.scale), color = palette.ink)
         } else {
@@ -281,12 +282,10 @@ private fun SpiritDetail(
 
 @Composable
 private fun SpiritDhikr(item: SpiritItem?, palette: SpiritPalette, scale: Float, count: Int, onCount: (Int) -> Unit, onBack: () -> Unit) {
-    val copyCommonBack = stringResource(R.string.common_back)
     val copyDhikrDay1 = stringResource(R.string.dhikr_day)
     val copyIncrease2 = stringResource(R.string.increase)
     SpiritColumn(palette) {
-        SpiritLink(copyCommonBack, palette, onBack)
-        Text(item?.title ?: copyDhikrDay1, style = HeroTitle.readingScale(scale), color = palette.ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        SpiritPageBar(item?.title ?: copyDhikrDay1, palette, scale, onBack)
         Text(item?.body ?: unpublishedSpirit, style = BodyLarge.readingScale(scale), color = palette.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
             SpiritLink(localized("loc_spiritpages_azalt"), palette) { if (count > 0) onCount(count - 1) }
@@ -298,12 +297,10 @@ private fun SpiritDhikr(item: SpiritItem?, palette: SpiritPalette, scale: Float,
 
 @Composable
 private fun SpiritHistory(items: List<SpiritItem>, palette: SpiritPalette, scale: Float, onPage: (String) -> Unit, onBack: () -> Unit) {
-    val copyCommonBack = stringResource(R.string.common_back)
     val copyHistory1 = stringResource(R.string.history)
     val copyNothingHasBeenOpenedYet2 = stringResource(R.string.nothing_has_been_opened_yet)
     SpiritColumn(palette) {
-        SpiritLink(copyCommonBack, palette, onBack)
-        Text(copyHistory1, style = HeroTitle.readingScale(scale), color = palette.ink)
+        SpiritPageBar(copyHistory1, palette, scale, onBack)
         if (items.isEmpty()) {
             Text(copyNothingHasBeenOpenedYet2, style = BodyLarge.readingScale(scale), color = palette.muted)
         }
@@ -323,15 +320,13 @@ private fun SpiritReadingPage(
     onAwake: (Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
-    val copyCommonBack = stringResource(R.string.common_back)
     val copyReadingSettings1 = stringResource(R.string.reading_settings)
     val copyTextSize2 = stringResource(R.string.text_size)
     val copyShowArabicScriptVersesPrayers3 = stringResource(R.string.show_arabic_script_verses_prayers)
     val copyKeepScreenAwakeWhileRead4 = stringResource(R.string.keep_screen_awake_while_read)
     val copyTheseSettingsOnlyChangeHowRead5 = stringResource(R.string.these_settings_only_change_how_read)
     SpiritColumn(palette) {
-        SpiritLink(copyCommonBack, palette, onBack)
-        Text(copyReadingSettings1, style = HeroTitle.readingScale(reading.scale), color = palette.ink)
+        SpiritPageBar(copyReadingSettings1, palette, reading.scale, onBack)
         Text(copyTextSize2, style = CardTitle.readingScale(reading.scale), color = palette.ink)
         Slider(value = reading.scale, onValueChange = onScale, valueRange = 0.9f..1.4f)
         Text(stringResource(R.string.loc_spiritpages_tema), style = CardTitle.readingScale(reading.scale), color = palette.ink)
@@ -364,6 +359,16 @@ private fun SettingRow(label: String, value: Boolean, palette: SpiritPalette, sc
 }
 
 @Composable
+private fun SpiritPageBar(title: String, palette: SpiritPalette, scale: Float, onBack: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = palette.ink)
+        }
+        Text(title, style = HomeSectionTitle.readingScale(scale), color = palette.ink, modifier = Modifier.weight(1f).semantics { heading() })
+    }
+}
+
+@Composable
 private fun SpiritLink(label: String, palette: SpiritPalette, onClick: () -> Unit) {
     TextButton(onClick = onClick) {
         Text(label, style = BodyLarge, color = palette.ink)
@@ -373,7 +378,7 @@ private fun SpiritLink(label: String, palette: SpiritPalette, onClick: () -> Uni
 @Composable
 private fun SpiritColumn(palette: SpiritPalette, content: @Composable () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize().background(palette.background).verticalScroll(rememberScrollState()).padding(24.dp),
+        modifier = Modifier.fillMaxSize().background(palette.background).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         content = { content() },
     )
@@ -388,10 +393,11 @@ private fun SpiritBand(palette: SpiritPalette, text: String, scale: Float, tall:
 
 @Composable
 private fun SpiritRow(title: String, body: String, palette: SpiritPalette, scale: Float, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = RoundedCornerShape(20.dp), color = palette.surface, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = CardTitle.readingScale(scale), color = palette.accent)
-            Text(body, style = BodySmall.readingScale(scale), color = palette.muted)
-        }
+    Column(
+        Modifier.fillMaxWidth().homePressable(RoundedCornerShape(20.dp), palette.surface, onClick = onClick).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(title, style = CardTitle.readingScale(scale), color = palette.accent)
+        Text(body, style = BodySmall.readingScale(scale), color = palette.muted)
     }
 }

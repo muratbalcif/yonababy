@@ -2,6 +2,7 @@ package com.yonababy.app.feature.forum.presentation
 
 import com.yonababy.app.feature.forum.model.ForumCategory
 import com.yonababy.app.feature.forum.model.ForumPrompt
+import com.yonababy.app.feature.forum.model.ForumTopic
 import com.yonababy.app.feature.forum.state.ForumTab
 
 interface ForumActions {
@@ -24,6 +25,9 @@ interface ForumActions {
     fun openCategory(category: ForumCategory)
     fun loadTopics(reset: Boolean)
     fun toggleFollow(isGuest: Boolean)
+    fun toggleListedFollow(isGuest: Boolean, id: String)
+    fun askDeleteListed(id: String)
+    fun startEditListed(topic: ForumTopic)
     fun toggleLike(isGuest: Boolean, type: String, id: String)
     fun requestReport(isGuest: Boolean, type: String, id: String)
     fun startEditTopic(isGuest: Boolean)

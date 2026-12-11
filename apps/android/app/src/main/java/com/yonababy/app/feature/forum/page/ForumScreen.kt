@@ -25,6 +25,7 @@ fun ForumScreen(
     onRegister: () -> Unit,
     onLogin: () -> Unit,
     onNotifications: () -> Unit,
+    onProfile: () -> Unit,
     onWatchReward: () -> Unit,
 ) {
     val leave = {
@@ -81,7 +82,7 @@ fun ForumScreen(
     }
     pages.SaveableStateProvider(pageKey) {
         when (state.place) {
-            ForumPlace.Home -> ForumHomePage(state, guest, actions, leave, onNotifications, onLogin, onRegister)
+            ForumPlace.Home -> ForumHomePage(state, guest, actions, onNotifications, onProfile, onLogin, onRegister)
             ForumPlace.Category -> ForumCategoryPage(state, guest, actions, leave)
             ForumPlace.Topic -> ForumTopicPage(state, guest, actions, leave)
             ForumPlace.Compose -> ForumComposePage(state, actions, leave)

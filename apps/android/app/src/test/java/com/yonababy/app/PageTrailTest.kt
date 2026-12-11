@@ -44,7 +44,7 @@ class PageTrailTest {
     fun eachRouteKeepsItsOwnScrollKey() {
         assertEquals("Home", routeMemoryKey(Route.Home))
         assertEquals("Journal", routeMemoryKey(Route.Journal))
-        assertEquals("week:8", routeMemoryKey(Route.Week(8)))
-        assertEquals("week:9", routeMemoryKey(Route.Week(9)))
+        assertEquals("week", routeMemoryKey(Route.Week(8)))
+        assertEquals("week", routeMemoryKey(Route.Week(9)))
     }
 }

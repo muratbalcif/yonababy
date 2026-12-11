@@ -17,6 +17,7 @@ import com.yonababy.app.ui.*
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.PaddingValues
@@ -36,23 +37,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.forum.model.forumCategoryEmpty
-import com.yonababy.core.designsystem.color.Fuchsia
-import com.yonababy.core.designsystem.color.FuchsiaWash
+import com.yonababy.core.designsystem.color.HomeBackground
 
 
 @Composable
 fun ForumCategoryPage(state: ForumUi, guest: Boolean, model: ForumActions, onBack: () -> Unit) {
     val copyCommonRetry = stringResource(R.string.common_retry)
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().background(HomeBackground)) {
         ScreenToolbar(state.categoryName.ifBlank { localized("category") }, onBack, inset = false)
         LazyColumn(
-            Modifier.weight(1f).padding(horizontal = 20.dp),
-            contentPadding = PaddingValues(vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
+            Modifier.weight(1f).padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item { Notice(state.notice) }
             if (state.loading && state.topics.isEmpty()) {
-                item { CircularProgressIndicator(color = Clay) }
+                items(3, key = { "sk-$it" }) { CommunitySkeletonCard() }
             }
             state.error?.let { message ->
                 item {
@@ -64,7 +64,7 @@ fun ForumCategoryPage(state: ForumUi, guest: Boolean, model: ForumActions, onBac
                 item { Text(forumCategoryEmpty, style = BodyLarge, color = MutedInk) }
             }
             items(state.topics, key = { it.id }) { topic ->
-                ForumTopicCard(topic, model::openTopic)
+                ForumFeedCard(topic, state, guest, model)
             }
             if (state.topicHasMore) {
                 item {

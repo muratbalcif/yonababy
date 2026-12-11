@@ -20,6 +20,14 @@ enum YonababyFont {
     static var notificationBadge: Font { face(9, .bold, .caption2) }
     static var rowChevron: Font { face(18, .regular, .body) }
 
+    static var homeBrand: Font { face(24, .bold, .title2) }
+    static var homeGreeting: Font { face(26, .bold, .title1) }
+    static var homeWeek: Font { face(50, .heavy, .largeTitle) }
+    static var homeWeekUnit: Font { face(24, .semibold, .title2) }
+    static var babyWeek: Font { face(32, .heavy, .largeTitle) }
+    static var homeSection: Font { face(20, .bold, .title3) }
+    static var homeLabel: Font { face(12, .medium, .caption1) }
+
     private static func face(_ size: CGFloat, _ weight: UIFont.Weight, _ style: UIFont.TextStyle) -> Font {
         let base = UIFont.systemFont(ofSize: size, weight: weight)
         return Font(UIFontMetrics(forTextStyle: style).scaledFont(for: base))
@@ -45,6 +53,38 @@ enum YonababyColor {
     static let watchInk = Color(red: 48 / 255, green: 43 / 255, blue: 42 / 255)
     static let watchMuted = Color(red: 113 / 255, green: 99 / 255, blue: 95 / 255)
     static let divider = Color(red: 222 / 255, green: 222 / 255, blue: 222 / 255)
+
+    // Ana sayfa ve alt gezinme paleti.
+    static let homePrimary = Color(red: 139 / 255, green: 38 / 255, blue: 120 / 255)
+    static let homePrimaryDark = Color(red: 98 / 255, green: 22 / 255, blue: 92 / 255)
+    static let homeSecondary = Color(red: 232 / 255, green: 77 / 255, blue: 135 / 255)
+    static let homeBackground = Color(red: 255 / 255, green: 247 / 255, blue: 250 / 255)
+    static let homeSurfacePink = Color(red: 252 / 255, green: 234 / 255, blue: 243 / 255)
+    static let homeSurfaceLavender = Color(red: 243 / 255, green: 232 / 255, blue: 250 / 255)
+    static let homeSurfaceBlue = Color(red: 223 / 255, green: 243 / 255, blue: 252 / 255)
+    static let homeSurfaceGreen = Color(red: 223 / 255, green: 245 / 255, blue: 235 / 255)
+    static let homeText = Color(red: 33 / 255, green: 19 / 255, blue: 47 / 255)
+    static let homeTextSecondary = Color(red: 112 / 255, green: 103 / 255, blue: 117 / 255)
+    static let homeBorder = Color(red: 240 / 255, green: 227 / 255, blue: 236 / 255)
+    static let homeCalendar = Color(red: 139 / 255, green: 53 / 255, blue: 181 / 255)
+    static let homeHealth = Color(red: 214 / 255, green: 51 / 255, blue: 132 / 255)
+    static let homeBag = Color(red: 2 / 255, green: 136 / 255, blue: 199 / 255)
+    static let homeSpirit = Color(red: 32 / 255, green: 168 / 255, blue: 117 / 255)
+    static let homePeach = Color(red: 255 / 255, green: 220 / 255, blue: 197 / 255)
+    static let homeCream = Color(red: 255 / 255, green: 243 / 255, blue: 220 / 255)
+    static let homeOrange = Color(red: 184 / 255, green: 90 / 255, blue: 30 / 255)
+    static let homeAmber = Color(red: 138 / 255, green: 97 / 255, blue: 0 / 255)
+    static let babyHeroGradient = [Color(red: 252 / 255, green: 234 / 255, blue: 243 / 255), Color(red: 244 / 255, green: 199 / 255, blue: 223 / 255), Color(red: 232 / 255, green: 180 / 255, blue: 220 / 255)]
+    static let homeHeroGradient = [Color(red: 249 / 255, green: 220 / 255, blue: 235 / 255), Color(red: 243 / 255, green: 187 / 255, blue: 216 / 255), Color(red: 218 / 255, green: 130 / 255, blue: 181 / 255), Color(red: 185 / 255, green: 81 / 255, blue: 150 / 255)]
+    static let homeSurfaceGreenSoft = Color(red: 237 / 255, green: 244 / 255, blue: 232 / 255)
+    static let homeSurfaceBlueSoft = Color(red: 232 / 255, green: 242 / 255, blue: 255 / 255)
+    static let homeSurfacePeach = Color(red: 255 / 255, green: 232 / 255, blue: 216 / 255)
+    static let homeSurfaceSpirit = Color(red: 240 / 255, green: 232 / 255, blue: 250 / 255)
+    static let homeNutrition = Color(red: 82 / 255, green: 138 / 255, blue: 56 / 255)
+    static let homeBirth = Color(red: 50 / 255, green: 135 / 255, blue: 200 / 255)
+    static let homeBaby = Color(red: 214 / 255, green: 139 / 255, blue: 73 / 255)
+    static let homeSpiritSoft = Color(red: 150 / 255, green: 112 / 255, blue: 189 / 255)
+    static let homeFabEnd = Color(red: 185 / 255, green: 81 / 255, blue: 150 / 255)
 
     static let background = white
     static let warmSurface = white
@@ -179,20 +219,21 @@ extension View {
 enum YonababyChrome {
     static func install() {
         let muted = UIColor(red: 116 / 255, green: 106 / 255, blue: 113 / 255, alpha: 1)
-        let selected = UIColor(red: 112 / 255, green: 36 / 255, blue: 87 / 255, alpha: 1)
+        let tabMuted = UIColor(YonababyColor.homeTextSecondary)
+        let selected = UIColor(YonababyColor.homePrimary)
         let icon = UIColor(red: 140 / 255, green: 48 / 255, blue: 109 / 255, alpha: 1)
         let ink = UIColor(red: 48 / 255, green: 38 / 255, blue: 46 / 255, alpha: 1)
         let border = UIColor(red: 233 / 255, green: 221 / 255, blue: 229 / 255, alpha: 1)
-        let caption = UIFont.systemFont(ofSize: 12)
+        let caption = UIFont.systemFont(ofSize: 12, weight: .medium)
         let bar = UITabBarAppearance()
         bar.configureWithOpaqueBackground()
         bar.backgroundColor = .white
         bar.backgroundEffect = nil
         bar.shadowColor = border
         let item = UITabBarItemAppearance()
-        item.normal.iconColor = muted
-        item.normal.titleTextAttributes = [.foregroundColor: muted, .font: caption]
-        item.selected.iconColor = icon
+        item.normal.iconColor = tabMuted
+        item.normal.titleTextAttributes = [.foregroundColor: tabMuted, .font: caption]
+        item.selected.iconColor = selected
         item.selected.titleTextAttributes = [.foregroundColor: selected, .font: caption]
         bar.stackedLayoutAppearance = item
         bar.inlineLayoutAppearance = item
@@ -202,8 +243,8 @@ enum YonababyChrome {
         tab.scrollEdgeAppearance = bar
         tab.isTranslucent = false
         tab.barTintColor = .white
-        tab.unselectedItemTintColor = muted
-        tab.tintColor = icon
+        tab.unselectedItemTintColor = tabMuted
+        tab.tintColor = selected
         tab.overrideUserInterfaceStyle = .light
 
         let nav = UINavigationBarAppearance()

@@ -17,6 +17,7 @@ import com.yonababy.app.feature.home.model.homeSpiritPreview
 import com.yonababy.app.feature.home.model.homeUnreadBadge
 import com.yonababy.app.feature.home.model.homeWeekLine
 import com.yonababy.app.feature.pregnancy.model.formatDueCompact
+import com.yonababy.app.feature.home.model.homeActionColumns
 import com.yonababy.app.feature.home.model.homeWeekSpan
 import com.yonababy.app.feature.home.model.showBirthOnHome
 import com.yonababy.app.feature.journal.model.JournalEntry
@@ -219,4 +220,12 @@ class HomeBoardTest {
         endDate = null,
         isEnabled = true,
     )
+
+    @Test
+    fun quickActionsFallToTwoColumnsWhenTextWouldNotFit() {
+        assertEquals(4, homeActionColumns(379f, 1f, 4))
+        assertEquals(4, homeActionColumns(328f, 1f, 4))
+        assertEquals(2, homeActionColumns(288f, 1.5f, 4))
+        assertEquals(3, homeActionColumns(288f, 1f, 3))
+    }
 }

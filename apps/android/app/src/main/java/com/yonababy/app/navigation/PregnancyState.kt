@@ -17,7 +17,7 @@ import com.yonababy.app.feature.pregnancy.state.PregnancyUiState
 
 fun pregnancyState(state: UiState): PregnancyUiState? {
     val route = state.route as? Route.Week ?: return null
-    val page = state.week
+    val page = state.week?.takeIf { it.week == route.week }
     val payload = page?.payload
     val content = payload?.content
     val loading = page?.loading == true
@@ -65,7 +65,7 @@ fun pregnancyState(state: UiState): PregnancyUiState? {
                 },
             )
         },
-        currentWeek = payload?.currentWeek,
+        currentWeek = payload?.currentWeek ?: state.pregnancy?.week,
         showRetry = failure != null,
     )
     return PregnancyPresenter.present(input)

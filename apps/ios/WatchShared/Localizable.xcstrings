@@ -1,9 +1,6 @@
 {
   "sourceLanguage" : "tr",
   "strings" : {
-    "🤰" : {
-
-    },
     "apiclient.adres_kurulamadi" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1980,6 +1977,105 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sonuç bulunamadı."
+          }
+        }
+      }
+    },
+    "community.bos_baslik" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu yolculukta yalnız değilsin."
+          }
+        }
+      }
+    },
+    "community.bos_metin" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İlk sorunu sor, deneyimlerini paylaş."
+          }
+        }
+      }
+    },
+    "community.dun" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dün"
+          }
+        }
+      }
+    },
+    "community.kategorileri_kesfet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kategorileri keşfet"
+          }
+        }
+      }
+    },
+    "community.simdi" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şimdi"
+          }
+        }
+      }
+    },
+    "community.tanitim" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aynı yolculuktaki annelerle konuş, paylaş, destek al."
+          }
+        }
+      }
+    },
+    "community.toplulukta_ara" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toplulukta ara..."
+          }
+        }
+      }
+    },
+    "community.topluluga_sor" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Topluluğa sor"
+          }
+        }
+      }
+    },
+    "community.topluluga_sor_alt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deneyimlerini paylaş, merak ettiklerini sor."
           }
         }
       }
@@ -11077,6 +11173,666 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vazgeç"
+          }
+        }
+      }
+    },
+    "home.brand_first" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yona"
+          }
+        }
+      }
+    },
+    "home.brand_second" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baby"
+          }
+        }
+      }
+    },
+    "home.anne" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anne"
+          }
+        }
+      }
+    },
+    "home.yolculuk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bebeğinle birlikte harika bir yolculuktasın."
+          }
+        }
+      }
+    },
+    "home.hafta_sayisi" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@."
+          }
+        }
+      }
+    },
+    "home.hafta_birimi" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hafta"
+          }
+        }
+      }
+    },
+    "home.tahmini_dogum" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tahmini Doğum"
+          }
+        }
+      }
+    },
+    "home.yuzde" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%%%1$@"
+          }
+        }
+      }
+    },
+    "home.bu_hafta" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu hafta bebeğinde neler oluyor?"
+          }
+        }
+      }
+    },
+    "home.hafta_gelisimi" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@. Hafta Gelişimi"
+          }
+        }
+      }
+    },
+    "home.senin_icin_yazilar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senin için seçilen yazılar"
+          }
+        }
+      }
+    },
+    "home.tumunu_gor" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tümünü gör →"
+          }
+        }
+      }
+    },
+    "home.bugun_icin" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bugün için"
+          }
+        }
+      }
+    },
+    "home.bugunun_onerisi" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bugünün önerisi"
+          }
+        }
+      }
+    },
+    "home.yaziyi_kaydet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yazıyı kaydet: %1$@"
+          }
+        }
+      }
+    },
+    "home.yaziyi_cikar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yazıyı kaydedilenlerden çıkar: %1$@"
+          }
+        }
+      }
+    },
+    "baby.baslik" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bebeğim"
+          }
+        }
+      }
+    },
+    "baby.alt_baslik" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hafta hafta gelişim yolculuğu"
+          }
+        }
+      }
+    },
+    "baby.hafta_sec" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hafta seç"
+          }
+        }
+      }
+    },
+    "baby.su_an" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şu an"
+          }
+        }
+      }
+    },
+    "baby.su_anki_haftan" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şu anki haftan"
+          }
+        }
+      }
+    },
+    "baby.tamamlandi" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tamamlandı"
+          }
+        }
+      }
+    },
+    "baby.trimester" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trimester"
+          }
+        }
+      }
+    },
+    "baby.tahmini_olculer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temsili çizim, tahmini ölçüler"
+          }
+        }
+      }
+    },
+    "baby.buyukluk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bebeğinin büyüklüğü"
+          }
+        }
+      }
+    },
+    "baby.kadar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir %1$@ kadar"
+          }
+        }
+      }
+    },
+    "baby.benim_vucudum" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benim Vücudum"
+          }
+        }
+      }
+    },
+    "baby.vucudunda_neler_oluyor" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu hafta vücudunda neler oluyor?"
+          }
+        }
+      }
+    },
+    "baby.daha_az" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daha az göster"
+          }
+        }
+      }
+    },
+    "baby.devamini_oku" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devamını oku"
+          }
+        }
+      }
+    },
+    "baby.haftanin_notu" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haftanın notu"
+          }
+        }
+      }
+    },
+    "baby.yazilar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu hafta senin için"
+          }
+        }
+      }
+    },
+    "baby.onceki_hafta" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önceki hafta"
+          }
+        }
+      }
+    },
+    "baby.sonraki_hafta" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonraki hafta"
+          }
+        }
+      }
+    },
+    "baby.kendi_haftama_don" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kendi haftama dön"
+          }
+        }
+      }
+    },
+    "baby.isim_rehberi" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İsim Rehberi"
+          }
+        }
+      }
+    },
+    "baby.isim_rehberi_not" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bebeğine özel bir isim keşfet"
+          }
+        }
+      }
+    },
+    "baby.secilen_isim" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seçtiğin isim: %1$@"
+          }
+        }
+      }
+    },
+    "baby.ani_defterim" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anı Defterim"
+          }
+        }
+      }
+    },
+    "baby.ani_defterim_not" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu güzel anları sakla"
+          }
+        }
+      }
+    },
+    "baby.trimester_sayisi" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@."
+          }
+        }
+      }
+    },
+    "topic.beyin" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beyin gelişimi"
+          }
+        }
+      }
+    },
+    "topic.kalp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalp ve dolaşım"
+          }
+        }
+      }
+    },
+    "topic.kemik" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kas ve kemik gelişimi"
+          }
+        }
+      }
+    },
+    "topic.yuz" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yüz gelişimi"
+          }
+        }
+      }
+    },
+    "topic.duyular" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duyular"
+          }
+        }
+      }
+    },
+    "topic.hareketler" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hareketler"
+          }
+        }
+      }
+    },
+    "topic.gelisim" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genel gelişim"
+          }
+        }
+      }
+    },
+    "topic.dikkat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dikkat edilmesi gerekenler"
+          }
+        }
+      }
+    },
+    "topic.beslenme" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beslenme"
+          }
+        }
+      }
+    },
+    "topic.iyi_bak" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kendine iyi bak"
+          }
+        }
+      }
+    },
+    "topic.degisimler" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karşılaşabileceğin değişimler"
+          }
+        }
+      }
+    },
+    "topic.vucut" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vücudundaki değişimler"
+          }
+        }
+      }
+    },
+    "spirit.bugunun_icerikleri" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bugünün içerikleri"
+          }
+        }
+      }
+    },
+    "spirit.dusun" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Düşün"
+          }
+        }
+      }
+    },
+    "spirit.dogum_sonrasi" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doğum sonrası"
+          }
+        }
+      }
+    },
+    "spirit.kutuphanem" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manevi kütüphanem"
+          }
+        }
+      }
+    },
+    "spirit.kayit_sayisi" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ kayıt"
+          }
+        }
+      }
+    },
+    "spirit.kaldigin_yerden" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaldığın yerden devam et →"
+          }
+        }
+      }
+    },
+    "spirit.gunun_zikri" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Günün zikri"
           }
         }
       }

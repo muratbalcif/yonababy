@@ -15,6 +15,7 @@ object PregnancyPresenter {
             future = if (loading || input.failure != null) null else input.future,
             status = if (loading) null else input.status,
             article = input.article,
+            currentWeek = input.currentWeek,
             returnWeek = input.currentWeek?.takeIf { it != input.week },
             showRetry = input.showRetry && !loading,
             canPrevious = input.week > 0,

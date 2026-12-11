@@ -8,11 +8,11 @@ struct CommunityView: View {
     var guest: Bool
     var onAccount: () -> Void = {}
     var onNotifications: () -> Void = {}
+    var onProfile: () -> Void = {}
     var forumTopic: String?
     var forumReply: String?
     var onOpenedForum: () -> Void = {}
     var loadUnread: () async -> Int = { 0 }
-    @State private var searchOpen = false
     @State private var noticeOpen = false
     @State private var headerOffset: CGFloat = 0
     @State private var unread = 0
@@ -20,10 +20,22 @@ struct CommunityView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    header
-                    if searchOpen { searchField }
-                    if !searchOpen && list.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                VStack(alignment: .leading, spacing: 12) {
+                    HomeHeader(unread: unread, onNotifications: onNotifications, onProfile: onProfile)
+                    CommunityIntroduction { noticeOpen = true }
+                    CommunitySearchField(text: Binding(
+                        get: { list.query },
+                        set: { list.scheduleSearch($0, guest: guest) }
+                    ))
+                    if !list.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Text(L10n.communityviewBaslikVeMetindeAranirGizliVeSilinmisKonular)
+                            .font(YonababyFont.caption)
+                            .foregroundStyle(YonababyColor.homeTextSecondary)
+                        if let searchNotice = list.searchNotice {
+                            Text(searchNotice).font(YonababyFont.caption).foregroundStyle(YonababyColor.homeTextSecondary)
+                        }
+                    }
+                    if list.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         ForumPromptSection(list: list) { prompt in
                             if guest {
                                 list.hold(prompt)
@@ -50,32 +62,19 @@ struct CommunityView: View {
                     content
                 }
                 .padding(.horizontal, 16)
-                .padding(.bottom, 88)
+                .padding(.bottom, 112)
+                .background(GeometryReader { proxy in
+                    Color.clear.preference(key: HeaderOffsetKey.self, value: proxy.frame(in: .named("community")).minY)
+                })
             }
             .coordinateSpace(name: "community")
             .onPreferenceChange(HeaderOffsetKey.self) { headerOffset = $0 }
             .scrollDismissesKeyboard(.interactively)
-            .background(YonababyColor.background)
+            .background(YonababyColor.homeBackground)
             .overlay(alignment: .bottomTrailing) {
-                let compact = headerOffset < -8
-                Button {
+                AskQuestionButton(expanded: headerOffset > -8) {
                     composer.begin(categories: list.categories, selected: list.categoryId)
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "plus")
-                            .font(YonababyFont.cardTitle)
-                        if !compact {
-                            Text(CommunityCopy.askAction)
-                                .font(YonababyFont.cardTitle)
-                        }
-                    }
-                    .foregroundStyle(YonababyColor.white)
-                    .padding(.horizontal, compact ? 14 : 16)
-                    .frame(height: 48)
-                    .background(YonababyColor.fuchsia)
-                    .clipShape(Capsule())
                 }
-                .accessibilityLabel(CommunityCopy.askAction)
                 .padding(.trailing, 16)
                 .padding(.bottom, 16)
             }
@@ -146,86 +145,11 @@ struct CommunityView: View {
         }
     }
 
-    private var header: some View {
-        HStack(spacing: 0) {
-            Text(L10n.yonababyappTopluluk)
-                .font(YonababyFont.sectionTitle)
-                .foregroundStyle(YonababyColor.ink)
-                .lineLimit(1)
-            Spacer(minLength: 8)
-            Button { noticeOpen = true } label: {
-                Image(systemName: "info.circle")
-                    .frame(width: 44, height: 44)
-            }
-            .accessibilityLabel(CommunityCopy.noticeDetails)
-            Button { searchOpen.toggle() } label: {
-                Image(systemName: "magnifyingglass")
-                    .frame(width: 44, height: 44)
-            }
-            .accessibilityLabel(L10n.guideviewAra)
-            Button(action: onNotifications) {
-                Image(systemName: "bell")
-                    .frame(width: 44, height: 44)
-                    .overlay(alignment: .topTrailing) {
-                        if unread > 0 {
-                            Text(unread > 9 ? L10n.communityUnreadOverflow : L10n.commonNumber(String(describing: unread)))
-                                .font(YonababyFont.notificationBadge)
-                                .foregroundStyle(YonababyColor.white)
-                                .padding(.horizontal, 4)
-                                .padding(.vertical, 1)
-                                .background(YonababyColor.fuchsia)
-                                .clipShape(Capsule())
-                                .offset(x: -4, y: 6)
-                        }
-                    }
-            }
-            .accessibilityLabel(unread > 0 ? L10n.communityviewBildirimlerOkunmamis(String(describing: unread)) : L10n.yonababyappBildirimler)
-        }
-        .frame(height: 56)
-        .foregroundStyle(YonababyColor.ink)
-        .background(GeometryReader { proxy in
-            Color.clear.preference(key: HeaderOffsetKey.self, value: proxy.frame(in: .named("community")).minY)
-        })
-    }
-
     private var tabPicker: some View {
-        HStack(spacing: 8) {
-            ForEach(CommunityTab.allCases) { tab in
-                let on = list.tab == tab
-                Button(tab.title) { Task { await list.select(tab, guest: guest) } }
-                    .font(YonababyFont.badge)
-                    .foregroundStyle(on ? YonababyColor.deepFuchsia : YonababyColor.muted)
-                    .frame(maxWidth: .infinity, minHeight: 36, maxHeight: 40)
-                    .background(on ? YonababyColor.fuchsiaWash : YonababyColor.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 18))
-                    .overlay(RoundedRectangle(cornerRadius: 18).stroke(on ? YonababyColor.fuchsia : YonababyColor.border, lineWidth: 1))
-                    .accessibilityAddTraits(on ? .isSelected : [])
-            }
+        CommunityFilterTabs(selected: list.tab) { tab in
+            Task { await list.select(tab, guest: guest) }
         }
-        .padding(.bottom, 4)
         .accessibilityLabel(L10n.communityviewToplulukSekmeleri)
-    }
-
-    private var searchField: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            TextField(L10n.communityviewKonuAra, text: Binding(
-                get: { list.query },
-                set: { list.scheduleSearch($0, guest: guest) }
-            ))
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .yonababyField()
-            .accessibilityLabel(L10n.communityviewKonuAra)
-            Text(L10n.communityviewBaslikVeMetindeAranirGizliVeSilinmisKonular)
-                .font(YonababyFont.caption)
-                .foregroundStyle(YonababyColor.muted)
-            if let searchNotice = list.searchNotice {
-                Text(searchNotice)
-                    .font(YonababyFont.caption)
-                    .foregroundStyle(YonababyColor.muted)
-            }
-        }
-        .padding(.bottom, 8)
     }
 
     @ViewBuilder
@@ -258,32 +182,30 @@ struct CommunityView: View {
                 categoryList
             }
         } else if list.items.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(list.isSearching ? CommunityCopy.noResults : CommunityCopy.emptyTitle(list.tab, filtered: list.categoryId != nil, searching: false))
-                    .font(YonababyFont.cardTitle)
-                    .foregroundStyle(YonababyColor.ink)
-                if !list.isSearching, list.categoryId == nil, let hint = CommunityCopy.emptyHint(list.tab) {
-                    Text(hint).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
+            CommunityEmptyPanel(
+                searching: list.isSearching,
+                title: list.tab == .latest && list.categoryId == nil ? L10n.communityBosBaslik : CommunityCopy.emptyTitle(list.tab, filtered: list.categoryId != nil, searching: false),
+                hint: list.isSearching || list.categoryId != nil ? nil : (list.tab == .latest ? L10n.communityBosMetin as String? : CommunityCopy.emptyHint(list.tab)),
+                secondary: list.tab == .following ? L10n.communityviewKonulariKesfet : L10n.communityKategorileriKesfet,
+                onAsk: { composer.begin(categories: list.categories, selected: list.categoryId) },
+                onSecondary: {
+                    Task { await list.select(list.tab == .following ? .latest : .categories, guest: guest) }
                 }
-                if list.tab == .following, !list.isSearching {
-                    Button(L10n.communityviewKonulariKesfet) { Task { await list.select(.latest, guest: guest) } }
-                        .font(YonababyFont.button)
-                        .foregroundStyle(YonababyColor.deepFuchsia)
-                        .frame(minHeight: 44, alignment: .leading)
-                }
-            }
-            .padding(.top, 8)
+            )
         } else {
-            LazyVStack(alignment: .leading, spacing: 0) {
+            LazyVStack(alignment: .leading, spacing: 12) {
                 ForEach(Array(list.items.enumerated()), id: \.element.id) { index, topic in
-                    Button { list.open(topic.id) } label: { TopicRow(topic: topic) }
-                        .buttonStyle(.plain)
-                        .accessibilityHint(L10n.communityviewKonuyuAc)
-                        .onAppear {
-                            if list.hasMore, index >= list.items.count - 4 {
-                                Task { await list.more(guest: guest) }
-                            }
+                    CommunityPostCard(
+                        topic: topic,
+                        onOpen: { list.open(topic.id) },
+                        onLike: { Task { await list.toggleLike(id: topic.id, guest: guest) } },
+                        onFollow: { Task { await list.toggleFollow(id: topic.id, guest: guest) } }
+                    )
+                    .onAppear {
+                        if list.hasMore, index >= list.items.count - 4 {
+                            Task { await list.more(guest: guest) }
                         }
+                    }
                     if list.tab == .latest, ads.nativeVisible, ads.showsForumBanner(index: index) {
                         NativeAdSlot(unitID: ads.nativeUnitID(for: "forum"), visible: ads.nativeVisible, placement: "forum")
                     }
@@ -300,33 +222,8 @@ struct CommunityView: View {
 
     @ViewBuilder
     private var categoryList: some View {
-        if list.categories.isEmpty {
-            Text(list.notice ?? L10n.communityviewAcikKategoriYok)
-                .font(YonababyFont.bodyLarge)
-                .foregroundStyle(YonababyColor.muted)
-        } else {
-            VStack(spacing: 10) {
-                ForEach(list.categories) { category in
-                    Button {
-                        Task { await list.choose(category, guest: guest) }
-                    } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(category.name).font(YonababyFont.cardTitle).foregroundStyle(YonababyColor.ink)
-                            Text(L10n.communityviewKonu(String(describing: category.topicCount))).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted)
-                            if let description = category.description, !description.isEmpty {
-                                Text(description).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.muted).lineLimit(3)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(14)
-                        .background(YonababyColor.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 18))
-                        .overlay(RoundedRectangle(cornerRadius: 18).stroke(YonababyColor.border, lineWidth: 1))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(L10n.communityviewKonua0fc89(String(describing: category.name), String(describing: category.topicCount)))
-                }
-            }
+        CommunityCategoryGrid(categories: list.categories) { category in
+            Task { await list.choose(category, guest: guest) }
         }
     }
 }
@@ -345,66 +242,5 @@ private struct ForumSkeletonRow: View {
         }
         .padding(.vertical, 12)
         .accessibilityHidden(true)
-    }
-}
-
-private struct TopicRow: View {
-    var topic: ForumTopic
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline) {
-                if topic.unread {
-                    Circle().fill(YonababyColor.fuchsia).frame(width: 6, height: 6)
-                }
-                Text(topic.category?.name ?? "")
-                    .font(YonababyFont.badge)
-                    .foregroundStyle(YonababyColor.fuchsia)
-                    .lineLimit(1)
-                Spacer(minLength: 8)
-                if topic.pinned {
-                    Text(CommunityCopy.pinned)
-                        .font(YonababyFont.badge)
-                        .foregroundStyle(YonababyColor.fuchsia)
-                }
-                Text(CommunityCopy.ago(topic.lastActivityAt ?? topic.createdAt))
-                    .font(YonababyFont.caption)
-                    .foregroundStyle(YonababyColor.muted)
-                    .lineLimit(1)
-            }
-            Text(topic.title)
-                .font(YonababyFont.button)
-                .foregroundStyle(YonababyColor.ink)
-                .lineLimit(2)
-                .multilineTextAlignment(.leading)
-            if topic.status == "hidden" {
-                Text(L10n.communityviewBuKonuYayindanKaldirildi)
-                    .font(YonababyFont.caption)
-                    .foregroundStyle(YonababyColor.muted)
-                    .lineLimit(1)
-            }
-            HStack(spacing: 8) {
-                Text(topic.author.nickname.hasPrefix("@") ? topic.author.nickname : L10n.topicdetailviewFormattedValue(String(describing: topic.author.nickname)))
-                    .font(YonababyFont.caption)
-                    .foregroundStyle(YonababyColor.muted)
-                    .lineLimit(1)
-                if topic.author.editorial {
-                    Text(CommunityCopy.editorial)
-                        .font(YonababyFont.badge)
-                        .foregroundStyle(YonababyColor.fuchsia)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                Text(CommunityCopy.topicMeta(comments: topic.replyCount, likes: topic.likeCount))
-                    .font(YonababyFont.caption)
-                    .foregroundStyle(YonababyColor.muted)
-                    .lineLimit(1)
-            }
-        }
-        .padding(.top, 8)
-        .padding(.bottom, 8)
-        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-        .overlay(alignment: .bottom) { Rectangle().fill(YonababyColor.border).frame(height: 1) }
-        .accessibilityElement(children: .combine)
     }
 }

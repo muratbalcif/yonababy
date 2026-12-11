@@ -17,6 +17,7 @@ final class GuideViewModel {
     var loading = false
     var error: String?
     private var request = 0
+    private var suggestedRequest = 0
 
     init(guides: any GuideRepositoryProtocol) {
         self.guides = guides
@@ -76,13 +77,43 @@ final class GuideViewModel {
         do {
             let next = try await guides.setSaved(slug: article.slug, saved: !article.saved)
             self.article = next
-            items = items.map { card in
-                var copy = card
-                if copy.slug == next.slug { copy.saved = next.saved }
-                return copy
-            }
+            items = marked(items, next)
+            suggested = marked(suggested, next)
         } catch {
             self.error = L10n.guideviewmodelKayitGuncellenemedi
+        }
+    }
+
+    /// Ana sayfa önerisi. Liste ekranının yükleme ve hata durumuna dokunmaz.
+    func loadSuggested() async {
+        let ticket = suggestedRequest + 1
+        suggestedRequest = ticket
+        guard let next = try? await guides.suggested(), ticket == suggestedRequest else { return }
+        suggested = next.items
+        notice = next.noticeTr
+    }
+
+    func clearSuggested() {
+        suggestedRequest += 1
+        suggested = []
+    }
+
+    func toggleSuggested(_ slug: String) async {
+        guard let card = suggested.first(where: { $0.slug == slug }) else { return }
+        do {
+            let next = try await guides.setSaved(slug: slug, saved: !card.saved)
+            suggested = marked(suggested, next)
+            items = marked(items, next)
+        } catch {
+            self.error = L10n.guideviewmodelKayitGuncellenemedi
+        }
+    }
+
+    private func marked(_ cards: [GuideCard], _ article: GuideArticle) -> [GuideCard] {
+        cards.map { card in
+            var copy = card
+            if copy.slug == article.slug { copy.saved = article.saved }
+            return copy
         }
     }
 

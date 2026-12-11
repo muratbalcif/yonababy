@@ -57,6 +57,12 @@ fun homeWeekSpan(week: Int): HomeWeekSpan {
     return HomeWeekSpan(passed / 40f, passed, left)
 }
 
+/** Dört kart yan yana okunmuyorsa (dar ekran veya büyük yazı) ikili ızgaraya iner. */
+fun homeActionColumns(widthDp: Float, fontScale: Float, count: Int): Int {
+    val wanted = count.coerceIn(1, 4)
+    return if (widthDp / fontScale / wanted >= 76f) wanted else minOf(2, wanted)
+}
+
 fun homeUnreadBadge(count: Int): String? = when {
     count <= 0 -> null
     count >= 10 -> "9+"

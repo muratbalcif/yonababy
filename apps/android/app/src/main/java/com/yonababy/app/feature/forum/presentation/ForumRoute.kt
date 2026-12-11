@@ -18,6 +18,7 @@ fun ForumRoute(
     onRegister: () -> Unit,
     onLogin: () -> Unit,
     onNotifications: () -> Unit,
+    onProfile: () -> Unit,
     playReward: (onReward: () -> Unit, onDismiss: () -> Unit, onUnavailable: () -> Unit) -> Unit,
 ) {
     val model: ForumViewModel = hiltViewModel()
@@ -40,6 +41,7 @@ fun ForumRoute(
         onRegister = onRegister,
         onLogin = onLogin,
         onNotifications = onNotifications,
+        onProfile = onProfile,
         onWatchReward = { playReward(model::completeReward, model::cancelReward, model::rewardFailed) },
     )
 }

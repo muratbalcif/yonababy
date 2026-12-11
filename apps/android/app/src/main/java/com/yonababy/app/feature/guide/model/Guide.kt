@@ -67,3 +67,10 @@ fun shouldLoadSuggested(userId: String, loadedFor: String?, ready: Boolean): Boo
     if (userId.isBlank()) return false
     return loadedFor != userId || !ready
 }
+
+/** İncelenen haftanın günleriyle kesişen yazılar. Aralığı olmayan yazı haftaya özel sayılmaz. */
+fun guideForWeek(cards: List<GuideCard>, week: Int): List<GuideCard> = cards.filter { card ->
+    val from = card.minPregnancyDay
+    val to = card.maxPregnancyDay
+    (from != null || to != null) && (from ?: 0) <= week * 7 + 6 && (to ?: Int.MAX_VALUE) >= week * 7
+}.take(6)

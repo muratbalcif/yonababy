@@ -160,7 +160,7 @@ struct SettingsView: View {
                             .multilineTextAlignment(.leading)
                     }
                     Spacer()
-                    Text("🤰")
+                    Text(verbatim: "🤰")
                         .font(.system(size: 25))
                         .frame(width: 48, height: 48)
                         .background(YonababyColor.white)

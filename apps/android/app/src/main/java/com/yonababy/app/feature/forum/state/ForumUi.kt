@@ -24,6 +24,8 @@ data class ForumUi(
     val query: String = "",
     val followBusy: Boolean = false,
     val loading: Boolean = true,
+    val refreshing: Boolean = false,
+    val deleteTopicId: String? = null,
     val busy: Boolean = false,
     val error: String? = null,
     val message: String? = null,

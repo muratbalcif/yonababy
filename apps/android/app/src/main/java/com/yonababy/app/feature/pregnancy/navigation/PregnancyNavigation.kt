@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
-import com.yonababy.app.feature.pregnancy.page.PregnancyRoute
+import com.yonababy.app.feature.pregnancy.page.BabyDevelopmentScreen
 import com.yonababy.app.feature.pregnancy.model.PregnancyUiAction
 import com.yonababy.app.feature.pregnancy.model.PregnancyUiEffect
 import com.yonababy.app.feature.pregnancy.state.PregnancyUiState
@@ -15,9 +15,8 @@ import com.yonababy.app.feature.pregnancy.state.PregnancyUiState
 fun PregnancyDestination(
     state: PregnancyUiState,
     babyName: String?,
-    trimester: Int?,
     memories: com.yonababy.app.feature.journal.state.WeekMemoryUi,
-    onBack: () -> Unit,
+    articles: List<com.yonababy.app.feature.guide.model.GuideCard>,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onRetry: () -> Unit,
@@ -27,15 +26,20 @@ fun PregnancyDestination(
     onOpenMemory: (com.yonababy.app.feature.journal.model.JournalEntry) -> Unit,
     onOpenMemories: () -> Unit,
     onRetryMemories: () -> Unit,
+    onOpenJournal: () -> Unit,
+    onOpenGuide: (String?) -> Unit,
+    onSaveGuide: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val shareTitle = stringResource(R.string.week_share_chooser)
-    PregnancyRoute(
+    BabyDevelopmentScreen(
         state = state,
         babyName = babyName,
-        trimester = trimester,
         memories = memories,
-        onBack = onBack,
+        articles = articles,
+        onOpenJournal = onOpenJournal,
+        onOpenGuide = onOpenGuide,
+        onSaveGuide = onSaveGuide,
         onChooseName = onChooseName,
         onAddMemory = onAddMemory,
         onOpenMemory = onOpenMemory,

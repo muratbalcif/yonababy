@@ -2,6 +2,7 @@ package com.yonababy.app.feature.forum.page
 
 import com.yonababy.core.watchface.localization.localized
 
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
 import com.yonababy.core.designsystem.theme.HeroTitle
@@ -37,7 +38,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.AlertDialog
@@ -98,7 +101,7 @@ fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumActions, onBack: 
     if (state.report != null) {
         ReportDialog(state, model)
     }
-    Column(Modifier.fillMaxSize().background(White)) {
+    Column(Modifier.fillMaxSize().background(com.yonababy.core.designsystem.color.HomeBackground)) {
         ScreenToolbar(stringResource(R.string.forum_discussion), onBack, inset = false) {
             if (topic != null) {
                 IconButton(onClick = { menu = true }) {
@@ -169,13 +172,15 @@ fun ForumTopicPage(state: ForumUi, guest: Boolean, model: ForumActions, onBack: 
 private fun TopicBody(topic: com.yonababy.app.feature.forum.model.ForumTopic, state: ForumUi, guest: Boolean, model: ForumActions, onShare: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (topic.categoryName.isNotBlank()) {
-            Text(
-                topic.categoryName, style = BadgeLabel,
-                color = Fuchsia,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(FuchsiaWash).padding(horizontal = 10.dp, vertical = 6.dp),
-            )
+            val theme = communityCategoryTheme(topic.categoryName)
+            Row(
+                Modifier.clip(RoundedCornerShape(16.dp)).background(theme.wash).padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(painterResource(theme.icon), contentDescription = null, tint = theme.accent, modifier = Modifier.size(16.dp))
+                Text(topic.categoryName, style = BadgeLabel, color = theme.accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
         Text(topic.title, style = HeroTitle, color = Ink)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -203,11 +208,13 @@ private fun TopicBody(topic: com.yonababy.app.feature.forum.model.ForumTopic, st
             Text(it, style = BodySmall, color = MutedInk, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(FuchsiaWash).padding(12.dp))
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            QuietLink(
-                if (topic.liked) "${stringResource(R.string.forum_liked)} ${topic.likeCount}" else "${stringResource(R.string.forum_like)} ${topic.likeCount}",
-                enabled = !state.liking.contains("topic:${topic.id}"),
+            TextButton(
                 onClick = { model.toggleLike(guest, "topic", topic.id) },
-            )
+                enabled = !state.liking.contains("topic:${topic.id}"),
+            ) {
+                Icon(if (topic.liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, contentDescription = stringResource(if (topic.liked) R.string.forum_liked else R.string.forum_like), tint = Fuchsia)
+                Text(stringResource(R.string.forum_like_short, topic.likeCount), color = Fuchsia, maxLines = 1)
+            }
             Text(stringResource(R.string.forum_comments_count, topic.replyCount), style = BodySmall, color = MutedInk, maxLines = 1)
             QuietLink(stringResource(R.string.forum_share), onClick = onShare)
         }

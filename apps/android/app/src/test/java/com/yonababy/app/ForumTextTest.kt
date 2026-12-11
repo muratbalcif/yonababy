@@ -8,6 +8,8 @@ import com.yonababy.app.feature.forum.model.forumNicknameError
 import com.yonababy.app.feature.forum.model.forumNoteError
 import com.yonababy.app.feature.forum.state.ForumTab
 import com.yonababy.app.feature.forum.model.forumAgo
+import com.yonababy.app.feature.forum.model.CommunityArt
+import com.yonababy.app.feature.forum.model.communityArt
 import com.yonababy.app.feature.forum.model.forumAgoShort
 import com.yonababy.app.feature.forum.model.forumFollowEmpty
 import com.yonababy.app.feature.forum.model.forumFollowHint
@@ -92,12 +94,30 @@ class ForumTextTest {
         assertEquals("Az önce", forumAgo("2026-10-06T11:59:30Z", now))
         assertEquals("39 dk", forumAgoShort("2026-10-06T11:21:00Z", now))
         assertEquals("2 sa", forumAgoShort("2026-10-06T10:00:00Z", now))
+        assertEquals("Şimdi", forumAgoShort("2026-10-06T11:59:30Z", now))
+        val zone = java.time.ZoneId.systemDefault()
+        val afternoon = java.time.ZonedDateTime.of(2026, 10, 6, 15, 0, 0, 0, zone).toInstant()
+        val yesterday = java.time.ZonedDateTime.of(2026, 10, 5, 11, 0, 0, 0, zone).toInstant()
+        assertEquals("Dün", forumAgoShort(yesterday.toString(), afternoon))
         assertEquals("İlgini çeken konuları takip ederek son gelişmeleri burada görebilirsin.", forumFollowHint)
         assertFalse(forumShouldLoad(ForumTab.Latest, loadedForQuery = true, guest = false))
         assertTrue(forumShouldLoad(ForumTab.Latest, loadedForQuery = false, guest = false))
         assertFalse(forumShouldLoad(ForumTab.Categories, loadedForQuery = false, guest = false))
         assertFalse(forumShouldLoad(ForumTab.Following, loadedForQuery = false, guest = true))
         assertTrue(forumShouldLoad(ForumTab.Popular, loadedForQuery = false, guest = true))
+    }
+
+    @Test
+    fun categoryArtFollowsTheNameAndLeavesUnknownCategoriesOnTheDefault() {
+        assertEquals(CommunityArt.Weeks, communityArt("Gebelik Haftaları"))
+        assertEquals(CommunityArt.Symptoms, communityArt("Belirtiler"))
+        assertEquals(CommunityArt.Symptoms, communityArt("Uyku ve yorgunluk"))
+        assertEquals(CommunityArt.Nutrition, communityArt("Beslenme ve Günlük Yaşam"))
+        assertEquals(CommunityArt.Birth, communityArt("Doğum Hazırlığı"))
+        assertEquals(CommunityArt.Baby, communityArt("Bebek Bakımı"))
+        assertEquals(CommunityArt.Spirit, communityArt("Manevi Paylaşımlar"))
+        assertEquals(CommunityArt.Chat, communityArt("Genel Sohbet"))
+        assertEquals(CommunityArt.Chat, communityArt("Kontrol randevuları"))
     }
 
     @Test

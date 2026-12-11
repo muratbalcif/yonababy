@@ -12,35 +12,25 @@ import com.yonababy.core.designsystem.theme.BodyLarge
 import com.yonababy.core.designsystem.theme.Body
 import com.yonababy.core.designsystem.theme.BodySmall
 import com.yonababy.core.designsystem.theme.ButtonLabel
-import com.yonababy.core.designsystem.theme.Caption
 import com.yonababy.core.designsystem.theme.BadgeLabel
-import com.yonababy.core.designsystem.theme.WeekNumber
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -56,12 +46,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.yonababy.app.feature.daily.model.DailyItem
-import com.yonababy.app.feature.daily.model.dailyCategoryLabel
-import com.yonababy.app.feature.home.model.homeDiscoveryPreview
-import com.yonababy.app.feature.home.model.homeDiscoveryWeek
 import com.yonababy.app.feature.home.model.homeSpiritArabic
 import com.yonababy.app.feature.home.model.homeSpiritKind
 import com.yonababy.app.feature.home.model.homeSpiritPreview
@@ -71,13 +56,11 @@ import com.yonababy.app.feature.spirit.model.SpiritItem
 import com.yonababy.app.ui.Border
 import com.yonababy.app.ui.DeepFuchsia
 import com.yonababy.app.ui.Fuchsia
-import com.yonababy.app.ui.FuchsiaWash
 import com.yonababy.app.ui.Lavender
 import com.yonababy.app.ui.Spiritual
 import com.yonababy.app.ui.TextPrimary
 import com.yonababy.app.ui.TextSecondary
 import com.yonababy.app.ui.White
-import com.yonababy.core.designsystem.color.WatchCanvas
 import com.yonababy.core.designsystem.color.WatchInk
 import com.yonababy.core.designsystem.color.WatchMuted
 
@@ -89,189 +72,6 @@ private val Plum = Spiritual
 private val Card = White
 private val shape = RoundedCornerShape(24.dp)
 val tile = RoundedCornerShape(20.dp)
-@SuppressLint("UnusedBoxWithConstraintsScope")
-@Composable
-fun TodayHero(
-    week: Int,
-    day: Int,
-    trimester: Int?,
-    dueDate: String,
-    daysRemaining: Int?,
-    progress: Float,
-    onBabyDevelop: () -> Unit,
-    onRecordBirth: () -> Unit,
-) {
-    val art = weekBabyDrawable(week)
-    val progressNote = stringResource(R.string.home_progress_note)
-    val explore = stringResource(R.string.home_week_explore)
-    val artLabel = stringResource(R.string.week_art, week)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(White)
-            .border(1.dp, Border, shape)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Favorite, contentDescription = null, tint = Fuchsia, modifier = Modifier.size(16.dp))
-            Text(
-                stringResource(R.string.home_journey_title), style = SectionTitle,
-                color = WatchInk,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(start = 6.dp),
-            )
-            if (trimester != null && trimester in 1..3) {
-                Text(
-                    stringResource(R.string.trimester_chip, trimester), style = BadgeLabel,
-                    color = Fuchsia,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val artSize = if (maxWidth < 300.dp) 110.dp else 116.dp
-            if (maxWidth < artSize + 96.dp) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    WeekFacts(week, day, dueDate)
-                    WeekArt(art, artSize, artLabel)
-                }
-            } else {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) { WeekFacts(week, day, dueDate) }
-                    WeekArt(art, artSize, artLabel)
-                }
-            }
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.home_progress_label), style = Caption,
-                color = WatchMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            if (daysRemaining != null) {
-                Text(
-                    stringResource(R.string.home_days_short, daysRemaining), style = ButtonLabel,
-                    color = WatchInk,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        LinearProgressIndicator(
-            progress = { progress.coerceIn(0f, 1f) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .semantics { contentDescription = progressNote },
-            color = Fuchsia,
-            trackColor = FuchsiaWash,
-        )
-        Text(
-            progressNote, style = Caption,
-            color = WatchMuted,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(FuchsiaWash)
-                .clickable(onClick = onBabyDevelop)
-                .semantics { role = Role.Button; contentDescription = explore }
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Outlined.FavoriteBorder, contentDescription = null, tint = Fuchsia, modifier = Modifier.size(18.dp))
-            Text(
-                explore, style = ButtonLabel,
-                color = Fuchsia,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-            )
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Fuchsia)
-        }
-        Text(
-            localized("have_given_birth"),
-            style = BadgeLabel,
-            color = Fuchsia,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .clickable(onClick = onRecordBirth)
-                .semantics { role = Role.Button; contentDescription = localized("have_given_birth") }
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-@Composable
-private fun WeekFacts(week: Int, day: Int, dueDate: String) {
-    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            localized("loc_hometoday__2", week), style = WeekNumber,
-            color = WatchInk,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            stringResource(R.string.home_week_unit), style = CardTitle,
-            color = WatchInk,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(bottom = 6.dp),
-        )
-    }
-    if (day > 0) {
-        Text(
-            stringResource(R.string.home_plus_days, day), style = BodySmall,
-            color = WatchMuted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-    if (dueDate.isNotBlank()) {
-        Text(
-            stringResource(R.string.home_due_line, dueDate), style = BodySmall,
-            color = WatchInk,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 2.dp),
-        )
-    }
-}
-
-@Composable
-private fun WeekArt(art: Int?, size: Dp, label: String) {
-    Box(
-        Modifier.size(size).clip(RoundedCornerShape(16.dp)).background(FuchsiaWash),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (art != null) {
-            Image(
-                painterResource(art),
-                contentDescription = label,
-                modifier = Modifier.size(size),
-                contentScale = ContentScale.FillBounds,
-            )
-        }
-    }
-}
 @Composable
 fun TodayDatePrompt(message: String, onEditDate: () -> Unit) {
     val copyAddPregnancyDate = stringResource(R.string.add_pregnancy_date)
@@ -382,107 +182,6 @@ fun TodaySpiritCard(item: SpiritItem, onOpen: () -> Unit) {
             Text(preview, style = Body, color = Muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
         Text(copyRead1, style = ButtonLabel, color = Clay)
-    }
-}
-
-@Composable
-fun TodayDailyCard(item: DailyItem, week: Int?, onOpen: () -> Unit) {
-    val title = item.title.trim()
-    if (title.isEmpty()) return
-    val explore = stringResource(R.string.home_discovery_open) + " →"
-    val preview = homeDiscoveryPreview(title, item.summary, item.body)
-    val category = item.category.trim().takeIf { it.isNotEmpty() }?.let { dailyCategoryLabel(it) }
-    val shownWeek = homeDiscoveryWeek(week)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(DiscoveryWash)
-            .clickable(onClick = onOpen)
-            .semantics { role = Role.Button; contentDescription = localized("loc_hometoday_", title, explore) }
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        if (category != null) {
-            Text(category, style = BadgeLabel, color = Fuchsia, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (shownWeek != null) {
-            Text(
-                stringResource(R.string.week_chip, shownWeek),
-                style = BodySmall,
-                color = WatchMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Text(title, style = CardTitle, color = WatchInk, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (preview.isNotEmpty()) {
-            Text(preview, style = BodySmall, color = WatchMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-        Text(explore, style = ButtonLabel, color = Fuchsia, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-data class TodayAction(
-    val title: String,
-    val note: String,
-    val icon: ImageVector,
-    val onClick: () -> Unit,
-)
-
-@Composable
-fun TodayActions(items: List<TodayAction>) {
-     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items.chunked(2).forEach { row ->
-            Row(
-                Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                row.forEach { item ->
-                    Column(
-                        Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clip(tile)
-                            .background(White)
-                            .border(1.dp, Border, tile)
-                            .clickable(onClick = item.onClick)
-                            .semantics { role = Role.Button; contentDescription = localized("loc_hometoday_", item.title, item.note) }
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                Modifier.size(32.dp).clip(CircleShape).background(FuchsiaWash),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(item.icon, contentDescription = null, tint = Fuchsia, modifier = Modifier.size(18.dp))
-                            }
-                            Box(Modifier.weight(1f))
-                            Icon(
-                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = WatchMuted,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                        Text(
-                            item.title, style = CardTitle,
-                            color = WatchInk,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            item.note, style = Caption,
-                            color = WatchMuted,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                if (row.size == 1) Box(Modifier.weight(1f))
-            }
-        }
     }
 }
 
@@ -615,11 +314,6 @@ fun TodayRetry(onRetry: () -> Unit) {
                 .padding(top = 4.dp),
         )
     }
-}
-
-@Composable
-fun TodaySkeleton(height: Dp) {
-    Box(Modifier.fillMaxWidth().height(height).clip(shape).background(Card))
 }
 
 @Composable

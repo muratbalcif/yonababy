@@ -32,11 +32,14 @@ enum CommunityCopy {
         let date = parser.date(from: iso) ?? ISO8601DateFormatter().date(from: iso)
         guard let date else { return String(iso.prefix(10)) }
         let minutes = Int(Date().timeIntervalSince(date) / 60)
-        if minutes < 1 { return L10n.communitycopyAzOnce }
+        if minutes < 1 { return L10n.communitySimdi }
         if minutes < 60 { return L10n.communitycopyDk(String(describing: minutes)) }
-        if minutes < 60 * 24 { return L10n.communitycopySa(String(describing: minutes / 60)) }
-        if minutes < 60 * 24 * 7 { return L10n.communitycopyG(String(describing: minutes / (60 * 24))) }
-        return String(iso.prefix(10))
+        if Calendar.current.isDate(date, inSameDayAs: Date()) { return L10n.communitycopySa(String(describing: minutes / 60)) }
+        if Calendar.current.isDateInYesterday(date) { return L10n.communityDun }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "tr_TR")
+        formatter.setLocalizedDateFormatFromTemplate(Calendar.current.component(.year, from: date) == Calendar.current.component(.year, from: Date()) ? "d MMM" : "d MMM y")
+        return formatter.string(from: date)
     }
 
     static func comments(_ count: Int) -> String { L10n.communitycopyYorumlar(String(describing: count)) }

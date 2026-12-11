@@ -18,6 +18,7 @@ import com.yonababy.app.feature.forum.state.ForumUi
 
 import com.yonababy.app.ui.*
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -88,11 +89,19 @@ fun ForumComposePage(state: ForumUi, model: ForumActions, onBack: () -> Unit) {
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     KeyboardForm(
+        modifier = Modifier.background(com.yonababy.core.designsystem.color.HomeBackground),
         contentPadding = PaddingValues(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         QuietLink(copyCommonCancel, onClick = onBack)
-        Text(if (editing) localized("loc_forumforms_konuyu_duzenle") else localized("loc_forumforms_yeni_konu"), style = HeroTitle, color = Ink)
+        Text(
+            if (editing) localized("loc_forumforms_konuyu_duzenle") else stringResource(R.string.forum_compose_title),
+            style = com.yonababy.core.designsystem.theme.HomeGreeting,
+            color = com.yonababy.core.designsystem.color.HomeText,
+        )
+        if (!editing) {
+            Text(stringResource(R.string.forum_compose_subtitle), style = BodySmall, color = MutedInk)
+        }
         if (!editing) {
             CategoryField(selected, state.categories.isEmpty() && state.loading) {
                 focus.clearFocus(force = true)
@@ -106,6 +115,7 @@ fun ForumComposePage(state: ForumUi, model: ForumActions, onBack: () -> Unit) {
             value = title,
             onValueChange = { if (it.length <= 120) title = it },
             modifier = Modifier.fillMaxWidth().aboveKeyboard(),
+            shape = RoundedCornerShape(20.dp),
             label = { Text(copyTitle1) },
             placeholder = { Text(copyTopicTitle2) },
             supportingText = { Text(stringResource(R.string.loc_forumforms_120, title.length)) },
@@ -116,15 +126,17 @@ fun ForumComposePage(state: ForumUi, model: ForumActions, onBack: () -> Unit) {
             value = body,
             onValueChange = { if (it.length <= 4000) body = it },
             modifier = Modifier.fillMaxWidth().aboveKeyboard(),
+            shape = RoundedCornerShape(20.dp),
             label = { Text(copyContent3) },
             placeholder = { Text(copyTellHere4) },
             supportingText = { Text(stringResource(R.string.loc_forumforms_4000, body.length)) },
             minLines = 5,
         )
         state.fields.body?.let { Text(it, style = BodySmall, color = ErrorRed) }
+        Text(stringResource(R.string.forum_home_notice), style = BodySmall, color = MutedInk)
         Notice(state.notice)
         state.error?.takeIf { state.categories.isNotEmpty() || editing }?.let { Text(it, style = BodyLarge, color = ErrorRed) }
-        PrimaryButton(
+        CommunityGradientButton(
             when {
                 state.busy && editing -> localized("loc_forumforms_kaydediliyor")
                 state.busy -> localized("loc_forumforms_olusturuluyor")

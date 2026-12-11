@@ -20,22 +20,24 @@ struct SpiritDetailView: View {
                     if let notice, item?.id != contentId {
                         Text(notice)
                             .font(YonababyFont.bodyLarge)
-                            .foregroundStyle(YonababyColor.ink)
+                            .foregroundStyle(YonababyColor.homeText)
                         Button(L10n.homeviewTekrarDene) {
                             Task { await load() }
                         }
                         .font(YonababyFont.button)
-                        .foregroundStyle(YonababyColor.fuchsia)
+                        .foregroundStyle(YonababyColor.homePrimary)
                     }
                     if let item, item.id == contentId {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(kindLabel(item).uppercased(with: L10n.locale))
+                            Text(kindLabel(item))
                                 .font(YonababyFont.button)
-                                .foregroundStyle(YonababyColor.fuchsia)
-                                .tracking(0.8)
+                                .foregroundStyle(YonababyColor.homePrimary)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .background(YonababyColor.homePrimary.opacity(0.12), in: Capsule())
                             Text(item.title.isEmpty ? L10n.spiritfavoritescopyIcerik : item.title)
                                 .font(YonababyFont.heroTitle)
-                                .foregroundStyle(YonababyColor.ink)
+                                .foregroundStyle(YonababyColor.homeText)
                         }
                         reading(item)
                         hadiths(item)
@@ -48,13 +50,13 @@ struct SpiritDetailView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 16)
                 .padding(.top, 20)
                 .padding(.bottom, 24)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .background(YonababyColor.background)
+        .background(YonababyColor.homeBackground)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("spirit.detail.\(contentId)")
         .toolbar(.hidden, for: .navigationBar)
@@ -68,20 +70,20 @@ struct SpiritDetailView: View {
             } label: {
                 Image(systemName: "chevron.left")
                     .font(YonababyFont.sectionTitle)
-                    .foregroundStyle(YonababyColor.ink)
-                    .frame(width: 44, height: 44)
+                    .foregroundStyle(YonababyColor.homeText)
+                    .frame(width: 48, height: 48)
             }
             .accessibilityLabel(L10n.hospitalbaglibraryviewGeri)
             .accessibilityIdentifier("spirit.detail.back")
             Text(barTitle(item))
                 .font(YonababyFont.cardTitle)
-                .foregroundStyle(YonababyColor.ink)
+                .foregroundStyle(YonababyColor.homeText)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity)
-            Color.clear.frame(width: 44, height: 44)
+            Color.clear.frame(width: 48, height: 48)
         }
         .frame(height: 60)
-        .background(YonababyColor.background)
+        .background(YonababyColor.homeBackground)
     }
 
     private func reading(_ item: SpiritCard) -> some View {
@@ -91,13 +93,14 @@ struct SpiritDetailView: View {
                     if let arabic = SpiritReadingText.plain(verse.arabicText).nilIfEmpty {
                         Text(arabic)
                             .font(YonababyFont.arabic)
-                            .foregroundStyle(YonababyColor.ink)
+                            .lineSpacing(8)
+                            .foregroundStyle(YonababyColor.homeText)
                             .multilineTextAlignment(.trailing)
                             .frame(maxWidth: .infinity, alignment: .trailing)
                     }
                     Text(reference(verse.chapterName?.nilIfEmpty ?? item.surahName, verse.verseNumber))
                         .font(YonababyFont.bodySmall)
-                        .foregroundStyle(YonababyColor.muted)
+                        .foregroundStyle(YonababyColor.homeTextSecondary)
                     if let meal = SpiritReadingText.plain(verse.translationText).nilIfEmpty {
                         bodyText(meal)
                     }
@@ -112,7 +115,7 @@ struct SpiritDetailView: View {
                         if let citation = SpiritReadingText.verseCitation(chapter: item.surahName, verse: item.ayahNumber) {
                             Text(citation)
                                 .font(YonababyFont.bodySmall)
-                                .foregroundStyle(YonababyColor.muted)
+                                .foregroundStyle(YonababyColor.homeTextSecondary)
                         }
                     } else {
                         let place = [item.surahName?.nilIfEmpty, item.ayahNumber.map { L10n.spiritdetailviewAyet(String(describing: $0)) }]
@@ -121,20 +124,21 @@ struct SpiritDetailView: View {
                         if !place.isEmpty {
                             Text(place)
                                 .font(YonababyFont.bodySmall)
-                                .foregroundStyle(YonababyColor.muted)
+                                .foregroundStyle(YonababyColor.homeTextSecondary)
                         }
                     }
                     if let arabic = SpiritReadingText.plain(item.arabicText).nilIfEmpty {
                         Text(arabic)
                             .font(YonababyFont.arabic)
-                            .foregroundStyle(YonababyColor.ink)
+                            .lineSpacing(8)
+                            .foregroundStyle(YonababyColor.homeText)
                             .multilineTextAlignment(.trailing)
                             .frame(maxWidth: .infinity, alignment: .trailing)
                     }
                     if let transliteration = SpiritReadingText.plain(item.transliteration).nilIfEmpty {
                         Text(transliteration)
                             .font(YonababyFont.bodyLarge)
-                            .foregroundStyle(YonababyColor.muted)
+                            .foregroundStyle(YonababyColor.homeTextSecondary)
                     }
                     if let body = SpiritReadingText.plain(item.body).nilIfEmpty {
                         bodyText(body)
@@ -144,27 +148,13 @@ struct SpiritDetailView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(20)
-        .padding(.leading, 14)
-        .background(alignment: .leading) {
-            RoundedRectangle(cornerRadius: 2)
-                .fill(YonababyColor.fuchsia)
-                .frame(width: 3)
-                .padding(.vertical, 24)
-                .padding(.leading, 20)
-        }
-        .background(YonababyColor.white)
-        .clipShape(RoundedRectangle(cornerRadius: 20))
-        .overlay {
-            RoundedRectangle(cornerRadius: 20)
-                .stroke(YonababyColor.border, lineWidth: 1)
-                .allowsHitTesting(false)
-        }
+        .homeSurface(radius: 20)
     }
 
     private func bodyText(_ text: String) -> some View {
         Text(text)
             .font(YonababyFont.bodyLarge)
-            .foregroundStyle(YonababyColor.ink)
+            .foregroundStyle(YonababyColor.homeText)
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -176,14 +166,14 @@ struct SpiritDetailView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(L10n.spiritdetailviewIlgiliHadisler)
                     .font(YonababyFont.sectionTitle)
-                    .foregroundStyle(YonababyColor.ink)
+                    .foregroundStyle(YonababyColor.homeText)
                 ForEach(rows, id: \.id) { row in
                     Button {
                         onOpen(row.id)
                     } label: {
                         Text([row.title, row.collection, row.hadithNumber].compactMap { SpiritReadingText.plain($0).nilIfEmpty }.joined(separator: " · "))
                             .font(YonababyFont.bodyLarge)
-                            .foregroundStyle(YonababyColor.fuchsia)
+                            .foregroundStyle(YonababyColor.homePrimary)
                             .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -201,15 +191,15 @@ struct SpiritDetailView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "info.circle")
                         .font(YonababyFont.body)
-                        .foregroundStyle(YonababyColor.muted)
+                        .foregroundStyle(YonababyColor.homeTextSecondary)
                     Text(L10n.spiritdetailviewEditoryalNot)
                         .font(YonababyFont.cardTitle)
-                        .foregroundStyle(YonababyColor.muted)
+                        .foregroundStyle(YonababyColor.homeTextSecondary)
                 }
                 ForEach(lines, id: \.self) { line in
                     Text(line)
                         .font(YonababyFont.bodySmall)
-                        .foregroundStyle(YonababyColor.muted)
+                        .foregroundStyle(YonababyColor.homeTextSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -224,11 +214,11 @@ struct SpiritDetailView: View {
             } label: {
                 Label(saved ? L10n.spiritdetailviewFavorilerdenCikar : L10n.spiritdetailviewFavorilereEkle, systemImage: saved ? "heart.fill" : "heart")
                     .font(YonababyFont.cardTitle)
-                    .foregroundStyle(YonababyColor.fuchsia)
+                    .foregroundStyle(YonababyColor.homePrimary)
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .padding(.horizontal, 12)
-                    .background(saved ? YonababyColor.fuchsiaWash : YonababyColor.white)
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(YonababyColor.fuchsia, lineWidth: 1))
+                    .background(saved ? YonababyColor.homePrimary.opacity(0.14) : YonababyColor.white)
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(YonababyColor.homePrimary, lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 16))
             }
             .buttonStyle(.plain)
@@ -236,7 +226,7 @@ struct SpiritDetailView: View {
             ShareLink(item: shareText(item)) {
                 Label(L10n.guideviewPaylas, systemImage: "square.and.arrow.up")
                     .font(YonababyFont.cardTitle)
-                    .foregroundStyle(YonababyColor.ink)
+                    .foregroundStyle(YonababyColor.homeText)
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .padding(.horizontal, 12)
                     .background(YonababyColor.fuchsiaWash)
