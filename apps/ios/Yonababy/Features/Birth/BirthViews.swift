@@ -261,13 +261,8 @@ struct StoryView: View {
                 SecondaryButton(title: L10n.birthviewsSatinAlmayiGeriYukle, enabled: !story.purchaseBusy) {
                     Task { await story.restorePurchases() }
                 }
-            } else {
-                #if !DEBUG
-                Text(L10n.storyviewmodelSatinAlmaHenuzYapilandirilmadi)
-                    .font(YonababyFont.bodySmall)
-                    .foregroundStyle(YonababyColor.muted)
-                #endif
             }
+            // No "not configured" copy when billing is off: App Review flags it as placeholder text (2.1a).
         }
     }
 

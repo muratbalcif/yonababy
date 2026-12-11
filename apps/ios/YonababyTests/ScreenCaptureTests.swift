@@ -142,6 +142,135 @@ final class ScreenCaptureTests: XCTestCase {
         add(attachment)
     }
 
+    func testHomeKeepsItsCardsInsideNarrowAndLargeTextViewports() async throws {
+        let shell = AppModel(tokens: MemoryTokenStore(), transport: LayoutOfflineTransport())
+        shell.board = HomeBoard(week: 14, day: 1, trimester: 2, dueDate: "2027-06-10", daysRemaining: 181, development: "Örnek haftalık özet metni burada en fazla iki satır görünür ve sonrası kısalır.",
+                                dailyTitle: "Örnek günlük öneri başlığı", dailySummary: "", intentionTitle: "")
+        shell.guideScreen.suggested = ["tahlil", "beslenme"].map {
+            GuideCard(slug: $0, titleTr: "Gebelikte örnek \($0) yazısı neden önemlidir?", summaryTr: "", categorySlug: $0, categoryTitleTr: "", readingMinutes: 3, saved: false)
+        }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let previous = scene.windows.first { $0.isKeyWindow }
+        for (width, size) in [(402, UIContentSizeCategory.large), (320, .accessibilityMedium)] {
+            let controller = UIHostingController(rootView: HomeView(home: shell.homeScreen, baby: shell.babyScreen, shell: shell))
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: width, height: 1500)
+            window.traitOverrides.preferredContentSizeCategory = size
+            window.rootViewController = controller
+            window.makeKeyAndVisible()
+            defer { window.isHidden = true; previous?.makeKeyAndVisible() }
+            controller.view.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(700))
+            for scroll in descendants(controller.view).compactMap({ $0 as? UIScrollView }) where scroll.contentSize.height > scroll.bounds.height + 1 {
+                XCTAssertLessThanOrEqual(scroll.contentSize.width, scroll.bounds.width + 1)
+            }
+            let attachment = XCTAttachment(image: UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            })
+            attachment.name = "home-\(width)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+    }
+
+    func testBabyScreenShowsTheBrowsedWeekInsideNarrowAndRegularViewports() async throws {
+        let shell = AppModel(tokens: MemoryTokenStore(), transport: LayoutOfflineTransport())
+        let note = WeekNote(
+            summary: "Örnek özet cümlesi.",
+            babyDevelopment: "Örnek beyin cümlesi burada. Örnek kalp cümlesi biraz daha uzun durur ve birkaç satıra yayılarak kısaltmanın nasıl göründüğünü gösterir, ardından devam eder ve biter. Örnek kemik cümlesi. Örnek hareket cümlesi. Örnek duyu cümlesi.",
+            motherChanges: "Örnek dinlenme cümlesi.", notes: "Örnek ek açıklama."
+        )
+        let size = WeekSize(comparisonName: "Örnek", length: WeekLength(value: 8.7, unit: "cm", measurementType: "crown_rump"), weight: WeekWeight(value: 43, unit: "g"))
+        shell.board = HomeBoard(week: 14, day: 1, development: "", dailyTitle: "", dailySummary: "", intentionTitle: "",
+                                weekPage: WeekPayload(week: 14, currentWeek: 14, timing: "current", content: note, size: size))
+        shell.guideScreen.suggested = [GuideCard(slug: "beslenme", titleTr: "Örnek yazı başlığı", summaryTr: "", categorySlug: "beslenme", categoryTitleTr: "Kategori", readingMinutes: 4, saved: false, minPregnancyDay: 98, maxPregnancyDay: 104)]
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let previous = scene.windows.first { $0.isKeyWindow }
+        for width in [402, 320] {
+            let controller = UIHostingController(rootView: BabyView(home: shell.homeScreen, baby: shell.babyScreen, shell: shell))
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: width, height: 2000)
+            window.rootViewController = controller
+            window.makeKeyAndVisible()
+            defer { window.isHidden = true; previous?.makeKeyAndVisible() }
+            try await Task.sleep(for: .milliseconds(900))
+            for scroll in descendants(controller.view).compactMap({ $0 as? UIScrollView }) where scroll.contentSize.height > scroll.bounds.height + 1 {
+                XCTAssertLessThanOrEqual(scroll.contentSize.width, scroll.bounds.width + 1)
+            }
+            let attachment = XCTAttachment(image: UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            })
+            attachment.name = "baby-\(width)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+    }
+
+    func testSpiritScreenKeepsItsCardsInsideNarrowAndRegularViewports() async throws {
+        let shell = AppModel(tokens: MemoryTokenStore(), transport: LayoutOfflineTransport())
+        shell.board = HomeBoard(week: 14, day: 1, development: "", dailyTitle: "", dailySummary: "", intentionTitle: "")
+        // Harekeli uzun metin yalnız biçimi dener.
+        let arabic = "وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌ أُجِيبُ دَعْوَةَ الدَّاعِ إِذَا دَعَانِ فَلْيَسْتَجِيبُوا لِي وَلْيُؤْمِنُوا بِي لَعَلَّهُمْ يَرْشُدُونَ"
+        shell.spiritScreen.page = JourneyPage(
+            date: "2026-12-11", week: 14,
+            intention: SpiritCard(id: "i", title: "Örnek niyet başlığı", body: "Örnek niyet cümlesi burada en fazla üç satır görünür."),
+            prayer: SpiritCard(id: "p", title: "Örnek", body: "Örnek dua cümlesi kartta kısa durur. İkinci örnek cümle devam eder ve biraz daha uzun olur.", type: "dua"),
+            reading: SpiritCard(id: "v", title: "Örnek", body: "Örnek meal metni burada durur ve iki satırdan uzun olduğunda kısalır.", type: "ayet", arabicText: arabic, surahName: "Bakara", surahNumber: 2, ayahNumber: 186),
+            reflection: SpiritCard(id: "r", title: "Örnek", body: "Örnek düşünce metni kartta üç satıra kadar görünür ve sonra kısalır.", type: "hadis"),
+            dhikr: SpiritCard(id: "d", title: "Örnek zikir", body: "Örnek zikir açıklaması.", type: "zikir")
+        )
+        shell.spiritScreen.savedIds = ["p"]
+        shell.dhikrScreen.saved.session.count = 12
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let previous = scene.windows.first { $0.isKeyWindow }
+        for (name, width, view) in [
+            ("spirit-402", 402, AnyView(SpiritualJourneyView(spirit: shell.spiritScreen, shell: shell))),
+            ("spirit-320", 320, AnyView(SpiritualJourneyView(spirit: shell.spiritScreen, shell: shell))),
+            ("spirit-born", 320, AnyView(SpiritualJourneyView(spirit: shell.spiritScreen, shell: shell))),
+            ("spirit-born-end", 320, AnyView(SpiritualJourneyView(spirit: shell.spiritScreen, shell: shell))),
+            ("spirit-detail", 402, AnyView(SpiritDetailView(contentId: "v", spirit: shell.spiritScreen, onOpen: { _ in }))),
+        ] {
+            let controller = UIHostingController(rootView: view)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: width, height: 1800)
+            if name.hasPrefix("spirit-born") {
+                shell.board = HomeBoard(status: "born", development: "", dailyTitle: "", dailySummary: "", intentionTitle: "")
+            }
+            window.rootViewController = controller
+            window.makeKeyAndVisible()
+            defer { window.isHidden = true; previous?.makeKeyAndVisible() }
+            try await Task.sleep(for: .milliseconds(900))
+            for scroll in descendants(controller.view).compactMap({ $0 as? UIScrollView }) {
+                XCTAssertLessThanOrEqual(scroll.contentSize.width, CGFloat(width) + 1)
+            }
+            if name.hasSuffix("-end"), let scroll = descendants(controller.view).compactMap({ $0 as? UIScrollView }).max(by: { $0.contentSize.height < $1.contentSize.height }) {
+                scroll.contentOffset.y = max(0, scroll.contentSize.height - scroll.bounds.height)
+                try await Task.sleep(for: .milliseconds(300))
+            }
+            let attachment = XCTAttachment(image: UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            })
+            attachment.name = name
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+    }
+
+    func testLongArabicIsCutOnlyBetweenWords() {
+        let words = Array(repeating: "مَعَ الْعُسْرِ", count: 40).joined(separator: " ")
+        let shown = SpiritualJourneyCopy.arabicPreview(words)
+        XCTAssertTrue(shown.hasSuffix("…") && shown.unicodeScalars.count <= 81)
+        XCTAssertTrue(words.hasPrefix(shown.dropLast() + " "))
+        XCTAssertEqual(SpiritualJourneyCopy.arabicPreview("مَعَ"), "مَعَ")
+    }
+
+    func testHomeActionGridAndDueDate() {
+        XCTAssertEqual(HomeCopy.actionColumns(width: 370, textScale: 1, count: 4), 4)
+        XCTAssertEqual(HomeCopy.actionColumns(width: 288, textScale: 1.5, count: 4), 2)
+        XCTAssertEqual(HomeCopy.dueDate("2027-06-10"), "10 Haziran 2027")
+        XCTAssertNil(HomeCopy.dueDate(nil))
+    }
+
     private func descendants(_ view: UIView) -> [UIView] {
         view.subviews.flatMap { [$0] + descendants($0) }
     }

@@ -85,13 +85,17 @@ fun forumAgo(iso: String, now: java.time.Instant): String {
 fun forumAgoShort(iso: String, now: java.time.Instant): String {
     if (iso.isBlank()) return ""
     return try {
-        val minutes = java.time.Duration.between(OffsetDateTime.parse(iso).toInstant(), now).toMinutes()
+        val zone = ZoneId.systemDefault()
+        val then = OffsetDateTime.parse(iso).atZoneSameInstant(zone)
+        val current = now.atZone(zone)
+        val minutes = java.time.Duration.between(then.toInstant(), now).toMinutes()
         when {
-            minutes < 1 -> localized("loc_forumtext_az_once")
+            minutes < 1 -> localized("loc_forumtext_simdi")
             minutes < 60 -> localized("loc_forumtext_dk", minutes)
-            minutes < 60 * 24 -> localized("loc_forumtext_sa", minutes / 60)
-            minutes < 60 * 24 * 7 -> "${minutes / (60 * 24)} g"
-            else -> forumWhen(iso)
+            then.toLocalDate() == current.toLocalDate() -> localized("loc_forumtext_sa", minutes / 60)
+            then.toLocalDate() == current.toLocalDate().minusDays(1) -> localized("loc_forumtext_dun")
+            then.year == current.year -> DateTimeFormatter.ofPattern("d MMM", Locale("tr", "TR")).format(then)
+            else -> DateTimeFormatter.ofPattern("d MMM yyyy", Locale("tr", "TR")).format(then)
         }
     } catch (_: Exception) {
         ""

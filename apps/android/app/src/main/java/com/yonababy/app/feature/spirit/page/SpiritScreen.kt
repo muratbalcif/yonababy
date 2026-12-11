@@ -13,10 +13,11 @@ import com.yonababy.app.feature.spirit.model.SpiritPalette
 import com.yonababy.app.feature.spirit.model.SpiritReading
 
 import com.yonababy.app.ui.*
-import com.yonababy.core.designsystem.color.SpiritInk
-import com.yonababy.core.designsystem.color.SpiritMuted
-import com.yonababy.core.designsystem.color.SpiritRose
-import com.yonababy.core.designsystem.color.SpiritSurface
+import com.yonababy.app.feature.dhikr.model.DhikrSession
+import com.yonababy.core.designsystem.color.HomeBackground
+import com.yonababy.core.designsystem.color.HomePrimary
+import com.yonababy.core.designsystem.color.HomeText
+import com.yonababy.core.designsystem.color.HomeTextSecondary
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -37,8 +38,8 @@ import com.yonababy.app.feature.spirit.model.SpiritLibrary
 import com.yonababy.app.feature.spirit.model.SpiritPlace
 import com.yonababy.app.feature.spirit.model.spiritLibrary
 
-private val lightPalette = SpiritPalette(White, SpiritSurface, SpiritInk, SpiritMuted, SpiritRose)
-private val darkPalette = SpiritPalette(TextPrimary, DeepFuchsia, White, SoftRose, FuchsiaWash)
+private val lightPalette = SpiritPalette(HomeBackground, White, HomeText, HomeTextSecondary, HomePrimary)
+private val darkPalette = SpiritPalette(TextPrimary, DeepFuchsia, White, White.copy(alpha = 0.72f), FuchsiaWash)
 
 @Composable
 fun SpiritScreen(
@@ -50,6 +51,11 @@ fun SpiritScreen(
     onBack: () -> Unit,
     onCounter: () -> Unit,
     onHospitalBag: () -> Unit = {},
+    born: Boolean = false,
+    unread: Int = 0,
+    session: DhikrSession? = null,
+    onNotifications: () -> Unit = {},
+    onProfile: () -> Unit = {},
 ) {
     val library = spiritLibrary(enabled)
     var page by rememberSaveable { mutableStateOf("hub") }
@@ -114,6 +120,11 @@ fun SpiritScreen(
                 themes = catalog.themes,
                 week = week,
                 day = day,
+                born = born,
+                unread = unread,
+                session = session,
+                onNotifications = onNotifications,
+                onProfile = onProfile,
                 reading = reading,
                 palette = palette,
                 dhikrCount = dhikrCount,
@@ -126,7 +137,6 @@ fun SpiritScreen(
                 onTheme = { theme = it },
                 onArabic = { showArabic = it },
                 onAwake = { keepAwake = it },
-                onSaveNote = actions::saveBabyNote,
                 onCounter = onCounter,
                 refreshing = catalog.refreshing,
                 refreshNotice = catalog.refreshNotice,
@@ -135,7 +145,6 @@ fun SpiritScreen(
                 onDone = actions::markStep,
                 themeSlug = catalog.themeSlug,
                 themeSaving = catalog.themeSaving,
-                noteSaving = catalog.noteSaving,
                 onSelectTheme = actions::selectTheme,
                 onRetry = actions::reload,
             )

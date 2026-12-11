@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -32,9 +31,7 @@ import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,11 +48,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yonababy.app.R
 import com.yonababy.app.feature.daily.model.DailyItem
 import com.yonababy.app.feature.daily.model.dailyCategoryLabel
@@ -70,7 +64,6 @@ import com.yonababy.app.ui.TextPrimary
 import com.yonababy.app.ui.TextSecondary
 import com.yonababy.app.ui.White
 import com.yonababy.core.designsystem.color.WatchCanvas
-import java.util.Locale
 import com.yonababy.core.designsystem.theme.HeroTitle
 import com.yonababy.core.designsystem.theme.SectionTitle
 import com.yonababy.core.designsystem.theme.CardTitle
@@ -84,56 +77,6 @@ private val card = RoundedCornerShape(20.dp)
 private val growthCard = RoundedCornerShape(22.dp)
 private val Peach = Color(0xFFFCFCFC)
 
-@Composable
-fun HomeMast(
-    hello: String,
-    initial: String,
-    unread: Int,
-    onNotifications: () -> Unit,
-    onProfile: () -> Unit,
-) {
-    Row(Modifier.fillMaxWidth().padding(top = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                hello.lowercase(Locale.forLanguageTag("tr-TR"))
-                    .split(" ")
-                    .joinToString(" ") { word ->
-                        word.replaceFirstChar {
-                            it.titlecase(Locale.forLanguageTag("tr-TR"))
-                        }
-                    }, style = SectionTitle,
-                color = TextPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                stringResource(R.string.home_together), style = BodySmall,
-                color = TextSecondary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        HomeNotificationButton(
-            unreadCount = unread,
-            onClick = onNotifications
-        )
-      /*  Box(
-            Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(FuchsiaWash)
-                .clickable(onClick = onProfile)
-                .semantics { role = Role.Button; contentDescription = "Profil" },
-            contentAlignment = Alignment.Center,
-        ) {
-            if (initial.isBlank()) {
-                Icon(Icons.Outlined.Person, contentDescription = null, tint = Fuchsia)
-            } else {
-                Text(initial, color = Fuchsia, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            }
-        }*/
-    }
-}
 @Composable
 fun HomeNotificationButton(
     unreadCount: Int,
@@ -363,43 +306,6 @@ fun HomeGrowthCard(week: Int, article: WeekContent, onOpen: () -> Unit) {
     }
 }
 
-@Composable
-fun HomeSectionTitle(
-    title: String,
-    action: String?,
-    onAction: (() -> Unit)?
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = title, style = CardTitle,
-            color = TextPrimary,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-            textAlign = TextAlign.Start
-        )
-
-        if (action != null && onAction != null) {
-            Text(
-                text = action, style = BadgeLabel,
-                color = Fuchsia,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.End,
-                modifier = Modifier
-                    .padding(start = 12.dp)
-                    .heightIn(min = 48.dp)
-                    .wrapContentHeight(Alignment.CenterVertically)
-                    .clickable(onClick = onAction)
-                    .semantics { role = Role.Button }
-            )
-        }
-    }
-}
 @Composable
 fun HomeMomentRow(title: String, body: String, wash: Color, onOpen: () -> Unit) {
     Row(

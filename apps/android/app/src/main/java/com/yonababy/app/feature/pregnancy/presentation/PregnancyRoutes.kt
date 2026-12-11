@@ -3,9 +3,12 @@ package com.yonababy.app.feature.pregnancy.presentation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yonababy.app.feature.birth.page.BirthDialog
+import com.yonababy.app.feature.guide.model.guideForWeek
+import com.yonababy.app.feature.guide.viewmodel.GuideViewModel
 import com.yonababy.app.feature.journal.viewmodel.JournalViewModel
 import com.yonababy.app.feature.pregnancy.navigation.PregnancyDestination
 import com.yonababy.app.feature.pregnancy.page.PregnancyDatesScreen
@@ -46,12 +49,15 @@ fun ContentPreferencesRoute(state: UiState) {
 }
 
 @Composable
-fun WeekRoute(state: UiState, onBack: () -> Unit, onOpenJournal: () -> Unit, onChooseName: () -> Unit) {
+fun WeekRoute(state: UiState, onOpenJournal: () -> Unit, onChooseName: () -> Unit, onOpenGuide: (String?) -> Unit) {
     val pregnancy: PregnancyViewModel = hiltViewModel()
     val journal: JournalViewModel = hiltViewModel()
+    val guides: GuideViewModel = hiltViewModel()
+    val guide by guides.state.collectAsStateWithLifecycle()
     val memories by journal.state.collectAsStateWithLifecycle()
     val page = pregnancyState(state) ?: return
     val week = page.week
+    LaunchedEffect(state.userId) { state.userId?.let(guides::ensureSuggested) }
     LaunchedEffect(state.userId, week) {
         journal.bindOwner(state.userId)
         journal.reloadWeek(week)
@@ -59,9 +65,16 @@ fun WeekRoute(state: UiState, onBack: () -> Unit, onOpenJournal: () -> Unit, onC
     PregnancyDestination(
         state = page,
         babyName = state.pregnancy?.babyName,
-        trimester = state.pregnancy?.trimester,
         memories = memories.weekMemory,
-        onBack = onBack,
+        articles = remember(guide.suggested, week) { guideForWeek(guide.suggested, week) },
+        onOpenGuide = onOpenGuide,
+        onSaveGuide = guides::toggleSuggested,
+        onOpenJournal = {
+            LaunchInbox.journalWeek = null
+            LaunchInbox.journalCreate = false
+            LaunchInbox.journalEntry = null
+            onOpenJournal()
+        },
         onPrevious = { pregnancy.changeWeek(week - 1) },
         onNext = { pregnancy.changeWeek(week + 1) },
         onRetry = pregnancy::retryWeek,

@@ -38,6 +38,30 @@ enum SpiritualJourneyCopy {
         return items
     }
 
+    /// Ekrandaki sıra. Küçük adım günlük içeriğin sonunda durur.
+    static func homeStops(_ stops: [SpiritStop]) -> [SpiritStop] {
+        ["intention", "reading", "prayer", "reflection", "dhikr", "baby"].compactMap { id in stops.first { $0.id == id } }
+    }
+
+    /// Uzun ayet kartta yalnız kelime arasında kısalır; harekeler bozulmaz, tamamı okuma ekranındadır.
+    static func arabicPreview(_ text: String, limit: Int = 80) -> String {
+        guard text.unicodeScalars.count > limit else { return text }
+        var kept = ""
+        for word in text.split(whereSeparator: \.isWhitespace) {
+            let next = kept.isEmpty ? String(word) : kept + " " + word
+            if !kept.isEmpty, next.unicodeScalars.count > limit { break }
+            kept = next
+        }
+        return kept + "…"
+    }
+
+    static func verseReference(_ card: SpiritCard?) -> String? {
+        guard let card, card.type == "ayet" || card.quranVerse != nil,
+              let name = card.surahName?.nilIfEmpty ?? card.quranVerse?.chapterName?.nilIfEmpty,
+              let verse = card.ayahNumber ?? card.quranVerse?.verseNumber else { return nil }
+        return card.surahNumber.map { "\(name), \($0)/\(verse)" } ?? "\(name), \(verse)"
+    }
+
     private static func readingLabel(_ item: SpiritCard?) -> String {
         if item?.type == "ayet" || item?.quranVerse != nil {
             return L10n.spiritualjourneymodelsAyet

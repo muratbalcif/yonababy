@@ -168,9 +168,3 @@ private fun ReplyActions(reply: ForumReply, mine: Boolean, state: ForumUi, guest
     }
 }
 
-@Composable
-internal fun ForumAvatar(nickname: String, size: Dp) {
-    Box(Modifier.size(size).clip(CircleShape).background(FuchsiaWash), contentAlignment = Alignment.Center) {
-        Text(forumInitial(nickname), style = if (size < 36.dp) BadgeLabel else CardTitle, color = Fuchsia)
-    }
-}

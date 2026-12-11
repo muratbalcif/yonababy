@@ -17,19 +17,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -53,7 +50,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yonababy.app.feature.spirit.model.SpiritItem
 import com.yonababy.app.feature.spirit.model.RelatedHadith
 import com.yonababy.app.feature.spirit.model.SpiritPalette
@@ -63,14 +59,11 @@ import com.yonababy.app.feature.spirit.model.spiritShareText
 import com.yonababy.app.feature.spirit.model.spiritVerseMissing
 import com.yonababy.app.feature.spirit.model.spiritVerseUnavailable
 import com.yonababy.app.feature.spirit.model.unpublishedSpirit
-import com.yonababy.app.ui.Border
-import com.yonababy.app.ui.FuchsiaWash
+import com.yonababy.app.feature.home.page.homeSurface
 import com.yonababy.core.designsystem.theme.readingScale
-import java.util.Locale
 
 private val cardShape = RoundedCornerShape(20.dp)
 private val buttonShape = RoundedCornerShape(16.dp)
-private val turkish = Locale.forLanguageTag("tr")
 
 @Composable
 internal fun SpiritText(
@@ -90,7 +83,7 @@ internal fun SpiritText(
             Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 16.dp)
                 .padding(top = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -99,9 +92,9 @@ internal fun SpiritText(
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        spiritKindLabel(item).uppercase(turkish), style = ButtonLabel.readingScale(scale),
+                        spiritKindLabel(item), style = ButtonLabel.readingScale(scale),
                         color = palette.accent,
-                        letterSpacing = 0.8.sp,
+                        modifier = Modifier.clip(CircleShape).background(palette.accent.copy(alpha = 0.12f)).padding(horizontal = 12.dp, vertical = 6.dp),
                     )
                     Text(
                         item.title.ifBlank { localized("spirit_favorites_kind_other") }, style = HeroTitle.readingScale(scale),
@@ -143,25 +136,10 @@ private fun SpiritDetailBar(title: String, palette: SpiritPalette, onBack: () ->
 @Composable
 private fun SpiritReadingCard(item: SpiritItem, reading: SpiritReading, palette: SpiritPalette) {
     val scale = reading.scale
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-            .clip(cardShape)
-            .background(palette.surface)
-            .border(1.dp, Border, cardShape)
-            .padding(20.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Box(
-            Modifier
-                .padding(top = 4.dp)
-                .width(3.dp)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(2.dp))
-                .background(palette.accent),
-        )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            Modifier.fillMaxWidth().homeSurface(cardShape, palette.surface).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             val verse = item.quranVerse
             when {
                 verse != null -> {
@@ -169,7 +147,7 @@ private fun SpiritReadingCard(item: SpiritItem, reading: SpiritReading, palette:
                         Text(
                             verse.arabicText, style = ArabicBody.readingScale(scale),
                             color = palette.ink,
-                            textAlign = TextAlign.End,
+                            textAlign = TextAlign.Start,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -192,7 +170,7 @@ private fun SpiritReadingCard(item: SpiritItem, reading: SpiritReading, palette:
                         Text(
                             item.arabicText, style = ArabicBody.readingScale(scale),
                             color = palette.ink,
-                            textAlign = TextAlign.End,
+                            textAlign = TextAlign.Start,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -203,7 +181,6 @@ private fun SpiritReadingCard(item: SpiritItem, reading: SpiritReading, palette:
                 }
             }
         }
-    }
 }
 
 @Composable
@@ -259,7 +236,7 @@ private fun SpiritActionRow(item: SpiritItem, favorite: Boolean, palette: Spirit
                 context.startActivity(Intent.createChooser(send, localized("guide_share")))
             },
         ) {
-            Icon(Icons.Outlined.Share, contentDescription = null, tint = palette.ink, modifier = Modifier.size(18.dp))
+            Icon(Icons.Outlined.Share, contentDescription = null, tint = palette.accent, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -273,16 +250,14 @@ private fun ActionButton(
     onClick: () -> Unit,
     icon: @Composable () -> Unit,
 ) {
-    val share = label == localized("guide_share")
-    val background = if (filled) FuchsiaWash else palette.background
-    val border = if (share) FuchsiaWash else palette.accent
-    val textColor = if (share) palette.ink else palette.accent
+    // Vurgu renginden türeyen zemin koyu okuma temasında da metinle karışmaz.
+    val background = if (filled) palette.accent.copy(alpha = 0.14f) else palette.background
     Row(
         modifier
             .heightIn(min = 48.dp)
             .clip(buttonShape)
             .background(background)
-            .border(1.dp, border, buttonShape)
+            .border(1.dp, palette.accent.copy(alpha = 0.4f), buttonShape)
             .clickable(onClick = onClick)
             .semantics { role = Role.Button }
             .padding(horizontal = 12.dp, vertical = 12.dp),
@@ -292,7 +267,7 @@ private fun ActionButton(
         icon()
         Text(
             label, style = CardTitle,
-            color = textColor,
+            color = palette.accent,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,

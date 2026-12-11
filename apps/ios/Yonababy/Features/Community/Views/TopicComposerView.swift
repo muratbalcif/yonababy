@@ -35,7 +35,15 @@ struct TopicComposerView: View {
                 }
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(L10n.topiccomposerviewYeniKonu)
+            .navigationTitle(L10n.communityToplulugaSor)
+            .safeAreaInset(edge: .top) {
+                Text(L10n.communityToplulugaSorAlt)
+                    .font(YonababyFont.bodySmall)
+                    .foregroundStyle(YonababyColor.homeTextSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 4)
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

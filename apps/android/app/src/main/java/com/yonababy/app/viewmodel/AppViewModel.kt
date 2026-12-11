@@ -68,6 +68,7 @@ class AppViewModel @Inject constructor(
     private var pendingSetup = false
     private var returnRoute: Route? = null
     private var inboxBack: Route? = null
+    private var remindersFromHome = false
     private var sawSession = false
 
     init {
@@ -201,6 +202,11 @@ class AppViewModel @Inject constructor(
             if (back == Route.Home) openHome() else move(back)
             return
         }
+        if (stateFlow.value.route == Route.Reminders && remindersFromHome) {
+            remindersFromHome = false
+            openHome()
+            return
+        }
         if (stateFlow.value.route == Route.Daily) {
             val listed = stateFlow.value.dailyOrigin ?: shell.dailyBack
             shell.dailyBack = null
@@ -231,7 +237,11 @@ class AppViewModel @Inject constructor(
         current.copy(route = Route.Journal, journalOrigin = origin, error = null)
     }
     fun openBabyName() = move(Route.BabyName)
-    fun openReminders() = stateFlow.update { it.copy(route = Route.Reminders, error = null) }
+    fun openReminders() {
+        val current = stateFlow.value.route
+        if (current != Route.Reminders) remindersFromHome = current == Route.Home
+        stateFlow.update { it.copy(route = Route.Reminders, error = null) }
+    }
     fun openCouple() = stateFlow.update { it.copy(route = Route.Couple, error = null) }
     fun openForum() = stateFlow.update { it.copy(route = Route.Forum, error = null) }
 

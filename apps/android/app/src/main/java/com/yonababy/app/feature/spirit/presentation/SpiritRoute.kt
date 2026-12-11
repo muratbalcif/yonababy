@@ -9,6 +9,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yonababy.app.feature.dhikr.viewmodel.DhikrViewModel
+import com.yonababy.app.feature.home.viewmodel.HomeViewModel
 import com.yonababy.app.feature.pregnancy.model.millisUntilNextIstanbulDay
 import com.yonababy.app.feature.spirit.page.SpiritScreen
 import com.yonababy.app.feature.spirit.viewmodel.SpiritViewModel
@@ -24,11 +26,22 @@ fun SpiritRoute(
     onBack: () -> Unit,
     onCounter: () -> Unit,
     onHospitalBag: () -> Unit = {},
+    born: Boolean = false,
+    onNotifications: () -> Unit = {},
+    onProfile: () -> Unit = {},
 ) {
     val model: SpiritViewModel = hiltViewModel()
     val catalog by model.state.collectAsStateWithLifecycle()
+    val home: HomeViewModel = hiltViewModel()
+    val dash by home.state.collectAsStateWithLifecycle()
+    val counter: DhikrViewModel = hiltViewModel()
+    val dhikr by counter.state.collectAsStateWithLifecycle()
     val tick by LaunchInbox.ticks.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(userId) {
+        counter.bind(userId)
+        if (userId.isNotBlank()) home.loadUnread()
+    }
     LaunchedEffect(enabled, userId) {
         model.open(enabled, userId)
         while (true) {
@@ -59,5 +72,10 @@ fun SpiritRoute(
         onBack = onBack,
         onCounter = onCounter,
         onHospitalBag = onHospitalBag,
+        born = born,
+        unread = dash.unread,
+        session = dhikr.session,
+        onNotifications = onNotifications,
+        onProfile = onProfile,
     )
 }

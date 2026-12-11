@@ -50,6 +50,7 @@ struct RootView: View {
                         guest: model.session?.status == "guest",
                         onAccount: { model.tab = .profile },
                         onNotifications: { model.inboxOpen = true },
+                        onProfile: { model.tab = .profile },
                         forumTopic: model.forumTopic,
                         forumReply: model.forumReply,
                         onOpenedForum: {

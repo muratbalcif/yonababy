@@ -12,6 +12,8 @@ import com.yonababy.app.feature.spirit.model.spiritCalmNotice
 import com.yonababy.app.feature.spirit.model.journeyDoneCount
 import com.yonababy.app.feature.spirit.model.journeyFinished
 import com.yonababy.app.feature.spirit.model.journeyStepKinds
+import com.yonababy.app.feature.spirit.model.spiritHomeMoments
+import com.yonababy.app.feature.spirit.model.spiritArabicPreview
 import com.yonababy.app.feature.spirit.model.spiritMoments
 import com.yonababy.app.feature.spirit.model.spiritOfferItems
 import com.yonababy.app.feature.spirit.model.QuranVerse
@@ -150,6 +152,19 @@ class SpiritLibraryTest {
         assertEquals(listOf("intention", "prayer", "verse"), spiritMoments(journey).map { it.kind })
         assertEquals(listOf("prayer", "verse"), spiritMoments(journey.copy(intention = null)).map { it.kind })
         assertEquals("İnşirah, 94/6", spiritVerseReference(verse))
+        val dhikr = SpiritItem("d", "zikir", "Zikir", "", "Subhanallah", listOf(source))
+        assertEquals(listOf("intention", "verse", "prayer", "dhikr"), spiritHomeMoments(journey.copy(dhikr = dhikr)).map { it.first })
+        assertNull(spiritHomeMoments(journey.copy(intention = null)).first().second)
+    }
+
+    @Test
+    fun longArabicIsCutOnlyBetweenWords() {
+        val source = SpiritSource("Kur'an", "https://quran.com/94/5", null)
+        val words = List(40) { "مَعَ الْعُسْرِ" }.joinToString(" ")
+        val item = SpiritItem("v", "ayet", "Ayet", "", "Meal", listOf(source), arabicText = words)
+        val shown = spiritArabicPreview(item)!!
+        assertTrue(shown.endsWith("…") && shown.length <= 81)
+        assertTrue(words.startsWith(shown.dropLast(1) + " "))
     }
 
     @Test

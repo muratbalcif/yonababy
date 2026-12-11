@@ -188,6 +188,48 @@ final class CommunityListViewModel {
         await load(guest: guest)
     }
 
+    func toggleLike(id: String, guest: Bool) async {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        if guest {
+            accountPrompt = true
+            return
+        }
+        let current = items[index]
+        let body = ForumTargetBody(targetType: "topic", targetId: id)
+        do {
+            let result = try await (current.liked ? community.unlike(body) : community.like(body))
+            guard items.indices.contains(index), items[index].id == id else { return }
+            items[index].liked = result.liked
+            items[index].likeCount = result.likeCount
+        } catch {
+            notice = CommunityCopy.message(error)
+        }
+    }
+
+    func toggleFollow(id: String, guest: Bool) async {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        if guest {
+            accountPrompt = true
+            return
+        }
+        let current = items[index]
+        do {
+            let result = try await (current.followed ? community.unfollow(topicId: id) : community.follow(topicId: id))
+            guard items.indices.contains(index), items[index].id == id else { return }
+            if listShouldDropUnfollow(result.following) {
+                items.removeAll { $0.id == id }
+            } else {
+                items[index].followed = result.following
+            }
+        } catch {
+            notice = CommunityCopy.message(error)
+        }
+    }
+
+    private func listShouldDropUnfollow(_ following: Bool) -> Bool {
+        !following && tab == .following
+    }
+
     func replace(_ topic: ForumTopic) {
         guard let index = items.firstIndex(where: { $0.id == topic.id }) else { return }
         items[index].title = topic.title

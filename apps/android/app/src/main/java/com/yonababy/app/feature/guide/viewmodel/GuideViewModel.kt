@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yonababy.app.feature.guide.domain.repository.GuideRepository
 import com.yonababy.app.feature.guide.state.GuideUi
+import com.yonababy.app.feature.guide.model.GuideCard
 import com.yonababy.app.feature.guide.model.shouldLoadSuggested
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -128,7 +129,23 @@ class GuideViewModel @Inject constructor(
                     current.copy(
                         article = next,
                         items = current.items.map { if (it.slug == next.slug) it.copy(saved = next.saved) else it },
+                        suggested = current.suggested.map { if (it.slug == next.slug) it.copy(saved = next.saved) else it },
                     )
+                }
+            } catch (error: Exception) {
+                stateFlow.update { it.copy(error = error.message ?: localized("loc_guideviewmodel_kayit_guncellenemedi")) }
+            }
+        }
+    }
+
+    fun toggleSuggested(slug: String) {
+        val card = stateFlow.value.suggested.firstOrNull { it.slug == slug } ?: return
+        viewModelScope.launch {
+            try {
+                val next = guides.setSaved(slug, !card.saved)
+                stateFlow.update { current ->
+                    fun mark(items: List<GuideCard>) = items.map { if (it.slug == slug) it.copy(saved = next.saved) else it }
+                    current.copy(items = mark(current.items), suggested = mark(current.suggested))
                 }
             } catch (error: Exception) {
                 stateFlow.update { it.copy(error = error.message ?: localized("loc_guideviewmodel_kayit_guncellenemedi")) }

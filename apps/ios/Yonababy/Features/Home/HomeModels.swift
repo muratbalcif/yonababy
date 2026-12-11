@@ -263,6 +263,28 @@ enum HomeCopy {
         return L10n.homemodelsHaftaGun(String(describing: week), String(describing: day))
     }
 
+    /// Dört kutu yan yana okunmuyorsa (dar ekran veya büyük yazı) ikili ızgaraya iner.
+    static func actionColumns(width: CGFloat, textScale: CGFloat, count: Int) -> Int {
+        let wanted = min(max(count, 1), 4)
+        return width / textScale / CGFloat(wanted) >= 76 ? wanted : min(2, wanted)
+    }
+
+    static func articles(_ cards: [GuideCard]) -> [GuideCard] {
+        Array(cards.filter { $0.slug.nilIfEmpty != nil && $0.titleTr.nilIfEmpty != nil }.prefix(3))
+    }
+
+    static func dueDate(_ iso: String?) -> String? {
+        guard let iso, !iso.isEmpty else { return nil }
+        let parts = iso.split(separator: "-")
+        guard parts.count == 3, let day = Int(parts[2]), let month = Int(parts[1]), let year = Int(parts[0]),
+              (1...12).contains(month) else { return iso }
+        return L10n.homeviewFormattedValue974b44(String(day), months[month - 1], String(year))
+    }
+
+    private static var months: [String] {
+        [L10n.homeviewOcak, L10n.homeviewSubat, L10n.homeviewMart, L10n.homeviewNisan, L10n.homeviewMayis, L10n.homeviewHaziran, L10n.homeviewTemmuz, L10n.homeviewAgustos, L10n.homeviewEylul, L10n.homeviewEkim, L10n.homeviewKasim, L10n.homeviewAralik]
+    }
+
     static func dueLine(_ iso: String?) -> String? {
         guard let iso, !iso.isEmpty else { return nil }
         let parts = iso.split(separator: "-")
@@ -270,8 +292,7 @@ enum HomeCopy {
               (1...12).contains(month) else {
             return L10n.homemodelsTahminiDogum(String(describing: iso))
         }
-        let names = [L10n.homeviewOcak, L10n.homeviewSubat, L10n.homeviewMart, L10n.homeviewNisan, L10n.homeviewMayis, L10n.homeviewHaziran, L10n.homeviewTemmuz, L10n.homeviewAgustos, L10n.homeviewEylul, L10n.homeviewEkim, L10n.homeviewKasim, L10n.homeviewAralik]
-        return L10n.homemodelsTahminiDogumb245ae(String(describing: day), String(describing: names[month - 1]), String(describing: year))
+        return L10n.homemodelsTahminiDogumb245ae(String(describing: day), String(describing: months[month - 1]), String(describing: year))
     }
 
     static func greeting(now: Date = Date()) -> String {

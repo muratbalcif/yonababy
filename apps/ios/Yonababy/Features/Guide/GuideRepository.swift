@@ -20,7 +20,15 @@ struct GuideCard: Decodable, Equatable, Identifiable, Sendable {
     var coverImageKey: String?
     var saved: Bool
     var forYourWeek: Bool?
+    var minPregnancyDay: Int?
+    var maxPregnancyDay: Int?
     var id: String { slug }
+
+    /// İncelenen haftanın günleriyle kesişir. Aralığı olmayan yazı haftaya özel sayılmaz.
+    func suits(week: Int) -> Bool {
+        guard minPregnancyDay != nil || maxPregnancyDay != nil else { return false }
+        return (minPregnancyDay ?? 0) <= week * 7 + 6 && (maxPregnancyDay ?? .max) >= week * 7
+    }
 }
 
 struct GuidePage: Decodable, Equatable, Sendable {

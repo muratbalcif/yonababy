@@ -18,6 +18,16 @@ val ButtonLabel = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = F
 val Caption = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal)
 val BadgeLabel = TextStyle(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold)
 
+/** Ana sayfa ölçeği. */
+val HomeBrand = TextStyle(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold)
+val HomeGreeting = TextStyle(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
+val HomeWeekNumber = TextStyle(fontSize = 50.sp, lineHeight = 54.sp, fontWeight = FontWeight.ExtraBold)
+val HomeWeekUnit = TextStyle(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold)
+val BabyWeekTitle = TextStyle(fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.ExtraBold)
+val BabyMeasure = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold)
+val HomeSectionTitle = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold)
+val HomeLabel = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium)
+
 /** Okuma ekranındaki Arapça ayet. Satır aralığı hareke için gövdeden geniş tutulur. */
 val ArabicBody = TextStyle(
     fontSize = 22.sp,

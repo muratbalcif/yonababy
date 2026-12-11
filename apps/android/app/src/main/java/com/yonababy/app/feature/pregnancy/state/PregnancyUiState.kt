@@ -9,6 +9,7 @@ data class PregnancyUiState(
     val future: String?,
     val status: String?,
     val article: PregnancyArticleUi?,
+    val currentWeek: Int?,
     val returnWeek: Int?,
     val showRetry: Boolean,
     val canPrevious: Boolean,

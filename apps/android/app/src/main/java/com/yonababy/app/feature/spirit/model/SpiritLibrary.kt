@@ -281,6 +281,16 @@ fun spiritCardArabic(item: SpiritItem): String? {
     return item.arabicText.trim().takeIf { item.type == "ayet" && it.isNotEmpty() }
 }
 
+/** Uzun ayet kartta kelime sınırında kısalır; tamamı okuma ekranındadır. */
+fun spiritArabicPreview(item: SpiritItem): String? = spiritCardArabic(item)?.let { previewSpiritText(it, 80) }
+
+/** Ana manevi ekranın sırası. Niyet yoksa boş kartı durur; diğer türler yalnız içerik varsa görünür. */
+fun spiritHomeMoments(journey: SpiritJourney): List<Pair<String, SpiritItem?>> {
+    val order = listOf("verse", "reading", "prayer", "reflection", "dhikr")
+    val rest = spiritMoments(journey).filter { it.kind != "intention" }.sortedBy { order.indexOf(it.kind) }
+    return listOf("intention" to journey.intention) + rest.map { it.kind to it.item }
+}
+
 fun spiritVerseUnavailable(item: SpiritItem): Boolean =
     item.type == "ayet" && spiritCardArabic(item) == null && item.body.isBlank()
 
@@ -370,12 +380,12 @@ fun spiritMoments(journey: SpiritJourney?): List<SpiritMoment> {
 }
 
 fun spiritVerseReference(item: SpiritItem): String? {
-    val name = item.surahName
-    val ayah = item.ayahNumber ?: return null
+    val name = item.surahName.ifBlank { item.quranVerse?.chapterName.orEmpty() }
+    val ayah = item.ayahNumber ?: item.quranVerse?.verseNumber ?: return null
     if (name.isBlank()) {
         return null
     }
-    val number = item.surahNumber?.let { "$it/" }.orEmpty()
+    val number = (item.surahNumber ?: item.quranVerse?.chapterNumber)?.let { "$it/" }.orEmpty()
     return "$name, $number$ayah"
 }
 

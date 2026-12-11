@@ -300,34 +300,45 @@ struct GoogleNativeRepresentable: UIViewRepresentable {
 }
 
 final class NativeAdChrome: NativeAdView {
-    private let attribution = UILabel()
+    private let attribution = AdBadgeLabel()
     private let headline = UILabel()
     private let body = UILabel()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isHidden = true
-        backgroundColor = UIColor(red: 1, green: 1, blue: 1, alpha: 1)
+        // Distinct ad card so ads are not mistaken for app content (AdMob accidental-click policy).
+        backgroundColor = UIColor(red: 1, green: 246 / 255, blue: 238 / 255, alpha: 1)
         layer.cornerRadius = 16
+        layer.borderWidth = 1
+        layer.borderColor = UIColor(red: 217 / 255, green: 184 / 255, blue: 168 / 255, alpha: 1).cgColor
         attribution.text = L10n.googleadsclientReklam
-        attribution.font = .preferredFont(forTextStyle: .caption1)
-        attribution.textColor = UIColor(red: 113 / 255, green: 99 / 255, blue: 95 / 255, alpha: 1)
+        attribution.font = .systemFont(ofSize: 11, weight: .bold)
+        attribution.textColor = .white
+        attribution.backgroundColor = UIColor(red: 143 / 255, green: 86 / 255, blue: 72 / 255, alpha: 1)
+        attribution.layer.cornerRadius = 4
+        attribution.clipsToBounds = true
         headline.font = .preferredFont(forTextStyle: .headline)
         headline.textColor = UIColor(red: 48 / 255, green: 43 / 255, blue: 42 / 255, alpha: 1)
         headline.numberOfLines = 2
         body.font = .preferredFont(forTextStyle: .subheadline)
         body.textColor = UIColor(red: 113 / 255, green: 99 / 255, blue: 95 / 255, alpha: 1)
         body.numberOfLines = 3
-        let stack = UIStackView(arrangedSubviews: [attribution, headline, body])
+        // Spacer keeps the badge hugging its text instead of stretching across the card.
+        let badgeRow = UIStackView(arrangedSubviews: [attribution, UIView()])
+        attribution.setContentHuggingPriority(.required, for: .horizontal)
+        let stack = UIStackView(arrangedSubviews: [badgeRow, headline, body])
         stack.axis = .vertical
         stack.spacing = 4
+        stack.alignment = .fill
+        stack.setCustomSpacing(8, after: badgeRow)
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
-            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
-            stack.topAnchor.constraint(equalTo: topAnchor, constant: 14),
-            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -14),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
+            stack.topAnchor.constraint(equalTo: topAnchor, constant: 16),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -16),
         ])
         headlineView = headline
         bodyView = body
@@ -340,6 +351,15 @@ final class NativeAdChrome: NativeAdView {
         body.text = nativeAd.body
         body.isHidden = nativeAd.body?.isEmpty != false
         self.nativeAd = nativeAd
+    }
+}
+
+final class AdBadgeLabel: UILabel {
+    private let insets = UIEdgeInsets(top: 2, left: 6, bottom: 2, right: 6)
+    override func drawText(in rect: CGRect) { super.drawText(in: rect.inset(by: insets)) }
+    override var intrinsicContentSize: CGSize {
+        let size = super.intrinsicContentSize
+        return CGSize(width: size.width + insets.left + insets.right, height: size.height + insets.top + insets.bottom)
     }
 }
 #endif
@@ -361,7 +381,16 @@ final class GoogleConsentClient: AdConsentClient {
                     NSLog("YonaBabyAds UMP_UPDATE_FAILED domain=%@ code=%ld", (error as NSError).domain, (error as NSError).code)
                     #if DEBUG
                     NSLog("YonaBabyAds UMP_UPDATE_DETAIL %@", error.localizedDescription)
-                    #endif
+                    
+final class AdBadgeLabel: UILabel {
+    private let insets = UIEdgeInsets(top: 2, left: 6, bottom: 2, right: 6)
+    override func drawText(in rect: CGRect) { super.drawText(in: rect.inset(by: insets)) }
+    override var intrinsicContentSize: CGSize {
+        let size = super.intrinsicContentSize
+        return CGSize(width: size.width + insets.left + insets.right, height: size.height + insets.top + insets.bottom)
+    }
+}
+#endif
                 }
                 continuation.resume(returning: error == nil)
             }
@@ -418,6 +447,15 @@ final class GoogleConsentClient: AdConsentClient {
 
     func showPrivacy() async -> AdConsentSnapshot {
         await refresh()
+    }
+}
+
+final class AdBadgeLabel: UILabel {
+    private let insets = UIEdgeInsets(top: 2, left: 6, bottom: 2, right: 6)
+    override func drawText(in rect: CGRect) { super.drawText(in: rect.inset(by: insets)) }
+    override var intrinsicContentSize: CGSize {
+        let size = super.intrinsicContentSize
+        return CGSize(width: size.width + insets.left + insets.right, height: size.height + insets.top + insets.bottom)
     }
 }
 #endif

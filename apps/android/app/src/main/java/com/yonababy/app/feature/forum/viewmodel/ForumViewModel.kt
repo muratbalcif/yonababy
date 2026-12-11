@@ -227,7 +227,8 @@ class ForumViewModel @Inject constructor(
     override fun loadHome() {
         loadPrompts()
         viewModelScope.launch {
-            stateFlow.update { it.copy(loading = it.categories.isEmpty(), error = null, categoryId = null) }
+            val warm = stateFlow.value.categories.isNotEmpty()
+            stateFlow.update { it.copy(loading = !warm, refreshing = warm, error = null, categoryId = null) }
             try {
                 val catalog = take { forum.categories() }
                 stateFlow.update { it.copy(notice = catalog.notice, categories = catalog.categories) }
@@ -246,6 +247,8 @@ class ForumViewModel @Inject constructor(
                 refreshSelf()
             } catch (error: ForumFailure) {
                 fail(error.error)
+            } finally {
+                stateFlow.update { it.copy(refreshing = false) }
             }
         }
     }
@@ -506,7 +509,17 @@ class ForumViewModel @Inject constructor(
     }
 
     override fun toggleFollow(isGuest: Boolean) {
-        val topic = stateFlow.value.topic ?: return
+        val id = stateFlow.value.topic?.id ?: return
+        followTopic(isGuest, id)
+    }
+
+    override fun toggleListedFollow(isGuest: Boolean, id: String) = followTopic(isGuest, id)
+
+    private fun followTopic(isGuest: Boolean, id: String) {
+        val topic = stateFlow.value.topic?.takeIf { it.id == id }
+            ?: stateFlow.value.topics.firstOrNull { it.id == id }
+            ?: stateFlow.value.ownTopics.firstOrNull { it.id == id }
+            ?: return
         if (topic.status != "visible" || stateFlow.value.followBusy) return
         if (isGuest) {
             stateFlow.update { it.copy(accountPrompt = true) }
@@ -515,23 +528,24 @@ class ForumViewModel @Inject constructor(
         viewModelScope.launch {
             stateFlow.update { it.copy(followBusy = true, error = null) }
             try {
-                val following = if (topic.followed) take { forum.unfollow(topic.id) } else take { forum.follow(topic.id) }
+                val following = if (topic.followed) take { forum.unfollow(id) } else take { forum.follow(id) }
                 val slice = slices[ForumTab.Following]
                 if (slice != null) {
                     slices[ForumTab.Following] = if (following) {
                         slice.copy(loaded = false)
                     } else {
-                        slice.copy(items = slice.items.filter { item -> item.id != topic.id })
+                        slice.copy(items = slice.items.filter { item -> item.id != id })
                     }
                 }
                 stateFlow.update { current ->
                     current.copy(
                         followBusy = false,
-                        topic = current.topic?.copy(followed = following),
+                        topic = current.topic?.let { item -> if (item.id == id) item.copy(followed = following) else item },
+                        ownTopics = current.ownTopics.map { item -> if (item.id == id) item.copy(followed = following) else item },
                         topics = if (!following && current.tab == ForumTab.Following) {
-                            current.topics.filter { item -> item.id != topic.id }
+                            current.topics.filter { item -> item.id != id }
                         } else {
-                            current.topics.map { item -> if (item.id == topic.id) item.copy(followed = following) else item }
+                            current.topics.map { item -> if (item.id == id) item.copy(followed = following) else item }
                         },
                     )
                 }
@@ -646,20 +660,34 @@ class ForumViewModel @Inject constructor(
         stateFlow.update { it.copy(place = ForumPlace.Compose, editingTopic = true, fields = ForumFields(), error = null) }
     }
 
-    override fun askDeleteTopic() = stateFlow.update { it.copy(confirmDeleteTopic = true) }
+    override fun askDeleteTopic() {
+        val id = stateFlow.value.topic?.id ?: return
+        stateFlow.update { it.copy(confirmDeleteTopic = true, deleteTopicId = id) }
+    }
 
-    override fun cancelDelete() = stateFlow.update { it.copy(confirmDeleteTopic = false, confirmDeleteReplyId = null) }
+    override fun askDeleteListed(id: String) {
+        stateFlow.update { it.copy(confirmDeleteTopic = true, deleteTopicId = id) }
+    }
+
+    override fun startEditListed(topic: com.yonababy.app.feature.forum.model.ForumTopic) {
+        if (topic.body.isNullOrBlank()) return
+        stateFlow.update { it.copy(topic = topic) }
+        startEditTopic(false)
+    }
+
+    override fun cancelDelete() = stateFlow.update { it.copy(confirmDeleteTopic = false, confirmDeleteReplyId = null, deleteTopicId = null) }
 
     override fun deleteTopic() {
-        val id = stateFlow.value.topic?.id ?: return
+        val id = stateFlow.value.deleteTopicId ?: stateFlow.value.topic?.id ?: return
         if (stateFlow.value.busy) return
+        val onDetail = stateFlow.value.place == com.yonababy.app.feature.forum.state.ForumPlace.Topic && stateFlow.value.topic?.id == id
         viewModelScope.launch {
-            stateFlow.update { it.copy(busy = true, confirmDeleteTopic = false) }
+            stateFlow.update { it.copy(busy = true, confirmDeleteTopic = false, deleteTopicId = null) }
             try {
                 take { forum.deleteTopic(id) }
                 dropTopic(id)
-                if (!back()) loadHome()
-                stateFlow.update { it.copy(busy = false, topic = null, message = localized("loc_forumviewmodel_konu_silindi")) }
+                if (onDetail && !back()) loadHome()
+                stateFlow.update { it.copy(busy = false, topic = if (onDetail) null else it.topic, message = localized("loc_forumviewmodel_konu_silindi")) }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: ForumFailure) {
@@ -911,7 +939,9 @@ class ForumViewModel @Inject constructor(
         val key = "$type:$id"
         if (stateFlow.value.liking.contains(key)) return
         val liked = when (type) {
-            "topic" -> stateFlow.value.topic?.takeIf { it.id == id }?.liked ?: stateFlow.value.topics.firstOrNull { it.id == id }?.liked
+            "topic" -> stateFlow.value.topic?.takeIf { it.id == id }?.liked
+                ?: stateFlow.value.topics.firstOrNull { it.id == id }?.liked
+                ?: stateFlow.value.ownTopics.firstOrNull { it.id == id }?.liked
             else -> stateFlow.value.replies.firstOrNull { it.id == id }?.liked
                 ?: stateFlow.value.threads.values.firstNotNullOfOrNull { thread -> thread.items.firstOrNull { reply -> reply.id == id }?.liked }
         } ?: return
@@ -923,6 +953,7 @@ class ForumViewModel @Inject constructor(
                     it.copy(
                         liking = it.liking - key,
                         topics = it.topics.map { topic -> if (type == "topic" && topic.id == id) topic.copy(liked = result.liked, likeCount = result.likeCount) else topic },
+                        ownTopics = it.ownTopics.map { topic -> if (type == "topic" && topic.id == id) topic.copy(liked = result.liked, likeCount = result.likeCount) else topic },
                         topic = it.topic?.let { topic -> if (type == "topic" && topic.id == id) topic.copy(liked = result.liked, likeCount = result.likeCount) else topic },
                         replies = it.replies.map { reply -> if (type == "reply" && reply.id == id) reply.copy(liked = result.liked, likeCount = result.likeCount) else reply },
                         threads = it.threads.mapValues { (_, thread) ->

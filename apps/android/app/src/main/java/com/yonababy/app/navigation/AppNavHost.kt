@@ -344,6 +344,9 @@ private fun ShellRoutes(
             model::openHome,
             model::openDhikr,
             onHospitalBag = { model.openHospitalBag("birth") },
+            born = state.pregnancy?.status == "born",
+            onNotifications = model::openInbox,
+            onProfile = model::openProfile,
         )
         Route.Dhikr -> DhikrRoute(state.userId, model::backWithinShell)
         Route.Daily -> DailyScreen(
@@ -376,6 +379,7 @@ private fun ShellRoutes(
             model::openRegisterForForum,
             model::openLoginForForum,
             model::openNotifications,
+            model::openProfile,
             playReward,
         )
         Route.Profile -> ProfileHomeRoute(
@@ -467,7 +471,7 @@ private fun ShellRoutes(
         Route.About -> AboutScreen()
         Route.Deletion -> DeletionRoute(state)
         Route.Link -> LinkScreen()
-        is Route.Week -> WeekRoute(state, model::backWithinShell, model::openJournal, model::openBabyName)
+        is Route.Week -> WeekRoute(state, model::openJournal, model::openBabyName) { model.openGuide(it) }
         else -> Unit
     }
 }

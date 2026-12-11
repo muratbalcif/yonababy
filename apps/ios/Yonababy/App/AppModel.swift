@@ -909,6 +909,7 @@ final class AppModel {
         inboxScreen.reset()
         birthForm.clearSession()
         storyScreen.clearSession()
+        guideScreen.clearSuggested()
         journalOpen = false
         bagOpen = false
         prenatalOpen = false

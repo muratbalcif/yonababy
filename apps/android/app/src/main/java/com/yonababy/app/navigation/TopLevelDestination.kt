@@ -57,7 +57,8 @@ fun tabRoot(current: Route, tab: TopLevelDestination, dailyOrigin: Route? = null
 }
 
 fun routeMemoryKey(route: Route): String = when (route) {
-    is Route.Week -> "week:${route.week}"
+    // Haftalar tek sayfadır; sekme seçimi ve geçişler hafta değişince kaybolmaz.
+    is Route.Week -> "week"
     else -> route::class.simpleName ?: route.toString()
 }
 

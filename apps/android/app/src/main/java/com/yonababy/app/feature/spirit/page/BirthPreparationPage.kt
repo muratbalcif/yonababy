@@ -134,7 +134,7 @@ private fun BirthVerseCard(item: SpiritItem, onOpen: () -> Unit) {
                     arabic,
                     style = ArabicBody,
                     color = Ink,
-                    textAlign = TextAlign.End,
+                    textAlign = TextAlign.Start,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
