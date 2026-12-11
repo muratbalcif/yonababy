@@ -54,12 +54,11 @@ class HomeScreenLayoutTest {
     @Test
     fun heroShowsStoredPregnancyAndOpensTheWeek() {
         show(active, 411, 1f)
-        compose.onNodeWithText(text(R.string.home_percent, 35)).assertExists()
-        compose.onNodeWithText(text(R.string.home_progress_note)).assertExists()
+        compose.onNodeWithText(text(R.string.home_days_short, 181)).assertExists()
         capture("home-411")
-        compose.onNodeWithText(text(R.string.home_journey_title)).performClick()
+        compose.onNodeWithText(text(R.string.home_days_short, 181)).performClick()
         assertEquals(listOf("week"), opened)
-        scrollTo(text(R.string.home_menu_names))
+        scrollTo("Gebelikte örnek tahlil yazısı neden önemlidir?")
         capture("home-411-end")
     }
 
@@ -67,20 +66,20 @@ class HomeScreenLayoutTest {
     fun narrowScreenWithLargeTextKeepsEveryAction() {
         show(active, 320, 1.5f)
         capture("home-320-large")
-        for (id in listOf(R.string.prenatal_home, R.string.home_health, R.string.hospital_bag_title, R.string.spiritual_journey_label)) {
+        for (id in listOf(R.string.prenatal_home, R.string.home_health, R.string.hospital_bag_title, R.string.home_menu_journal)) {
             scrollTo(text(id))
             compose.onNodeWithText(text(id)).assertIsDisplayed()
         }
         capture("home-320-large-actions")
-        scrollTo(text(R.string.home_menu_names))
+        scrollTo("Gebelikte örnek tahlil yazısı neden önemlidir?")
         capture("home-320-large-end")
     }
 
     @Test
     fun bornPregnancyHidesTheHeroAndWeeklyCard() {
         show(active.copy(pregnancy = active.pregnancy?.copy(status = "born", birthDate = "2026-12-01")), 360, 1f)
-        compose.onNodeWithText(text(R.string.home_progress_label)).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.home_weekly_title)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.home_days_short, 181)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.home_weekly_heading, 14)).assertDoesNotExist()
         capture("home-born")
     }
 

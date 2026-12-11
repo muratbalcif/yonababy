@@ -48,7 +48,7 @@ final class GuestFlowUITests: XCTestCase {
         XCTAssertTrue(intention.waitForExistence(timeout: 25))
         XCTAssertGreaterThan(intention.frame.minX, 8)
         XCTAssertLessThan(intention.frame.maxX, app.frame.maxX - 8)
-        for title in ["Bugünün duası", "Bugünün ayeti", "Bugün düşün", "Küçük Adım"] {
+        for title in ["Bugünün duası", "Bugünün ayeti", "Bugün düşün"] {
             XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5), title)
         }
         XCTAssertFalse(app.staticTexts["Bugün için sana ayrılmış bir manevi içerik bulunmuyor."].exists)
@@ -123,7 +123,7 @@ final class GuestFlowUITests: XCTestCase {
             if failed { XCTFail("guest spiritual detail flow") }
             return
         }
-        let titles = ["Bugünün duası", "Bugünün ayeti", "Bugün düşün", "Küçük Adım"]
+        let titles = ["Bugünün duası", "Bugünün ayeti", "Bugün düşün"]
         let missing = titles.filter { !app.staticTexts[$0].waitForExistence(timeout: 5) }
         let blocked = ["Bugün için sana ayrılmış bir manevi içerik bulunmuyor.", "Yanıt okunamadı.", "İçerik yok."]
             .filter { app.staticTexts[$0].exists }

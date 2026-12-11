@@ -53,45 +53,60 @@ struct QuickActionCard: View {
     }
 }
 
-struct WeeklyDevelopmentCard: View {
-    var week: Int
-    var text: String
-    var onOpen: () -> Void
+/// Aynı kartta ince çizgiyle ayrılan satır. `action` yoksa satır dokunulabilir görünmez.
+struct HomeRow: View {
+    var icon: Image
+    var tint = YonababyColor.homePrimary
+    var wash = YonababyColor.homeSurfacePink
+    var title: String
+    var note: String?
+    var action: (() -> Void)?
 
     var body: some View {
-        Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(L10n.homeBuHafta)
-                    .font(YonababyFont.homeSection)
-                    .foregroundStyle(YonababyColor.homeText)
-                HStack(spacing: 12) {
-                    if let art = YonababyArt.image("week_baby_\(week)") {
-                        Image(uiImage: art)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 72, height: 72)
-                            .clipShape(RoundedRectangle(cornerRadius: 16))
-                            .accessibilityHidden(true)
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L10n.homeHaftaGelisimi(String(week)))
-                            .font(YonababyFont.cardTitle)
-                            .foregroundStyle(YonababyColor.homePrimary)
-                        Text(text)
-                            .font(YonababyFont.bodySmall)
-                            .foregroundStyle(YonababyColor.homeTextSecondary)
-                            .lineLimit(2)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    HomeChevron()
+        if let action {
+            Button(action: action) { content }.buttonStyle(HomePressStyle())
+        } else {
+            content.accessibilityElement(children: .combine)
+        }
+    }
+
+    private var content: some View {
+        HStack(spacing: 12) {
+            icon
+                .font(.system(size: 18))
+                .foregroundStyle(tint)
+                .frame(width: 40, height: 40)
+                .background(wash, in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(YonababyFont.cardTitle).foregroundStyle(YonababyColor.homeText)
+                if let note, !note.isEmpty {
+                    Text(note).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.homeTextSecondary).lineLimit(2)
                 }
             }
             .multilineTextAlignment(.leading)
-            .padding(16)
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .homeSurface(radius: 26)
+            if action != nil { RowChevron() }
         }
-        .buttonStyle(HomePressStyle())
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .contentShape(Rectangle())
+    }
+}
+
+struct RowChevron: View {
+    var body: some View {
+        Image(systemName: "chevron.right")
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(YonababyColor.homeTextSecondary)
+            .accessibilityHidden(true)
+    }
+}
+
+struct RowDivider: View {
+    var body: some View {
+        YonababyColor.homeSurfacePink.frame(height: 1).padding(.horizontal, 16)
     }
 }
 
@@ -199,33 +214,5 @@ private struct ArticleCard: View {
         if slug.contains("tahlil") || slug.contains("test") || slug.contains("kontrol") { return ("checklist", YonababyColor.homeBag, YonababyColor.homeSurfaceBlue) }
         if slug.contains("dogum") || slug.contains("gebelik") { return ("calendar", YonababyColor.homeCalendar, YonababyColor.homeSurfaceLavender) }
         return ("book", YonababyColor.homePrimary, YonababyColor.homeSurfacePink)
-    }
-}
-
-/// iOS'ta günlük yazının ayrı ekranı yok; kart bu yüzden dokunulabilir görünmez.
-struct DailySuggestionCard: View {
-    var title: String
-    var summary: String
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 18))
-                .foregroundStyle(YonababyColor.homePrimary)
-                .frame(width: 42, height: 42)
-                .background(YonababyColor.homeSurfacePink, in: Circle())
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(L10n.homeBugununOnerisi).font(YonababyFont.homeLabel).foregroundStyle(YonababyColor.homeTextSecondary)
-                Text(title).font(YonababyFont.cardTitle).foregroundStyle(YonababyColor.homeText).lineLimit(2)
-                if !summary.isEmpty {
-                    Text(summary).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.homeTextSecondary).lineLimit(2)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(12)
-        .homeSurface(radius: 18)
-        .accessibilityElement(children: .combine)
     }
 }

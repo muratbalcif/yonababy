@@ -25,7 +25,7 @@ struct BabyView: View {
             ScrollViewReader { proxy in
                 ScrollView(.vertical) {
                     VStack(alignment: .leading, spacing: 12) {
-                        BabyDevelopmentHeader(week: home.board?.status == "born" ? nil : shownWeek, shareText: shareText, onWeek: open)
+                        BabyDevelopmentHeader(shareText: home.board?.status == "born" || shownWeek == nil ? nil : shareText)
                             .id("top")
                         if home.board == nil && home.busy {
                             HomeSkeleton()
@@ -41,6 +41,9 @@ struct BabyView: View {
                             emptyPregnancy
                         } else if let week = shownWeek {
                             PregnancyWeekSelector(selected: week, current: currentWeek, onWeek: open)
+                            if let currentWeek, currentWeek != week {
+                                HomeLink(title: L10n.babyKendiHaftamaDon) { open(currentWeek) }
+                            }
                             weekBody(week)
                         }
                     }
@@ -148,8 +151,7 @@ struct BabyView: View {
     @ViewBuilder
     private func weekBody(_ week: Int) -> some View {
         let content = page?.content
-        BabyDevelopmentHeroCard(week: week, isCurrent: week == currentWeek, measurements: measurements(week), notes: sizeNotes)
-        if let fruit = WeekFruit.forWeek(week) { BabySizeComparisonCard(fruit: fruit) }
+        BabyDevelopmentHeroCard(week: week, measurements: measurements(week), notes: sizeNotes)
         DevelopmentSegmentedControl(mother: $mother)
         VStack(alignment: .leading, spacing: 20) {
             if let notice = baby.weekNotice {
@@ -207,7 +209,7 @@ struct BabyView: View {
                 },
                 onRetryMemories: { Task { await shell.journalList.loadMemory(week: week) } }
             )
-            // Banner hafta düğmelerinden uzakta, yalnız kayan içeriğin arasında durur.
+            // Banner yalnız kayan içeriğin arasında durur.
             if shell.ads.bannerVisible {
                 BannerAdView(unitID: shell.ads.bannerUnitID)
             }
@@ -221,7 +223,6 @@ struct BabyView: View {
                     onSave: { slug in Task { await shell.guideScreen.toggleSuggested(slug) } }
                 )
             }
-            WeekNavigationBar(week: week, current: currentWeek, onWeek: open)
         }
         .padding(.top, 8)
     }
@@ -239,7 +240,10 @@ struct BabyView: View {
                 items.append(BabyMeasurement(symbol: "scalemass", value: amount, label: L10n.babyviewAgirlik))
             }
         }
-        items.append(BabyMeasurement(symbol: "calendar", value: L10n.babyTrimesterSayisi(String(WeekTopic.trimester(week))), label: L10n.babyTrimester))
+        if let fruit = WeekFruit.forWeek(week) {
+            let like = L10n.babyKadar(fruit.name.lowercased(with: Locale(identifier: "tr")))
+            items.append(BabyMeasurement(symbol: "", value: fruit.name, label: L10n.babyBuyukluk, asset: fruit.assetName, spoken: like))
+        }
         return items
     }
 

@@ -28,73 +28,46 @@ struct PregnancyHeroCard: View {
     }
 
     private var facts: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 6) {
-                Image(systemName: "heart.fill").font(.system(size: 12)).foregroundStyle(YonababyColor.homePrimary)
-                Text(L10n.homeviewGebelikYolculugum).font(YonababyFont.homeLabel)
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(L10n.homeHaftaSayisi(String(week))).font(YonababyFont.homeWeek)
+                Text(L10n.homeHaftaBirimi).font(YonababyFont.homeWeekUnit)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(YonababyColor.white.opacity(0.85), in: Capsule())
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(L10n.homeHaftaSayisi(String(week))).font(YonababyFont.homeWeek)
-                    Text(L10n.homeHaftaBirimi).font(YonababyFont.homeWeekUnit)
-                }
-                .foregroundStyle(YonababyColor.homeText)
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                if day > 0 {
-                    Text(L10n.homeviewGun(String(day))).font(YonababyFont.bodySmall)
-                }
-                if let trimester, (1...3).contains(trimester) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "leaf").font(.system(size: 13))
-                        Text(L10n.homeviewTrimester(String(trimester))).font(YonababyFont.homeLabel)
-                    }
-                }
-            }
-            if let dueDate {
-                HStack(spacing: 8) {
-                    Image(systemName: "calendar")
-                        .font(.system(size: 16))
-                        .frame(width: 36, height: 36)
-                        .background(YonababyColor.white.opacity(0.55), in: Circle())
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(L10n.homeTahminiDogum).font(YonababyFont.homeLabel)
-                        Text(dueDate).font(YonababyFont.cardTitle).foregroundStyle(YonababyColor.homeText)
-                    }
-                }
-            }
+            .foregroundStyle(YonababyColor.homeText)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            if !detail.isEmpty { Text(detail).font(YonababyFont.bodySmall) }
         }
+        .padding(.vertical, 28)
         .foregroundStyle(YonababyColor.homePrimaryDark)
         .multilineTextAlignment(.leading)
         .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in max(0, (width - 32) * 0.56) }
     }
 
+    private var detail: String {
+        [
+            day > 0 ? L10n.homeviewGun(String(day)) : nil,
+            trimester.flatMap { (1...3).contains($0) ? L10n.homeviewTrimester(String($0)) : nil },
+        ].compactMap { $0 }.joined(separator: " · ")
+    }
+
     private var progress: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ViewThatFits(in: .horizontal) {
-                HStack { progressTitle; Spacer(minLength: 8); remaining }
-                VStack(alignment: .leading) { progressTitle; remaining }
-            }
+        VStack(alignment: .leading, spacing: 10) {
             PregnancyProgressBar(share: HomeCopy.gestationShare(week: week, day: day))
-            HStack(spacing: 4) {
-                Image(systemName: "info.circle").font(.system(size: 12))
-                Text(L10n.homeviewTakvimIlerlemesiTibbiBirOlcuDegildir)
-                    .font(YonababyFont.homeLabel)
-                    .multilineTextAlignment(.leading)
+            ViewThatFits(in: .horizontal) {
+                HStack { due; Spacer(minLength: 8); remaining }
+                VStack(alignment: .leading) { due; remaining }
             }
         }
         .foregroundStyle(YonababyColor.homePrimaryDark)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(YonababyColor.homeSurfacePink.opacity(0.82))
     }
 
-    private var progressTitle: some View {
-        Text(L10n.homeviewYolculugunIlerlemesi).font(YonababyFont.bodySmall).lineLimit(1)
+    @ViewBuilder
+    private var due: some View {
+        if let dueDate { Text(verbatim: "\(L10n.homeTahminiDogum): \(dueDate)").font(YonababyFont.bodySmall) }
     }
 
     @ViewBuilder
@@ -114,21 +87,14 @@ struct PregnancyProgressBar: View {
     @State private var shown = 0.0
 
     var body: some View {
-        HStack(spacing: 8) {
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(YonababyColor.white)
-                    Capsule().fill(YonababyColor.homePrimary).frame(width: geo.size.width * shown)
-                }
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(YonababyColor.white)
+                Capsule().fill(YonababyColor.homePrimary).frame(width: geo.size.width * shown)
             }
-            .frame(height: 10)
-            .accessibilityHidden(true)
-            Text(L10n.homeYuzde(String(Int((share * 100).rounded()))))
-                .font(YonababyFont.homeLabel)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(YonababyColor.white, in: Capsule())
         }
+        .frame(height: 8)
+        .accessibilityHidden(true)
         .onAppear { move() }
         .onChange(of: share) { move() }
     }

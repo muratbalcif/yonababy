@@ -12,7 +12,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -44,7 +43,6 @@ class SpiritScreenTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val refreshed = mutableListOf<String>()
-    private val saved = mutableListOf<String>()
     private var counter = 0
     private fun text(id: Int, vararg args: Any) = compose.activity.getString(id, *args)
 
@@ -53,9 +51,7 @@ class SpiritScreenTest {
         show(411, 1f)
         capture("spirit-411")
         compose.onNodeWithContentDescription(text(R.string.loc_spiritlibrary_duayi_yenile)).performScrollTo().performClick()
-        compose.onAllNodesWithContentDescription(text(R.string.common_save)).onFirst().performScrollTo().performClick()
         assertEquals(listOf("prayer"), refreshed)
-        assertEquals(listOf("intention-id"), saved)
         compose.onNodeWithText(text(R.string.reading_settings)).performScrollTo()
         capture("spirit-411-end")
         compose.onNodeWithText(text(R.string.dhikr_day)).performScrollTo().performClick()
@@ -104,7 +100,7 @@ class SpiritScreenTest {
             override fun openItem(id: String) = Unit
             override fun consumeStart() = Unit
             override fun loadBirth() = Unit
-            override fun toggleFavorite(id: String) { saved += id }
+            override fun toggleFavorite(id: String) = Unit
             override fun saveBabyNote(body: String) = Unit
             override fun refreshMoment(kind: String) { refreshed += kind }
             override fun markStep(kind: String) = Unit

@@ -11,7 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -41,9 +40,7 @@ import com.yonababy.app.R
 import com.yonababy.core.designsystem.color.HomePrimaryDark
 import com.yonababy.core.designsystem.color.HomeSecondary
 import com.yonababy.core.designsystem.color.HomeText
-import com.yonababy.core.designsystem.color.HomeTextSecondary
 import com.yonababy.core.designsystem.color.White
-import com.yonababy.core.designsystem.theme.BodySmall
 import com.yonababy.core.designsystem.theme.HomeBrand
 import com.yonababy.core.designsystem.theme.HomeGreeting
 
@@ -102,8 +99,5 @@ private fun HeaderButton(icon: ImageVector, label: String, dot: Boolean, onClick
 
 @Composable
 fun PersonalizedGreeting(hello: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(hello, style = HomeGreeting, color = HomeText, modifier = Modifier.semantics { heading() })
-        Text(stringResource(R.string.home_companion), style = BodySmall, color = HomeTextSecondary)
-    }
+    Text(hello, style = HomeGreeting, color = HomeText, modifier = Modifier.semantics { heading() })
 }

@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -20,13 +19,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -69,8 +65,6 @@ import com.yonababy.app.feature.pregnancy.model.weekTrimester
 import com.yonababy.app.feature.pregnancy.state.PregnancySizeUi
 import com.yonababy.app.feature.pregnancy.weekBabyDrawable
 import com.yonababy.core.designsystem.color.BabyHeroGradient
-import com.yonababy.core.designsystem.color.HomeOrange
-import com.yonababy.core.designsystem.color.HomePeach
 import com.yonababy.core.designsystem.color.HomePrimary
 import com.yonababy.core.designsystem.color.HomePrimaryDark
 import com.yonababy.core.designsystem.color.HomeText
@@ -86,7 +80,7 @@ private val ArtFilter = blushFilter(0.72f, 0.36f, 0.58f)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun BabyDevelopmentHeroCard(week: Int, isCurrent: Boolean, size: PregnancySizeUi?) {
+fun BabyDevelopmentHeroCard(week: Int, size: PregnancySizeUi?) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -101,25 +95,10 @@ fun BabyDevelopmentHeroCard(week: Int, isCurrent: Boolean, size: PregnancySizeUi
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(stringResource(R.string.week_heading, week), style = BabyWeekTitle, color = HomePrimaryDark, modifier = Modifier.semantics { heading() })
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    stringResource(R.string.trimester_chip, weekTrimester(week)), style = HomeLabel, color = HomePrimaryDark,
-                    modifier = Modifier.clip(CircleShape).background(White.copy(alpha = 0.75f)).padding(horizontal = 12.dp, vertical = 6.dp),
-                )
-                if (isCurrent) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(Icons.Filled.Favorite, contentDescription = null, tint = HomePrimary, modifier = Modifier.size(12.dp))
-                        Text(stringResource(R.string.week_now_hint), style = HomeLabel, color = HomePrimaryDark)
-                    }
-                }
-            }
+            Text(stringResource(R.string.trimester_chip, weekTrimester(week)), style = BodySmall, color = HomePrimaryDark, modifier = Modifier.align(Alignment.CenterVertically))
         }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Crossfade(week, animationSpec = tween(250), label = "weekArt") { BabyArt(it) }
-            Sparkle(Alignment.TopStart, 22, 18)
-            Sparkle(Alignment.BottomStart, 34, -26)
-            Sparkle(Alignment.TopEnd, -20, 30)
-            Sparkle(Alignment.BottomEnd, -30, -18)
         }
         BabyMeasurementRow(week, size)
         EstimateNote(size)
@@ -166,31 +145,23 @@ private fun BabyArt(week: Int) {
     )
 }
 
-@Composable
-private fun BoxScope.Sparkle(place: Alignment, x: Int, y: Int) {
-    Icon(
-        painterResource(R.drawable.ic_sparkle), contentDescription = null, tint = White,
-        modifier = Modifier.align(place).offset(x.dp, y.dp).size(18.dp),
-    )
-}
-
-private data class Measure(val icon: Int, val value: String, val label: String, val description: String)
+private data class Measure(val icon: Int, val tinted: Boolean, val value: String, val label: String, val description: String)
 
 @Composable
 private fun BabyMeasurementRow(week: Int, size: PregnancySizeUi?) {
-    val trimester = weekTrimester(week)
+    val fruit = WeekFruit.forWeek(week)
+    val locale = LocalConfiguration.current.locales[0]
     val items = buildList {
         if (size != null) {
-            add(Measure(R.drawable.ic_week_ruler, size.lengthAmount, stringResource(R.string.week_length) + " · " + size.measurementShort, size.lengthLine))
-            size.weightAmount?.let { add(Measure(R.drawable.ic_week_weight, it, stringResource(R.string.week_weight), size.weightLine.orEmpty())) }
+            add(Measure(R.drawable.ic_week_ruler, true, size.lengthAmount, stringResource(R.string.week_length) + " · " + size.measurementShort, size.lengthLine))
+            size.weightAmount?.let { add(Measure(R.drawable.ic_week_weight, true, it, stringResource(R.string.week_weight), size.weightLine.orEmpty())) }
         }
-        add(
-            Measure(
-                R.drawable.ic_home_calendar, stringResource(R.string.week_stat_trimester_value, trimester),
-                stringResource(R.string.week_stat_trimester), stringResource(R.string.trimester_chip, trimester),
-            ),
-        )
+        fruit?.let {
+            val like = stringResource(R.string.week_size_like, it.name.lowercase(locale))
+            add(Measure(fruitDrawable(it.assetName), false, it.name, stringResource(R.string.week_size_title), like))
+        }
     }
+    if (items.isEmpty()) return
     val fontScale = LocalDensity.current.fontScale
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = homeActionColumns(maxWidth.value, fontScale, items.size)
@@ -214,7 +185,7 @@ private fun BabyMeasurementItem(item: Measure, modifier: Modifier) {
             .padding(horizontal = 6.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(painterResource(item.icon), contentDescription = null, tint = HomePrimary, modifier = Modifier.size(20.dp))
+        Icon(painterResource(item.icon), contentDescription = null, tint = if (item.tinted) HomePrimary else Color.Unspecified, modifier = Modifier.size(28.dp))
         Text(item.value, style = BabyMeasure, color = HomeText, textAlign = TextAlign.Center)
         Text(item.label, style = HomeLabel, color = HomeTextSecondary, textAlign = TextAlign.Center)
     }
@@ -238,28 +209,6 @@ private fun EstimateNote(size: PregnancySizeUi?) {
             val lines = listOfNotNull(stringResource(R.string.illustration_development_not_medical_image_measurement), size?.measurementLine, size?.disclaimer, size?.sourceLine)
             Text(lines.joinToString("\n"), style = HomeLabel, color = HomePrimaryDark)
         }
-    }
-}
-
-@Composable
-fun BabySizeComparisonCard(fruit: WeekFruit) {
-    val locale = LocalConfiguration.current.locales[0]
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .homeSurface(RoundedCornerShape(20.dp), HomePeach, 3.dp)
-            .semantics(mergeDescendants = true) {}
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Image(painterResource(fruitDrawable(fruit.assetName)), contentDescription = null, modifier = Modifier.size(64.dp))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.week_size_title), style = HomeLabel, color = HomeTextSecondary)
-            Text(stringResource(R.string.week_size_like, fruit.name.lowercase(locale)), style = BabyMeasure, color = HomeText)
-            Text(stringResource(R.string.week_fruit_comparison), style = BodySmall, color = HomeTextSecondary)
-        }
-        Icon(painterResource(R.drawable.ic_week_ruler), contentDescription = null, tint = HomeOrange, modifier = Modifier.size(24.dp))
     }
 }
 

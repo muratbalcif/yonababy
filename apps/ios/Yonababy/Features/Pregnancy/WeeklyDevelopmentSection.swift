@@ -43,7 +43,7 @@ struct WeeklyDevelopmentSection: View {
     var text: String
     var summary: String?
     @State private var all = false
-    private let first = 4
+    private let first = 3
 
     var body: some View {
         let items = WeekTopic.items(text, topics: mother ? WeekTopic.mother : WeekTopic.baby)
@@ -129,9 +129,9 @@ struct DevelopmentInfoItem: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: art.symbol)
                     .font(.system(size: 19))
-                    .foregroundStyle(art.tint)
+                    .foregroundStyle(YonababyColor.homePrimary)
                     .frame(width: 44, height: 44)
-                    .background(art.wash, in: Circle())
+                    .background(YonababyColor.homeSurfacePink, in: Circle())
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(art.title).font(YonababyFont.cardTitle).foregroundStyle(YonababyColor.homeText)
@@ -154,21 +154,20 @@ struct DevelopmentInfoItem: View {
         .accessibilityRemoveTraits(long ? [] : .isButton)
     }
 
-    private static func art(_ topic: WeekTopic) -> (title: String, symbol: String, tint: Color, wash: Color) {
-        typealias C = YonababyColor
+    private static func art(_ topic: WeekTopic) -> (title: String, symbol: String) {
         switch topic {
-        case .brain: return (L10n.topicBeyin, "brain.head.profile", C.homeCalendar, C.homeSurfaceLavender)
-        case .heart: return (L10n.topicKalp, "heart", C.homeHealth, C.homeSurfacePink)
-        case .bones: return (L10n.topicKemik, "figure.arms.open", C.homeBag, C.homeSurfaceBlue)
-        case .face: return (L10n.topicYuz, "face.smiling", C.homePrimary, C.homeSurfacePink)
-        case .senses: return (L10n.topicDuyular, "ear", C.homeSpirit, C.homeSurfaceGreen)
-        case .movement: return (L10n.topicHareketler, "hand.wave", C.homeOrange, C.homePeach)
-        case .growth: return (L10n.topicGelisim, "sparkles", C.homePrimary, C.homeSurfaceLavender)
-        case .attention: return (L10n.topicDikkat, "exclamationmark.triangle", C.homeAmber, C.homeCream)
-        case .nutrition: return (L10n.topicBeslenme, "fork.knife", C.homeSpirit, C.homeSurfaceGreen)
-        case .care: return (L10n.topicIyiBak, "moon", C.homeCalendar, C.homeSurfaceLavender)
-        case .symptoms: return (L10n.topicDegisimler, "waveform.path", C.homeOrange, C.homePeach)
-        case .body: return (L10n.topicVucut, "figure.stand", C.homeHealth, C.homeSurfacePink)
+        case .brain: return (L10n.topicBeyin, "brain.head.profile")
+        case .heart: return (L10n.topicKalp, "heart")
+        case .bones: return (L10n.topicKemik, "figure.arms.open")
+        case .face: return (L10n.topicYuz, "face.smiling")
+        case .senses: return (L10n.topicDuyular, "ear")
+        case .movement: return (L10n.topicHareketler, "hand.wave")
+        case .growth: return (L10n.topicGelisim, "sparkles")
+        case .attention: return (L10n.topicDikkat, "exclamationmark.triangle")
+        case .nutrition: return (L10n.topicBeslenme, "fork.knife")
+        case .care: return (L10n.topicIyiBak, "moon")
+        case .symptoms: return (L10n.topicDegisimler, "waveform.path")
+        case .body: return (L10n.topicVucut, "figure.stand")
         }
     }
 }
@@ -189,52 +188,6 @@ struct WeeklyTipCard: View {
             }
         }
         .padding(16)
-        .background(YonababyColor.homeCream, in: RoundedRectangle(cornerRadius: 20))
-    }
-}
-
-struct WeekNavigationBar: View {
-    var week: Int
-    var current: Int?
-    var onWeek: (Int) -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                step(week - 1, L10n.babyOncekiHafta, next: false)
-                step(week + 1, L10n.babySonrakiHafta, next: true)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            if let current, current != week {
-                HomeLink(title: L10n.babyKendiHaftamaDon) { onWeek(current) }
-            }
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    @ViewBuilder
-    private func step(_ target: Int, _ label: String, next: Bool) -> some View {
-        if PregnancyWeekSelector.weeks.contains(target) {
-            Button { onWeek(target) } label: {
-                HStack(spacing: 8) {
-                    if !next { Image(systemName: "chevron.left") }
-                    VStack(alignment: next ? .trailing : .leading, spacing: 0) {
-                        Text(label).font(YonababyFont.homeLabel).foregroundStyle(YonababyColor.homeTextSecondary)
-                        Text(L10n.babyviewHaftab922ed(String(target))).font(YonababyFont.cardTitle).foregroundStyle(YonababyColor.homeText)
-                    }
-                    .multilineTextAlignment(next ? .trailing : .leading)
-                    .frame(maxWidth: .infinity, alignment: next ? .trailing : .leading)
-                    if next { Image(systemName: "chevron.right") }
-                }
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(YonababyColor.homePrimary)
-                .padding(12)
-                .frame(maxHeight: .infinity)
-                .homeSurface(radius: 20)
-            }
-            .buttonStyle(HomePressStyle())
-        } else {
-            Color.clear.frame(maxWidth: .infinity)
-        }
+        .homeSurface(radius: 20)
     }
 }

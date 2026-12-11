@@ -9,14 +9,14 @@ struct SpiritHeroSection: View {
         Group {
             if width / textScale >= 330 {
                 ZStack(alignment: .leading) {
-                    art(width * 0.47, 190).frame(maxWidth: .infinity, alignment: .trailing)
-                    text(noteWidth: width * 0.53).frame(width: width * 0.66, alignment: .leading)
+                    art(width * 0.47, 160).frame(maxWidth: .infinity, alignment: .trailing)
+                    text.frame(width: width * 0.66, alignment: .leading)
                 }
-                .frame(minHeight: 190)
+                .frame(minHeight: 160)
             } else {
                 VStack(alignment: .leading, spacing: 8) {
-                    text(noteWidth: nil)
-                    art(width, 150)
+                    text
+                    art(width, 130)
                 }
             }
         }
@@ -24,7 +24,7 @@ struct SpiritHeroSection: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 
-    private func text(noteWidth: CGFloat?) -> some View {
+    private var text: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let pill {
                 Text(pill)
@@ -34,23 +34,11 @@ struct SpiritHeroSection: View {
                     .padding(.vertical, 6)
                     .background(YonababyColor.white, in: Capsule())
             }
-            HStack(alignment: .bottom, spacing: 4) {
-                Text(L10n.spiritualjourneyviewBugununNmaneviYolculugu)
-                    .font(YonababyFont.homeGreeting)
-                    .foregroundStyle(YonababyColor.homeText)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                Image(systemName: "heart")
-                    .font(.system(size: 20))
-                    .foregroundStyle(YonababyColor.homeSecondary)
-                    .padding(.bottom, 6)
-                    .accessibilityHidden(true)
-            }
-            Text(L10n.spiritualjourneyviewBugunKendineAyirdiginBirkacDakikaSeninVeBebegin)
-                .font(YonababyFont.bodySmall)
-                .foregroundStyle(YonababyColor.homeTextSecondary)
+            Text(L10n.spiritualjourneyviewBugununNmaneviYolculugu)
+                .font(YonababyFont.homeGreeting)
+                .foregroundStyle(YonababyColor.homeText)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(width: noteWidth, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
         }
     }
 
@@ -87,35 +75,29 @@ struct SpiritLibrarySection: View {
                 .font(YonababyFont.homeSection)
                 .foregroundStyle(YonababyColor.homeText)
                 .accessibilityAddTraits(.isHeader)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { cards }.fixedSize(horizontal: false, vertical: true)
-                VStack(spacing: 8) { cards }
+            VStack(spacing: 0) {
+                row(L10n.spiritfavoritessheetKaydettiklerim, Image(systemName: "heart"), savedCount, onSaved)
+                RowDivider()
+                row(L10n.spiritualjourneyviewZikirmatik, Image("SpiritBeads"), 0, onCounter)
             }
+            .homeSurface(radius: 18)
         }
     }
 
-    @ViewBuilder
-    private var cards: some View {
-        card(L10n.spiritfavoritessheetKaydettiklerim, Image(systemName: "heart"), YonababyColor.homeHealth, YonababyColor.homeSurfacePink, savedCount, onSaved)
-        card(L10n.spiritualjourneyviewZikirmatik, Image("SpiritBeads"), YonababyColor.homeSpirit, YonababyColor.homeSurfaceGreen, 0, onCounter)
-    }
-
-    private func card(_ title: String, _ icon: Image, _ tint: Color, _ wash: Color, _ count: Int, _ action: @escaping () -> Void) -> some View {
+    private func row(_ title: String, _ icon: Image, _ count: Int, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 8) {
-                icon.font(.system(size: 18)).foregroundStyle(tint).frame(width: 40, height: 40).background(YonababyColor.white.opacity(0.75), in: Circle())
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(title).font(YonababyFont.button).foregroundStyle(YonababyColor.homeText).lineLimit(1).minimumScaleFactor(0.8)
-                    if count > 0 {
-                        Text(L10n.spiritKayitSayisi(String(count))).font(YonababyFont.homeLabel).foregroundStyle(YonababyColor.homeTextSecondary).lineLimit(1)
-                    }
+            HStack(spacing: 12) {
+                icon.font(.system(size: 18)).foregroundStyle(YonababyColor.homePrimary).frame(width: 24).accessibilityHidden(true)
+                Text(title).font(YonababyFont.cardTitle).foregroundStyle(YonababyColor.homeText).frame(maxWidth: .infinity, alignment: .leading)
+                if count > 0 {
+                    Text(L10n.spiritKayitSayisi(String(count))).font(YonababyFont.homeLabel).foregroundStyle(YonababyColor.homeTextSecondary)
                 }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(tint).accessibilityHidden(true)
+                RowChevron()
             }
-            .padding(10)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(wash, in: RoundedRectangle(cornerRadius: 20))
+            .multilineTextAlignment(.leading)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(minHeight: 52)
         }
         .buttonStyle(HomePressStyle())
     }

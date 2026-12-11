@@ -21,6 +21,8 @@ Temel kullanım ücretsiz, premium ana gelir. 129 TL aylık, 999 TL yıllık ve 
 
 ## Mevcut durum
 
+11 Aralık 2026 sadeleştirme: Ana sayfa, Bebeğim ve Manevi ekranları kalabalık bulunduğu için Android ve iOS'ta tekrar eden bağlantı, rozet ve kartlar kaldırıldı; içerikler ortak satırlı kartlarda toplandı. API ve veri modeli değişmedi. Android 7 cihaz testi ve iOS 72 odaklı test geçti; Android birim testlerinde bilinen 11 hata sürüyor. Sonraki adım: fiziksel cihaz ve gerçek hesapla deneme.
+
 11 Aralık 2026 Manevi ekranı: Android ve iOS'ta tanıtım, hızlı eylemler, ortak içerik kartı ve kütüphane bölümüyle yenilendi; düzen `docs/07-mobile/MOBILE_SPEC.md` içindedir. API, veri modeli ve içerik metinleri değişmedi. Android 7 cihaz testi, iOS 54 odaklı test ve manevi model testleri geçti. Android birim testlerinde önceden bilinen 11 hata sürüyor. Sonraki adım: gerçek hesap, gerçek reklam ve fiziksel cihazla deneme; iOS için Keşfet, Geçmiş ve Okuma ayarları kararı.
 
 11 Aralık 2026 Topluluk ekranı: Android ve iOS topluluk ana sayfası ortak YonaBaby başlığı, tanıtım, sürekli arama, ikonlu filtre kapsülleri, pastel gönderi kartları, kategori ızgarası ve gradient “Soru sor” düğmesiyle yenilendi. Beğeni, yorum, takip, arama, sayfalama, reklam ve moderasyon mevcut uçlarda kaldı. Liste gövdesi gelmediği için karttan düzenleme detayda durur. Kaydetme, engelleme, anonim paylaşım, gönderi görseli ve haftaya göre kişisel akış için uç yoktur. Karanlık tema uygulamada yoktur. Android `ForumTextTest` geçti. iOS derlemesi mevcut eksik `manevi_yolculuk.png` kopyasında durdu; Swift tarafı ayrıca doğrulanmalı. Sonraki adım: iOS’u simülatörde ve küçük ekran/büyük yazı ile görsel kontrol etmek.

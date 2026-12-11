@@ -610,14 +610,11 @@
     <string name="home_menu_names_note">Explore names.</string>
     <string name="home_together">We are growing together today.</string>
     <string name="home_unread">%1$d unread notifications</string>
-    <string name="home_journey_title">My pregnancy journey</string>
     <string name="home_week_unit">weeks</string>
     <string name="home_due_line">Estimated due date: %1$s</string>
     <string name="home_days_left">%1$d days until the due date</string>
     <string name="home_days_short">%1$d days left</string>
     <string name="home_plus_days">+ %1$d days</string>
-    <string name="home_progress_label">Journey progress</string>
-    <string name="home_progress_note">Calendar progress. This is not a medical measurement.</string>
     <string name="home_week_explore">Explore this week</string>
     <string name="home_discovery_title">Today’s small discovery</string>
     <string name="home_discovery_open">Discover</string>
@@ -639,7 +636,6 @@
     <string name="baby_name_empty">Not chosen yet</string>
     <string name="baby_name_choose">Choose a name</string>
     <string name="baby_week_memory">Remember this week</string>
-    <string name="baby_week_memory_note">Would you like to leave a memory from this week for your baby?</string>
     <string name="baby_memory_add">Add a memory</string>
     <string name="baby_memories_all">See all memories</string>
     <string name="hospital_bag_subtitle">Keep getting ready for your hospital stay</string>
@@ -1411,18 +1407,14 @@
     <string name="journal_photo_ad_message">To add a second or additional photo to this memory, you need to watch a rewarded ad. Once the ad is complete, you can select one photo. Would you like to continue?</string>
 
     <string name="week_fruit_heading">This week\'s size comparison</string>
-    <string name="week_fruit_comparison">Your baby is approximately this size this week.</string>
     <string name="week_fruit_disclaimer">The illustration is for reference only and is not shown at actual size. This comparison is not a medical measurement or assessment of development.</string>
 
     <string name="home_brand_first">Yona</string>
     <string name="home_brand_second">Baby</string>
     <string name="home_mother">Mom</string>
-    <string name="home_companion">You and your baby are on a wonderful journey.</string>
     <string name="home_week_number">%1$d</string>
     <string name="home_due_title">Estimated due date</string>
-    <string name="home_percent">%1$d%%</string>
     <string name="home_health">My health tracking</string>
-    <string name="home_weekly_title">What is happening with your baby this week?</string>
     <string name="home_weekly_heading">Week %1$d development</string>
     <string name="home_daily_title">For today</string>
     <string name="home_daily_pick">Today’s suggestion</string>
@@ -1431,15 +1423,8 @@
     <string name="home_unsave_article">Remove saved article: %1$s</string>
     <string name="home_loading">Home page is loading</string>
     <string name="baby_tab_title">My Baby</string>
-    <string name="baby_tab_note">A week-by-week journey</string>
-    <string name="week_pick">Choose a week</string>
-    <string name="week_unit_short">Week</string>
-    <string name="week_now">Now</string>
-    <string name="week_now_hint">Your current week</string>
     <string name="week_done_hint">completed</string>
     <string name="week_now_desc">your current week</string>
-    <string name="week_stat_trimester">Trimester</string>
-    <string name="week_stat_trimester_value">%1$d</string>
     <string name="week_estimate_note">Illustration with estimated sizes</string>
     <string name="week_size_title">Your baby’s size</string>
     <string name="week_size_like">Similar to: %1$s</string>
@@ -1467,13 +1452,9 @@
     <string name="world_journal_note">Keep these moments</string>
     <string name="week_tip_title">Note of the week</string>
     <string name="week_articles_title">For you this week</string>
-    <string name="week_previous">Previous week</string>
-    <string name="week_next">Next week</string>
     <string name="week_return_mine">Back to my week</string>
     <string name="spirit_today_content">Today\'s content</string>
-    <string name="spirit_reflect">Reflect</string>
     <string name="spirit_after_birth">After birth</string>
     <string name="spirit_library">My spiritual library</string>
     <string name="spirit_saved_count">%1$d saved</string>
-    <string name="spirit_dhikr_resume">Continue where you left off →</string>
 </resources>

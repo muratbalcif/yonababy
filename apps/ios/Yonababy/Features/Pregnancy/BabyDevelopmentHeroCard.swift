@@ -4,11 +4,13 @@ struct BabyMeasurement {
     var symbol: String
     var value: String
     var label: String
+    /// Meyve benzetmesinin görseli; varsa `symbol` yerine çizilir.
+    var asset: String? = nil
+    var spoken: String? = nil
 }
 
 struct BabyDevelopmentHeroCard: View {
     var week: Int
-    var isCurrent: Bool
     var measurements: [BabyMeasurement]
     var notes: [String]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -19,8 +21,8 @@ struct BabyDevelopmentHeroCard: View {
     var body: some View {
         VStack(spacing: 6) {
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top) { title; Spacer(minLength: 8); VStack(alignment: .trailing, spacing: 4) { badges } }
-                VStack(alignment: .leading, spacing: 4) { title; badges }.frame(maxWidth: .infinity, alignment: .leading)
+                HStack(alignment: .firstTextBaseline) { title; Spacer(minLength: 8); stage }
+                VStack(alignment: .leading, spacing: 4) { title; stage }.frame(maxWidth: .infinity, alignment: .leading)
             }
             ZStack {
                 BabyArt(week: week)
@@ -28,10 +30,6 @@ struct BabyDevelopmentHeroCard: View {
                     .transition(.opacity)
             }
             .frame(maxWidth: .infinity)
-            .overlay(alignment: .topLeading) { sparkle(18, 14) }
-            .overlay(alignment: .bottomLeading) { sparkle(30, -24) }
-            .overlay(alignment: .topTrailing) { sparkle(-18, 26) }
-            .overlay(alignment: .bottomTrailing) { sparkle(-28, -16) }
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: week)
             row
             estimate
@@ -50,26 +48,11 @@ struct BabyDevelopmentHeroCard: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    @ViewBuilder
-    private var badges: some View {
+    private var stage: some View {
         Text(L10n.homeviewTrimester(String(WeekTopic.trimester(week))))
-            .font(YonababyFont.homeLabel)
+            .font(YonababyFont.bodySmall)
             .foregroundStyle(YonababyColor.homePrimaryDark)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(YonababyColor.white.opacity(0.75), in: Capsule())
             .fixedSize()
-        if isCurrent {
-            HStack(spacing: 4) {
-                Image(systemName: "heart.fill").font(.system(size: 11)).foregroundStyle(YonababyColor.homePrimary)
-                Text(L10n.babySuAnkiHaftan).font(YonababyFont.homeLabel).foregroundStyle(YonababyColor.homePrimaryDark)
-            }
-            .fixedSize()
-        }
-    }
-
-    private func sparkle(_ x: CGFloat, _ y: CGFloat) -> some View {
-        Image(systemName: "sparkle").font(.system(size: 14)).foregroundStyle(YonababyColor.white).offset(x: x, y: y).accessibilityHidden(true)
     }
 
     private var row: some View {
@@ -87,7 +70,15 @@ struct BabyDevelopmentHeroCard: View {
 
     private func tile(_ item: BabyMeasurement) -> some View {
         VStack(spacing: 2) {
-            Image(systemName: item.symbol).font(.system(size: 16)).foregroundStyle(YonababyColor.homePrimary).accessibilityHidden(true)
+            Group {
+                if let asset = item.asset {
+                    Image(asset).resizable().scaledToFit()
+                } else {
+                    Image(systemName: item.symbol).font(.system(size: 18)).foregroundStyle(YonababyColor.homePrimary)
+                }
+            }
+            .frame(width: 28, height: 28)
+            .accessibilityHidden(true)
             Text(item.value).font(YonababyFont.homeSection).foregroundStyle(YonababyColor.homeText)
             Text(item.label).font(YonababyFont.homeLabel).foregroundStyle(YonababyColor.homeTextSecondary)
         }
@@ -96,7 +87,9 @@ struct BabyDevelopmentHeroCard: View {
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(YonababyColor.white.opacity(0.78), in: RoundedRectangle(cornerRadius: 16))
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(item.spoken ?? "\(item.label) \(item.value)")
+        .accessibilityIdentifier(item.asset == nil ? "" : "pregnancy.fruit")
     }
 
     private var estimate: some View {
@@ -150,32 +143,5 @@ private struct BabyArt: View {
                 .multilineTextAlignment(.center)
                 .padding(24)
         }
-    }
-}
-
-struct BabySizeComparisonCard: View {
-    let fruit: WeekFruit
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(fruit.assetName).resizable().scaledToFit().frame(width: 64, height: 64).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(L10n.babyBuyukluk).font(YonababyFont.homeLabel).foregroundStyle(YonababyColor.homeTextSecondary)
-                Text(L10n.babyKadar(fruit.name.lowercased(with: Locale(identifier: "tr"))))
-                    .font(YonababyFont.homeSection)
-                    .foregroundStyle(YonababyColor.homeText)
-                Text(L10n.weekfruitcardBebeginBuHaftaYaklasikBuBuyuklukte)
-                    .font(YonababyFont.bodySmall)
-                    .foregroundStyle(YonababyColor.homeTextSecondary)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "ruler").font(.system(size: 18)).foregroundStyle(YonababyColor.homeOrange).accessibilityHidden(true)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(YonababyColor.homePeach, in: RoundedRectangle(cornerRadius: 20))
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("pregnancy.fruit")
     }
 }
