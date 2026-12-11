@@ -399,7 +399,7 @@
     <string name="there_no_saved_pregnancy_date">Kayıtlı gebelik tarihi yok.</string>
     <string name="choose_one_date_other_date_week">Bir tarihi seç. Diğeri ve hafta, kayıtlı gebelik hesabıyla güncellenir.</string>
     <string name="let_us_mark_where_journey_begins">Yolculuğunun başlangıcını belirleyelim.</string>
-    <string name="choose_date_so_can_follow_babys">Bebeğinin gelişimini doğru haftada takip edebilmen için bir tarih seç. Haftayı sunucu hesaplar.</string>
+    <string name="choose_date_so_can_follow_babys">Bebeğinin gelişimini doğru haftada takip edebilmen için son adet tarihini ya da tahmini doğum tarihini seç.</string>
     <string name="common_continue">Devam</string>
     <string name="what_should_keep_company">Sana neler eşlik etsin?</string>
     <string name="can_turn_off_anything_like_notification">İstediğini kapatabilirsin. Bildirim izni istenmez.</string>
@@ -1436,7 +1436,6 @@
     <string name="world_names_chosen">Seçtiğin isim: %1$s</string>
     <string name="world_journal">Anı Defterim</string>
     <string name="world_journal_note">Bu güzel anları sakla</string>
-    <string name="week_tip_title">Haftanın notu</string>
     <string name="week_articles_title">Bu hafta senin için</string>
     <string name="week_return_mine">Kendi haftama dön</string>
     <string name="spirit_today_content">Bugünün içerikleri</string>

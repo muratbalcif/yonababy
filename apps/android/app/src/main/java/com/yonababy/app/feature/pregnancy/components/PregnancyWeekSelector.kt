@@ -79,7 +79,7 @@ fun PregnancyWeekSelector(selected: Int, current: Int?, onWeek: (Int) -> Unit) {
 
 @Composable
 private fun PregnancyWeekItem(week: Int, selected: Boolean, current: Int?, modifier: Modifier, onClick: () -> Unit) {
-    val wash by animateColorAsState(if (selected) HomePrimary else White, tween(200), label = "weekWash")
+    val wash by animateColorAsState(if (selected) HomePrimary else White.copy(alpha = 0.7f), tween(200), label = "weekWash")
     val ink by animateColorAsState(if (selected) White else HomePrimaryDark, tween(200), label = "weekInk")
     val now = week == current
     val done = current != null && week < current
@@ -90,10 +90,10 @@ private fun PregnancyWeekItem(week: Int, selected: Boolean, current: Int?, modif
     ).joinToString(", ")
     Column(
         modifier
-            .clip(RoundedCornerShape(16.dp))
+            .size(48.dp)
+            .clip(CircleShape)
             .background(wash)
             .selectable(selected, role = Role.Tab, onClick = onClick)
-            .heightIn(min = 48.dp)
             .padding(horizontal = 6.dp, vertical = 6.dp)
             .clearAndSetSemantics { contentDescription = description },
         horizontalAlignment = Alignment.CenterHorizontally,

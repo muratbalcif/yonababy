@@ -58,11 +58,11 @@ struct WeeklyDevelopmentSection: View {
                     .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.homeTextSecondary)
             } else {
-                if !mother, let summary {
-                    Text(summary).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.homeTextSecondary)
-                }
                 VStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array((all ? items : Array(items.prefix(first))).enumerated()), id: \.offset) { DevelopmentInfoItem(item: $1) }
+                    ForEach(Array((all ? items : Array(items.prefix(first))).enumerated()), id: \.offset) { index, item in
+                        if index > 0 { RowDivider() }
+                        DevelopmentInfoItem(item: item)
+                    }
                     if items.count > first {
                         HomeLink(title: all ? L10n.babyDahaAz : L10n.babyDevaminiOku) { all.toggle() }.padding(.horizontal, 16)
                     }
@@ -169,25 +169,5 @@ struct DevelopmentInfoItem: View {
         case .symptoms: return (L10n.topicDegisimler, "waveform.path")
         case .body: return (L10n.topicVucut, "figure.stand")
         }
-    }
-}
-
-/// Yönetim panelindeki "Ek açıklamalar" alanı. Öneri olduğu bilinmediği için not olarak adlandırılır.
-struct WeeklyTipCard: View {
-    var text: String
-    @State private var open = false
-    @State private var long = false
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "lightbulb").font(.system(size: 22)).foregroundStyle(YonababyColor.homeAmber).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(L10n.babyHaftaninNotu).font(YonababyFont.cardTitle).foregroundStyle(YonababyColor.homeText)
-                ExpandableText(text: text, open: $open, long: $long)
-                if long { HomeLink(title: open ? L10n.babyDahaAz : L10n.babyDevaminiOku) { open.toggle() } }
-            }
-        }
-        .padding(16)
-        .homeSurface(radius: 20)
     }
 }

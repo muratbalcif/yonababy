@@ -56,7 +56,10 @@ struct SpiritDetailView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .background(YonababyColor.homeBackground)
+        .background(
+            LinearGradient(colors: [YonababyColor.homeSurfacePink, YonababyColor.homeBackground], startPoint: .top, endPoint: .center)
+                .ignoresSafeArea()
+        )
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("spirit.detail.\(contentId)")
         .toolbar(.hidden, for: .navigationBar)
@@ -83,7 +86,6 @@ struct SpiritDetailView: View {
             Color.clear.frame(width: 48, height: 48)
         }
         .frame(height: 60)
-        .background(YonababyColor.homeBackground)
     }
 
     private func reading(_ item: SpiritCard) -> some View {
@@ -98,9 +100,7 @@ struct SpiritDetailView: View {
                             .multilineTextAlignment(.trailing)
                             .frame(maxWidth: .infinity, alignment: .trailing)
                     }
-                    Text(reference(verse.chapterName?.nilIfEmpty ?? item.surahName, verse.verseNumber))
-                        .font(YonababyFont.bodySmall)
-                        .foregroundStyle(YonababyColor.homeTextSecondary)
+                    RowDivider()
                     if let meal = SpiritReadingText.plain(verse.translationText).nilIfEmpty {
                         bodyText(meal)
                     }
@@ -108,6 +108,9 @@ struct SpiritDetailView: View {
                     if let shown = body.nilIfEmpty, shown != SpiritReadingText.plain(verse.translationText) {
                         bodyText(shown)
                     }
+                    Text(reference(verse.chapterName?.nilIfEmpty ?? item.surahName, verse.verseNumber))
+                        .font(YonababyFont.button)
+                        .foregroundStyle(YonababyColor.homePrimary)
                 } else if item.type == "ayet", item.arabicText?.nilIfEmpty == nil, item.body?.nilIfEmpty == nil {
                     bodyText(L10n.spiritdetailviewBuIcerikSuAndaGoruntulenemiyor)
                 } else {
@@ -148,7 +151,7 @@ struct SpiritDetailView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(20)
-        .homeSurface(radius: 20)
+        .homeSurface(radius: 24)
     }
 
     private func bodyText(_ text: String) -> some View {
@@ -203,6 +206,9 @@ struct SpiritDetailView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(YonababyColor.white.opacity(0.6), in: RoundedRectangle(cornerRadius: 18))
         }
     }
 
@@ -214,12 +220,10 @@ struct SpiritDetailView: View {
             } label: {
                 Label(saved ? L10n.spiritdetailviewFavorilerdenCikar : L10n.spiritdetailviewFavorilereEkle, systemImage: saved ? "heart.fill" : "heart")
                     .font(YonababyFont.cardTitle)
-                    .foregroundStyle(YonababyColor.homePrimary)
-                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .foregroundStyle(saved ? YonababyColor.homePrimary : YonababyColor.white)
+                    .frame(maxWidth: .infinity, minHeight: 52)
                     .padding(.horizontal, 12)
-                    .background(saved ? YonababyColor.homePrimary.opacity(0.14) : YonababyColor.white)
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(YonababyColor.homePrimary, lineWidth: 1))
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .background(saved ? YonababyColor.homePrimary.opacity(0.14) : YonababyColor.homePrimary, in: Capsule())
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("spirit.detail.favorite")
@@ -227,11 +231,9 @@ struct SpiritDetailView: View {
                 Label(L10n.guideviewPaylas, systemImage: "square.and.arrow.up")
                     .font(YonababyFont.cardTitle)
                     .foregroundStyle(YonababyColor.homeText)
-                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .frame(maxWidth: .infinity, minHeight: 52)
                     .padding(.horizontal, 12)
-                    .background(YonababyColor.fuchsiaWash)
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(YonababyColor.fuchsiaWash, lineWidth: 1))
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .background(YonababyColor.white, in: Capsule())
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("spirit.detail.share")

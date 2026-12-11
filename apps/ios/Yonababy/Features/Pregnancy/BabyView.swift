@@ -177,7 +177,6 @@ struct BabyView: View {
                     summary: content?.summary?.nilIfEmpty
                 )
                 .id("\(week)-\(mother)")
-                if let note = content?.notes?.nilIfEmpty { WeeklyTipCard(text: note).id(week) }
                 if content != nil, shell.ads.showsNative(after: 2, placement: "baby") {
                     NativeAdSlot(unitID: shell.ads.nativeUnitID(for: "baby"), visible: shell.ads.nativeVisible, placement: "baby")
                 }

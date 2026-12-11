@@ -32,7 +32,12 @@ struct BabyWorldSection: View {
 
     private var memory: some View {
         let latest = memories.memoryItems.first
-        return VStack(alignment: .leading, spacing: 4) {
+        if latest == nil && !memories.memoryBusy && !memories.memoryFailed {
+            // Boş durumda diğer satırlarla aynı görünür.
+            return AnyView(HomeRow(icon: Image(systemName: "camera"), tint: YonababyColor.homeSecondary,
+                                   title: L10n.babyworldviewBuHaftayiHatirla, note: L10n.babyworldviewAniEkle, action: onAddMemory))
+        }
+        return AnyView(VStack(alignment: .leading, spacing: 4) {
             Text(L10n.babyworldviewBuHaftayiHatirla)
                 .font(YonababyFont.button)
                 .foregroundStyle(YonababyColor.homeText)
@@ -103,6 +108,6 @@ struct BabyWorldSection: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading))
     }
 }

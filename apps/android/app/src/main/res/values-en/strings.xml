@@ -398,7 +398,7 @@
     <string name="there_no_saved_pregnancy_date">There is no saved pregnancy date.</string>
     <string name="choose_one_date_other_date_week">Choose one date. The other date and the week are updated from the saved pregnancy calculation.</string>
     <string name="let_us_mark_where_journey_begins">Let us mark where your journey begins.</string>
-    <string name="choose_date_so_can_follow_babys">Choose a date so you can follow your baby\'s development in the right week. The week is calculated on the server.</string>
+    <string name="choose_date_so_can_follow_babys">Choose your last period date or due date so you can follow your baby\'s development in the right week.</string>
     <string name="common_continue">Continue</string>
     <string name="what_should_keep_company">What should keep you company?</string>
     <string name="can_turn_off_anything_like_notification">You can turn off anything you like. Notification permission is not requested.</string>
@@ -1450,7 +1450,6 @@
     <string name="world_names_chosen">Chosen name: %1$s</string>
     <string name="world_journal">My Journal</string>
     <string name="world_journal_note">Keep these moments</string>
-    <string name="week_tip_title">Note of the week</string>
     <string name="week_articles_title">For you this week</string>
     <string name="week_return_mine">Back to my week</string>
     <string name="spirit_today_content">Today\'s content</string>

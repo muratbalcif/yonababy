@@ -62,7 +62,7 @@ fun WelcomeScreen(
     androidx.compose.foundation.layout.BoxWithConstraints(
         Modifier
             .fillMaxSize()
-            .background(Background)
+            .background(OnboardingBrush)
     ) {
         val imageHeight = if (maxHeight < 480.dp || LocalDensity.current.fontScale > 1.3f)
             (maxHeight * 0.40f).coerceIn(
@@ -73,33 +73,39 @@ fun WelcomeScreen(
         Column(Modifier
             .fillMaxSize()
             .padding(horizontal = 24.dp)) {
+            if (state.route !is Route.Held) {
+                androidx.compose.material3.TextButton(
+                    onClick = onStartGuest, enabled = !state.busy,
+                    modifier = Modifier.align(Alignment.End)
+                ) { Text(localized("loc_welcomescreen_atla"), color = Fuchsia) }
+            }
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val viewport = maxHeight
             Column(
                 Modifier
-                    .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = viewport),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
             ) {
-                if (state.route !is Route.Held) {
-                    androidx.compose.material3.TextButton(
-                        onClick = onStartGuest, enabled = !state.busy,
-                        modifier = Modifier.align(Alignment.End)
-                    ) { Text(localized("loc_welcomescreen_atla"), color = Fuchsia) }
-                }
                 WelcomeHero(Modifier
                     .fillMaxWidth()
                     .height(imageHeight))
                 Text(
                     stringResource(R.string.onboarding_welcome_title),
-                    style = SectionTitle,
-                    color = Ink
+                    style = HeroTitle,
+                    color = Ink,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
                 Text(
                     stringResource(R.string.onboarding_welcome_body),
                     style = BodyLarge,
-                    color = MutedInk
+                    color = MutedInk,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
                 state.error?.let { Text(it, style = BodySmall, color = ErrorRed) }
+            }
             }
             Column(
                 Modifier
@@ -154,11 +160,13 @@ fun WelcomeScreen(
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
-                    SecondaryButton(
-                        label = stringResource(R.string.already_have_account_sign),
-                        enabled = !state.busy,
-                        onClick = onLogin,
-                    )
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        QuietLink(
+                            label = stringResource(R.string.already_have_account_sign),
+                            enabled = !state.busy,
+                            onClick = onLogin,
+                        )
+                    }
                     Spacer(modifier = Modifier.padding(bottom = 24.dp))
 
                 }

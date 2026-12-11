@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.pregnancy.page
 
+import com.yonababy.app.feature.auth.page.OnboardingBrush
 import com.yonababy.core.watchface.localization.localized
 
 import androidx.compose.ui.res.stringResource
@@ -65,7 +66,7 @@ fun SetupScreen(state: UiState, onSave: (String, String, ContentPreferences) -> 
     BackHandler(enabled = step > 0) { step -= 1 }
     when (step) {
         0, 1 -> Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+            modifier = Modifier.fillMaxSize().background(OnboardingBrush).verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(stringResource(R.string.loc_setupscreen_adim_3, step + 1), style = BodySmall, color = MutedInk)
@@ -113,7 +114,7 @@ fun ReadyScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Background)
+            .background(OnboardingBrush)
             .padding(start = 24.dp, end = 24.dp, bottom = 24.dp)
     ) {
 

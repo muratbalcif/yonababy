@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.pregnancy.components
 
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -67,9 +68,11 @@ internal fun WeeklyDevelopmentSection(mother: Boolean, article: PregnancyArticle
             )
             return
         }
-        if (!mother && !summary.isNullOrBlank()) Text(summary, style = BodySmall, color = HomeTextSecondary)
         Column(Modifier.fillMaxWidth().homeSurface(CardShape).padding(vertical = 4.dp).animateContentSize(tween(200))) {
-            (if (all) items else items.take(FIRST_ROWS)).forEach { DevelopmentInfoItem(it) }
+            (if (all) items else items.take(FIRST_ROWS)).forEachIndexed { index, item ->
+                if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = HomeSurfacePink)
+                DevelopmentInfoItem(item)
+            }
             if (items.size > FIRST_ROWS) {
                 Box(Modifier.padding(horizontal = 16.dp)) {
                     LinkText(stringResource(if (all) R.string.common_show_less else R.string.week_read_more)) { all = !all }
@@ -106,28 +109,6 @@ private fun DevelopmentInfoItem(item: WeekTopicItem) {
         }
         if (long || open) {
             Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = HomePrimary, modifier = Modifier.align(Alignment.CenterVertically).rotate(if (open) 180f else 0f))
-        }
-    }
-}
-
-/** Yönetim panelindeki "Ek açıklamalar" alanı. Öneri olduğu bilinmediği için not olarak adlandırılır. */
-@Composable
-internal fun WeeklyTipCard(text: String) {
-    var open by remember(text) { mutableStateOf(false) }
-    var long by remember(text) { mutableStateOf(false) }
-    Row(
-        Modifier.fillMaxWidth().homeSurface(CardShape).padding(16.dp).animateContentSize(tween(200)),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(painterResource(R.drawable.ic_week_bulb), contentDescription = null, tint = HomeAmber, modifier = Modifier.size(28.dp))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.week_tip_title), style = CardTitle, color = HomeText)
-            Text(
-                text, style = BodySmall, color = HomeTextSecondary,
-                maxLines = if (open) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis,
-                onTextLayout = { if (it.hasVisualOverflow) long = true },
-            )
-            if (long || open) LinkText(stringResource(if (open) R.string.common_show_less else R.string.week_read_more)) { open = !open }
         }
     }
 }

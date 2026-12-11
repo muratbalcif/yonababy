@@ -78,7 +78,7 @@ private struct PregnancyWeekItem: View {
         }
         .foregroundStyle(selected ? YonababyColor.white : YonababyColor.homePrimaryDark)
         .padding(6)
-        .frame(minWidth: 48, minHeight: 48)
-        .background(selected ? YonababyColor.homePrimary : YonababyColor.white, in: RoundedRectangle(cornerRadius: 16))
+        .frame(width: 48, height: 48)
+        .background(selected ? YonababyColor.homePrimary : YonababyColor.white.opacity(0.7), in: Circle())
     }
 }

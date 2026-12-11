@@ -6475,7 +6475,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bebeğinin gelişimini doğru haftada takip edebilmen için bir tarih seç. Haftayı sunucu hesaplar."
+            "value" : "Bebeğinin gelişimini doğru haftada takip edebilmen için son adet tarihini ya da tahmini doğum tarihini seç."
           }
         }
       }
@@ -11437,17 +11437,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Devamını oku"
-          }
-        }
-      }
-    },
-    "baby.haftanin_notu" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Haftanın notu"
           }
         }
       }

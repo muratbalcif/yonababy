@@ -101,7 +101,6 @@ fun BabyDevelopmentContent(
             } else {
                 state.future?.let { Text(it, style = BodySmall, color = HomeTextSecondary) }
                 key(week) { WeeklyDevelopmentSection(mother, state.article, state.status) }
-                state.article?.notes?.takeIf { it.isNotBlank() }?.let { key(week) { WeeklyTipCard(it) } }
                 if (state.article != null && nativeAfterShown(2, "baby", LocalAdsSettings.current)) NativeAd("baby")
             }
             BabyWorldSection(babyName, memories, onChooseName, onOpenJournal, onAddMemory, onOpenMemory, onOpenMemories, onRetryMemories)

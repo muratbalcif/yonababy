@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.pregnancy.components
 
+import com.yonababy.core.designsystem.color.HomeSecondary
 import com.yonababy.app.feature.home.page.HomeRows
 import com.yonababy.app.feature.home.page.EngagementRow
 import androidx.compose.foundation.Image
@@ -84,6 +85,11 @@ private fun WeekMemory(
 ) {
     val title = stringResource(R.string.baby_week_memory)
     val latest = memories.items.firstOrNull()
+    if (latest == null && !memories.loading && !memories.failed) {
+        // Boş durumda diğer satırlarla aynı görünür.
+        EngagementRow(R.drawable.ic_home_camera, HomeSecondary, HomeSurfacePink, title, stringResource(R.string.baby_memory_add), onAdd)
+        return
+    }
     Column(
         Modifier
             .fillMaxWidth()
@@ -97,7 +103,7 @@ private fun WeekMemory(
                 Text(stringResource(R.string.cannot_loaded_right_now), style = BodySmall, color = HomeTextSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 LinkText(stringResource(R.string.common_retry), onRetry)
             }
-            latest == null -> LinkText(stringResource(R.string.baby_memory_add), onAdd)
+            latest == null -> Unit
             else -> {
                 val preview = latest.preview.ifBlank { latest.body }
                 Row(

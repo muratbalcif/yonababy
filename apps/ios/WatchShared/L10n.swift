@@ -2276,8 +2276,6 @@ enum L10n {
 
     static var babyDevaminiOku: String { text("baby.devamini_oku") }
 
-    static var babyHaftaninNotu: String { text("baby.haftanin_notu") }
-
     static var babyYazilar: String { text("baby.yazilar") }
 
     static var babyKendiHaftamaDon: String { text("baby.kendi_haftama_don") }

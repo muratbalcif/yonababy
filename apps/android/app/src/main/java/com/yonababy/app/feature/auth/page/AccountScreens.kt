@@ -69,6 +69,32 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.yonababy.app.R
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import com.yonababy.core.designsystem.color.HomeBackground
+import com.yonababy.core.designsystem.color.HomeSurfacePink
+
+/** Ana sayfa ile aynı pembe geçiş; giriş ve tanıtım ekranları düz beyaz kalmaz. */
+internal val OnboardingBrush get() = Brush.verticalGradient(listOf(HomeSurfacePink, HomeBackground, HomeBackground))
+
+@Composable
+internal fun OnboardingBack(enabled: Boolean, onClick: () -> Unit) {
+    IconButton(
+        onClick = onClick, enabled = enabled,
+        modifier = Modifier.size(48.dp).clip(CircleShape).background(Color.White),
+    ) {
+        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = Ink)
+    }
+}
+
+/** Google düğmesini e-posta formundan ayırır. */
+@Composable
+private fun OrDivider() {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f).height(1.dp).background(Border))
+        Text(stringResource(R.string.loc_accountscreens_veya), style = BodySmall, color = MutedInk, modifier = Modifier.padding(horizontal = 12.dp))
+        Box(Modifier.weight(1f).height(1.dp).background(Border))
+    }
+}
 
 internal data class IntroSlide(
     @DrawableRes val art: Int,
@@ -116,7 +142,7 @@ fun IntroScreen(
     val pageLabel = stringResource(R.string.loc_accountscreens_, current + 1, introSlides.size)
     BoxWithConstraints(Modifier
         .fillMaxSize()
-        .background(Background)) {
+        .background(OnboardingBrush)) {
         val compact = maxHeight < 480.dp || LocalDensity.current.fontScale > 1.3f
         val imageHeight = if (compact) (maxHeight * 0.24f).coerceAtMost(250.dp)
         else (maxHeight * 0.44f).coerceAtMost(400.dp)
@@ -152,7 +178,7 @@ fun IntroScreen(
                     Spacer(Modifier.height(24.dp))
                     Text(
                         slide.title,
-                        style = SectionTitle,
+                        style = HeroTitle,
                         color = Ink,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
@@ -160,7 +186,7 @@ fun IntroScreen(
                     Spacer(Modifier.height(10.dp))
                     Text(
                         slide.body,
-                        style = BodySmall,
+                        style = BodyLarge,
                         color = MutedInk,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
@@ -205,16 +231,12 @@ fun IntroScreen(
                         )
                     }
                 }
-                Box(Modifier
-                    .fillMaxWidth()
-                    .clip(CircleShape)) {
-                    PrimaryButton(
-                        if (current == introSlides.lastIndex) localized("loc_accountscreens_basla") else localized(
-                            "loc_accountscreens_ileri"
-                        ), enabled = !busy
-                    ) {
-                        if (current == introSlides.lastIndex) onGuest() else index = current + 1
-                    }
+                PrimaryButton(
+                    if (current == introSlides.lastIndex) localized("loc_accountscreens_basla") else localized(
+                        "loc_accountscreens_ileri"
+                    ), enabled = !busy
+                ) {
+                    if (current == introSlides.lastIndex) onGuest() else index = current + 1
                 }
             }
         }
@@ -268,7 +290,6 @@ fun CredentialsScreen(
     onGoogle: (String, String) -> Unit,
     onCompleteGoogle: (String, String) -> Unit,
 ) {
-    val copyCommonBack = stringResource(R.string.common_back)
     val copyGuestRecordLinkedAccountDataStays1 =
         stringResource(R.string.guest_record_linked_account_data_stays)
     val copySigningExistingAccountDoesNotMove2 =
@@ -295,46 +316,23 @@ fun CredentialsScreen(
     var showPassword by rememberSaveable { mutableStateOf(false) }
     var showAgain by rememberSaveable { mutableStateOf(false) }
     KeyboardForm(
+        modifier = Modifier.background(OnboardingBrush),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (!(login && state.setupComplete && state.userId.isBlank())) {
-            QuietLink(copyCommonBack, enabled = !state.busy, onClick = onBack)
-        }
-        if (login) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 6.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    Modifier
-                        .clip(RoundedCornerShape(28.dp))
-                        .background(FuchsiaWash)
-                        .padding(20.dp)
-                ) {
-                    Text(
-                        stringResource(R.string.loc_accountscreens__2),
-                        style = HeroTitle,
-                        color = Fuchsia
-                    )
-                }
-            }
+            OnboardingBack(enabled = !state.busy, onClick = onBack)
         }
         Text(
             if (login) localized("loc_accountscreens_yolculuguna_hos_geldin") else localized("loc_accountscreens_hesabini_olustur"),
             style = HeroTitle,
             color = Ink,
-            modifier = if (login) Modifier.fillMaxWidth() else Modifier,
-            textAlign = if (login) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start,
         )
         Text(
             if (login) localized("loc_accountscreens_bebeginle_biriktirdigin_guzel_anlara_kaldigin_yerden_devam_et") else localized(
                 "loc_accountscreens_yolculugunu_guvene_saklamak_icin_hesabini_olustur"
             ), style = BodyLarge,
             color = MutedInk,
-            textAlign = if (login) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start,
         )
         if (!login && state.role == "guest" && state.userId.isNotBlank()) {
             Text(
@@ -347,6 +345,14 @@ fun CredentialsScreen(
                 copySigningExistingAccountDoesNotMove2, style = BodyLarge,
                 color = MutedInk
             )
+        }
+        if (!state.googlePending) {
+            Spacer(Modifier.height(4.dp))
+            SecondaryButton(
+                if (login) localized("loc_accountscreens_google_ile_giris_yap") else localized("loc_accountscreens_google_ile_kayit_ol"),
+                enabled = !state.busy,
+            ) { onGoogle(given, family) }
+            OrDivider()
         }
         if (!login) {
             OutlinedTextField(
@@ -457,19 +463,6 @@ fun CredentialsScreen(
                 )
             }
         }
-        if (!state.googlePending) {
-            SecondaryButton(
-                if (login) localized("loc_accountscreens_google_ile_giris_yap") else localized("loc_accountscreens_google_ile_kayit_ol"),
-                enabled = !state.busy,
-            ) { onGoogle(given, family) }
-            Text(
-                stringResource(R.string.loc_accountscreens_veya),
-                style = BodySmall,
-                color = MutedInk,
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
-        }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             QuietLink(
                 if (login) localized("loc_accountscreens_henuz_hesabin_yok_mu_kayit_ol") else localized(
@@ -490,12 +483,13 @@ fun ForgotScreen(state: UiState, onSubmit: (String) -> Unit, onBack: () -> Unit)
     val copyPasswordReset = stringResource(R.string.password_reset)
     val copyResetLinkSentByEmailIf1 = stringResource(R.string.reset_link_sent_by_email_if)
     val copyRequestReset2 = stringResource(R.string.request_reset)
-    val copyBackSign3 = stringResource(R.string.back_sign)
     var email by rememberSaveable { mutableStateOf("") }
     KeyboardForm(
+        modifier = Modifier.background(OnboardingBrush),
         contentPadding = PaddingValues(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        OnboardingBack(enabled = !state.busy, onClick = onBack)
         Text(copyPasswordReset, style = HeroTitle, color = Ink)
         Text(
             copyResetLinkSentByEmailIf1, style = BodyLarge,
@@ -513,7 +507,6 @@ fun ForgotScreen(state: UiState, onSubmit: (String) -> Unit, onBack: () -> Unit)
         state.notice?.let { Text(it, style = BodyLarge, color = Ink) }
         state.error?.let { Text(it, style = BodyLarge, color = ErrorRed) }
         PrimaryButton(copyRequestReset2, enabled = !state.busy) { onSubmit(email) }
-        SecondaryButton(copyBackSign3, onClick = onBack)
     }
 }
 

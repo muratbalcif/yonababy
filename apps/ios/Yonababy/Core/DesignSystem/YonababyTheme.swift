@@ -205,7 +205,7 @@ struct YonababyField: ViewModifier {
         content
             .font(YonababyFont.bodyLarge)
             .padding(12)
-            .background(YonababyColor.white)
+            .background(YonababyColor.white, in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(YonababyColor.border, lineWidth: 1))
     }
 }
@@ -241,7 +241,6 @@ enum YonababyChrome {
         let tab = UITabBar.appearance()
         tab.standardAppearance = bar
         tab.scrollEdgeAppearance = bar
-        tab.isTranslucent = false
         tab.barTintColor = .white
         tab.unselectedItemTintColor = tabMuted
         tab.tintColor = selected
@@ -267,10 +266,8 @@ enum YonababyChrome {
 
 extension View {
     func yonababyBars() -> some View {
-        toolbarBackground(YonababyColor.white, for: .tabBar)
-            .toolbarBackground(.visible, for: .tabBar)
-            .toolbarColorScheme(.light, for: .tabBar)
-            .toolbarBackground(YonababyColor.white, for: .navigationBar)
+        // iOS 26'da yüzen sekme çubuğu; düz beyaz zemin ekranın altında boş bir bant bırakıyordu.
+        toolbarBackground(YonababyColor.white, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(.light, for: .navigationBar)
     }

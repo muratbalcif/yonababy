@@ -50,8 +50,11 @@ struct BabyDevelopmentHeroCard: View {
 
     private var stage: some View {
         Text(L10n.homeviewTrimester(String(WeekTopic.trimester(week))))
-            .font(YonababyFont.bodySmall)
+            .font(YonababyFont.homeLabel)
             .foregroundStyle(YonababyColor.homePrimaryDark)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(YonababyColor.white.opacity(0.78), in: Capsule())
             .fixedSize()
     }
 
@@ -69,7 +72,9 @@ struct BabyDevelopmentHeroCard: View {
     }
 
     private func tile(_ item: BabyMeasurement) -> some View {
-        VStack(spacing: 2) {
+        // Tek ölçü (ör. yalnız meyve) varsa kutu yatay durur; tüm genişliği boşa kaplamaz.
+        let layout = measurements.count == 1 ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 2))
+        return layout {
             Group {
                 if let asset = item.asset {
                     Image(asset).resizable().scaledToFit()
@@ -77,14 +82,16 @@ struct BabyDevelopmentHeroCard: View {
                     Image(systemName: item.symbol).font(.system(size: 18)).foregroundStyle(YonababyColor.homePrimary)
                 }
             }
-            .frame(width: 28, height: 28)
+            .frame(width: measurements.count == 1 ? 34 : 22, height: measurements.count == 1 ? 34 : 22)
             .accessibilityHidden(true)
-            Text(item.value).font(YonababyFont.homeSection).foregroundStyle(YonababyColor.homeText)
-            Text(item.label).font(YonababyFont.homeLabel).foregroundStyle(YonababyColor.homeTextSecondary)
+            VStack(alignment: measurements.count == 1 ? .leading : .center, spacing: 2) {
+                Text(item.value).font(YonababyFont.homeSection).foregroundStyle(YonababyColor.homeText)
+                Text(item.label).font(YonababyFont.homeLabel).foregroundStyle(YonababyColor.homeTextSecondary)
+            }
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, 6)
-        .padding(.vertical, 8)
+        .padding(.vertical, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(YonababyColor.white.opacity(0.78), in: RoundedRectangle(cornerRadius: 16))
         .accessibilityElement(children: .ignore)
@@ -126,7 +133,7 @@ private struct BabyArt: View {
                 .overlay { Image(uiImage: art).resizable().scaledToFill().blendMode(.screen) }
                 .compositingGroup()
                 .aspectRatio(4 / 3, contentMode: .fit)
-                .frame(maxWidth: 293)
+                .frame(maxWidth: 200)
                 .clipped()
                 .mask {
                     EllipticalGradient(stops: [.init(color: .black, location: 0.6), .init(color: .clear, location: 1)], center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5)

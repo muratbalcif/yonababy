@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.pregnancy.components
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
@@ -95,7 +96,10 @@ fun BabyDevelopmentHeroCard(week: Int, size: PregnancySizeUi?) {
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(stringResource(R.string.week_heading, week), style = BabyWeekTitle, color = HomePrimaryDark, modifier = Modifier.semantics { heading() })
-            Text(stringResource(R.string.trimester_chip, weekTrimester(week)), style = BodySmall, color = HomePrimaryDark, modifier = Modifier.align(Alignment.CenterVertically))
+            Text(
+                stringResource(R.string.trimester_chip, weekTrimester(week)), style = HomeLabel, color = HomePrimaryDark,
+                modifier = Modifier.align(Alignment.CenterVertically).clip(CircleShape).background(White.copy(alpha = 0.78f)).padding(horizontal = 10.dp, vertical = 4.dp),
+            )
         }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Crossfade(week, animationSpec = tween(250), label = "weekArt") { BabyArt(it) }
@@ -120,7 +124,7 @@ private fun BabyArt(week: Int) {
         painterResource(art),
         contentDescription = stringResource(R.string.week_art, week),
         modifier = Modifier
-            .heightIn(max = 220.dp)
+            .heightIn(max = 150.dp)
             .aspectRatio(4f / 3f, matchHeightConstraintsFirst = true)
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithContent {
@@ -168,7 +172,7 @@ private fun BabyMeasurementRow(week: Int, size: PregnancySizeUi?) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items.chunked(columns).forEach { row ->
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEach { BabyMeasurementItem(it, Modifier.weight(1f).fillMaxHeight()) }
+                    row.forEach { BabyMeasurementItem(it, items.size == 1, Modifier.weight(1f).fillMaxHeight()) }
                 }
             }
         }
@@ -176,18 +180,30 @@ private fun BabyMeasurementRow(week: Int, size: PregnancySizeUi?) {
 }
 
 @Composable
-private fun BabyMeasurementItem(item: Measure, modifier: Modifier) {
-    Column(
-        modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(White.copy(alpha = 0.78f))
-            .clearAndSetSemantics { contentDescription = item.description }
-            .padding(horizontal = 6.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(painterResource(item.icon), contentDescription = null, tint = if (item.tinted) HomePrimary else Color.Unspecified, modifier = Modifier.size(28.dp))
-        Text(item.value, style = BabyMeasure, color = HomeText, textAlign = TextAlign.Center)
-        Text(item.label, style = HomeLabel, color = HomeTextSecondary, textAlign = TextAlign.Center)
+private fun BabyMeasurementItem(item: Measure, single: Boolean, modifier: Modifier) {
+    val box = modifier
+        .clip(RoundedCornerShape(16.dp))
+        .background(White.copy(alpha = 0.78f))
+        .clearAndSetSemantics { contentDescription = item.description }
+        .padding(horizontal = 6.dp, vertical = 6.dp)
+    val icon = @Composable {
+        Icon(painterResource(item.icon), contentDescription = null, tint = if (item.tinted) HomePrimary else Color.Unspecified, modifier = Modifier.size(if (single) 34.dp else 22.dp))
+    }
+    // Tek ölçü (ör. yalnız meyve) yatay durur; tüm genişliği boşa kaplamaz.
+    if (single) {
+        Row(box, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+            icon()
+            Column {
+                Text(item.value, style = BabyMeasure, color = HomeText)
+                Text(item.label, style = HomeLabel, color = HomeTextSecondary)
+            }
+        }
+    } else {
+        Column(box, horizontalAlignment = Alignment.CenterHorizontally) {
+            icon()
+            Text(item.value, style = BabyMeasure, color = HomeText, textAlign = TextAlign.Center)
+            Text(item.label, style = HomeLabel, color = HomeTextSecondary, textAlign = TextAlign.Center)
+        }
     }
 }
 

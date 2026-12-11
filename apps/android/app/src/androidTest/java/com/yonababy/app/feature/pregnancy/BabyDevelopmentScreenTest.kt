@@ -52,8 +52,6 @@ class BabyDevelopmentScreenTest {
     fun changingTheWeekKeepsTheTabAndOffersTheWayBack() {
         show(411, 1f)
         capture("baby-411")
-        compose.onNodeWithText(text(R.string.week_tip_title)).performScrollTo()
-        capture("baby-411-rows")
         compose.onNodeWithText(text(R.string.week_tab_mine)).performClick()
         compose.onNodeWithText(text(R.string.week_mother_heading)).performScrollTo()
         capture("baby-411-mother")
