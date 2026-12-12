@@ -13,6 +13,7 @@ import {
   type StaffPermission,
 } from '@yonababy/shared';
 import { fetchAccess, fetchWeek, postWeek, readAdminToken, saveWeek, statusLabel, type WeekDetail } from './content-api';
+import { WeekSizeEditor } from './week-size-editor';
 
 type DraftSource = Omit<EditorialSource, 'id'> & { id?: string };
 
@@ -107,7 +108,7 @@ export function WeekEditor() {
 
   return (
     <section className="stack">
-      <p><Link href="/content">Haftalara dön</Link></p>
+      <p><Link href="/content">Haftalara dön</Link> · <a href="#boy-kilo">Boy ve kilo alanına git</a></p>
       <h1>{week}. hafta</h1>
       <p>
         Durum: {statusLabel(status, !detail?.current)}
@@ -187,6 +188,7 @@ export function WeekEditor() {
           <p>{notes}</p>
         </article>
       ) : null}
+      {permissions.includes('content.view') ? <WeekSizeEditor key={week} week={week} permissions={permissions} /> : null}
       {detail?.published ? <PublishedCopy content={detail.published} /> : null}
       <h2>Kayıt</h2>
       <ul>

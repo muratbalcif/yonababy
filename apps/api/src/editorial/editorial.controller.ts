@@ -4,6 +4,7 @@ import { CurrentAuth } from '../identity/current-auth.decorator.js';
 import type { AccessPrincipal } from '../identity/token.service.js';
 import { NoteDto, SaveWeekDraftDto } from './dto/editorial.dto.js';
 import { EditorialService } from './editorial.service.js';
+import { SaveWeekSizeDto } from '../pregnancy/week-size.dto.js';
 import { WeekSizeAdminService } from '../pregnancy/week-size-admin.service.js';
 
 @Controller('admin/content')
@@ -17,6 +18,28 @@ export class EditorialController {
   @Post('week-sizes/sync-drafts')
   @HttpCode(200)
   weekSizeSync(@CurrentAuth() principal: AccessPrincipal) { return this.weekSizes.syncDrafts(principal.userId); }
+
+  @Get('week-sizes/:week')
+  weekSize(@CurrentAuth() principal: AccessPrincipal, @Param('week') week: string) {
+    return this.weekSizes.read(principal.userId, week);
+  }
+
+  @Put('week-sizes/:week')
+  saveWeekSize(@CurrentAuth() principal: AccessPrincipal, @Param('week') week: string, @Body() dto: SaveWeekSizeDto) {
+    return this.weekSizes.save(principal.userId, week, dto);
+  }
+
+  @Post('week-sizes/:week/revision')
+  @HttpCode(200)
+  reviseWeekSize(@CurrentAuth() principal: AccessPrincipal, @Param('week') week: string, @Body() dto: NoteDto) {
+    return this.weekSizes.move(principal.userId, week, 'revision', dto.note);
+  }
+
+  @Post('week-sizes/:week/:action')
+  @HttpCode(200)
+  moveWeekSize(@CurrentAuth() principal: AccessPrincipal, @Param('week') week: string, @Param('action') action: string) {
+    return this.weekSizes.move(principal.userId, week, action);
+  }
 
   @Get('access')
   access(@CurrentAuth() principal: AccessPrincipal) {
