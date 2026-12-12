@@ -20,17 +20,6 @@ struct HomePressStyle: ButtonStyle {
     }
 }
 
-struct HomeChevron: View {
-    var body: some View {
-        Image(systemName: "chevron.right")
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(YonababyColor.homePrimary)
-            .frame(width: 36, height: 36)
-            .background(YonababyColor.homeSurfacePink, in: Circle())
-            .accessibilityHidden(true)
-    }
-}
-
 struct HomeSkeleton: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var dim = false

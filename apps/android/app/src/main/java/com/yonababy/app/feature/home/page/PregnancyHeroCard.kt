@@ -14,12 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,8 +46,6 @@ import com.yonababy.core.designsystem.color.HomeText
 import com.yonababy.core.designsystem.color.White
 import com.yonababy.core.designsystem.theme.BodySmall
 import com.yonababy.core.designsystem.theme.ButtonLabel
-import com.yonababy.core.designsystem.theme.CardTitle
-import com.yonababy.core.designsystem.theme.HomeLabel
 import com.yonababy.core.designsystem.theme.HomeWeekNumber
 import com.yonababy.core.designsystem.theme.HomeWeekUnit
 
@@ -111,70 +104,35 @@ fun PregnancyHeroCard(
                 }
             }
             Column(
-                Modifier.fillMaxWidth(0.6f).padding(start = 16.dp, top = 16.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                Modifier.fillMaxWidth(0.6f).padding(horizontal = 16.dp, vertical = 44.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Row(
-                    Modifier.clip(CircleShape).background(White.copy(alpha = 0.85f)).padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(Icons.Filled.Favorite, contentDescription = null, tint = HomePrimary, modifier = Modifier.size(14.dp))
-                    Text(stringResource(R.string.home_journey_title), style = HomeLabel, color = HomePrimaryDark)
+                FlowRow {
+                    Text(stringResource(R.string.home_week_number, week), style = HomeWeekNumber, color = HomeText, modifier = Modifier.alignByBaseline())
+                    Text(
+                        stringResource(R.string.home_week_unit), style = HomeWeekUnit, color = HomeText,
+                        modifier = Modifier.alignByBaseline().padding(start = 4.dp),
+                    )
                 }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Column {
-                        Row {
-                            Text(stringResource(R.string.home_week_number, week), style = HomeWeekNumber, color = HomeText, modifier = Modifier.alignByBaseline())
-                            Text(
-                                stringResource(R.string.home_week_unit), style = HomeWeekUnit, color = HomeText,
-                                modifier = Modifier.alignByBaseline().padding(start = 4.dp),
-                            )
-                        }
-                        if (day > 0) Text(stringResource(R.string.home_plus_days, day), style = BodySmall, color = HomePrimaryDark)
-                    }
-                    if (trimester != null && trimester in 1..3) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Icon(painterResource(R.drawable.ic_home_leaf), contentDescription = null, tint = HomePrimaryDark, modifier = Modifier.size(18.dp))
-                            Text(stringResource(R.string.trimester_chip, trimester), style = HomeLabel, color = HomePrimaryDark)
-                        }
-                    }
-                }
-                if (dueDate.isNotBlank()) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(
-                            Modifier.size(36.dp).clip(CircleShape).background(White.copy(alpha = 0.55f)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(painterResource(R.drawable.ic_home_calendar), contentDescription = null, tint = HomePrimaryDark, modifier = Modifier.size(20.dp))
-                        }
-                        Column {
-                            Text(stringResource(R.string.home_due_title), style = HomeLabel, color = HomePrimaryDark)
-                            Text(dueDate, style = CardTitle, color = HomeText)
-                        }
-                    }
-                }
+                val detail = listOfNotNull(
+                    stringResource(R.string.home_plus_days, day).takeIf { day > 0 },
+                    trimester?.takeIf { it in 1..3 }?.let { stringResource(R.string.trimester_chip, it) },
+                )
+                if (detail.isNotEmpty()) Text(detail.joinToString(" · "), style = BodySmall, color = HomePrimaryDark)
             }
         }
         Column(
-            Modifier.fillMaxWidth().background(HomeSurfacePink.copy(alpha = 0.82f)).padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxWidth().background(HomeSurfacePink.copy(alpha = 0.82f)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            PregnancyProgressBar(progressPercent(week, day))
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(R.string.home_progress_label), style = BodySmall, color = HomePrimaryDark)
+                if (dueDate.isNotBlank()) {
+                    Text(stringResource(R.string.home_due_title) + ": " + dueDate, style = BodySmall, color = HomePrimaryDark)
+                }
                 if (daysRemaining != null && daysRemaining >= 0) {
                     Text(stringResource(R.string.home_days_short, daysRemaining), style = ButtonLabel, color = HomeText)
                 }
-            }
-            PregnancyProgressBar(progressPercent(week, day))
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Info, contentDescription = null, tint = HomePrimaryDark, modifier = Modifier.size(14.dp))
-                Text(stringResource(R.string.home_progress_note), style = HomeLabel, color = HomePrimaryDark)
             }
         }
     }
@@ -184,13 +142,7 @@ fun PregnancyHeroCard(
 fun PregnancyProgressBar(percent: Int) {
     val share = remember { Animatable(0f) }
     LaunchedEffect(percent) { share.animateTo(percent / 100f, tween(300)) }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.weight(1f).height(10.dp).clip(CircleShape).background(White).clearAndSetSemantics { }) {
-            Box(Modifier.fillMaxWidth(share.value).fillMaxHeight().clip(CircleShape).background(HomePrimary))
-        }
-        Text(
-            stringResource(R.string.home_percent, percent), style = HomeLabel, color = HomePrimaryDark,
-            modifier = Modifier.clip(CircleShape).background(White).padding(horizontal = 8.dp, vertical = 3.dp),
-        )
+    Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(White).clearAndSetSemantics { }) {
+        Box(Modifier.fillMaxWidth(share.value).fillMaxHeight().clip(CircleShape).background(HomePrimary))
     }
 }

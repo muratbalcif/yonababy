@@ -1,12 +1,13 @@
 package com.yonababy.app.feature.spirit.page
 
+import com.yonababy.app.feature.spirit.model.SpiritItem
+import com.yonababy.app.feature.home.page.HomeRows
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -18,7 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,8 +47,6 @@ import com.yonababy.app.feature.ads.page.NativeAd
 import com.yonababy.app.feature.dhikr.model.DhikrSession
 import com.yonababy.app.feature.home.page.HomeHeader
 import com.yonababy.app.feature.home.page.HomeSkeleton
-import com.yonababy.app.feature.home.page.QuickAction
-import com.yonababy.app.feature.home.page.QuickActionsSection
 import com.yonababy.app.feature.home.page.homeSurface
 import com.yonababy.app.feature.spirit.model.SpiritJourney
 import com.yonababy.app.feature.spirit.model.spiritCalmNotice
@@ -59,7 +57,6 @@ import com.yonababy.app.ui.ErrorRed
 import com.yonababy.core.designsystem.color.HomeBackground
 import com.yonababy.core.designsystem.color.HomePrimary
 import com.yonababy.core.designsystem.color.HomePrimaryDark
-import com.yonababy.core.designsystem.color.HomeSecondary
 import com.yonababy.core.designsystem.color.HomeSurfacePink
 import com.yonababy.core.designsystem.color.HomeText
 import com.yonababy.core.designsystem.color.HomeTextSecondary
@@ -89,7 +86,6 @@ internal fun SpiritJourneyHome(
     onPage: (String) -> Unit,
     onCounter: () -> Unit,
     onRefresh: (String) -> Unit,
-    onFavorite: (String) -> Unit,
     onDone: (String) -> Unit,
     onRetry: () -> Unit,
 ) {
@@ -104,34 +100,33 @@ internal fun SpiritJourneyHome(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             HomeHeader(unread, onNotifications, onProfile)
             SpiritHeroSection(if (born) stringResource(R.string.spirit_after_birth) else spiritWeekPill(week, day))
-            SpiritQuickActions(journey, onPage, onCounter)
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(painterResource(R.drawable.ic_home_calendar), contentDescription = null, tint = HomePrimary, modifier = Modifier.size(22.dp))
-                Text(stringResource(R.string.spirit_today_content), style = HomeSectionTitle, color = HomeText, modifier = Modifier.semantics { heading() })
-            }
+            Text(stringResource(R.string.spirit_today_content), style = HomeSectionTitle, color = HomeText, modifier = Modifier.semantics { heading() })
             // Kart içeriği dururken oluşan yenileme ve favori hatası burada görünür.
             (refreshNotice ?: error?.takeIf { journey != null })?.let {
                 Text(it, style = BodySmall, color = ErrorRed, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
             when {
-                journey != null -> spiritHomeMoments(journey).forEach { (kind, item) ->
-                    SpiritContentCard(
-                        kind = kind,
-                        item = item,
-                        saved = item?.id in savedIds,
-                        marked = item != null && kind in done,
-                        refreshing = spiritRefreshBusy(refreshing, kind),
-                        session = session,
-                        onRefresh = { onRefresh(kind) },
-                        onFavorite = onFavorite,
-                        onOpen = {
-                            if (kind == "dhikr") {
-                                onCounter()
-                            } else if (item != null) {
-                                onDone(kind)
-                                onPage("item:${item.id}")
+                journey != null -> {
+                    val (verse, rest) = spiritHomeMoments(journey).partition { it.first == "verse" || it.first == "reading" }
+                    val open = { kind: String, item: SpiritItem? ->
+                        if (kind == "dhikr") {
+                            onCounter()
+                        } else if (item != null) {
+                            onDone(kind)
+                            onPage("item:${item.id}")
+                        }
+                    }
+                    verse.forEach { (kind, item) ->
+                        if (item != null) {
+                            SpiritVerseCard(kind, item, kind in done, spiritRefreshBusy(refreshing, kind), { onRefresh(kind) }) { open(kind, item) }
+                        }
+                    }
+                    HomeRows(
+                        rest.map { (kind, item) ->
+                            {
+                                SpiritMomentRow(kind, item, item != null && kind in done, spiritRefreshBusy(refreshing, kind), session, { onRefresh(kind) }) { open(kind, item) }
                             }
                         },
                     )
@@ -159,21 +154,21 @@ private fun SpiritHeroSection(pill: String?) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         if (maxWidth.value / fontScale >= 330) {
             val full = maxWidth
-            Box(Modifier.fillMaxWidth().heightIn(min = 190.dp), contentAlignment = Alignment.CenterStart) {
-                HeroArt(Modifier.align(Alignment.CenterEnd).width(full * 0.47f).height(190.dp))
-                HeroText(pill, Modifier.width(full * 0.64f), Modifier.width(full * 0.53f))
+            Box(Modifier.fillMaxWidth().heightIn(min = 160.dp), contentAlignment = Alignment.CenterStart) {
+                HeroArt(Modifier.align(Alignment.CenterEnd).width(full * 0.47f).height(160.dp))
+                HeroText(pill, Modifier.width(full * 0.64f))
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                HeroText(pill, Modifier.fillMaxWidth(), Modifier.fillMaxWidth())
-                HeroArt(Modifier.fillMaxWidth().height(150.dp))
+                HeroText(pill, Modifier.fillMaxWidth())
+                HeroArt(Modifier.fillMaxWidth().height(130.dp))
             }
         }
     }
 }
 
 @Composable
-private fun HeroText(pill: String?, modifier: Modifier, noteModifier: Modifier) {
+private fun HeroText(pill: String?, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         pill?.let {
             Text(
@@ -183,16 +178,7 @@ private fun HeroText(pill: String?, modifier: Modifier, noteModifier: Modifier) 
                 modifier = Modifier.homeSurface(CircleShape, elevation = 2.dp).padding(horizontal = 12.dp, vertical = 6.dp),
             )
         }
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                stringResource(R.string.todays_spiritual_journey),
-                style = HomeGreeting,
-                color = HomeText,
-                modifier = Modifier.weight(1f, fill = false).semantics { heading() },
-            )
-            Icon(painterResource(R.drawable.ic_heart), contentDescription = null, tint = HomeSecondary, modifier = Modifier.padding(bottom = 4.dp).size(26.dp))
-        }
-        Text(stringResource(R.string.few_quiet_minutes_yourself_today_can), style = BodySmall, color = HomeTextSecondary, modifier = noteModifier)
+        Text(stringResource(R.string.todays_spiritual_journey), style = HomeGreeting, color = HomeText, modifier = Modifier.semantics { heading() })
     }
 }
 
@@ -212,23 +198,6 @@ private fun HeroArt(modifier: Modifier) {
                 drawRect(Brush.horizontalGradient(0f to Color.Transparent, 0.28f to Color.Black, 0.9f to Color.Black, 1f to Color.Black.copy(alpha = 0.4f)), blendMode = BlendMode.DstIn)
                 drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.5f), 0.12f to Color.Black, 0.82f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
             },
-    )
-}
-
-/** Ayet ve dua yayımlanmış listeyi, Düşün bugünün kaydını açar; kayıt yoksa yazı listesine gider. */
-@Composable
-private fun SpiritQuickActions(journey: SpiritJourney?, onPage: (String) -> Unit, onCounter: () -> Unit) {
-    val reflection = journey?.reflection?.id?.let { "item:$it" } ?: "place:writing"
-    @Composable
-    fun action(title: Int, kind: String, onClick: () -> Unit) =
-        spiritStyle(kind).let { QuickAction(stringResource(title), it.icon, it.tint, it.wash, onClick) }
-    QuickActionsSection(
-        listOf(
-            action(R.string.spirit_favorites_kind_ayet, "verse") { onPage("place:verse") },
-            action(R.string.spirit_favorites_kind_dua, "prayer") { onPage("place:dua") },
-            action(R.string.spirit_reflect, "reflection") { onPage(reflection) },
-            action(R.string.spirit_favorites_kind_dhikr, "dhikr", onCounter),
-        ),
     )
 }
 

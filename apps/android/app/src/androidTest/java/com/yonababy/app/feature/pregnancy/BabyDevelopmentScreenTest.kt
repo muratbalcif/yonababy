@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.pregnancy
 
+import androidx.compose.ui.test.onNodeWithContentDescription
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
@@ -51,14 +52,16 @@ class BabyDevelopmentScreenTest {
     fun changingTheWeekKeepsTheTabAndOffersTheWayBack() {
         show(411, 1f)
         capture("baby-411")
-        compose.onNodeWithText(text(R.string.week_tip_title)).performScrollTo()
-        capture("baby-411-rows")
         compose.onNodeWithText(text(R.string.week_tab_mine)).performClick()
         compose.onNodeWithText(text(R.string.week_mother_heading)).performScrollTo()
         capture("baby-411-mother")
-        compose.onNodeWithText(text(R.string.week_next)).performScrollTo().performClick()
+        // Hafta şeridi kendi içinde kayar; önce sayfanın başına dönülür.
+        compose.onNodeWithContentDescription(text(R.string.common_share)).performScrollTo()
+        compose.onNodeWithContentDescription(text(R.string.week_chip, 15)).performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(15, week.intValue)
+        compose.onNodeWithText(text(R.string.baby_world_title)).performScrollTo()
+        capture("baby-411-world")
         compose.onNodeWithText(text(R.string.week_tab_mine)).assertIsSelected()
         compose.onNodeWithText(text(R.string.week_return_mine)).performScrollTo()
         capture("baby-411-end")
@@ -72,7 +75,7 @@ class BabyDevelopmentScreenTest {
     fun narrowScreenWithLargeTextStillReachesTheEnd() {
         show(320, 1.5f)
         capture("baby-320-large")
-        compose.onNodeWithText(text(R.string.week_previous)).performScrollTo()
+        compose.onNodeWithText(text(R.string.week_articles_title)).performScrollTo()
         capture("baby-320-large-end")
     }
 

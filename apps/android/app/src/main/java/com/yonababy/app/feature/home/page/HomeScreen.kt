@@ -85,7 +85,6 @@ fun HomeScreen(
     onOpenGuide: (String?) -> Unit = {},
     onSaveGuide: (String) -> Unit = {},
 ) {
-    val spiritOn = state.preferences.spirit
     val pregnancy = state.pregnancy
     val born = pregnancy?.status == "born"
     val hour = ZonedDateTime.now(ZoneId.of("Europe/Istanbul")).hour
@@ -95,18 +94,15 @@ fun HomeScreen(
     val development = state.homeArticle?.let { it.summary.ifBlank { it.babyDevelopment } }?.takeIf { it.isNotBlank() }
     val articles = homeGuideCards(guideCards)
     val ads = LocalAdsSettings.current
-    val journal = QuickAction(stringResource(R.string.home_menu_journal), R.drawable.ic_home_journal, HomeHealth, HomeSurfacePink, onOpenJournal)
+    // Manevi ve Topluluk alt menüde, isimler Bebeğim ekranında durduğu için burada tekrarlanmaz.
     val actions = buildList {
         add(QuickAction(stringResource(R.string.prenatal_home), R.drawable.ic_home_calendar, HomeCalendar, HomeSurfaceLavender, onPrenatal))
         add(QuickAction(stringResource(R.string.home_health), R.drawable.ic_home_mother, HomeHealth, HomeSurfacePink, onReminders))
-        add(QuickAction(stringResource(R.string.hospital_bag_title), R.drawable.ic_home_bag, HomeBag, HomeSurfaceBlue, onHospitalBag))
-        if (spiritOn) add(QuickAction(stringResource(R.string.spiritual_journey_label), R.drawable.ic_home_dua, HomeSpirit, HomeSurfaceGreen, onSpirit))
-        else add(journal)
-    }
-    val shortcuts = buildList {
-        if (spiritOn) add(journal)
-        add(QuickAction(stringResource(R.string.home_menu_names), R.drawable.ic_heart, HomeCalendar, HomeSurfaceLavender, onBabyName))
-        add(QuickAction(stringResource(R.string.community), R.drawable.ic_home_community, HomeBag, HomeSurfaceBlue, onForum))
+        add(
+            if (week != null) QuickAction(stringResource(R.string.hospital_bag_title), R.drawable.ic_home_bag, HomeBag, HomeSurfaceBlue, onHospitalBag)
+            else QuickAction(stringResource(R.string.home_menu_names), R.drawable.ic_heart, HomeBag, HomeSurfaceBlue, onBabyName),
+        )
+        add(QuickAction(stringResource(R.string.home_menu_journal), R.drawable.ic_home_journal, HomeSpirit, HomeSurfaceGreen, onOpenJournal))
     }
 
     LazyColumn(
@@ -114,18 +110,6 @@ fun HomeScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        // Reklam sırası yalnız hızlı erişimden sonraki içerikte sayılır; gebelik kartı ve eylemler reklamsız kalır.
-        var shown = 0
-        fun content(key: String, block: @Composable () -> Unit) {
-            shown += 1
-            val adHere = nativeAfterShown(shown, "home", ads)
-            item(key) {
-                Column {
-                    block()
-                    if (adHere) HomeAdContainer()
-                }
-            }
-        }
         item("header") {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 HomeHeader(dash.unread, onNotifications, onProfile)
@@ -148,23 +132,27 @@ fun HomeScreen(
             }
         }
         item("actions") { QuickActionsSection(actions) }
-        if (week != null && state.preferences.growth) {
-            when {
-                development != null -> content("weekly") { WeeklyDevelopmentCard(week, development, onBabyDevelop) }
-                state.homeNote == null -> item("weekly") { HomeSkeleton(140.dp) }
-                homeDevelopmentFailed(state.homeNote) -> item("weekly") { TodayRetry(onRetryDevelopment) }
-                else -> content("weekly") { WeeklyDevelopmentCard(week, stringResource(R.string.home_growth_missing), onBabyDevelop) }
-            }
-        }
-        if (articles.isNotEmpty()) {
-            content("articles") { PersonalizedArticlesSection(articles, onOpenGuide, onSaveGuide) }
-        }
-        content("daily") {
+        item("today") {
             DailyEngagementSection(
-                daily?.title?.trim(), state.dailyNotice != null, dash.visit, shortcuts,
-                onDaily, onRetryDaily, onReminders,
+                week = week?.takeIf { state.preferences.growth },
+                weekText = development ?: stringResource(R.string.home_growth_missing).takeIf { state.homeNote != null },
+                weekFailed = development == null && homeDevelopmentFailed(state.homeNote),
+                dailyTitle = daily?.title?.trim(),
+                dailyFailed = state.dailyNotice != null,
+                visit = dash.visit,
+                onWeek = onBabyDevelop,
+                onRetryWeek = onRetryDevelopment,
+                onDaily = onDaily,
+                onRetryDaily = onRetryDaily,
+                onVisit = onReminders,
             )
         }
+        // Sunucudaki yerleşim 1 ise reklam yazılardan önce, daha büyükse sonra durur; 0 kapatır.
+        if (nativeAfterShown(1, "home", ads)) item("ad") { HomeAdContainer() }
+        if (articles.isNotEmpty()) {
+            item("articles") { PersonalizedArticlesSection(articles, onOpenGuide, onSaveGuide) }
+        }
+        if (ads.homeNativePosition > 1) item("ad") { HomeAdContainer() }
         if (state.notice != null || state.error != null) {
             item("notice") {
                 state.notice?.let { Text(it, style = Body, color = HomeText) }

@@ -1,5 +1,9 @@
 package com.yonababy.app.feature.journal.page
 
+import com.yonababy.core.designsystem.color.HomeSurfaceLavender
+import com.yonababy.app.feature.auth.page.OnboardingBrush
+import com.yonababy.app.feature.auth.page.OnboardingBack
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -45,16 +49,19 @@ internal fun JournalBookPreview(
     onCreate: () -> Unit,
 ) {
     val entries = state.items.sortedWith(compareBy<JournalEntry> { it.entryDate }.thenBy { it.createdAt })
-    Column(Modifier.fillMaxSize().background(Page)) {
-        ScreenToolbar(stringResource(R.string.journal_book_title), onClose, inset = false)
+    Column(Modifier.fillMaxSize().background(OnboardingBrush)) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OnboardingBack(true, onClose)
+            Text(stringResource(R.string.journal_book_title), style = CardTitle, color = TextPrimary)
+        }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
+            contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             item {
                 Surface(
-                    color = FuchsiaWash,
+                    color = HomeSurfaceLavender,
                     shape = RoundedCornerShape(24.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {

@@ -51,16 +51,11 @@ struct PersonalizedGreeting: View {
     var hello: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(hello)
-                .font(YonababyFont.homeGreeting)
-                .foregroundStyle(YonababyColor.homeText)
-                .accessibilityAddTraits(.isHeader)
-            Text(L10n.homeYolculuk)
-                .font(YonababyFont.bodySmall)
-                .foregroundStyle(YonababyColor.homeTextSecondary)
-        }
-        .fixedSize(horizontal: false, vertical: true)
+        Text(hello)
+            .font(YonababyFont.homeGreeting)
+            .foregroundStyle(YonababyColor.homeText)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

@@ -13,10 +13,6 @@ struct JournalInspirationView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(L10n.journalinspirationviewYazmayaIlhamAl)
-                .font(YonababyFont.cardTitle)
-                .foregroundStyle(YonababyColor.ink)
-                .accessibilityAddTraits(.isHeader)
             Text(L10n.journalinspirationviewBirBaslangicSecKendiKelimelerinleDevamEt)
                 .font(YonababyFont.bodySmall)
                 .foregroundStyle(YonababyColor.muted)
@@ -32,7 +28,7 @@ struct JournalInspirationView: View {
                                 .font(YonababyFont.body)
                                 .padding(.horizontal, 12)
                                 .frame(minHeight: 44)
-                                .background(category == option ? YonababyColor.white : Color.clear)
+                                .background(category == option ? YonababyColor.homeSurfacePink : Color.clear)
                                 .clipShape(Capsule())
                         }
                         .foregroundStyle(YonababyColor.ink)
@@ -57,11 +53,7 @@ struct JournalInspirationView: View {
                     .accessibilityIdentifier("journal.inspiration.notice")
             }
         }
-        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(YonababyColor.fuchsiaWash)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .tint(YonababyColor.fuchsia)
         .disabled(busy)
     }
 

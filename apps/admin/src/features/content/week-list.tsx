@@ -78,7 +78,7 @@ export function WeekList() {
       <p className="lede">Hafta numarası tamamlanan gebelik haftasıdır: 0–41. Boş haftada yayımlanmış metin yoktur.</p>
       <section style={{ border: '1px solid #ead5e2', borderRadius: 16, padding: 18, background: '#fff', marginBottom: 18 }}>
         <h2 style={{ marginTop: 0, color: '#8c306d' }}>Haftalık boy / kilo referansları</h2>
-        <p>Mevcut kayıtları değiştirmeden eksik haftalar için doğrulama bekleyen taslak oluşturun. Taslaklar mobil uygulamada görünmez; ölçümler kaynak ve klinik kontrol sonrası ayrıca yayımlanmalıdır.</p>
+        <p>Mevcut kayıtları değiştirmeden eksik haftalar için doğrulama bekleyen taslak oluşturun. Taslaklar mobil uygulamada görünmez; ölçüleri düzenlemek ve yayımlamak için aşağıdan haftayı açıp “Boy ve kilo” bölümünü kullanın.</p>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <button type="button" disabled={sizeBusy} onClick={() => void previewSizes()}>Eksikleri kontrol et</button>
           <button type="button" disabled={sizeBusy || !sizePreview || sizePreview.missingWeeks.length === 0} onClick={() => void importSizeDrafts()}>Eksik boy/kilo taslaklarını oluştur</button>

@@ -10,129 +10,160 @@ struct JournalListView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text(L10n.journallistviewAnneGunlugum)
-                    .font(YonababyFont.heroTitle)
-                    .foregroundStyle(YonababyColor.ink)
-                    .accessibilityAddTraits(.isHeader)
-                Text(L10n.journallistviewBuYolculugunGuzelAnlariBurada)
-                    .font(YonababyFont.bodyLarge)
-                    .foregroundStyle(YonababyColor.muted)
-                PrimaryButton(title: L10n.journallistviewYeniAniEkle, enabled: !list.busy, action: onCreate)
-                if guest {
-                    Text(JournalCopy.guestNote)
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L10n.babyAniDefterim)
+                        .font(YonababyFont.heroTitle)
+                        .foregroundStyle(YonababyColor.homeText)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(L10n.journallistviewBuYolculugunGuzelAnlariBurada)
                         .font(YonababyFont.bodyLarge)
-                        .foregroundStyle(YonababyColor.muted)
+                        .foregroundStyle(YonababyColor.homeTextSecondary)
                 }
+                .padding(.bottom, 8)
                 if list.busy && list.items.isEmpty {
                     ProgressView(L10n.homeviewYukleniyor)
+                        .frame(maxWidth: .infinity, minHeight: 160)
                 }
-                if list.items.isEmpty, let notice = list.notice {
-                    Text(notice).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.error)
-                    SecondaryButton(title: L10n.journallistviewYenidenDene, enabled: !list.busy) {
-                        Task { await list.load() }
+                if let notice = list.notice {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(notice).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.error)
+                        SecondaryButton(title: L10n.journallistviewYenidenDene, enabled: !list.busy) {
+                            Task { await list.load() }
+                        }
                     }
+                    .journalCard()
                 }
                 if !list.busy, list.notice == nil, list.items.isEmpty {
-                    Text(JournalCopy.emptyTitle).font(YonababyFont.cardTitle).foregroundStyle(YonababyColor.ink)
-                    Text(JournalCopy.emptyNote).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.muted)
-                }
-                if !list.items.isEmpty, let notice = list.notice {
-                    Text(notice).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.error)
-                    SecondaryButton(title: L10n.journallistviewYenidenDene, enabled: !list.busy) {
-                        Task { await list.load() }
+                    VStack(spacing: 8) {
+                        Image("journal_art_letter").resizable().scaledToFit().frame(height: 96).accessibilityHidden(true)
+                        Text(JournalCopy.emptyTitle).font(YonababyFont.homeSection).foregroundStyle(YonababyColor.homeText)
+                        Text(JournalCopy.emptyNote).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.homeTextSecondary)
                     }
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .journalCard()
                 }
                 ForEach(list.items) { entry in
                     Button { onOpen(entry) } label: {
-                        HStack(alignment: .top, spacing: 14) {
-                            VStack(spacing: 8) {
-                                Text(JournalCopy.dateLabel(entry.entryDate))
-                                    .font(YonababyFont.badge)
-                                    .foregroundStyle(YonababyColor.fuchsia)
-                                    .multilineTextAlignment(.center)
-                                Circle().fill(YonababyColor.fuchsia).frame(width: 7, height: 7)
-                                Rectangle().fill(YonababyColor.border).frame(width: 1).frame(minHeight: 48)
-                            }
-                            .frame(width: 66)
-                            JournalMemoryCard(
-                                title: entry.displayTitle,
-                                date: JournalCopy.weekLine(week: entry.pregnancyWeek, day: entry.pregnancyDay) ?? "",
-                                preview: entry.preview.nilIfEmpty ?? entry.body,
-                                art: 0,
-                                thumb: list.thumbs[entry.id],
-                                mood: JournalCopy.moodLabel(entry.mood),
-                                type: entry.entryType
-                            )
-                        }
+                        JournalMemoryCard(entry: entry, thumb: list.thumbs[entry.id])
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(HomePressStyle())
                 }
                 if list.hasMore {
                     SecondaryButton(title: L10n.guideviewDahaFazla, enabled: !list.busy) {
                         Task { await list.more() }
                     }
                 }
+                if guest {
+                    Text(JournalCopy.guestNote)
+                        .font(YonababyFont.bodySmall)
+                        .foregroundStyle(YonababyColor.homeTextSecondary)
+                }
             }
-            .padding(20)
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 16)
         }
         .safeAreaInset(edge: .top, spacing: 0) {
-            HStack {
-                Button(action: onClose) {
-                    Label(L10n.guideviewKapat, systemImage: "chevron.left")
-                        .frame(minHeight: 44)
-                }
-                Spacer()
-            }
-            .tint(YonababyColor.fuchsia)
-            .padding(.horizontal, 20)
-            .background(YonababyColor.white)
+            JournalCircleButton(icon: "chevron.left", label: L10n.guideviewKapat, action: onClose)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .background(YonababyColor.homeSurfacePink)
         }
-        .background(YonababyColor.white)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            PrimaryButton(title: L10n.journallistviewYeniAniEkle, enabled: !list.busy, action: onCreate)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(YonababyColor.homeBackground)
+        }
+        .background(JournalBackdrop())
         .task { await list.load() }
     }
 }
 
-struct JournalMemoryCard: View {
-    var title: String
-    var date: String
-    var preview: String
-    // Retained for existing capture fixtures; cards no longer derive art from order.
-    var art: Int
-    var thumb: Data? = nil
-    var mood: String? = nil
-    var type = "note"
+struct JournalBackdrop: View {
+    var body: some View {
+        LinearGradient(colors: [YonababyColor.homeSurfacePink, YonababyColor.homeBackground], startPoint: .top, endPoint: .center)
+            .ignoresSafeArea()
+    }
+}
+
+struct JournalCircleButton: View {
+    var icon: String
+    var label: String
+    var action: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if !date.isEmpty {
-                Text(date).font(YonababyFont.badge).foregroundStyle(YonababyColor.muted)
-            }
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(title).font(YonababyFont.cardTitle).foregroundStyle(YonababyColor.ink)
-                    if !preview.isEmpty {
-                        Text(preview).font(YonababyFont.bodyLarge)
-                            .foregroundStyle(YonababyColor.muted).lineLimit(2)
-                    }
-                    if let mood {
-                        Text(mood).font(YonababyFont.badge).foregroundStyle(YonababyColor.fuchsia)
-                    }
-                }
-                Spacer(minLength: 0)
-                if let thumb, let image = UIImage(data: thumb) {
-                    Image(uiImage: image).resizable().scaledToFill()
-                        .frame(width: 64, height: 72)
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                        .accessibilityHidden(true)
-                } else {
-                    Image(systemName: type == "letter" ? "envelope" : type == "feeling" ? "heart.text.clipboard" : "pencil.line")
-                        .foregroundStyle(YonababyColor.fuchsia).accessibilityHidden(true)
-                }
-            }
-            Divider().padding(.top, 10)
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(YonababyFont.cardTitle)
+                .foregroundStyle(YonababyColor.homeText)
+                .frame(width: 44, height: 44)
+                .background(YonababyColor.white, in: Circle())
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+}
+
+extension View {
+    func journalCard() -> some View {
+        padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .homeSurface(radius: 20)
+    }
+}
+
+struct JournalMemoryCard: View {
+    var entry: JournalEntry
+    var thumb: Data?
+
+    var body: some View {
+        let preview = entry.preview.nilIfEmpty ?? entry.body
+        HStack(alignment: .top, spacing: 12) {
+            if let thumb, let image = UIImage(data: thumb) {
+                Image(uiImage: image).resizable().scaledToFill()
+                    .frame(width: 64, height: 64)
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                    .accessibilityHidden(true)
+            } else {
+                Image(systemName: entry.entryType == "letter" ? "envelope" : entry.entryType == "feeling" ? "heart" : "pencil.line")
+                    .font(.system(size: 20))
+                    .foregroundStyle(YonababyColor.homePrimary)
+                    .frame(width: 64, height: 64)
+                    .background(entry.entryType == "letter" ? YonababyColor.homeSurfaceLavender : YonababyColor.homeSurfacePink, in: RoundedRectangle(cornerRadius: 14))
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(JournalCopy.metaLine(entry)).font(YonababyFont.homeLabel).foregroundStyle(YonababyColor.homePrimary)
+                Text(entry.displayTitle).font(YonababyFont.cardTitle).foregroundStyle(YonababyColor.homeText).lineLimit(2)
+                if !preview.isEmpty {
+                    Text(preview).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.homeTextSecondary).lineLimit(2)
+                }
+                if let mood = JournalCopy.moodLabel(entry.mood), mood != entry.displayTitle {
+                    JournalTag(text: mood).padding(.top, 2)
+                }
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            RowChevron().padding(.top, 26)
+        }
+        .journalCard()
         .accessibilityElement(children: .combine)
+    }
+}
+
+struct JournalTag: View {
+    var text: String
+
+    var body: some View {
+        Text(text)
+            .font(YonababyFont.homeLabel)
+            .foregroundStyle(YonababyColor.homePrimaryDark)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(YonababyColor.homeSurfacePink, in: Capsule())
     }
 }

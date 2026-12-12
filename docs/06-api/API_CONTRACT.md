@@ -63,6 +63,8 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | GET/PATCH | `/api/v1/preferences` | İçerik tercihleri: `growth`, `spirit`, `care`, `journal`. `spiritTheme` boşsa tema seçilmemiştir. Doluysa aktif manevi kategori kısa adıdır. Gönderilmezse kayıtlı tema durur |
 | GET | `/api/v1/pregnancy/weeks/{week}` | 0–41. Gövde `week`, `currentWeek`, `timing`, `content`, `size`. Not yalnız `published` `week_development` ve kaynaklıysa doludur. `size` yalnız `published` `week_size` ve zorunlu alanları geçerliyse doludur. Boy `cm`, ağırlık `g` döner. Geçersiz ağırlık `weight` alanını düşürür. Gebelik haftası yoksa `timing` `unknown` kalır ve seçilen haftanın içeriği okunur. Aralık dışı hafta 400 |
 | GET | `/api/v1/admin/content/access` | Oturumdaki kullanıcının içerik yetkileri |
+| GET/PUT | `/api/v1/admin/content/week-sizes/{week}` | Boy ve ağırlık taslağını okuma ve kaydetme. Boy cm, ağırlık gram. İncelemedeki kayıt 409 döner. `content.view` / `content.edit` |
+| POST | `/api/v1/admin/content/week-sizes/{week}/{action}` | `submit`, `review`, `revision` (not gerekir), `approve`, `publish`, `archive`. Yetki ve kişi ayrımı hafta metniyle aynıdır |
 | GET | `/api/v1/admin/content/weeks` | 0–41 haftanın durum listesi. `content.view` gerekir |
 | GET/PUT | `/api/v1/admin/content/weeks/{week}` | Taslak okuma ve kaydetme. Yayımlanmış satır yerinde değişmez |
 | POST | `/api/v1/admin/content/weeks/{week}/submit` | İncelemeye gönderme. `content.edit` |

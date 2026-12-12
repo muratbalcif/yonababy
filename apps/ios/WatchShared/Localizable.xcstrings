@@ -6475,7 +6475,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bebeğinin gelişimini doğru haftada takip edebilmen için bir tarih seç. Haftayı sunucu hesaplar."
+            "value" : "Bebeğinin gelişimini doğru haftada takip edebilmen için son adet tarihini ya da tahmini doğum tarihini seç."
           }
         }
       }
@@ -11210,17 +11210,6 @@
         }
       }
     },
-    "home.yolculuk" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bebeğinle birlikte harika bir yolculuktasın."
-          }
-        }
-      }
-    },
     "home.hafta_sayisi" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11250,17 +11239,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tahmini Doğum"
-          }
-        }
-      }
-    },
-    "home.yuzde" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%%%1$@"
           }
         }
       }
@@ -11364,39 +11342,6 @@
         }
       }
     },
-    "baby.alt_baslik" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hafta hafta gelişim yolculuğu"
-          }
-        }
-      }
-    },
-    "baby.hafta_sec" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hafta seç"
-          }
-        }
-      }
-    },
-    "baby.su_an" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Şu an"
-          }
-        }
-      }
-    },
     "baby.su_anki_haftan" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11415,17 +11360,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "tamamlandı"
-          }
-        }
-      }
-    },
-    "baby.trimester" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trimester"
           }
         }
       }
@@ -11507,17 +11441,6 @@
         }
       }
     },
-    "baby.haftanin_notu" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Haftanın notu"
-          }
-        }
-      }
-    },
     "baby.yazilar" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11525,28 +11448,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bu hafta senin için"
-          }
-        }
-      }
-    },
-    "baby.onceki_hafta" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Önceki hafta"
-          }
-        }
-      }
-    },
-    "baby.sonraki_hafta" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sonraki hafta"
           }
         }
       }
@@ -11613,17 +11514,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bu güzel anları sakla"
-          }
-        }
-      }
-    },
-    "baby.trimester_sayisi" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@."
           }
         }
       }
@@ -11771,17 +11661,6 @@
         }
       }
     },
-    "spirit.dusun" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Düşün"
-          }
-        }
-      }
-    },
     "spirit.dogum_sonrasi" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11811,17 +11690,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ kayıt"
-          }
-        }
-      }
-    },
-    "spirit.kaldigin_yerden" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kaldığın yerden devam et →"
           }
         }
       }

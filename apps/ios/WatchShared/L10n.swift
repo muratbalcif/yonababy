@@ -2224,8 +2224,6 @@ enum L10n {
 
     static var homeAnne: String { text("home.anne") }
 
-    static var homeYolculuk: String { text("home.yolculuk") }
-
     static func homeHaftaSayisi(_ value0: String) -> String {
         String(format: text("home.hafta_sayisi"), locale: locale, arguments: [value0])
     }
@@ -2233,10 +2231,6 @@ enum L10n {
     static var homeHaftaBirimi: String { text("home.hafta_birimi") }
 
     static var homeTahminiDogum: String { text("home.tahmini_dogum") }
-
-    static func homeYuzde(_ value0: String) -> String {
-        String(format: text("home.yuzde"), locale: locale, arguments: [value0])
-    }
 
     static var homeBuHafta: String { text("home.bu_hafta") }
 
@@ -2262,17 +2256,9 @@ enum L10n {
 
     static var babyBaslik: String { text("baby.baslik") }
 
-    static var babyAltBaslik: String { text("baby.alt_baslik") }
-
-    static var babyHaftaSec: String { text("baby.hafta_sec") }
-
-    static var babySuAn: String { text("baby.su_an") }
-
     static var babySuAnkiHaftan: String { text("baby.su_anki_haftan") }
 
     static var babyTamamlandi: String { text("baby.tamamlandi") }
-
-    static var babyTrimester: String { text("baby.trimester") }
 
     static var babyTahminiOlculer: String { text("baby.tahmini_olculer") }
 
@@ -2290,13 +2276,7 @@ enum L10n {
 
     static var babyDevaminiOku: String { text("baby.devamini_oku") }
 
-    static var babyHaftaninNotu: String { text("baby.haftanin_notu") }
-
     static var babyYazilar: String { text("baby.yazilar") }
-
-    static var babyOncekiHafta: String { text("baby.onceki_hafta") }
-
-    static var babySonrakiHafta: String { text("baby.sonraki_hafta") }
 
     static var babyKendiHaftamaDon: String { text("baby.kendi_haftama_don") }
 
@@ -2311,10 +2291,6 @@ enum L10n {
     static var babyAniDefterim: String { text("baby.ani_defterim") }
 
     static var babyAniDefterimNot: String { text("baby.ani_defterim_not") }
-
-    static func babyTrimesterSayisi(_ value0: String) -> String {
-        String(format: text("baby.trimester_sayisi"), locale: locale, arguments: [value0])
-    }
 
     static var topicBeyin: String { text("topic.beyin") }
 
@@ -2342,8 +2318,6 @@ enum L10n {
 
     static var spiritBugununIcerikleri: String { text("spirit.bugunun_icerikleri") }
 
-    static var spiritDusun: String { text("spirit.dusun") }
-
     static var spiritDogumSonrasi: String { text("spirit.dogum_sonrasi") }
 
     static var spiritKutuphanem: String { text("spirit.kutuphanem") }
@@ -2351,8 +2325,6 @@ enum L10n {
     static func spiritKayitSayisi(_ value0: String) -> String {
         String(format: text("spirit.kayit_sayisi"), locale: locale, arguments: [value0])
     }
-
-    static var spiritKaldiginYerden: String { text("spirit.kaldigin_yerden") }
 
     static var spiritGununZikri: String { text("spirit.gunun_zikri") }
 }

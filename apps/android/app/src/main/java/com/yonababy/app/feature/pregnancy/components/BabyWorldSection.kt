@@ -1,32 +1,25 @@
 package com.yonababy.app.feature.pregnancy.components
 
+import com.yonababy.core.designsystem.color.HomeSecondary
+import com.yonababy.app.feature.home.page.HomeRows
+import com.yonababy.app.feature.home.page.EngagementRow
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -36,8 +29,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yonababy.app.R
-import com.yonababy.app.feature.home.page.homePressable
-import com.yonababy.app.feature.home.page.homeSurface
 import com.yonababy.app.feature.journal.model.JournalEntry
 import com.yonababy.app.feature.journal.model.journalListDate
 import com.yonababy.app.feature.journal.page.decodeJournalPreview
@@ -69,40 +60,23 @@ fun BabyWorldSection(
     val name = babyName?.trim().orEmpty()
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.baby_world_title), style = HomeSectionTitle, color = HomeText, modifier = Modifier.semantics { heading() })
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            BabyWorldFeatureCard(
-                stringResource(R.string.world_names),
-                if (name.isEmpty()) stringResource(R.string.world_names_note) else stringResource(R.string.world_names_chosen, name),
-                R.drawable.ic_home_book, HomeCalendar, listOf(HomeSurfaceLavender, Color(0xFFDCC8F2)), Modifier.weight(1f), onChooseName,
-            )
-            BabyWorldFeatureCard(
-                stringResource(R.string.world_journal), stringResource(R.string.world_journal_note),
-                R.drawable.ic_home_journal, HomeHealth, listOf(HomeSurfacePink, Color(0xFFF6C6DB)), Modifier.weight(1f), onOpenJournal,
-            )
-        }
-        MemoryCard(memories, onAddMemory, onOpenMemory, onOpenMemories, onRetryMemories)
+        HomeRows(
+            listOf(
+                {
+                    EngagementRow(
+                        R.drawable.ic_home_book, HomeCalendar, HomeSurfaceLavender, stringResource(R.string.world_names),
+                        if (name.isEmpty()) stringResource(R.string.world_names_note) else stringResource(R.string.world_names_chosen, name), onChooseName,
+                    )
+                },
+                { EngagementRow(R.drawable.ic_home_journal, HomeHealth, HomeSurfacePink, stringResource(R.string.world_journal), stringResource(R.string.world_journal_note), onOpenJournal) },
+                { WeekMemory(memories, onAddMemory, onOpenMemory, onOpenMemories, onRetryMemories) },
+            ),
+        )
     }
 }
 
 @Composable
-private fun BabyWorldFeatureCard(title: String, note: String, icon: Int, tint: Color, wash: List<Color>, modifier: Modifier, onClick: () -> Unit) {
-    Column(
-        modifier
-            .fillMaxHeight()
-            .homePressable(RoundedCornerShape(20.dp), onClick = onClick)
-            .background(Brush.linearGradient(wash))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(44.dp))
-        Text(title, style = CardTitle, color = HomeText)
-        Text(note, style = BodySmall, color = HomeTextSecondary, modifier = Modifier.weight(1f))
-        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = tint, modifier = Modifier.align(Alignment.End).size(20.dp))
-    }
-}
-
-@Composable
-private fun MemoryCard(
+private fun WeekMemory(
     memories: WeekMemoryUi,
     onAdd: () -> Unit,
     onOpen: (JournalEntry) -> Unit,
@@ -110,14 +84,17 @@ private fun MemoryCard(
     onRetry: () -> Unit,
 ) {
     val title = stringResource(R.string.baby_week_memory)
-    val note = stringResource(R.string.baby_week_memory_note)
     val latest = memories.items.firstOrNull()
+    if (latest == null && !memories.loading && !memories.failed) {
+        // Boş durumda diğer satırlarla aynı görünür.
+        EngagementRow(R.drawable.ic_home_camera, HomeSecondary, HomeSurfacePink, title, stringResource(R.string.baby_memory_add), onAdd)
+        return
+    }
     Column(
         Modifier
             .fillMaxWidth()
-            .homeSurface(RoundedCornerShape(20.dp))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(title, style = ButtonLabel, color = HomeText, maxLines = 2, overflow = TextOverflow.Ellipsis)
         when {
@@ -126,10 +103,7 @@ private fun MemoryCard(
                 Text(stringResource(R.string.cannot_loaded_right_now), style = BodySmall, color = HomeTextSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 LinkText(stringResource(R.string.common_retry), onRetry)
             }
-            latest == null -> {
-                Text(note, style = BodySmall, color = HomeTextSecondary, maxLines = 4, overflow = TextOverflow.Ellipsis)
-                LinkText(stringResource(R.string.baby_memory_add), onAdd)
-            }
+            latest == null -> Unit
             else -> {
                 val preview = latest.preview.ifBlank { latest.body }
                 Row(

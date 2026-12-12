@@ -127,6 +127,9 @@ fun journalWeekLabel(week: Int?, day: Int?, includeDay: Boolean): String? {
     return localized("loc_journal_hafta_gun", week, day)
 }
 
+fun journalMetaLine(entry: JournalEntry): String =
+    listOfNotNull(journalListDate(entry.entryDate), journalWeekLabel(entry.pregnancyWeek, entry.pregnancyDay, true)).joinToString(" · ")
+
 fun journalComposerTypes(current: String?): List<String> {
     val base = listOf("note", "letter", "feeling")
     if (current.isNullOrBlank() || current in base) {
