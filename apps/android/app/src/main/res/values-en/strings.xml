@@ -41,7 +41,6 @@
     <string name="journal_saving_photo">The photo is uploading.</string>
     <string name="journal_photo_preparing">The photo is being prepared.</string>
     <string name="journal_memory">Memory</string>
-    <string name="journal_empty_note">You can leave your first memory today.</string>
     <string name="account_security">Account and security</string>
     <string name="app_preferences">App preferences</string>
     <string name="privacy">Privacy</string>

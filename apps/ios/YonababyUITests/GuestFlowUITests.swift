@@ -370,7 +370,7 @@ final class GuestFlowUITests: XCTestCase {
         let journal = app.buttons["spirit.open.reflection.journal"]
         guard reveal(app, journal) else { return "FAIL journal_button_missing" }
         journal.tap()
-        guard app.staticTexts["Anne Günlüğüm"].waitForExistence(timeout: 15) else { return "FAIL journal_screen_missing" }
+        guard app.staticTexts["Anı Defterim"].waitForExistence(timeout: 15) else { return "FAIL journal_screen_missing" }
         app.buttons["Kapat"].tap()
         guard app.staticTexts["Bugün düşün"].waitForExistence(timeout: 8) else { return "FAIL journal_did_not_close" }
         app.tabBars.buttons["Profil"].tap()

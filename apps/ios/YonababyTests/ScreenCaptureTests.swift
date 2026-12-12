@@ -290,9 +290,9 @@ final class ScreenCaptureTests: XCTestCase {
 
     private var journalBoard: some View {
         VStack(spacing: 12) {
-            JournalMemoryCard(title: "İlk ultrason", date: "10 Eki", preview: "Kısa not", art: 0)
-            JournalMemoryCard(title: "Mektup", date: "9 Eki", preview: "Bebeğe", art: 1)
-            JournalMemoryCard(title: "Bir his", date: "8 Eki", preview: "Sakin", art: 2)
+            JournalMemoryCard(entry: JournalEntry(id: "0", displayTitle: "İlk ultrason", preview: "Kısa not", entryDate: "2026-10-10", entryType: "note"))
+            JournalMemoryCard(entry: JournalEntry(id: "1", displayTitle: "Mektup", preview: "Bebeğe", entryDate: "2026-10-09", entryType: "letter"))
+            JournalMemoryCard(entry: JournalEntry(id: "2", displayTitle: "Bir his", preview: "Sakin", entryDate: "2026-10-08", entryType: "feeling"))
         }
         .padding(16)
         .frame(width: 390)

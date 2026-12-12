@@ -21,6 +21,7 @@ Temel kullanım ücretsiz, premium ana gelir. 129 TL aylık, 999 TL yıllık ve 
 
 ## Mevcut durum
 
+12 Aralık 2026 Anı Defterim: Android ve iOS'ta liste, detay ve düzenleyici ana sayfanın zemin ve kart diline geçti; iOS detayına üst geri düğmesi geldi, Android'de aynı satıra sıkışan duygu ve ilham bölümleri ayrı kart oldu. `JournalScreenTest` eklendi. Sonraki adım: gerçek hesapla fotoğraflı anıyı cihazda denemek; `JournalPhotoSessionTest` içindeki 4 ve iOS `AdManagerTests` içindeki 1 eski test hatası açık.
 11 Aralık 2026 sadeleştirme: Ana sayfa, Bebeğim ve Manevi ekranları kalabalık bulunduğu için Android ve iOS'ta tekrar eden bağlantı, rozet ve kartlar kaldırıldı; içerikler ortak satırlı kartlarda toplandı. API ve veri modeli değişmedi. Android 7 cihaz testi ve iOS 72 odaklı test geçti; Android birim testlerinde bilinen 11 hata sürüyor. Sonraki adım: fiziksel cihaz ve gerçek hesapla deneme.
 11 Aralık 2026 giriş ve tanıtım: Android ve iOS'ta karşılama, tanıtım, giriş, kayıt, parola ve tarih ekranları ana sayfadaki pembe zemine geçti. Girişte Apple/Google üstte, "veya" ayracının altında e-posta formu durur; geri yazısı yerine yuvarlak geri oku var. iOS'ta parola kodu alanları istekten sonra açılır. iOS sekme çubuğu opak değil; opak ayar gezinme yığınlı sekmelerde alt boşluğu iki kez bırakıyordu.
 

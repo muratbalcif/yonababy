@@ -42,7 +42,6 @@
     <string name="journal_saving_photo">Fotoğraf yükleniyor.</string>
     <string name="journal_photo_preparing">Fotoğraf hazırlanıyor.</string>
     <string name="journal_memory">Anı</string>
-    <string name="journal_empty_note">İlk anını bugünden bırakabilirsin.</string>
     <string name="account_security">Hesap ve güvenlik</string>
     <string name="app_preferences">Uygulama tercihleri</string>
     <string name="privacy">Gizlilik</string>

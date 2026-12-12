@@ -147,6 +147,11 @@ enum JournalCopy {
         return L10n.homemodelsHaftaGun(String(describing: week), String(describing: day))
     }
 
+    static func metaLine(_ entry: JournalEntry) -> String {
+        [dateLabel(entry.entryDate), weekLine(week: entry.pregnancyWeek, day: entry.pregnancyDay)]
+            .compactMap { $0 }.joined(separator: " · ")
+    }
+
     static func letterHeading(_ babyName: String?) -> String {
         let name = babyName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return name.isEmpty ? L10n.journalmodelsBebegimeMektup : L10n.journalmodelsIcinBirMektupYaz(String(describing: name))
