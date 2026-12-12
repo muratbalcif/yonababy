@@ -536,7 +536,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Yonababy/Yonababy.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = 4GJ9A7QFDT;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Yonababy/Info.plist;
@@ -548,7 +548,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.yonababy.app;
 				PRODUCT_NAME = Yonababy;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -565,7 +565,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Yonababy/Yonababy.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = 4GJ9A7QFDT;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Yonababy/Info.plist;
@@ -577,7 +577,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.yonababy.app;
 				PRODUCT_NAME = Yonababy;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -667,13 +667,13 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = YonababyWatch/YonababyWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = 4GJ9A7QFDT;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = yonababy;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.yonababy.app;
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.yonababy.app.watch;
 				PRODUCT_NAME = YonababyWatch;
 				SDKROOT = watchos;
@@ -691,13 +691,13 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = YonababyWatch/YonababyWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = 4GJ9A7QFDT;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = yonababy;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.yonababy.app;
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.yonababy.app.watch;
 				PRODUCT_NAME = YonababyWatch;
 				SDKROOT = watchos;
@@ -714,12 +714,12 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = YonababyWatchWidget/YonababyWatchWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = 4GJ9A7QFDT;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = YonababyWatchWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = YonaBaby;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.yonababy.app.watch.widgets;
 				PRODUCT_NAME = YonababyWatchWidget;
 				SDKROOT = watchos;
@@ -736,12 +736,12 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = YonababyWatchWidget/YonababyWatchWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = 4GJ9A7QFDT;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = YonababyWatchWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = YonaBaby;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.yonababy.app.watch.widgets;
 				PRODUCT_NAME = YonababyWatchWidget;
 				SDKROOT = watchos;
