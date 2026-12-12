@@ -22,7 +22,7 @@ struct SettingsAccountView: View {
                     Text(profile.account?.email?.nilIfEmpty ?? SettingsCatalog.missingEmail)
                         .font(YonababyFont.bodyLarge)
                         .foregroundStyle(YonababyColor.ink)
-                    if let line = SettingsCatalog.verification(profile.account?.emailVerified) {
+                    if let line = ProfileCopy.verification(profile.account?.emailVerified) {
                         Text(line).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.muted).lineSpacing(4)
                     }
                     if profile.account?.hasGoogle == true {
@@ -31,43 +31,20 @@ struct SettingsAccountView: View {
                             .foregroundStyle(YonababyColor.muted)
                             .lineSpacing(4)
                     }
-                    if profile.account?.hasPassword == true {
-                        SettingsLink(L10n.settingsaccountviewParolaDegistir) {
-                            SettingsPasswordView(shell: shell)
-                        }
-                    } else if profile.account?.hasGoogle == true {
+                    if profile.account?.hasPassword == false, profile.account?.hasGoogle == true {
                         Text(SettingsCatalog.noPassword)
                             .font(YonababyFont.bodyLarge)
                             .foregroundStyle(YonababyColor.muted)
                     }
-                    if profile.account?.email?.nilIfEmpty != nil {
-                        SettingsLink(L10n.onboardingviewParolaSifirlama) {
-                            SettingsResetView(profile: profile, shell: shell)
-                        }
+                    if let request = profile.account?.deletionRequest {
+                        Text(ProfileCopy.deletionStatus(request.status))
+                            .font(YonababyFont.bodyLarge)
+                            .foregroundStyle(YonababyColor.ink)
                     }
-                    if profile.account?.hasGoogle == false, profile.account?.email?.nilIfEmpty != nil {
-                        Button(L10n.settingsaccountviewGoogleHesabiniBagla) {
-                            Task {
-                                let message = await shell.linkGoogleAccount()
-                                if let message {
-                                    profile.notice = message
-                                } else if profile.notice == SettingsCatalog.googleLinkedNotice {
-                                    _ = await profile.load()
-                                    profile.notice = SettingsCatalog.googleLinkedNotice
-                                }
-                            }
-                        }
-                        .disabled(shell.busy || profile.saving)
-                        .font(YonababyFont.bodySmall)
-                        .foregroundStyle(YonababyColor.ink)
+                    ForEach([profile.notice, shell.notice].compactMap { $0?.nilIfEmpty }, id: \.self) {
+                        Text($0).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.ink)
                     }
-                    if let notice = profile.notice?.nilIfEmpty {
-                        Text(notice).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.ink)
-                    }
-                    if let notice = shell.notice?.nilIfEmpty {
-                        Text(notice).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.ink)
-                    }
-                    deletion
+                    rows
                     if profile.showsSignOut {
                         SecondaryButton(title: L10n.settingsaccountviewCikisYap, enabled: !shell.busy && !profile.saving) {
                             Task { await shell.leave() }
@@ -81,6 +58,14 @@ struct SettingsAccountView: View {
         .background(YonababyColor.background)
         .navigationTitle(L10n.settingscatalogHesapVeGuvenlik)
         .navigationBarTitleDisplayMode(.inline)
+        .alert(L10n.settingsviewSilmeTalebi, isPresented: $profile.confirmDeletion) {
+            Button(L10n.yonababyappVazgec, role: .cancel) {}
+            Button(L10n.settingsviewTalepOlustur, role: .destructive) {
+                Task { await profile.requestDeletion() }
+            }
+        } message: {
+            Text(ProfileCopy.deletionNote)
+        }
         .sheet(isPresented: $shell.accountAuth) {
             OnboardingView(model: shell)
         }
@@ -89,21 +74,42 @@ struct SettingsAccountView: View {
         }
     }
 
-    private var deletion: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let request = profile.account?.deletionRequest {
-                Text(ProfileCopy.deletionStatus(request.status))
-                    .foregroundStyle(YonababyColor.ink)
-                if request.status == "pending" {
-                    Button(L10n.settingsaccountviewTalebiIptalEt) { Task { await profile.cancelDeletion() } }
-                        .disabled(profile.saving)
-                        .foregroundStyle(YonababyColor.accent)
+    private var rows: some View {
+        VStack(spacing: 0) {
+            if profile.account?.hasPassword == true {
+                SettingsLink(L10n.settingsaccountviewParolaDegistir) {
+                    SettingsPasswordView(shell: shell)
                 }
-            } else {
-                Button(L10n.settingsviewHesapSilmeTalebi) { profile.confirmDeletion = true }
+            }
+            if profile.account?.email?.nilIfEmpty != nil {
+                SettingsLink(L10n.onboardingviewParolaSifirlama) {
+                    SettingsResetView(profile: profile, shell: shell)
+                }
+                if profile.account?.hasGoogle == false {
+                    MenuRow(title: L10n.settingsaccountviewGoogleHesabiniBagla) { linkGoogle() }
+                        .disabled(shell.busy || profile.saving)
+                }
+            }
+            if profile.account?.deletionRequest?.status == "pending" {
+                MenuRow(title: L10n.settingsaccountviewTalebiIptalEt) { Task { await profile.cancelDeletion() } }
                     .disabled(profile.saving)
-                    .foregroundStyle(YonababyColor.ink)
+            } else if ProfileCopy.canRequestDeletion(profile.account?.deletionRequest?.status) {
+                MenuRow(title: L10n.settingsviewHesapSilmeTalebi) { profile.confirmDeletion = true }
+                    .disabled(profile.saving)
                     .accessibilityHint(L10n.settingsaccountviewHesapHemenSilinmez)
+            }
+        }
+        .settingsCard()
+    }
+
+    private func linkGoogle() {
+        Task {
+            let message = await shell.linkGoogleAccount()
+            if let message {
+                profile.notice = message
+            } else if profile.notice == SettingsCatalog.googleLinkedNotice {
+                _ = await profile.load()
+                profile.notice = SettingsCatalog.googleLinkedNotice
             }
         }
     }

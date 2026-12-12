@@ -1,5 +1,9 @@
 package com.yonababy.app.feature.notification.page
 
+import com.yonababy.app.feature.settings.page.SettingsSwitchRow
+import com.yonababy.app.feature.profile.page.SettingsCard
+import com.yonababy.core.designsystem.theme.SectionTitle
+import com.yonababy.app.ui.Ink
 import com.yonababy.core.watchface.localization.localized
 
 import androidx.compose.ui.res.stringResource
@@ -35,7 +39,7 @@ import com.yonababy.app.feature.notification.state.NotificationCenterState
 import com.yonababy.app.ui.MutedInk
 
 private val switches get() = listOf(
-    "push" to localized("notifications"),
+    "push" to localized("phone_notifications"),
     "WEEKLY_PREGNANCY" to localized("loc_inboxscreen_haftalik_gebelik"),
     "SPIRITUAL" to localized("spiritual_journey_label"),
     "CARE" to localized("loc_settingsscreens_bakim"),
@@ -60,19 +64,14 @@ fun NotificationTypeSwitches(state: NotificationCenterState, actions: Notificati
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.notification_types), style = SectionTitle, color = Ink)
         Text(stringResource(R.string.safety_account_notifications_stay), style = BodySmall, color = MutedInk)
-        switches.forEach { (type, label) ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(label, style = BodyLarge, color = MutedInk, modifier = Modifier.weight(1f))
-                Switch(checked = state.types[type] != false, colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.White,
-                    checkedTrackColor = Color(0xFF8C306D),
-                    uncheckedThumbColor =Color(0x838C306D),
-                    uncheckedTrackColor = Color(0xFFE8E2E5)
-                ),onCheckedChange = { checked ->
+        SettingsCard {
+            switches.forEach { (type, label) ->
+                SettingsSwitchRow(label, state.types[type] != false) { checked ->
                     if (type != "push" || !checked) {
                         actions.setType(type, checked)
-                        return@Switch
+                        return@SettingsSwitchRow
                     }
                     when (nextNoticeStep(Build.VERSION.SDK_INT >= 33, NotificationManagerCompat.from(context).areNotificationsEnabled(), actions.noticeAsked())) {
                         "ask" -> {
@@ -91,7 +90,7 @@ fun NotificationTypeSwitches(state: NotificationCenterState, actions: Notificati
                             actions.setType("push", true)
                         }
                     }
-                })
+                }
             }
         }
     }

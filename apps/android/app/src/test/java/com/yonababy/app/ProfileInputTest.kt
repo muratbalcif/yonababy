@@ -1,5 +1,7 @@
 package com.yonababy.app
 
+import com.yonababy.app.feature.profile.model.canRequestDeletion
+import com.yonababy.app.feature.profile.model.deletionStatusLabel
 import com.yonababy.app.feature.profile.model.displayNameError
 import com.yonababy.app.feature.profile.model.emailVerificationLabel
 import com.yonababy.app.feature.profile.model.joinProfileName
@@ -36,6 +38,14 @@ class ProfileInputTest {
         )
         assertNull(emailVerificationLabel(null))
         assertEquals("E-posta doğrulandı.", emailVerificationLabel(true))
+        assertEquals("E-posta henüz doğrulanmamış.", emailVerificationLabel(false))
+    }
+
+    @Test
+    fun deletionCanBeRequestedOnlyWithoutAnOpenRequest() {
+        assertEquals("Silme talebi bekliyor.", deletionStatusLabel("pending"))
+        listOf(null, "rejected", "cancelled").forEach { assertTrue(canRequestDeletion(it)) }
+        listOf("pending", "in_progress", "completed").forEach { assertFalse(canRequestDeletion(it)) }
     }
 
     @Test

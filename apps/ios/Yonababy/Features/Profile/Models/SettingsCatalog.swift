@@ -18,7 +18,6 @@ enum SettingsCatalog {
     static let googleLinkedNotice = L10n.settingscatalogGoogleHesabiBaglandi
     static let accountsNotMerged = L10n.settingscatalogHesaplarBirlestirilmedi
     static let preferenceIntro = L10n.settingscatalogUygulamaDiliTurkcedirAydinlikTemaKullanilirAyriDil
-    static let privacyIntro = L10n.profilemodelsHesapSilmeBirTaleptirHesapBuEkrandanSilinmez
     static let privacyPolicy = L10n.settingscatalogGizlilikPolitikasi
     static let privacyPolicyURL = "https://yonababy.com/gizlilik-politikasi"
     static let adPrivacy = L10n.settingscatalogReklamGizlilikSecenekleri
@@ -53,7 +52,7 @@ enum SettingsCatalog {
     ]
 
     static let noticeTypes = [
-        ("push", L10n.yonababyappBildirimler),
+        ("push", L10n.settingscatalogTelefonBildirimleri),
         ("WEEKLY_PREGNANCY", L10n.settingscatalogHaftalikGebelik),
         ("SPIRITUAL", L10n.homeviewManeviYolculuk),
         ("CARE", L10n.inboxviewBakim),
@@ -78,14 +77,6 @@ enum SettingsCatalog {
         (L10n.settingscatalogBildirimleriKapatabilirMiyim, L10n.settingscatalogEvetAyarlarBildirimlerBolumundenGunlukIcerikBildiriminiKapatabilir),
         (L10n.settingscatalogYonababyTibbiDanismanlikVerirMi, L10n.settingscatalogHayirYonababyBirSaglikHizmetiVeyaDiniOtorite),
     ]
-
-    static func verification(_ verified: Bool?) -> String? {
-        switch verified {
-        case true: L10n.settingscatalogEPostaDogrulandi
-        case false: L10n.settingscatalogEPostaDogrulamaAdimiBuSurumdeYokAdres
-        case nil: nil
-        }
-    }
 
     static func versionLine(_ version: String) -> String {
         let trimmed = version.trimmingCharacters(in: .whitespacesAndNewlines)

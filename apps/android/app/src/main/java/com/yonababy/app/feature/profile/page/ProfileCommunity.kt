@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,12 +25,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yonababy.app.R
 import com.yonababy.app.feature.forum.model.ForumReply
 import com.yonababy.app.feature.forum.model.ForumTopic
+import com.yonababy.app.feature.pregnancy.model.formatIsoDateTr
 import com.yonababy.app.feature.profile.state.ProfileCommunityTab
 import com.yonababy.app.feature.profile.state.ProfileCommunityUi
 import com.yonababy.app.ui.Border
@@ -148,12 +150,14 @@ private fun TabChip(label: String, selected: Boolean, modifier: Modifier, onClic
         color = if (selected) White else Fuchsia,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center,
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
             .background(if (selected) Fuchsia else FuchsiaWash)
             .clickable(onClick = onClick)
             .heightIn(min = 44.dp)
-            .padding(horizontal = 8.dp, vertical = 10.dp)
+            .wrapContentHeight()
+            .padding(horizontal = 4.dp, vertical = 10.dp)
             .semantics { role = Role.Tab },
     )
 }
@@ -218,7 +222,7 @@ private fun Meta(text: String, mark: String?) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(text, style = Caption, color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (mark != null) {
-            Text(mark, style = BadgeLabel, color = Fuchsia, modifier = Modifier.size(width = 72.dp, height = 16.dp))
+            Text(mark, style = BadgeLabel, color = Fuchsia)
         }
     }
 }
@@ -244,4 +248,4 @@ private fun preview(row: ForumReply): String = when (row.status) {
     else -> row.body
 }
 
-private fun activityDate(value: String): String = value.take(10)
+private fun activityDate(value: String): String = formatIsoDateTr(value.take(10))

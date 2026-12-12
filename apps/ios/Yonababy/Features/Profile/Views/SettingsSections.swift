@@ -16,40 +16,18 @@ struct SettingsPreferenceView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     
                     if let preferences = profile.preferences {
-                        preference(
-                            L10n.settingscatalogGelisim,
-                            preferences.growth
-                        ) {
-                            var copy = preferences
-                            copy.growth = $0
-                            return copy
+                        VStack(spacing: 0) {
+                            preference(L10n.settingscatalogGelisim, \.growth, in: preferences)
+                            preference(L10n.settingscatalogManeviIcerik, \.spirit, in: preferences)
+                            preference(L10n.inboxviewBakim, \.care, in: preferences)
+                            preference(L10n.settingscatalogAniDefteri, \.journal, in: preferences)
                         }
-                        
-                        preference(
-                            L10n.settingscatalogManeviIcerik,
-                            preferences.spirit
-                        ) {
-                            var copy = preferences
-                            copy.spirit = $0
-                            return copy
-                        }
-                        
-                        preference(
-                            L10n.inboxviewBakim,
-                            preferences.care
-                        ) {
-                            var copy = preferences
-                            copy.care = $0
-                            return copy
-                        }
-                        
-                        preference(
-                            L10n.settingscatalogAniDefteri,
-                            preferences.journal
-                        ) {
-                            var copy = preferences
-                            copy.journal = $0
-                            return copy
+                        .settingsCard()
+                        if let notice = profile.notice {
+                            Text(notice)
+                                .font(YonababyFont.bodySmall)
+                                .foregroundStyle(YonababyColor.ink)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     } else {
                         Text(
@@ -65,13 +43,6 @@ struct SettingsPreferenceView: View {
                             }
                         }
                         .foregroundStyle(YonababyColor.accent)
-                    }
-                    
-                    if let notice = profile.notice {
-                        Text(notice)
-                            .font(YonababyFont.bodySmall)
-                            .foregroundStyle(YonababyColor.ink)
-                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .frame(
@@ -99,53 +70,37 @@ struct SettingsPreferenceView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
     
-    private func preference(_ title: String, _ value: Bool, edit: @escaping (Bool) -> ProfilePreferences) -> some View {
-        SettingsToggle(title: title, value: value, enabled: !profile.saving) { next in
+    private func preference(_ title: String, _ key: WritableKeyPath<ProfilePreferences, Bool>, in preferences: ProfilePreferences) -> some View {
+        SettingsToggle(title: title, value: preferences[keyPath: key], enabled: !profile.saving) { next in
+            var copy = preferences
+            copy[keyPath: key] = next
             Task {
-                if await profile.savePreferences(edit(next)) {
+                if await profile.savePreferences(copy) {
                     await shell.reloadHome()
                 }
             }
         }
     }
 }
+
 struct SettingsPrivacyView: View {
-    @Bindable var profile: ProfileViewModel
     @Bindable var shell: AppModel
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(SettingsCatalog.privacyIntro)
-                    .font(YonababyFont.bodyLarge)
-                    .foregroundStyle(YonababyColor.muted)
-                    .lineSpacing(4)
+            VStack(spacing: 0) {
                 if let url = SettingsCatalog.httpsPolicyURL(SettingsCatalog.privacyPolicyURL) {
-                    Link(destination: url) {
-                        settingsRow(SettingsCatalog.privacyPolicy)
-                    }
+                    Link(destination: url) { menuLabel(SettingsCatalog.privacyPolicy) }
                 }
                 if shell.ads.privacyOptions {
-                    Button {
+                    MenuRow(title: SettingsCatalog.adPrivacy) {
                         Task { await shell.ads.showPrivacyOptions() }
-                    } label: {
-                        settingsRow(SettingsCatalog.adPrivacy)
-                    }
-                    .buttonStyle(.plain)
-                }
-                if profile.isGuest == false {
-                    Button(L10n.settingsviewHesapSilmeTalebi) { profile.confirmDeletion = true }
-                        .disabled(profile.saving)
-                        .foregroundStyle(YonababyColor.ink)
-                        .accessibilityHint(L10n.settingsaccountviewHesapHemenSilinmez)
-                    if let request = profile.account?.deletionRequest {
-                        Text(ProfileCopy.deletionStatus(request.status))
-                            .foregroundStyle(YonababyColor.ink)
                     }
                 }
             }
+            .settingsCard()
             .padding(.horizontal, 20)
-            .padding(.vertical, 8)
+            .padding(.vertical, 12)
         }
         .background(YonababyColor.background)
         .navigationTitle(L10n.settingscatalogGizlilik)
@@ -213,47 +168,31 @@ struct SettingsSupportView: View {
 
 struct SettingsAboutView: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(SettingsCatalog.aboutName)
-                .font(YonababyFont.bodyLarge)
-                .foregroundStyle(YonababyColor.ink)
-            Text(SettingsCatalog.versionLine(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
-                .font(YonababyFont.bodyLarge)
-                .foregroundStyle(YonababyColor.muted)
-            Text(SettingsCatalog.aboutDisclaimer)
-                .font(YonababyFont.bodyLarge)
-                .foregroundStyle(YonababyColor.muted)
-                .lineSpacing(4)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(SettingsCatalog.aboutName)
+                    .font(YonababyFont.bodyLarge)
+                    .foregroundStyle(YonababyColor.ink)
+                Text(SettingsCatalog.versionLine(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
+                    .font(YonababyFont.bodyLarge)
+                    .foregroundStyle(YonababyColor.muted)
+                Text(SettingsCatalog.aboutDisclaimer)
+                    .font(YonababyFont.bodyLarge)
+                    .foregroundStyle(YonababyColor.muted)
+                    .lineSpacing(4)
             #if DEBUG
-            Button(L10n.settingssectionsTestHatasiGonder) { CrashlyticsDebug.sendNonFatal() }
-                .buttonStyle(.plain)
-            Button(L10n.settingssectionsTestCokmesi) { CrashlyticsDebug.crash() }
-                .buttonStyle(.plain)
+                Button(L10n.settingssectionsTestHatasiGonder) { CrashlyticsDebug.sendNonFatal() }
+                    .buttonStyle(.plain)
+                Button(L10n.settingssectionsTestCokmesi) { CrashlyticsDebug.crash() }
+                    .buttonStyle(.plain)
             #endif
-            Spacer()
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(YonababyColor.background)
         .navigationTitle(L10n.settingscatalogHakkinda)
         .navigationBarTitleDisplayMode(.inline)
     }
-}
-
-private func settingsRow(_ title: String) -> some View {
-    HStack {
-        Text(title)
-            .font(YonababyFont.cardTitle)
-            .foregroundStyle(YonababyColor.ink)
-        Spacer()
-        Text(L10n.commonDisclosure)
-            .font(.system(size: 18))
-            .foregroundStyle(YonababyColor.deepFuchsia)
-    }
-    .padding(16)
-    .frame(maxWidth: .infinity)
-    .background(YonababyColor.white)
-    .clipShape(RoundedRectangle(cornerRadius: 16))
-    .overlay(RoundedRectangle(cornerRadius: 16).stroke(YonababyColor.border, lineWidth: 1))
 }

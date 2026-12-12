@@ -82,7 +82,7 @@ fun MenuRow(label: String, enabled: Boolean = true, onClick: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(label, color = if (enabled) Ink else MutedInk, style = Body, textAlign = TextAlign.Start)
+            Text(label, color = if (enabled) Ink else MutedInk, style = Body, textAlign = TextAlign.Start, modifier = Modifier.weight(1f))
             Text("›", color = DeepFuchsia, style = RowChevron, textAlign = TextAlign.End)
         }
             HorizontalDivider(color =  Color(0xFFDEDEDE))

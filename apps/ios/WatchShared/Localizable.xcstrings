@@ -1,9 +1,6 @@
 {
   "sourceLanguage" : "tr",
   "strings" : {
-    "%lld" : {
-
-    },
     "apiclient.adres_kurulamadi" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7974,7 +7971,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hesap silme bir taleptir; hesap bu ekrandan silinmez."
+            "value" : "Talebin kaydedilir, hesabın hemen silinmez. Talep beklerken iptal edebilirsin."
           }
         }
       }
@@ -8111,13 +8108,13 @@
         }
       }
     },
-    "profileview.google_hesabi_bagli" : {
+    "profileview.gebelik_yolculugunu_esinle_paylas" : {
       "extractionState" : "manual",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google hesabı bağlı"
+            "value" : "Gebelik yolculuğunu eşinle paylaş."
           }
         }
       }
@@ -8129,17 +8126,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@. hafta · %2$@. trimester"
-          }
-        }
-      }
-    },
-    "profileview.hesabin_aktif" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hesabın aktif"
           }
         }
       }
@@ -8173,17 +8159,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Profil alınamadı."
-          }
-        }
-      }
-    },
-    "profileview.profil_gorseli_yuklenmez_varsayilan_gorsel_kullanilir" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Profil görseli yüklenmez. Varsayılan görsel kullanılır."
           }
         }
       }
@@ -8430,28 +8405,6 @@
         }
       }
     },
-    "settingscatalog.e_posta_dogrulama_adimi_bu_surumde_yok_adres" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "E-posta doğrulama adımı bu sürümde yok. Adres değiştirilmez."
-          }
-        }
-      }
-    },
-    "settingscatalog.e_posta_dogrulandi" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "E-posta doğrulandı."
-          }
-        }
-      }
-    },
     "settingscatalog.e_posta_kayitli_degil" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8513,7 +8466,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Evet. Profil ekranındaki Gebelik bilgileri bölümünden mevcut gebelik bilgilerini düzenleyebilirsin."
+            "value" : "Evet. Ayarlar > Yolculuğum bölümündeki gebelik kartından bilgilerini düzenleyebilirsin."
           }
         }
       }
@@ -8579,7 +8532,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gebelik haftası, uygulamaya girdiğin gebelik tarihine göre hesaplanır. Hafta ve gün bilgisi ana ekranda ve profilindeki gebelik kartında gösterilir."
+            "value" : "Gebelik haftası, uygulamaya girdiğin gebelik tarihine göre hesaplanır. Hafta ve gün bilgisi ana ekranda ve Ayarlar > Yolculuğum bölümündeki gebelik kartında gösterilir."
           }
         }
       }
@@ -8656,7 +8609,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google ile giriş bu hesapta kayıtlı. Ayırma işlemi yok."
+            "value" : "Google ile giriş bu hesaba bağlı."
           }
         }
       }
@@ -8788,7 +8741,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "İstek, kayıtlı adres için aynı genel yanıtı verir. E-posta göndericisi yoksa bağlantı iletilmez."
+            "value" : "Parolanı yenilemen için bu adrese bir bağlantı isteyebilirsin."
           }
         }
       }
@@ -8876,7 +8829,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Misafir oturumu açık. E-posta, parola, Google veya Apple kaydı bu oturumda yok."
+            "value" : "Misafir olarak devam ediyorsun. Hesap oluşturursan bu cihazdaki kayıtların hesabına bağlanır."
           }
         }
       }
@@ -8931,7 +8884,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sağlık hizmeti veya dinî otorite değildir."
+            "value" : "yonababy bir sağlık hizmeti veya dinî otorite değildir. Uygulamadaki bilgiler profesyonel sağlık hizmetinin yerine geçmez."
           }
         }
       }
@@ -8953,7 +8906,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tahmini doğum tarihi, gebelik bilgilerindeki tarihten hesaplanır ve profilindeki gebelik yolculuğu kartında gösterilir."
+            "value" : "Tahmini doğum tarihi, gebelik bilgilerindeki tarihten hesaplanır ve Ayarlar > Yolculuğum bölümündeki gebelik kartında gösterilir."
           }
         }
       }
@@ -8980,13 +8933,24 @@
         }
       }
     },
+    "settingscatalog.telefon_bildirimleri" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefon bildirimleri"
+          }
+        }
+      }
+    },
     "settingscatalog.uygulama_dili_turkcedir_aydinlik_tema_kullanilir_ayri_dil" : {
       "extractionState" : "manual",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uygulama dili Türkçedir. Aydınlık tema kullanılır. Ayrı dil veya tema seçeneği yoktur."
+            "value" : "Görmek istediğin içerikleri seç."
           }
         }
       }
@@ -8997,7 +8961,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uygulama izni ile kayıtlı tercih ayrıdır. Sessiz saat 22:00–08:00 arasındadır."
+            "value" : "Bildirim almak için telefonunun bildirim izni de açık olmalıdır. Sessiz saatler 22.00–08.00 arasıdır."
           }
         }
       }
@@ -9079,13 +9043,35 @@
         }
       }
     },
-    "settingsnoticeview.saat_ss_dd" : {
+    "settingsnoticeview.bildirim_saati" : {
       "extractionState" : "manual",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saat (SS:dd)"
+            "value" : "Bildirim saati"
+          }
+        }
+      }
+    },
+    "settingsnoticeview.bildirim_turleri" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildirim türleri"
+          }
+        }
+      }
+    },
+    "settingsnoticeview.gunluk_bildirim" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Günlük bildirim"
           }
         }
       }
@@ -9178,17 +9164,6 @@
         }
       }
     },
-    "settingsview.bildirim_tercihleri" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bildirim tercihleri"
-          }
-        }
-      }
-    },
     "settingsview.dogum_kaydi" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9240,17 +9215,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gebelik tarihini ekleyerek haftanı ve tahmini doğum tarihini görebilirsin."
-          }
-        }
-      }
-    },
-    "settingsview.gizlilik_ve_guvenlik" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gizlilik ve güvenlik"
           }
         }
       }
@@ -9339,17 +9303,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Talep oluştur"
-          }
-        }
-      }
-    },
-    "settingsview.toplulugum" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Topluluğum"
           }
         }
       }

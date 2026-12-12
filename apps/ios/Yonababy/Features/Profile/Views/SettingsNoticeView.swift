@@ -5,7 +5,7 @@ struct SettingsNoticeView: View {
     @Bindable var shell: AppModel
     @State private var preference = NoticePreference()
     @State private var categories: [String: Bool] = [:]
-    @State private var time = "09:00"
+    @State private var time = NoticeClock.date("09:00")
     @State private var unread = 0
     @State private var loaded = false
     @State private var error: String?
@@ -28,40 +28,42 @@ struct SettingsNoticeView: View {
                         shell.inboxOpen = true
                     }
 
-                    SettingsToggle(
-                        title: SettingsCatalog.dailyReadings,
-                        value: preference.enabled,
-                        enabled: loaded && !shell.busy
-                    ) { checked in
-                        Task { await saveDaily(checked, time) }
-                    }
-
-                    TextField(
-                        L10n.settingsnoticeviewSaatSsDd,
-                        text: $time
-                    )
-                    .yonababyField()
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-
-                    SecondaryButton(
-                        title: SettingsCatalog.saveNoticeTime,
-                        enabled: loaded && preference.enabled && !shell.busy
-                    ) {
-                        Task { await saveDaily(true, time) }
-                    }
-
-                    ForEach(SettingsCatalog.dailyCategories, id: \.0) { item in
+                    heading(SettingsCatalog.dailyReadings)
+                    VStack(spacing: 0) {
                         SettingsToggle(
-                            title: item.1,
-                            value: categories[item.0] != false,
+                            title: L10n.settingsnoticeviewGunlukBildirim,
+                            value: preference.enabled,
                             enabled: loaded && !shell.busy
                         ) { checked in
-                            Task {
-                                await saveCategory(item.0, checked)
+                            Task { await saveDaily(checked, preference.time) }
+                        }
+                        DatePicker(L10n.settingsnoticeviewBildirimSaati, selection: $time, displayedComponents: .hourAndMinute)
+                            .font(YonababyFont.body)
+                            .foregroundStyle(YonababyColor.ink)
+                            .tint(YonababyColor.accent)
+                            .environment(\.locale, L10n.locale)
+                            .disabled(!loaded || !preference.enabled || shell.busy)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 10)
+                        if loaded, preference.enabled, NoticeClock.text(time) != preference.time {
+                            SecondaryButton(title: SettingsCatalog.saveNoticeTime, enabled: !shell.busy) {
+                                Task { await saveDaily(true, NoticeClock.text(time)) }
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 12)
+                        }
+                        Rectangle().fill(YonababyColor.divider).frame(height: 1)
+                        ForEach(SettingsCatalog.dailyCategories, id: \.0) { item in
+                            SettingsToggle(
+                                title: item.1,
+                                value: categories[item.0] != false,
+                                enabled: loaded && !shell.busy
+                            ) { checked in
+                                Task { await saveCategory(item.0, checked) }
                             }
                         }
                     }
+                    .settingsCard()
 
                     Text(SettingsCatalog.categoryNote)
                         .font(YonababyFont.bodySmall)
@@ -69,23 +71,25 @@ struct SettingsNoticeView: View {
                         .lineSpacing(4)
                         .fixedSize(horizontal: false, vertical: true)
 
+                    heading(L10n.settingsnoticeviewBildirimTurleri)
                     Text(SettingsCatalog.noticeSafety)
                         .font(YonababyFont.bodySmall)
                         .foregroundStyle(YonababyColor.muted)
                         .lineSpacing(4)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    ForEach(SettingsCatalog.noticeTypes, id: \.0) { item in
-                        SettingsToggle(
-                            title: item.1,
-                            value: noticeOn(item.0),
-                            enabled: loaded && !shell.busy
-                        ) { checked in
-                            Task {
-                                await saveType(item.0, checked)
+                    VStack(spacing: 0) {
+                        ForEach(SettingsCatalog.noticeTypes, id: \.0) { item in
+                            SettingsToggle(
+                                title: item.1,
+                                value: noticeOn(item.0),
+                                enabled: loaded && !shell.busy
+                            ) { checked in
+                                Task { await saveType(item.0, checked) }
                             }
                         }
                     }
+                    .settingsCard()
 
                     Button(
                         L10n.settingsnoticeviewSistemBildirimIzni
@@ -131,6 +135,13 @@ struct SettingsNoticeView: View {
         }
     }
 
+    private func heading(_ title: String) -> some View {
+        Text(title)
+            .font(YonababyFont.sectionTitle)
+            .foregroundStyle(YonababyColor.ink)
+            .padding(.top, 8)
+            .accessibilityAddTraits(.isHeader)
+    }
 
     private func noticeOn(_ type: String) -> Bool {
         if type == "push" { return preference.pushEnabled }
@@ -142,7 +153,7 @@ struct SettingsNoticeView: View {
             let loadedPreference = try await shell.settings.preferences()
             let loadedCategories = try await shell.settings.categories()
             preference = loadedPreference
-            time = loadedPreference.time
+            time = NoticeClock.date(loadedPreference.time)
             categories = loadedCategories.categories
             unread = (try? await shell.settings.unreadCount()) ?? unread
             loaded = true
@@ -155,7 +166,7 @@ struct SettingsNoticeView: View {
     private func saveDaily(_ enabled: Bool, _ clock: String) async {
         do {
             preference = try await shell.settings.saveDaily(enabled: enabled, time: clock)
-            time = preference.time
+            time = NoticeClock.date(preference.time)
             error = nil
         } catch {
             self.error = ProfileCopy.message(error)
@@ -185,5 +196,19 @@ struct SettingsNoticeView: View {
         } catch {
             self.error = ProfileCopy.message(error)
         }
+    }
+}
+
+/// Sunucudaki "SS:dd" metni ile saat seçicinin `Date` değeri arasında çevirir.
+enum NoticeClock {
+    static func date(_ text: String) -> Date {
+        let parts = text.split(separator: ":").compactMap { Int($0) }
+        let hour = parts.first ?? 9, minute = parts.count > 1 ? parts[1] : 0
+        return Calendar.current.date(bySettingHour: hour, minute: minute, second: 0, of: .now) ?? .now
+    }
+
+    static func text(_ date: Date) -> String {
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+        return String(format: "%02d:%02d", parts.hour ?? 9, parts.minute ?? 0)
     }
 }

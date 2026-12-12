@@ -417,7 +417,6 @@ private fun ShellRoutes(
             model::openPrivacy,
             model::openSupport,
             model::openAbout,
-            onCouple = model::openCouple,
             onPregnancy = model::openPregnancyDates,
             onStory = model::openStory,
             onHospitalBag = { model.openHospitalBag() },
@@ -430,11 +429,6 @@ private fun ShellRoutes(
                 model.openSpirit()
             },
             onEdit = model::openProfileEdit,
-            onDeletion = model::openDeletion,
-            onCommunity = { tab ->
-                LaunchInbox.communityTab = tab
-                model.openProfile()
-            },
         )
         Route.Account -> AccountRoute(
             state,
@@ -461,8 +455,6 @@ private fun ShellRoutes(
         ) { link -> openNotice(link, model, logger, analytics) }
         Route.AppPreferences -> ContentPreferencesRoute(state)
         Route.Privacy -> PrivacyScreen(
-            state.role == "guest",
-            model::openDeletion,
             onAdChoices,
             measurement,
             onMeasurement,

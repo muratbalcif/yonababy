@@ -4,7 +4,9 @@ import com.yonababy.core.watchface.localization.localized
 
 import androidx.compose.ui.res.stringResource
 import com.yonababy.app.R
+import com.yonababy.core.designsystem.theme.Body
 import com.yonababy.core.designsystem.theme.ScreenTitle
+import com.yonababy.core.designsystem.theme.SectionTitle
 import com.yonababy.core.designsystem.theme.BodyLarge
 import com.yonababy.core.designsystem.theme.BodySmall
 import com.yonababy.core.designsystem.theme.ButtonLabel
@@ -19,6 +21,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import java.util.Locale
 import com.yonababy.app.feature.settings.model.privacyPolicyHttpsUrl
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -34,10 +37,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -55,6 +65,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.core.app.NotificationManagerCompat
 import com.yonababy.app.feature.notification.model.nextNoticeStep
 import com.yonababy.app.feature.notification.page.NoticeOsNote
@@ -75,7 +86,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yonababy.app.feature.birth.page.BirthDialog
 import com.yonababy.app.feature.pregnancy.viewmodel.PregnancyViewModel
 import com.yonababy.app.feature.profile.page.ProfileSettingsMenus
-import com.yonababy.app.feature.profile.state.ProfileCommunityTab
+import com.yonababy.app.feature.profile.page.SettingsCard
 
 @Composable
 fun SettingsHomeScreen(
@@ -86,7 +97,6 @@ fun SettingsHomeScreen(
     onPrivacy: () -> Unit,
     onSupport: () -> Unit,
     onAbout: () -> Unit,
-    onCouple: () -> Unit,
     onPregnancy: () -> Unit,
     onStory: () -> Unit,
     onHospitalBag: () -> Unit,
@@ -95,8 +105,6 @@ fun SettingsHomeScreen(
     onJournal: () -> Unit,
     onFavorites: () -> Unit,
     onEdit: () -> Unit,
-    onDeletion: () -> Unit,
-    onCommunity: (ProfileCommunityTab) -> Unit,
 ) {
     val pregnancyModel: PregnancyViewModel = hiltViewModel()
     val birth by pregnancyModel.birth.collectAsStateWithLifecycle()
@@ -110,7 +118,6 @@ fun SettingsHomeScreen(
     ) {
         ProfileSettingsMenus(
             state = state,
-            onCouple = onCouple,
             onPregnancy = onPregnancy,
             onStory = onStory,
             onBirth = { pregnancyModel.openBirth(false) },
@@ -126,8 +133,6 @@ fun SettingsHomeScreen(
             onAccount = onAccount,
             onSupport = onSupport,
             onAbout = onAbout,
-            onDeletion = onDeletion,
-            onCommunity = onCommunity,
         )
         if (!isKeyboardVisible()) BannerAd()
     }
@@ -188,27 +193,26 @@ fun AccountScreen(
                     color = MutedInk
                 )
             }
-            if (state.hasPassword) {
-                MenuRow(stringResource(R.string.change_password), enabled = !state.busy, onClick = onPassword)
-            } else if (state.hasGoogle) {
+            if (!state.hasPassword && state.hasGoogle) {
                 Text(stringResource(R.string.account_has_no_password), style = BodyLarge, color = MutedInk)
-            }
-            if (!state.email.isNullOrBlank()) {
-                MenuRow(stringResource(R.string.password_reset), enabled = !state.busy, onClick = onPasswordReset)
-            }
-            if (state.emailVerified == false) {
-                MenuRow(
-                    stringResource(R.string.send_verification_email_again),
-                    enabled = !state.busy,
-                    onClick = onVerify
-                )
-            }
-            if (!state.hasGoogle && !state.email.isNullOrBlank()) {
-                MenuRow(stringResource(R.string.link_google_account), enabled = !state.busy, onClick = onLinkGoogle)
             }
             state.notice?.let { Text(it, style = BodyLarge, color = Ink) }
             state.error?.let { Text(it, style = BodyLarge, color = ErrorRed) }
-            MenuRow(stringResource(R.string.account_deletion_request), onClick = onDeletion)
+            SettingsCard {
+                if (state.hasPassword) {
+                    MenuRow(stringResource(R.string.change_password), enabled = !state.busy, onClick = onPassword)
+                }
+                if (!state.email.isNullOrBlank()) {
+                    MenuRow(stringResource(R.string.password_reset), enabled = !state.busy, onClick = onPasswordReset)
+                }
+                if (state.emailVerified == false) {
+                    MenuRow(stringResource(R.string.send_verification_email_again), enabled = !state.busy, onClick = onVerify)
+                }
+                if (!state.hasGoogle && !state.email.isNullOrBlank()) {
+                    MenuRow(stringResource(R.string.link_google_account), enabled = !state.busy, onClick = onLinkGoogle)
+                }
+                MenuRow(stringResource(R.string.account_deletion_request), onClick = onDeletion)
+            }
             if (showsSignOut(state.role)) {
                 SecondaryButton(stringResource(R.string.sign_out), enabled = !state.busy, onClick = onSignOut)
             }
@@ -310,7 +314,7 @@ fun NotificationSettingsScreen(
     types: @Composable () -> Unit,
 ) {
     var notify by rememberSaveable { mutableStateOf(state.dailyNotify) }
-    var time by rememberSaveable { mutableStateOf(state.dailyTime) }
+    var pickTime by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.dailyNotify) { notify = state.dailyNotify }
     var asked by remember { mutableStateOf(noticeAsked()) }
     val context = LocalContext.current
@@ -329,10 +333,10 @@ fun NotificationSettingsScreen(
             asked = true
             if (granted) {
                 notify = true
-                onDailyNotification(true, time)
+                onDailyNotification(true, state.dailyTime)
             } else {
                 notify = false
-                onDailyNotification(false, time)
+                onDailyNotification(false, state.dailyTime)
             }
         }
     Column(
@@ -346,97 +350,50 @@ fun NotificationSettingsScreen(
             stringResource(R.string.app_permission_saved_preference_separate_quiet), style = BodyLarge,
             color = MutedInk
         )
-        /* SecondaryButton(
-             if (savingToken) "Kaydediliyor…" else "Cihaz jetonunu kaydet",
-             enabled = !savingToken,
-             onClick = onSaveToken,
-         )
-         tokenNote?.let { Text(it, color = Ink, fontSize = 16.sp) }
-         tokenError?.let { Text(it, color = ErrorRed, fontSize = 16.sp) }*/
         NoticeOsNote(asked)
         SecondaryButton(
             if (unreadCount > 0) localized("loc_settingsscreens_gelen_bildirimler", unreadCount) else localized("loc_settingsscreens_gelen_bildirimler_2"),
             onClick = onInbox
         )
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                stringResource(R.string.daily_readings), style = BodyLarge,
-                color = MutedInk,
-                modifier = Modifier.weight(1f)
-            )
-            Switch(
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.White,
-                    checkedTrackColor = Color(0xFF8C306D),
-                    uncheckedThumbColor = Color(0x838C306D),
-                    uncheckedTrackColor = Color(0xFFE8E2E5)
-                ), checked = notify, onCheckedChange = { checked ->
-                    if (!checked) {
-                        notify = false
-                        onDailyNotification(false, time)
-                        return@Switch
+        Text(stringResource(R.string.daily_readings), style = SectionTitle, color = Ink)
+        SettingsCard {
+            SettingsSwitchRow(stringResource(R.string.daily_notice), notify) { checked ->
+                if (!checked) {
+                    notify = false
+                    onDailyNotification(false, state.dailyTime)
+                    return@SettingsSwitchRow
+                }
+                when (nextNoticeStep(
+                    Build.VERSION.SDK_INT >= 33,
+                    NotificationManagerCompat.from(context).areNotificationsEnabled(),
+                    asked
+                )) {
+                    "ask" -> {
+                        asked = true
+                        onMarkAsked()
+                        permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
-                    when (nextNoticeStep(
-                        Build.VERSION.SDK_INT >= 33,
-                        NotificationManagerCompat.from(context).areNotificationsEnabled(),
-                        asked
-                    )) {
-                        "ask" -> {
-                            asked = true
-                            onMarkAsked()
-                            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        }
 
-                        "settings" -> context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                        })
+                    "settings" -> context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    })
 
-                        else -> {
-                            notify = true
-                            onDailyNotification(true, time)
-                        }
+                    else -> {
+                        notify = true
+                        onDailyNotification(true, state.dailyTime)
                     }
-                })
-        }
-        OutlinedTextField(
-            time,
-            { time = it },
-            Modifier
-                .fillMaxWidth()
-                .aboveKeyboard(),
-            label = { Text(stringResource(R.string.time_hh_mm)) },
-            singleLine = true
-        )
-        SecondaryButton(
-            stringResource(R.string.save_notification_time),
-            enabled = !state.busy && notify
-        ) { onDailyNotification(true, time) }
-        dailyUserCategories.forEach { category ->
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    dailyCategoryLabel(category), style = BodyLarge,
-                    color = MutedInk,
-                    modifier = Modifier.weight(1f)
-                )
-                Switch(
-                    checked = state.dailyCategories[category] != false,
-                    onCheckedChange = { onDailyCategory(category, it) },
+                }
+            }
+            MenuRow(
+                stringResource(R.string.notification_time, state.dailyTime),
+                enabled = !state.busy && notify,
+            ) { pickTime = true }
+            dailyUserCategories.forEach { category ->
+                SettingsSwitchRow(
+                    dailyCategoryLabel(category),
+                    state.dailyCategories[category] != false,
                     enabled = !state.busy,
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = Color(0xFF8C306D),
-                        uncheckedThumbColor = Color(0x838C306D),
-                        uncheckedTrackColor = Color(0xFFE8E2E5)
-                    ),
-                )
+                ) { onDailyCategory(category, it) }
             }
         }
         Text(
@@ -447,9 +404,31 @@ fun NotificationSettingsScreen(
         SecondaryButton(stringResource(R.string.personal_reminders), onClick = onReminders)
         state.error?.let { Text(it, style = BodyLarge, color = ErrorRed) }
         if (!isKeyboardVisible()) BannerAd()
-
-
     }
+    if (pickTime) {
+        NoticeTimeDialog(state.dailyTime, onDismiss = { pickTime = false }) {
+            pickTime = false
+            onDailyNotification(true, it)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NoticeTimeDialog(time: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    val parts = time.split(":").map { it.toIntOrNull() }
+    val clock = rememberTimePickerState(parts.getOrNull(0) ?: 9, parts.getOrNull(1) ?: 0, is24Hour = true)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color.White,
+        text = { TimePicker(clock) },
+        confirmButton = {
+            TextButton(onClick = { onPick("%02d:%02d".format(Locale.ROOT, clock.hour, clock.minute)) }) {
+                Text(stringResource(R.string.common_save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
+    )
 }
 
 @Composable
@@ -468,45 +447,45 @@ fun AppPreferencesScreen(
             stringResource(R.string.app_language_turkish_light_theme_used), style = BodyLarge,
             color = MutedInk
         )
-        preferenceRow(localized("loc_settingsscreens_gelisim"), state.preferences.growth, state.busy) {
-            onPreference(
-                "growth",
-                it
-            )
+        SettingsCard {
+            listOf(
+                Triple("growth", "loc_settingsscreens_gelisim", state.preferences.growth),
+                Triple("spirit", "loc_settingsscreens_manevi_icerik", state.preferences.spirit),
+                Triple("care", "loc_settingsscreens_bakim", state.preferences.care),
+                Triple("journal", "memory_book", state.preferences.journal),
+            ).forEach { (key, label, checked) ->
+                SettingsSwitchRow(localized(label), checked, enabled = !state.busy) { onPreference(key, it) }
+            }
         }
-        preferenceRow(
-            localized("loc_settingsscreens_manevi_icerik"),
-            state.preferences.spirit,
-            state.busy
-        ) { onPreference("spirit", it) }
-        preferenceRow(localized("loc_settingsscreens_bakim"), state.preferences.care, state.busy) { onPreference("care", it) }
-        preferenceRow(
-            localized("memory_book"),
-            state.preferences.journal,
-            state.busy
-        ) { onPreference("journal", it) }
         state.error?.let { Text(it, style = BodyLarge, color = ErrorRed) }
         if (!isKeyboardVisible()) BannerAd()
     }
 }
 
 @Composable
-private fun preferenceRow(
+internal fun SettingsSwitchRow(
     label: String,
     checked: Boolean,
-    busy: Boolean,
-    onChange: (Boolean) -> Unit
+    enabled: Boolean = true,
+    note: String? = null,
+    onChange: (Boolean) -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        Modifier
+            .fillMaxWidth()
+            .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, style = BodyLarge, color = MutedInk, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(label, style = Body, color = Ink)
+            note?.let { Text(it, style = BodySmall, color = MutedInk) }
+        }
         Switch(
             checked = checked,
-            onCheckedChange = onChange,
-            enabled = !busy,
+            onCheckedChange = null,
+            enabled = enabled,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
                 checkedTrackColor = Color(0xFF8C306D),
@@ -515,12 +494,11 @@ private fun preferenceRow(
             )
         )
     }
+    HorizontalDivider(color = Color(0xFFDEDEDE))
 }
 
 @Composable
 fun PrivacyScreen(
-    guest: Boolean,
-    onDeletion: () -> Unit,
     onAdChoices: (() -> Unit)? = null,
     measurement: Boolean = false,
     onMeasurement: (Boolean) -> Unit = {},
@@ -530,46 +508,25 @@ fun PrivacyScreen(
     Column(
         Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            stringResource(R.string.deleting_account_request_account_not_deleted), style = BodyLarge,
-            color = MutedInk
-        )
-        if (policyUrl != null) {
-            MenuRow(stringResource(R.string.privacy_policy)) {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(policyUrl)))
+        SettingsCard {
+            if (policyUrl != null) {
+                MenuRow(stringResource(R.string.privacy_policy)) {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(policyUrl)))
+                }
             }
-        }
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.usage_measurement), style = BodyLarge, color = MutedInk)
-                Text(
-                    stringResource(R.string.stays_off_until_turn_then_screen), style = BodySmall,
-                    color = MutedInk,
-                )
+            if (onAdChoices != null) {
+                MenuRow(stringResource(R.string.ad_privacy_choices), onClick = onAdChoices)
             }
-            Switch(
-                checked = measurement,
-                onCheckedChange = onMeasurement,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.White,
-                    checkedTrackColor = Color(0xFF8C306D),
-                    uncheckedThumbColor = Color(0x838C306D),
-                    uncheckedTrackColor = Color(0xFFE8E2E5)
-                )
+            SettingsSwitchRow(
+                stringResource(R.string.usage_measurement),
+                measurement,
+                note = stringResource(R.string.stays_off_until_turn_then_screen),
+                onChange = onMeasurement,
             )
-        }
-        if (onAdChoices != null) {
-            MenuRow(stringResource(R.string.ad_privacy_choices), onClick = onAdChoices)
-        }
-        if (!guest) {
-            MenuRow(stringResource(R.string.account_deletion_request), onClick = onDeletion)
         }
     }
 }
@@ -670,6 +627,7 @@ fun AboutScreen() {
     Column(
         Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
