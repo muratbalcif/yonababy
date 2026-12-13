@@ -221,6 +221,8 @@ export interface ForumDb {
   findReportById(id: string): Promise<ForumReportRow | null>;
   insertReport(row: ForumReportRow): Promise<ForumReportRow>;
   saveReport(row: ForumReportRow): Promise<ForumReportRow>;
+  /** Silinen içeriğin bekleyen şikâyetlerini kapatır. Konuda o konunun yorumlarına ait şikâyetler de kapanır. */
+  resolveTargetReports(targetType: 'topic' | 'reply', targetId: string): Promise<number>;
   listReports(page: number, limit: number): Promise<{ rows: ForumReportRow[]; hasMore: boolean }>;
   listRepliesByStatus(status: string, page: number, limit: number): Promise<{ rows: ForumReplyRow[]; hasMore: boolean }>;
   listAudits(prefix: string): Promise<Array<{ actorId: string; action: string; targetType: string; targetId: string; note: string; createdAt: string }>>;

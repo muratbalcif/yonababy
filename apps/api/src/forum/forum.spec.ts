@@ -357,6 +357,41 @@ describe('forum reply threads', () => {
   });
 });
 
+describe('forum admin delete', () => {
+  it('deletes a reply and a topic only with forum.delete, for every author, and closes their reports', async () => {
+    const { forum, moderation, db } = harness();
+    db.grants.set('cleaner', ['forum.delete']);
+    await forum.saveNickname('member', 'Defne');
+    await forum.saveNickname('other', 'Ali');
+    const topic = await forum.createTopic('member', 'cat-open', 'Silinecek konu', 'Govde', now);
+    const first = await forum.createReply('other', topic.id, 'Yorum 1', later);
+    const second = await forum.createReply('other', topic.id, 'Yorum 2', later);
+    await forum.report('member', 'reply', first.id, 'spam', '');
+    await forum.report('member', 'reply', second.id, 'spam', '');
+    await forum.report('other', 'topic', topic.id, 'spam', '');
+
+    expect((await code(moderation.deleteReply('mod', first.id))).code).toBe('forbidden');
+    expect((await code(moderation.deleteTopic('mod', topic.id))).code).toBe('forbidden');
+    expect((await code(moderation.hideTopic('cleaner', topic.id))).code).toBe('forbidden');
+
+    expect(await moderation.deleteReply('cleaner', first.id, 'uygunsuz')).toEqual({ status: 'deleted', closedReports: 1 });
+    expect(db.topics[0]?.replyCount).toBe(1);
+    expect((await forum.topic('guest', topic.id)).replies.map((row) => row.id)).toEqual([second.id]);
+    expect((await code(moderation.restoreReply('mod', first.id))).code).toBe('forum_not_found');
+
+    await moderation.hideTopic('mod', topic.id);
+    expect(await moderation.deleteTopic('cleaner', topic.id)).toEqual({ status: 'deleted', closedReports: 2 });
+    expect((await code(forum.topic('member', topic.id))).code).toBe('forum_not_found');
+    expect((await moderation.catalog('cleaner', {}, now)).items).toEqual([]);
+    expect((await code(moderation.deleteTopic('cleaner', topic.id))).code).toBe('forum_not_found');
+    expect((await moderation.board('cleaner', now)).openReports).toBe(0);
+    expect(db.audits.filter((row) => row.action.endsWith('_deleted')).map((row) => [row.action, row.actorId, row.note])).toEqual([
+      ['forum_reply_deleted', 'cleaner', 'deleted;reason=uygunsuz'],
+      ['forum_topic_deleted', 'cleaner', 'deleted'],
+    ]);
+  });
+});
+
 describe('forum admin catalog', () => {
   it('lists a topic with visible replies and drops a hidden reply from the public count', async () => {
     const { forum, moderation, db } = harness();

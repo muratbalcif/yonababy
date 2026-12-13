@@ -115,7 +115,7 @@ export function WeekSizeEditor({ week, permissions }: { week: number; permission
 
   return (
     <section className="stack" id="boy-kilo">
-      <h2>Boy ve kilo</h2>
+      <h2>Boy ve ağırlık</h2>
       <p>
         Durum: {statusLabel(status, !detail?.current)}
         {published ? ` · Yayında: ${published.lengthValue} cm${published.weightValue === null ? '' : `, ${published.weightValue} g`}` : ' · Yayında ölçü yok'}
@@ -130,38 +130,38 @@ export function WeekSizeEditor({ week, permissions }: { week: number; permission
           ))}
         </select>
       </label>
-      <label>Kilo (gram, isteğe bağlı)<input type="number" min="0.01" max="10000" step="0.01" value={form.weight} disabled={!canEdit} onChange={(event) => set({ weight: event.target.value })} /></label>
+      <label>Ağırlık (gram, isteğe bağlı)<input type="number" min="0.01" max="10000" step="0.01" value={form.weight} disabled={!canEdit} onChange={(event) => set({ weight: event.target.value })} /></label>
       <label>Benzetme (ör. Üzüm)<input maxLength={120} value={form.comparisonName} disabled={!canEdit} onChange={(event) => set({ comparisonName: event.target.value })} /></label>
       <label>Ölçü kaynağının adı<input maxLength={200} value={form.sourceName} disabled={!canEdit} onChange={(event) => set({ sourceName: event.target.value })} /></label>
       <label>Ölçü kaynağının adresi<input type="url" maxLength={500} value={form.sourceUrl} disabled={!canEdit} onChange={(event) => set({ sourceUrl: event.target.value })} /></label>
       <label>Değerleri kaynakla karşılaştırdığın tarih<input type="date" value={form.accessedOn} disabled={!canEdit} onChange={(event) => set({ accessedOn: event.target.value })} /></label>
       <div className="toolbar">
-        {canEdit ? <button type="button" disabled={pending} onClick={() => void run(save, 'Boy ve kilo taslağı kaydedildi.')}>Boy/kilo taslağını kaydet</button> : null}
-        {canEdit ? <button type="button" disabled={pending} onClick={() => void run(async () => { await save(); await post('submit'); }, 'Boy ve kilo incelemeye gönderildi.')}>Boy/kiloyu incelemeye gönder</button> : null}
+        {canEdit ? <button type="button" disabled={pending} onClick={() => void run(save, 'Boy ve ağırlık taslağı kaydedildi.')}>Boy/ağırlık taslağını kaydet</button> : null}
+        {canEdit ? <button type="button" disabled={pending} onClick={() => void run(async () => { await save(); await post('submit'); }, 'Boy ve ağırlık incelemeye gönderildi.')}>Boy/ağırlığı incelemeye gönder</button> : null}
         {permissions.includes('content.review') && status === 'review_requested' ? (
-          <button type="button" disabled={pending} onClick={() => void run(() => post('review'), 'Ölçü incelemesi başladı.')}>Boy/kiloyu incelemeye al</button>
+          <button type="button" disabled={pending} onClick={() => void run(() => post('review'), 'Ölçü incelemesi başladı.')}>Boy/ağırlığı incelemeye al</button>
         ) : null}
         {permissions.includes('content.approve') && status === 'in_review' ? (
-          <button type="button" disabled={pending} onClick={() => void run(() => post('approve'), 'Boy ve kilo onaylandı.')}>Boy/kiloyu onayla</button>
+          <button type="button" disabled={pending} onClick={() => void run(() => post('approve'), 'Boy ve ağırlık onaylandı.')}>Boy/ağırlığı onayla</button>
         ) : null}
         {permissions.includes('content.publish') && status === 'approved' ? (
-          <button type="button" disabled={pending} onClick={() => void run(() => post('publish'), 'Boy ve kilo yayımlandı.', 'Bu ölçüler mobil uygulamada görünecek. Yayımlansın mı?')}>Boy/kiloyu yayımla</button>
+          <button type="button" disabled={pending} onClick={() => void run(() => post('publish'), 'Boy ve ağırlık yayımlandı.', 'Bu ölçüler mobil uygulamada görünecek. Yayımlansın mı?')}>Boy/ağırlığı yayımla</button>
         ) : null}
         {permissions.includes('content.archive') && status ? (
-          <button type="button" disabled={pending} onClick={() => void run(() => post('archive'), 'Ölçü arşivlendi.', status === 'published' ? 'Bu ölçü uygulamadan kalkacak. Arşivlensin mi?' : 'Bu ölçü sürümü arşivlensin mi?')}>Boy/kiloyu arşivle</button>
+          <button type="button" disabled={pending} onClick={() => void run(() => post('archive'), 'Ölçü arşivlendi.', status === 'published' ? 'Bu ölçü uygulamadan kalkacak. Arşivlensin mi?' : 'Bu ölçü sürümü arşivlensin mi?')}>Boy/ağırlığı arşivle</button>
         ) : null}
       </div>
       {permissions.includes('content.review') && status === 'in_review' ? (
         <label>
-          Boy/kilo revizyon notu
+          Boy/ağırlık revizyon notu
           <textarea value={note} onChange={(event) => setNote(event.target.value)} />
-          <button type="button" disabled={pending || !note.trim()} onClick={() => void run(async () => { await post('revision', { note }); setNote(''); }, 'Ölçü için revizyon istendi.')}>Boy/kilo revizyonu iste</button>
+          <button type="button" disabled={pending || !note.trim()} onClick={() => void run(async () => { await post('revision', { note }); setNote(''); }, 'Ölçü için revizyon istendi.')}>Boy/ağırlık revizyonu iste</button>
         </label>
       ) : null}
       {message ? <p role="status" className={error ? 'status status-error' : 'status'}>{message}</p> : null}
       {detail && detail.events.length > 0 ? (
         <details>
-          <summary>Boy/kilo kayıt geçmişi</summary>
+          <summary>Boy/ağırlık kayıt geçmişi</summary>
           <ul>{detail.events.map((event) => <li key={event.id}>{new Date(event.createdAt).toLocaleString('tr-TR')} — {event.note}</li>)}</ul>
         </details>
       ) : null}

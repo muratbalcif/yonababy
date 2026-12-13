@@ -375,6 +375,17 @@ export class MemoryForumDb implements ForumDb {
     return row;
   }
 
+  async resolveTargetReports(targetType: 'topic' | 'reply', targetId: string) {
+    const replyIds = targetType === 'topic'
+      ? this.replies.filter((row) => row.topicId === targetId).map((row) => row.id)
+      : [targetId];
+    const rows = this.openReports().filter((row) => (
+      row.targetType === 'reply' ? replyIds.includes(row.targetId) : targetType === 'topic' && row.targetId === targetId
+    ));
+    for (const row of rows) row.status = 'resolved';
+    return rows.length;
+  }
+
   async listRepliesByStatus(status: string, pageNo: number, limit: number) {
     const rows = this.replies
       .filter((row) => row.status === status)

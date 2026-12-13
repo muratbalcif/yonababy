@@ -157,6 +157,7 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | POST | `/api/v1/forum/admin/topics/{id}/hide` ve `/restore` | `forum.moderate`. İsteğe bağlı gerekçe yalnız denetim notuna yazılır |
 | POST | `/api/v1/forum/admin/topics/{id}/pin`, `/unpin`, `/resolve`, `/reopen` | `forum.moderate`. Sabit ve çözüldü işaretleri. Yazar ve içerik yetkisi yetmez |
 | POST | `/api/v1/forum/admin/replies/{id}/hide` ve `/restore` | `forum.moderate` |
+| DELETE | `/api/v1/forum/admin/topics/{id}` ve `/replies/{id}` | `forum.delete`. İsteğe bağlı `reason` denetim notuna yazılır. Durum `deleted` olur, geri alınmaz. Bekleyen şikâyetler `resolved` olur; konu silinince yorumlarının şikâyetleri de kapanır. Yanıt `{ status, closedReports }`. Silinmiş kayıt 404 |
 | GET | `/api/v1/admin/access/session` | Çağıranın etkin izinleri. Başkasının rolü dönmez |
 | GET/POST/DELETE | `/api/v1/admin/access/users/{id}/roles` | Rol görüntüleme, atama ve kaldırma. `permissions.manage`. Super-admin devri yalnız super-admin |
 | GET/PUT | `/api/v1/admin/access/roles` | Roller ve rol izinleri. Super-admin rolüne izin satırı yazılmaz |
