@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { JWT } from 'google-auth-library';
 import { importPKCS8, SignJWT } from 'jose';
 import { storeConfigured, type StoryBookConfig } from './story-book-config.js';
@@ -48,20 +49,20 @@ async function verifyApple(config: StoryBookConfig, input: StoryVerifyInput, fet
   }
   const token = await appleToken(apple);
   // Production credentials can verify sandbox purchases by retrying against Apple's sandbox API.
-  // Only retry a not-found transaction; never turn authentication failures into a fallback.
+  // Until the app's first App Store release the production API answers 401 even with a valid key, so App Review
+  // purchases only exist in sandbox. A bad key is refused by sandbox too.
   const transactionPath = `/inApps/v1/transactions/${encodeURIComponent(input.transactionId)}`;
   let response = await fetchImpl(`${apple.host}${transactionPath}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
-  if (response.status === 404 && apple.host === 'https://api.storekit.itunes.apple.com') {
+  const productionStatus = response.status;
+  if ((productionStatus === 404 || productionStatus === 401) && apple.host === 'https://api.storekit.itunes.apple.com') {
     response = await fetchImpl(`https://api.storekit-sandbox.itunes.apple.com${transactionPath}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
   }
-  if (response.status === 404 || response.status === 401 || response.status === 403) {
-    return { ok: false, reason: 'invalid' };
-  }
   if (response.status < 200 || response.status >= 300) {
+    new Logger('StoryBookVerifier').warn(`story_book_apple_rejected first=${productionStatus} last=${response.status}`);
     return { ok: false, reason: 'invalid' };
   }
   const body = await response.json() as { signedTransactionInfo?: unknown };
