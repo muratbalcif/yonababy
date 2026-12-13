@@ -108,7 +108,7 @@ export function WeekEditor() {
 
   return (
     <section className="stack">
-      <p><Link href="/content">Haftalara dön</Link> · <a href="#boy-kilo">Boy ve kilo alanına git</a></p>
+      <p><Link href="/content">Haftalara dön</Link> · <a href="#boy-kilo">Boy ve ağırlık alanına git</a></p>
       <h1>{week}. hafta</h1>
       <p>
         Durum: {statusLabel(status, !detail?.current)}
