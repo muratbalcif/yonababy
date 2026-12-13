@@ -18,6 +18,10 @@ const forumTabs: Array<{ id: Tab; label: string }> = [
   { id: 'history', label: 'Geçmiş' },
 ];
 type Phase = 'loading' | 'ready' | 'error';
+type Target = { targetType: string; targetId: string };
+
+const targetPath = (item: Target) => `/forum/admin/${item.targetType === 'reply' ? 'replies' : 'topics'}/${item.targetId}`;
+const targetName = (item: Target) => (item.targetType === 'reply' ? 'Yorumu' : 'Konuyu');
 
 export default function ForumAdminPage() {
   const [tab, setTab] = useState<Tab>('topics');
@@ -26,17 +30,23 @@ export default function ForumAdminPage() {
   const [reports, setReports] = useState<Report[]>([]);
   const [selected, setSelected] = useState<Report | null>(null);
   const [reason, setReason] = useState('');
-  const [hidden, setHidden] = useState<Array<{ id: string; title?: string; topicId?: string; status: string }>>([]);
+  const [hidden, setHidden] = useState<Array<{ id: string; title?: string; topicId?: string; body?: string; status: string }>>([]);
   const [categories, setCategories] = useState<Array<{ id: string; name: string; active: boolean; sortOrder: number }>>([]);
   const [history, setHistory] = useState<Array<{ action: string; note: string; createdAt: string }>>([]);
   const [categoryName, setCategoryName] = useState('');
   const [canQuestions, setCanQuestions] = useState(false);
+  const [canModerate, setCanModerate] = useState(false);
+  const [canDelete, setCanDelete] = useState(false);
   const requestId = useRef(0);
 
   useEffect(() => {
     void adminRequest<{ permissions: string[] }>('/admin/access/session')
-      .then((session) => setCanQuestions(session.permissions.includes('forum.question.manage')))
-      .catch(() => setCanQuestions(false));
+      .then((session) => {
+        setCanQuestions(session.permissions.includes('forum.question.manage'));
+        setCanModerate(session.permissions.includes('forum.moderate'));
+        setCanDelete(session.permissions.includes('forum.delete'));
+      })
+      .catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -62,7 +72,7 @@ export default function ForumAdminPage() {
       }
       if (next === 'hidden') {
         const topics = await adminRequest<{ items: Array<{ id: string; title: string; status: string }> }>('/forum/admin/topics');
-        const replies = await adminRequest<{ items: Array<{ id: string; topicId: string; status: string }> }>('/forum/admin/replies');
+        const replies = await adminRequest<{ items: Array<{ id: string; topicId: string; body: string; status: string }> }>('/forum/admin/replies');
         if (id !== requestId.current) return;
         setHidden([...topics.items, ...replies.items]);
       }
@@ -100,9 +110,15 @@ export default function ForumAdminPage() {
     }
   }
 
-  async function act(path: string, body?: unknown) {
+  async function remove(path: string, name: string, why?: string) {
+    if (window.confirm(`${name} silmek istediğine emin misin? Bekleyen şikâyetleri kapanır. Bu işlem panelden geri alınamaz.`)) {
+      await act(path, { reason: why }, 'DELETE');
+    }
+  }
+
+  async function act(path: string, body?: unknown, method: 'POST' | 'DELETE' = 'POST') {
     try {
-      await adminRequest(path, { method: 'POST', body: JSON.stringify(body ?? {}) });
+      await adminRequest(path, { method, body: JSON.stringify(body ?? {}) });
       setReason('');
       if (selected) {
         setSelected(await adminRequest<Report>(`/forum/admin/reports/${selected.id}`));
@@ -156,8 +172,9 @@ export default function ForumAdminPage() {
           <button type="button" onClick={() => void act(`/forum/admin/reports/${selected.id}/start`)}>İşleme al</button>
           <button type="button" onClick={() => void act(`/forum/admin/reports/${selected.id}/resolve`, { reason })}>Sonuçlandır</button>
           <button type="button" onClick={() => void act(`/forum/admin/reports/${selected.id}/reject`, { reason })}>Reddet</button>
-          <button type="button" onClick={() => void act(`/forum/admin/topics/${selected.targetId}/hide`, { reason })}>Konuyu gizle</button>
-          <button type="button" onClick={() => void act(`/forum/admin/topics/${selected.targetId}/restore`, { reason })}>Konuyu aç</button>
+          <button type="button" onClick={() => void act(`${targetPath(selected)}/hide`, { reason })}>{targetName(selected)} gizle</button>
+          <button type="button" onClick={() => void act(`${targetPath(selected)}/restore`, { reason })}>{targetName(selected)} geri aç</button>
+          {canDelete ? <button type="button" className="danger" onClick={() => void remove(targetPath(selected), targetName(selected), reason)}>{targetName(selected)} sil</button> : null}
           {selected.targetType === 'topic' ? (
             <>
               <button type="button" onClick={() => void act(`/forum/admin/topics/${selected.targetId}/pin`)}>Sabitle</button>
@@ -170,7 +187,22 @@ export default function ForumAdminPage() {
           </div>
         </article>
       ) : null}
-      {phase === 'ready' && tab === 'hidden' ? <ul className="records">{hidden.map((item) => <li key={item.id}>{item.title ?? item.topicId} · {item.status}</li>)}</ul> : null}
+      {phase === 'ready' && tab === 'hidden' ? (
+        <ul className="records">
+          {hidden.map((item) => {
+            const target = { targetType: item.topicId ? 'reply' : 'topic', targetId: item.id };
+            return (
+              <li key={item.id}>
+                <p>{item.topicId ? `Yorum: ${item.body}` : `Konu: ${item.title}`}</p>
+                <div className="row-actions">
+                  {canModerate ? <button type="button" onClick={() => void act(`${targetPath(target)}/restore`)}>Geri aç</button> : null}
+                  {canDelete ? <button type="button" className="danger" onClick={() => void remove(targetPath(target), targetName(target))}>Sil</button> : null}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
       {phase === 'ready' && tab === 'categories' ? (
         <form className="stack" onSubmit={(event) => { event.preventDefault(); void act('/forum/admin/categories', { name: categoryName }); }}>
           <ul className="records">{categories.map((item) => <li key={item.id}>{item.name} · {item.active ? 'açık' : 'kapalı'} · {item.sortOrder}</li>)}</ul>

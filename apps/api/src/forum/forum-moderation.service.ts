@@ -123,7 +123,7 @@ export class ForumModerationService {
   async hiddenReplies(actorId: string, page = 1) {
     await this.permit(actorId, 'forum.view');
     const listed = await this.db.listRepliesByStatus('hidden', page, 20);
-    return { items: listed.rows.map((row) => ({ id: row.id, topicId: row.topicId, status: row.status })), page, hasMore: listed.hasMore };
+    return { items: listed.rows.map((row) => ({ id: row.id, topicId: row.topicId, body: row.body, status: row.status })), page, hasMore: listed.hasMore };
   }
 
   async history(actorId: string) {
@@ -258,6 +258,17 @@ export class ForumModerationService {
     return this.setReply(actorId, id, 'visible', 'forum_reply_restored', reason);
   }
 
+  /** Panelden geri alınmaz. Satır, yazarın kendi silmesindeki gibi `deleted` olarak durur. */
+  async deleteTopic(actorId: string, id: string, reason?: string) {
+    const result = await this.setTopic(actorId, id, 'deleted', 'forum_topic_deleted', reason);
+    return { ...result, closedReports: await this.db.resolveTargetReports('topic', id) };
+  }
+
+  async deleteReply(actorId: string, id: string, reason?: string) {
+    const result = await this.setReply(actorId, id, 'deleted', 'forum_reply_deleted', reason);
+    return { ...result, closedReports: await this.db.resolveTargetReports('reply', id) };
+  }
+
   private async openTopic(id: string) {
     const row = await this.db.findTopic(id);
     if (!row || row.status === 'deleted') {
@@ -266,8 +277,8 @@ export class ForumModerationService {
     return row;
   }
 
-  private async setTopic(actorId: string, id: string, status: 'hidden' | 'visible', action: string, reason?: string) {
-    await this.permit(actorId, 'forum.moderate');
+  private async setTopic(actorId: string, id: string, status: ModeratedStatus, action: string, reason?: string) {
+    await this.permit(actorId, status === 'deleted' ? 'forum.delete' : 'forum.moderate');
     const row = await this.openTopic(id);
     row.status = status;
     await this.db.saveTopic(row);
@@ -275,8 +286,8 @@ export class ForumModerationService {
     return { status };
   }
 
-  private async setReply(actorId: string, id: string, status: 'hidden' | 'visible', action: string, reason?: string) {
-    await this.permit(actorId, 'forum.moderate');
+  private async setReply(actorId: string, id: string, status: ModeratedStatus, action: string, reason?: string) {
+    await this.permit(actorId, status === 'deleted' ? 'forum.delete' : 'forum.moderate');
     const row = await this.db.findReply(id);
     if (!row || row.status === 'deleted') {
       throw new ApiError(404, 'forum_not_found', 'Yanıt bulunamadı.');
@@ -337,6 +348,8 @@ export class ForumModerationService {
     }
   }
 }
+
+type ModeratedStatus = 'hidden' | 'visible' | 'deleted';
 
 type AdminCatalogInput = {
   page?: number;

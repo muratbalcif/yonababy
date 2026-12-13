@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { AccessTokenGuard } from '../identity/access-token.guard.js';
 import { CurrentAuth } from '../identity/current-auth.decorator.js';
 import type { AccessPrincipal } from '../identity/token.service.js';
@@ -107,6 +107,16 @@ export class ForumAdminController {
   @Patch('replies/:id')
   editReply(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string, @Body() dto: SaveForumReplyDto) {
     return this.moderation.editReply(principal.userId, id, dto.body);
+  }
+
+  @Delete('topics/:id')
+  deleteTopic(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string, @Body() body?: ModerationReasonDto) {
+    return this.moderation.deleteTopic(principal.userId, id, body?.reason);
+  }
+
+  @Delete('replies/:id')
+  deleteReply(@CurrentAuth() principal: AccessPrincipal, @Param('id', ParseUUIDPipe) id: string, @Body() body?: ModerationReasonDto) {
+    return this.moderation.deleteReply(principal.userId, id, body?.reason);
   }
 
   @Post('topics/:id/hide')

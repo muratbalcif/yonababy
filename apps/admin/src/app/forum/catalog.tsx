@@ -31,9 +31,7 @@ type Reply = {
 
 type Report = { id: string; reason: string; note: string | null; status: string; createdAt: string };
 type Board = { topics: number; replies: number; todayTopics: number; openReports: number };
-type Confirm =
-  | { kind: 'reply'; id: string }
-  | { kind: 'topic'; id: string };
+type Confirm = { kind: 'reply' | 'topic'; action: 'hide' | 'delete'; id: string };
 type Toast = { kind: 'success' | 'error'; text: string };
 
 const chips = [
@@ -65,6 +63,7 @@ export function ForumCatalog() {
   const [items, setItems] = useState<Topic[]>([]);
   const [categories, setCategories] = useState<Array<{ id: string; name: string }>>([]);
   const [canModerate, setCanModerate] = useState(false);
+  const [canDelete, setCanDelete] = useState(false);
   const [draftQ, setDraftQ] = useState('');
   const [q, setQ] = useState('');
   const [categoryId, setCategoryId] = useState('');
@@ -89,8 +88,11 @@ export function ForumCatalog() {
 
   useEffect(() => {
     void adminRequest<{ permissions: string[] }>('/admin/access/session')
-      .then((session) => setCanModerate(session.permissions.includes('forum.moderate')))
-      .catch(() => setCanModerate(false));
+      .then((session) => {
+        setCanModerate(session.permissions.includes('forum.moderate'));
+        setCanDelete(session.permissions.includes('forum.delete'));
+      })
+      .catch(() => undefined);
     void adminRequest<{ categories: Array<{ id: string; name: string }> }>('/forum/admin/categories')
       .then((body) => setCategories(body.categories))
       .catch(() => setCategories([]));
@@ -162,10 +164,10 @@ export function ForumCatalog() {
     }
   }
 
-  async function mutate(path: string, success: string) {
+  async function mutate(path: string, success: string, method: 'POST' | 'DELETE' = 'POST') {
     setBusy(true);
     try {
-      await adminRequest(path, { method: 'POST', body: '{}' });
+      await adminRequest(path, { method, body: '{}' });
       setToast({ kind: 'success', text: success });
       return true;
     } catch (error) {
@@ -176,30 +178,51 @@ export function ForumCatalog() {
     }
   }
 
-  async function removeReply() {
-    if (confirm?.kind !== 'reply' || !topic) return;
-    const id = confirm.id;
-    setBusy(true);
-    try {
-      await adminRequest(`/forum/admin/replies/${id}/hide`, { method: 'POST', body: '{}' });
-      setReplies((current) => (
-        includeHidden
-          ? current.map((item) => (item.id === id ? { ...item, status: 'hidden' } : item))
-          : current.filter((item) => item.id !== id)
-      ));
-      const count = Math.max(0, topic.replyCount - (replies.find((item) => item.id === id)?.status === 'visible' ? 1 : 0));
-      setTopic({ ...topic, replyCount: count });
-      setItems((current) => current.map((item) => (item.id === topic.id ? { ...item, replyCount: count } : item)));
-      const wasVisible = replies.find((item) => item.id === id)?.status === 'visible';
-      setBoard((current) => (current && wasVisible ? { ...current, replies: Math.max(0, current.replies - 1) } : current));
-      setConfirm(null);
-      setReplyDetail(null);
-      setToast({ kind: 'success', text: 'Yorum silindi.' });
-    } catch {
-      setToast({ kind: 'error', text: 'Yorum silinemedi.' });
-    } finally {
-      setBusy(false);
+  function showReply(id: string, next: string) {
+    if (!topic) return;
+    const previous = replies.find((item) => item.id === id)?.status;
+    const change = Number(next === 'visible') - Number(previous === 'visible');
+    const count = Math.max(0, topic.replyCount + change);
+    setReplies((current) => (next === 'deleted' || (next === 'hidden' && !includeHidden)
+      ? current.filter((item) => item.id !== id)
+      : current.map((item) => (item.id === id ? { ...item, status: next } : item))));
+    setTopic({ ...topic, replyCount: count });
+    setItems((current) => current.map((item) => (item.id === topic.id ? { ...item, replyCount: count } : item)));
+    setReplyDetail(null);
+  }
+
+  async function refreshBoard() {
+    setBoard(await adminRequest<Board>('/forum/admin/board').catch(() => board));
+  }
+
+  async function runConfirm() {
+    if (!confirm) return;
+    const { kind, action, id } = confirm;
+    const path = `/forum/admin/${kind === 'topic' ? 'topics' : 'replies'}/${id}`;
+    const name = kind === 'topic' ? 'Konu' : 'Yorum';
+    const ok = action === 'delete'
+      ? await mutate(path, `${name} silindi.`, 'DELETE')
+      : await mutate(`${path}/hide`, `${name} gizlendi.`);
+    if (!ok) return;
+    setConfirm(null);
+    if (kind === 'reply') {
+      showReply(id, action === 'delete' ? 'deleted' : 'hidden');
+    } else if (action === 'delete') {
+      setTopic(null);
+      setItems((current) => current.filter((item) => item.id !== id));
+    } else {
+      setItems((current) => (status === 'visible'
+        ? current.filter((item) => item.id !== id)
+        : current.map((item) => (item.id === id ? { ...item, status: 'hidden' } : item))));
+      setTopic((current) => (current?.id === id ? { ...current, status: 'hidden' } : current));
     }
+    await refreshBoard();
+  }
+
+  async function restoreReply(id: string) {
+    if (!await mutate(`/forum/admin/replies/${id}/restore`, 'Yorum açıldı.')) return;
+    showReply(id, 'visible');
+    await refreshBoard();
   }
 
   async function pinTopic(item: Topic) {
@@ -208,17 +231,6 @@ export function ForumCatalog() {
     if (!ok) return;
     setItems((current) => current.map((row) => (row.id === item.id ? { ...row, pinned: !item.pinned } : row)));
     setTopic((current) => (current?.id === item.id ? { ...current, pinned: !item.pinned } : current));
-  }
-
-  async function hideTopic(id: string) {
-    const ok = await mutate(`/forum/admin/topics/${id}/hide`, 'Konu gizlendi.');
-    if (!ok) return;
-    setConfirm(null);
-    setItems((current) => current.map((item) => (item.id === id ? { ...item, status: 'hidden' } : item)));
-    setTopic((current) => (current?.id === id ? { ...current, status: 'hidden' } : current));
-    if (status === 'visible') {
-      setItems((current) => current.filter((item) => item.id !== id));
-    }
   }
 
   async function restoreTopic(id: string) {
@@ -318,7 +330,9 @@ export function ForumCatalog() {
                     item={item}
                     canModerate={canModerate}
                     onOpen={() => void openTopic(item)}
-                    onHide={() => setConfirm({ kind: 'topic', id: item.id })}
+                    canDelete={canDelete}
+                    onHide={() => setConfirm({ kind: 'topic', action: 'hide', id: item.id })}
+                    onDelete={() => setConfirm({ kind: 'topic', action: 'delete', id: item.id })}
                     onRestore={() => void restoreTopic(item.id)}
                     onPin={() => void pinTopic(item)}
                     onReports={() => { void openTopic(item); void showReports('topic', item.id); }}
@@ -342,7 +356,9 @@ export function ForumCatalog() {
               item={item}
               canModerate={canModerate}
               onOpen={() => void openTopic(item)}
-              onHide={() => setConfirm({ kind: 'topic', id: item.id })}
+              canDelete={canDelete}
+                    onHide={() => setConfirm({ kind: 'topic', action: 'hide', id: item.id })}
+                    onDelete={() => setConfirm({ kind: 'topic', action: 'delete', id: item.id })}
               onRestore={() => void restoreTopic(item.id)}
               onPin={() => void pinTopic(item)}
               onReports={() => { void openTopic(item); void showReports('topic', item.id); }}
@@ -382,6 +398,12 @@ export function ForumCatalog() {
             <h3>Konu</h3>
             <p>{topic.body}</p>
             <div className="row-actions">
+              {canModerate ? (topic.status === 'hidden'
+                ? <button type="button" disabled={busy} onClick={() => void restoreTopic(topic.id)}>Konuyu geri aç</button>
+                : <button type="button" onClick={() => setConfirm({ kind: 'topic', action: 'hide', id: topic.id })}>Konuyu gizle</button>) : null}
+              {canDelete ? <button type="button" className="danger" onClick={() => setConfirm({ kind: 'topic', action: 'delete', id: topic.id })}>Konuyu sil</button> : null}
+            </div>
+            <div className="row-actions">
               <span>Yorumlar ({topic.replyCount})</span>
               <label className="choice"><input type="checkbox" checked={includeHidden} onChange={(event) => { setIncludeHidden(event.target.checked); void openTopic(topic, event.target.checked); }} /> Gizlenen yorumlar</label>
             </div>
@@ -392,7 +414,9 @@ export function ForumCatalog() {
                     <strong>@{reply.author.nickname}</strong>
                     <ActionMenu label={`${reply.author.nickname} işlemleri`} items={[
                       { label: 'Detayı Gör', onSelect: () => setReplyDetail(reply) },
-                      ...(canModerate && reply.status === 'visible' ? [{ label: 'Sil', danger: true, onSelect: () => setConfirm({ kind: 'reply', id: reply.id }) }] : []),
+                      ...(canModerate && reply.status === 'visible' ? [{ label: 'Gizle', onSelect: () => setConfirm({ kind: 'reply', action: 'hide', id: reply.id }) }] : []),
+                      ...(canModerate && reply.status === 'hidden' ? [{ label: 'Geri aç', onSelect: () => void restoreReply(reply.id) }] : []),
+                      ...(canDelete ? [{ label: 'Sil', danger: true, onSelect: () => setConfirm({ kind: 'reply', action: 'delete', id: reply.id }) }] : []),
                       ...(reply.reportCount > 0 ? [{ label: 'Şikayetleri Gör', onSelect: () => void showReports('reply', reply.id) }] : []),
                     ]} />
                   </div>
@@ -438,12 +462,16 @@ export function ForumCatalog() {
       {confirm ? (
         <div className="modal-root">
           <div className="modal" role="dialog" aria-label="Silme onayı">
-            <h2>{confirm.kind === 'reply' ? 'Bu yorumu silmek istediğinize emin misiniz?' : 'Bu konuyu gizlemek istediğinize emin misiniz?'}</h2>
-            <p>{confirm.kind === 'reply' ? 'Yorum herkese kapanır. Gizlenenler sekmesinden geri açılabilir.' : 'Konu herkese kapanır. Gizlenenler sekmesinden geri açılabilir.'}</p>
+            <h2>{confirm.kind === 'reply' ? 'Bu yorumu' : 'Bu konuyu'} {confirm.action === 'delete' ? 'silmek' : 'gizlemek'} istediğine emin misin?</h2>
+            <p>{confirm.action === 'hide'
+              ? 'Herkese kapanır. Gizlenenler sekmesinden geri açabilirsin.'
+              : confirm.kind === 'topic'
+                ? 'Konu ve altındaki yorumlar uygulamadan kalkar, bekleyen şikâyetleri kapanır. Bu işlem panelden geri alınamaz.'
+                : 'Yorum uygulamadan kalkar, bekleyen şikâyetleri kapanır. Altındaki yanıtlar kalır. Bu işlem panelden geri alınamaz.'}</p>
             <div className="row-actions">
               <button type="button" onClick={() => setConfirm(null)}>Vazgeç</button>
-              <button type="button" className="primary" disabled={busy} onClick={() => void (confirm.kind === 'reply' ? removeReply() : hideTopic(confirm.id))}>
-                {confirm.kind === 'reply' ? 'Yorumu Sil' : 'Konuyu Gizle'}
+              <button type="button" className={confirm.action === 'delete' ? 'danger' : 'primary'} disabled={busy} onClick={() => void runConfirm()}>
+                {confirm.action === 'delete' ? 'Sil' : 'Gizle'}
               </button>
             </div>
           </div>
@@ -505,16 +533,20 @@ function EditorialReplyForm({ body: initial, busy, onSave }: { body: string; bus
 function TopicMenu({
   item,
   canModerate,
+  canDelete,
   onOpen,
   onHide,
+  onDelete,
   onRestore,
   onPin,
   onReports,
 }: {
   item: Topic;
   canModerate: boolean;
+  canDelete: boolean;
   onOpen: () => void;
   onHide: () => void;
+  onDelete: () => void;
   onRestore: () => void;
   onPin: () => void;
   onReports: () => void;
@@ -526,8 +558,9 @@ function TopicMenu({
       { label: item.pinned ? 'Sabitlemeyi kaldır' : 'Sabitle', onSelect: onPin },
       item.status === 'hidden'
         ? { label: 'Geri aç', onSelect: onRestore }
-        : { label: 'Sil', danger: true, onSelect: onHide },
+        : { label: 'Gizle', onSelect: onHide },
     ] : []),
+    ...(canDelete ? [{ label: 'Sil', danger: true, onSelect: onDelete }] : []),
     ...(item.reportCount > 0 ? [{ label: 'Şikayetleri Gör', onSelect: onReports }] : []),
   ];
   return <ActionMenu label={`${item.title} işlemleri`} items={items} />;

@@ -3,6 +3,7 @@ import { STAFF_PERMISSIONS } from './editorial.js';
 export const FORUM_PERMISSIONS = [
   'forum.view',
   'forum.moderate',
+  'forum.delete',
   'forum.category.manage',
   'forum.question.manage',
 ] as const;
@@ -29,6 +30,7 @@ export const RETIRED_DISPLAY_NAME = 'Eski üye';
 
 export const PERMISSION_IMPLICATIONS: Record<string, readonly string[]> = {
   'forum.moderate': ['forum.view'],
+  'forum.delete': ['forum.view'],
   'forum.category.manage': ['forum.question.manage'],
   'notifications.config.manage': ['notifications.config.view'],
 };

@@ -505,6 +505,23 @@ export class PrismaForumDb implements ForumDb {
     return toReport(saved);
   }
 
+  async resolveTargetReports(targetType: 'topic' | 'reply', targetId: string) {
+    const replyIds = targetType === 'topic'
+      ? (await this.prisma.forumReply.findMany({ where: { topicId: targetId }, select: { id: true } })).map((row) => row.id)
+      : [targetId];
+    const { count } = await this.prisma.forumReport.updateMany({
+      where: {
+        status: { in: ['open', 'in_review'] },
+        OR: [
+          { targetType: 'reply', targetId: { in: replyIds } },
+          ...(targetType === 'topic' ? [{ targetType, targetId }] : []),
+        ],
+      },
+      data: { status: 'resolved' },
+    });
+    return count;
+  }
+
   async listRepliesByStatus(status: string, page: number, limit: number) {
     const rows = await this.prisma.forumReply.findMany({
       where: { status },
