@@ -165,6 +165,25 @@ describe('story book', () => {
     expect(books.purchases).toHaveLength(0);
   });
 
+  it.each([401, 404])('verifies an App Review sandbox purchase when production answers %i', async (production) => {
+    const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+    const config = readStoryBookConfig({
+      STORY_BOOK_IOS_PRODUCT_ID: 'story.book',
+      APPLE_IAP_ISSUER_ID: 'issuer',
+      APPLE_IAP_KEY_ID: 'key',
+      APPLE_IAP_PRIVATE_KEY: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+      APPLE_IAP_BUNDLE_ID: 'com.yonababy.app',
+    }, 'production');
+    const input = { store: 'app_store' as const, productId: 'story.book', transactionId: '42', receipt: 'signed' };
+    const info = Buffer.from(JSON.stringify({ bundleId: 'com.yonababy.app', productId: 'story.book', transactionId: '42' })).toString('base64url');
+    const review = createStoryStoreVerifier(config, async (url) => (url.includes('sandbox')
+      ? { status: 200, json: async () => ({ signedTransactionInfo: `h.${info}.s` }) }
+      : { status: production, json: async () => ({}) }));
+    await expect(review.verify(input)).resolves.toEqual({ ok: true, transactionId: '42', productId: 'story.book' });
+    const badKey = createStoryStoreVerifier(config, async () => ({ status: 401, json: async () => ({}) }));
+    await expect(badKey.verify(input)).resolves.toEqual({ ok: false, reason: 'invalid' });
+  });
+
   it('writes Turkish characters and wraps a long memory across pages', async () => {
     const sections = storySections([
       memory('long', 'ada', 12, 1, '2026-08-20', `${'Şükür ve ışık. '.repeat(800)}`, 'Çağ başlığı'),

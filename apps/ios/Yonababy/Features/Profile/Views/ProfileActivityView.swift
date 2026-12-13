@@ -36,6 +36,8 @@ struct ProfileActivitySection: View {
                 Button(item.title) { Task { await activity.select(item) } }
                     .font(YonababyFont.badge)
                     .foregroundStyle(activity.tab == item ? YonababyColor.white : YonababyColor.accent)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .padding(.horizontal, 4)
                     .background(activity.tab == item ? YonababyColor.accent : YonababyColor.accentWash)
@@ -190,6 +192,6 @@ struct ProfileActivitySection: View {
     }
 
     private func date(_ value: String?) -> String {
-        String((value ?? "").prefix(10))
+        turkishDate(String((value ?? "").prefix(10)))
     }
 }

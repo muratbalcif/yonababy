@@ -52,6 +52,44 @@ enum L10n {
 
     static var appmodelTarihKaydedilemedi: String { text("appmodel.tarih_kaydedilemedi") }
 
+    static var babyAniDefterim: String { text("baby.ani_defterim") }
+
+    static var babyAniDefterimNot: String { text("baby.ani_defterim_not") }
+
+    static var babyBaslik: String { text("baby.baslik") }
+
+    static var babyBenimVucudum: String { text("baby.benim_vucudum") }
+
+    static var babyBuyukluk: String { text("baby.buyukluk") }
+
+    static var babyDahaAz: String { text("baby.daha_az") }
+
+    static var babyDevaminiOku: String { text("baby.devamini_oku") }
+
+    static var babyIsimRehberi: String { text("baby.isim_rehberi") }
+
+    static var babyIsimRehberiNot: String { text("baby.isim_rehberi_not") }
+
+    static func babyKadar(_ value0: String) -> String {
+        String(format: text("baby.kadar"), locale: locale, arguments: [value0])
+    }
+
+    static var babyKendiHaftamaDon: String { text("baby.kendi_haftama_don") }
+
+    static func babySecilenIsim(_ value0: String) -> String {
+        String(format: text("baby.secilen_isim"), locale: locale, arguments: [value0])
+    }
+
+    static var babySuAnkiHaftan: String { text("baby.su_anki_haftan") }
+
+    static var babyTahminiOlculer: String { text("baby.tahmini_olculer") }
+
+    static var babyTamamlandi: String { text("baby.tamamlandi") }
+
+    static var babyVucudundaNelerOluyor: String { text("baby.vucudunda_neler_oluyor") }
+
+    static var babyYazilar: String { text("baby.yazilar") }
+
     static var babynamedetailviewAnlam: String { text("babynamedetailview.anlam") }
 
     static var babynamedetailviewKoken: String { text("babynamedetailview.koken") }
@@ -330,6 +368,24 @@ enum L10n {
 
     static var commonUnavailable: String { text("common.unavailable") }
 
+    static var communityBosBaslik: String { text("community.bos_baslik") }
+
+    static var communityBosMetin: String { text("community.bos_metin") }
+
+    static var communityDun: String { text("community.dun") }
+
+    static var communityKategorileriKesfet: String { text("community.kategorileri_kesfet") }
+
+    static var communitySimdi: String { text("community.simdi") }
+
+    static var communityTanitim: String { text("community.tanitim") }
+
+    static var communityToplulugaSor: String { text("community.topluluga_sor") }
+
+    static var communityToplulugaSorAlt: String { text("community.topluluga_sor_alt") }
+
+    static var communityTopluluktaAra: String { text("community.toplulukta_ara") }
+
     static var communityUnreadOverflow: String { text("community.unread.overflow") }
 
     static var communitycopyAramaEnAz2KarakterOlmali: String { text("communitycopy.arama_en_az_2_karakter_olmali") }
@@ -415,24 +471,6 @@ enum L10n {
     static var communitycopySilinenYanitKonudaGorunmez: String { text("communitycopy.silinen_yanit_konuda_gorunmez") }
 
     static var communitycopySonucBulunamadi: String { text("communitycopy.sonuc_bulunamadi") }
-
-    static var communityBosBaslik: String { text("community.bos_baslik") }
-
-    static var communityBosMetin: String { text("community.bos_metin") }
-
-    static var communityDun: String { text("community.dun") }
-
-    static var communityKategorileriKesfet: String { text("community.kategorileri_kesfet") }
-
-    static var communitySimdi: String { text("community.simdi") }
-
-    static var communityTanitim: String { text("community.tanitim") }
-
-    static var communityTopluluktaAra: String { text("community.toplulukta_ara") }
-
-    static var communityToplulugaSor: String { text("community.topluluga_sor") }
-
-    static var communityToplulugaSorAlt: String { text("community.topluluga_sor_alt") }
 
     static var communitycopySoruSor: String { text("communitycopy.soru_sor") }
 
@@ -705,6 +743,42 @@ enum L10n {
     static var guideviewmodelListeAcilamadi: String { text("guideviewmodel.liste_acilamadi") }
 
     static var guideviewmodelYaziAcilamadi: String { text("guideviewmodel.yazi_acilamadi") }
+
+    static var homeAnne: String { text("home.anne") }
+
+    static var homeBrandFirst: String { text("home.brand_first") }
+
+    static var homeBrandSecond: String { text("home.brand_second") }
+
+    static var homeBuHafta: String { text("home.bu_hafta") }
+
+    static var homeBugunIcin: String { text("home.bugun_icin") }
+
+    static var homeBugununOnerisi: String { text("home.bugunun_onerisi") }
+
+    static var homeHaftaBirimi: String { text("home.hafta_birimi") }
+
+    static func homeHaftaGelisimi(_ value0: String) -> String {
+        String(format: text("home.hafta_gelisimi"), locale: locale, arguments: [value0])
+    }
+
+    static func homeHaftaSayisi(_ value0: String) -> String {
+        String(format: text("home.hafta_sayisi"), locale: locale, arguments: [value0])
+    }
+
+    static var homeSeninIcinYazilar: String { text("home.senin_icin_yazilar") }
+
+    static var homeTahminiDogum: String { text("home.tahmini_dogum") }
+
+    static var homeTumunuGor: String { text("home.tumunu_gor") }
+
+    static func homeYaziyiCikar(_ value0: String) -> String {
+        String(format: text("home.yaziyi_cikar"), locale: locale, arguments: [value0])
+    }
+
+    static func homeYaziyiKaydet(_ value0: String) -> String {
+        String(format: text("home.yaziyi_kaydet"), locale: locale, arguments: [value0])
+    }
 
     static var homemodelsBuHaftayaAitGelisimBilgisiSuAndaBulunmuyor: String { text("homemodels.bu_haftaya_ait_gelisim_bilgisi_su_anda_bulunmuyor") }
 
@@ -1560,21 +1634,17 @@ enum L10n {
         String(format: text("profileview.forum_adi"), locale: locale, arguments: [value0])
     }
 
-    static var profileviewGoogleHesabiBagli: String { text("profileview.google_hesabi_bagli") }
+    static var profileviewGebelikYolculugunuEsinlePaylas: String { text("profileview.gebelik_yolculugunu_esinle_paylas") }
 
     static func profileviewHaftaTrimester(_ value0: String, _ value1: String) -> String {
         String(format: text("profileview.hafta_trimester"), locale: locale, arguments: [value0, value1])
     }
-
-    static var profileviewHesabinAktif: String { text("profileview.hesabin_aktif") }
 
     static var profileviewKaydediliyor: String { text("profileview.kaydediliyor") }
 
     static var profileviewMisafirOturumu: String { text("profileview.misafir_oturumu") }
 
     static var profileviewProfilAlinamadi: String { text("profileview.profil_alinamadi") }
-
-    static var profileviewProfilGorseliYuklenmezVarsayilanGorselKullanilir: String { text("profileview.profil_gorseli_yuklenmez_varsayilan_gorsel_kullanilir") }
 
     static var profileviewSeniVeGebelikYolculugunuDogruSekildeKarsilamakIcin: String { text("profileview.seni_ve_gebelik_yolculugunu_dogru_sekilde_karsilamak_icin") }
 
@@ -1619,10 +1689,6 @@ enum L10n {
     static var settingscatalogDigerCihazlardakiOturumlarKapanirBuCihazdakiOturumYenilenir: String { text("settingscatalog.diger_cihazlardaki_oturumlar_kapanir_bu_cihazdaki_oturum_yenilenir") }
 
     static var settingscatalogDikkatEdilmesiGerekenler: String { text("settingscatalog.dikkat_edilmesi_gerekenler") }
-
-    static var settingscatalogEPostaDogrulamaAdimiBuSurumdeYokAdres: String { text("settingscatalog.e_posta_dogrulama_adimi_bu_surumde_yok_adres") }
-
-    static var settingscatalogEPostaDogrulandi: String { text("settingscatalog.e_posta_dogrulandi") }
 
     static var settingscatalogEPostaKayitliDegil: String { text("settingscatalog.e_posta_kayitli_degil") }
 
@@ -1724,6 +1790,8 @@ enum L10n {
 
     static var settingscatalogTakipEdilenKonular: String { text("settingscatalog.takip_edilen_konular") }
 
+    static var settingscatalogTelefonBildirimleri: String { text("settingscatalog.telefon_bildirimleri") }
+
     static var settingscatalogUygulamaDiliTurkcedirAydinlikTemaKullanilirAyriDil: String { text("settingscatalog.uygulama_dili_turkcedir_aydinlik_tema_kullanilir_ayri_dil") }
 
     static var settingscatalogUygulamaIzniIleKayitliTercihAyridirSessizSaat: String { text("settingscatalog.uygulama_izni_ile_kayitli_tercih_ayridir_sessiz_saat") }
@@ -1742,7 +1810,11 @@ enum L10n {
 
     static var settingscatalogYonababyTibbiDanismanlikVerirMi: String { text("settingscatalog.yonababy_tibbi_danismanlik_verir_mi") }
 
-    static var settingsnoticeviewSaatSsDd: String { text("settingsnoticeview.saat_ss_dd") }
+    static var settingsnoticeviewBildirimSaati: String { text("settingsnoticeview.bildirim_saati") }
+
+    static var settingsnoticeviewBildirimTurleri: String { text("settingsnoticeview.bildirim_turleri") }
+
+    static var settingsnoticeviewGunlukBildirim: String { text("settingsnoticeview.gunluk_bildirim") }
 
     static var settingsnoticeviewSistemBildirimIzni: String { text("settingsnoticeview.sistem_bildirim_izni") }
 
@@ -1760,8 +1832,6 @@ enum L10n {
 
     static var settingsviewBenimYolculugum: String { text("settingsview.benim_yolculugum") }
 
-    static var settingsviewBildirimTercihleri: String { text("settingsview.bildirim_tercihleri") }
-
     static var settingsviewDogumKaydi: String { text("settingsview.dogum_kaydi") }
 
     static var settingsviewFavorilerim: String { text("settingsview.favorilerim") }
@@ -1771,8 +1841,6 @@ enum L10n {
     static var settingsviewGebelikBilgileriniDuzenle: String { text("settingsview.gebelik_bilgilerini_duzenle") }
 
     static var settingsviewGebelikTarihiniEkleyerekHaftaniVeTahminiDogumTarihini: String { text("settingsview.gebelik_tarihini_ekleyerek_haftani_ve_tahmini_dogum_tarihini") }
-
-    static var settingsviewGizlilikVeGuvenlik: String { text("settingsview.gizlilik_ve_guvenlik") }
 
     static var settingsviewHamilelikHikayesi: String { text("settingsview.hamilelik_hikayesi") }
 
@@ -1790,11 +1858,21 @@ enum L10n {
 
     static var settingsviewTalepOlustur: String { text("settingsview.talep_olustur") }
 
-    static var settingsviewToplulugum: String { text("settingsview.toplulugum") }
-
     static var settingsviewToplulukHareketlerim: String { text("settingsview.topluluk_hareketlerim") }
 
     static var settingsviewYolculugum: String { text("settingsview.yolculugum") }
+
+    static var spiritBugununIcerikleri: String { text("spirit.bugunun_icerikleri") }
+
+    static var spiritDogumSonrasi: String { text("spirit.dogum_sonrasi") }
+
+    static var spiritGununZikri: String { text("spirit.gunun_zikri") }
+
+    static func spiritKayitSayisi(_ value0: String) -> String {
+        String(format: text("spirit.kayit_sayisi"), locale: locale, arguments: [value0])
+    }
+
+    static var spiritKutuphanem: String { text("spirit.kutuphanem") }
 
     static func spiritdetailviewAyet(_ value0: String) -> String {
         String(format: text("spiritdetailview.ayet"), locale: locale, arguments: [value0])
@@ -1989,6 +2067,30 @@ enum L10n {
     static var storyviewmodelSatinAlmaHenuzYapilandirilmadi: String { text("storyviewmodel.satin_alma_henuz_yapilandirilmadi") }
 
     static var storyviewmodelSatinAlmaIsleminizBekliyorGeriYuklemeyiDeneyin: String { text("storyviewmodel.satin_alma_isleminiz_bekliyor_geri_yuklemeyi_deneyin") }
+
+    static var topicBeslenme: String { text("topic.beslenme") }
+
+    static var topicBeyin: String { text("topic.beyin") }
+
+    static var topicDegisimler: String { text("topic.degisimler") }
+
+    static var topicDikkat: String { text("topic.dikkat") }
+
+    static var topicDuyular: String { text("topic.duyular") }
+
+    static var topicGelisim: String { text("topic.gelisim") }
+
+    static var topicHareketler: String { text("topic.hareketler") }
+
+    static var topicIyiBak: String { text("topic.iyi_bak") }
+
+    static var topicKalp: String { text("topic.kalp") }
+
+    static var topicKemik: String { text("topic.kemik") }
+
+    static var topicVucut: String { text("topic.vucut") }
+
+    static var topicYuz: String { text("topic.yuz") }
 
     static var topiccomposerviewBuIslemiTamamlamakIcinKisaBirReklamIzleyebilirsiniz: String { text("topiccomposerview.bu_islemi_tamamlamak_icin_kisa_bir_reklam_izleyebilirsiniz") }
 
@@ -2217,114 +2319,4 @@ enum L10n {
     static var yonababyappTopluluk: String { text("yonababyapp.topluluk") }
 
     static var yonababyappVazgec: String { text("yonababyapp.vazgec") }
-
-    static var homeBrandFirst: String { text("home.brand_first") }
-
-    static var homeBrandSecond: String { text("home.brand_second") }
-
-    static var homeAnne: String { text("home.anne") }
-
-    static func homeHaftaSayisi(_ value0: String) -> String {
-        String(format: text("home.hafta_sayisi"), locale: locale, arguments: [value0])
-    }
-
-    static var homeHaftaBirimi: String { text("home.hafta_birimi") }
-
-    static var homeTahminiDogum: String { text("home.tahmini_dogum") }
-
-    static var homeBuHafta: String { text("home.bu_hafta") }
-
-    static func homeHaftaGelisimi(_ value0: String) -> String {
-        String(format: text("home.hafta_gelisimi"), locale: locale, arguments: [value0])
-    }
-
-    static var homeSeninIcinYazilar: String { text("home.senin_icin_yazilar") }
-
-    static var homeTumunuGor: String { text("home.tumunu_gor") }
-
-    static var homeBugunIcin: String { text("home.bugun_icin") }
-
-    static var homeBugununOnerisi: String { text("home.bugunun_onerisi") }
-
-    static func homeYaziyiKaydet(_ value0: String) -> String {
-        String(format: text("home.yaziyi_kaydet"), locale: locale, arguments: [value0])
-    }
-
-    static func homeYaziyiCikar(_ value0: String) -> String {
-        String(format: text("home.yaziyi_cikar"), locale: locale, arguments: [value0])
-    }
-
-    static var babyBaslik: String { text("baby.baslik") }
-
-    static var babySuAnkiHaftan: String { text("baby.su_anki_haftan") }
-
-    static var babyTamamlandi: String { text("baby.tamamlandi") }
-
-    static var babyTahminiOlculer: String { text("baby.tahmini_olculer") }
-
-    static var babyBuyukluk: String { text("baby.buyukluk") }
-
-    static func babyKadar(_ value0: String) -> String {
-        String(format: text("baby.kadar"), locale: locale, arguments: [value0])
-    }
-
-    static var babyBenimVucudum: String { text("baby.benim_vucudum") }
-
-    static var babyVucudundaNelerOluyor: String { text("baby.vucudunda_neler_oluyor") }
-
-    static var babyDahaAz: String { text("baby.daha_az") }
-
-    static var babyDevaminiOku: String { text("baby.devamini_oku") }
-
-    static var babyYazilar: String { text("baby.yazilar") }
-
-    static var babyKendiHaftamaDon: String { text("baby.kendi_haftama_don") }
-
-    static var babyIsimRehberi: String { text("baby.isim_rehberi") }
-
-    static var babyIsimRehberiNot: String { text("baby.isim_rehberi_not") }
-
-    static func babySecilenIsim(_ value0: String) -> String {
-        String(format: text("baby.secilen_isim"), locale: locale, arguments: [value0])
-    }
-
-    static var babyAniDefterim: String { text("baby.ani_defterim") }
-
-    static var babyAniDefterimNot: String { text("baby.ani_defterim_not") }
-
-    static var topicBeyin: String { text("topic.beyin") }
-
-    static var topicKalp: String { text("topic.kalp") }
-
-    static var topicKemik: String { text("topic.kemik") }
-
-    static var topicYuz: String { text("topic.yuz") }
-
-    static var topicDuyular: String { text("topic.duyular") }
-
-    static var topicHareketler: String { text("topic.hareketler") }
-
-    static var topicGelisim: String { text("topic.gelisim") }
-
-    static var topicDikkat: String { text("topic.dikkat") }
-
-    static var topicBeslenme: String { text("topic.beslenme") }
-
-    static var topicIyiBak: String { text("topic.iyi_bak") }
-
-    static var topicDegisimler: String { text("topic.degisimler") }
-
-    static var topicVucut: String { text("topic.vucut") }
-
-    static var spiritBugununIcerikleri: String { text("spirit.bugunun_icerikleri") }
-
-    static var spiritDogumSonrasi: String { text("spirit.dogum_sonrasi") }
-
-    static var spiritKutuphanem: String { text("spirit.kutuphanem") }
-
-    static func spiritKayitSayisi(_ value0: String) -> String {
-        String(format: text("spirit.kayit_sayisi"), locale: locale, arguments: [value0])
-    }
-
-    static var spiritGununZikri: String { text("spirit.gunun_zikri") }
 }

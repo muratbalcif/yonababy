@@ -37,8 +37,15 @@ final class SettingsCatalogTests: XCTestCase {
         XCTAssertEqual(SettingsCatalog.inboxTitle(unread: 0), "Gelen bildirimler")
         XCTAssertEqual(SettingsCatalog.inboxTitle(unread: 2), "Gelen bildirimler (2)")
         XCTAssertEqual(SettingsCatalog.versionLine(" 1.4 "), "Sürüm 1.4")
-        XCTAssertEqual(SettingsCatalog.verification(true), "E-posta doğrulandı.")
-        XCTAssertEqual(SettingsCatalog.verification(false), "E-posta doğrulama adımı bu sürümde yok. Adres değiştirilmez.")
-        XCTAssertNil(SettingsCatalog.verification(nil))
+        XCTAssertEqual(ProfileCopy.verification(false), "E-posta henüz doğrulanmamış.")
+        XCTAssertNil(ProfileCopy.verification(nil))
+    }
+
+    func testNoticeClockAndDeletionRules() {
+        for text in ["00:05", "09:00", "23:59"] {
+            XCTAssertEqual(NoticeClock.text(NoticeClock.date(text)), text)
+        }
+        for status in [nil, "rejected", "cancelled"] { XCTAssertTrue(ProfileCopy.canRequestDeletion(status)) }
+        for status in ["pending", "in_progress", "completed"] { XCTAssertFalse(ProfileCopy.canRequestDeletion(status)) }
     }
 }

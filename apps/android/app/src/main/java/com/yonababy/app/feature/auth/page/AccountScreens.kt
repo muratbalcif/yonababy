@@ -1,5 +1,8 @@
 package com.yonababy.app.feature.auth.page
 
+import com.yonababy.app.feature.pregnancy.model.formatIsoDateTr
+import com.yonababy.app.feature.profile.model.canRequestDeletion
+import com.yonababy.app.feature.profile.model.deletionStatusLabel
 import com.yonababy.core.watchface.localization.localized
 
 import android.annotation.SuppressLint
@@ -515,6 +518,7 @@ fun DeletionScreen(state: UiState, onRequest: () -> Unit, onCancel: () -> Unit) 
     Column(
         Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -524,13 +528,13 @@ fun DeletionScreen(state: UiState, onRequest: () -> Unit, onCancel: () -> Unit) 
         )
         state.deletion?.let {
             Text(
-                localized("loc_accountscreens_talep_durumu_tarih", it.status, it.requestedAt),
+                localized("loc_accountscreens_talep_durumu_tarih", deletionStatusLabel(it.status), formatIsoDateTr(it.requestedAt.take(10))),
                 style = BodyLarge,
                 color = Ink
             )
         }
         state.error?.let { Text(it, style = BodyLarge, color = ErrorRed) }
-        SecondaryButton(
+        if (canRequestDeletion(state.deletion?.status)) SecondaryButton(
             stringResource(R.string.create_deletion_request),
             enabled = !state.busy,
             onClick = onRequest

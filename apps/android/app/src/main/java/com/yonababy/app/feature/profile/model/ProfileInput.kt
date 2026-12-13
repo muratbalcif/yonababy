@@ -44,6 +44,17 @@ fun emailVerificationLabel(verified: Boolean?): String? = when (verified) {
     null -> null
 }
 
+fun deletionStatusLabel(status: String): String = when (status) {
+    "pending" -> localized("deletion_status_pending")
+    "in_progress" -> localized("deletion_status_in_progress")
+    "completed" -> localized("deletion_status_completed")
+    "rejected" -> localized("deletion_status_rejected")
+    "cancelled" -> localized("deletion_status_cancelled")
+    else -> status
+}
+
+fun canRequestDeletion(status: String?): Boolean = status == null || status == "rejected" || status == "cancelled"
+
 fun displayNameError(value: String): String? {
     val name = value.trim()
     if (name.length > 80) {

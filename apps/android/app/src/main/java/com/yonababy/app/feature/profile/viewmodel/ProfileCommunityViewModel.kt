@@ -27,7 +27,7 @@ class ProfileCommunityViewModel @Inject constructor(
     private var job: Job? = null
     private var owner = ""
 
-    fun open(guest: Boolean, userId: String, tab: ProfileCommunityTab? = null) {
+    fun open(guest: Boolean, userId: String) {
         if (guest) {
             owner = ""
             loaded.clear()
@@ -36,13 +36,12 @@ class ProfileCommunityViewModel @Inject constructor(
             return
         }
         if (owner == userId && stateFlow.value.ready && stateFlow.value.error == null) {
-            if (tab != null) select(tab)
             return
         }
         owner = userId
         loaded.clear()
         pages.clear()
-        stateFlow.value = ProfileCommunityUi(guest = false, loading = true, tab = tab ?: ProfileCommunityTab.Replies)
+        stateFlow.value = ProfileCommunityUi(guest = false, loading = true)
         job?.cancel()
         job = viewModelScope.launch {
             when (val summary = forum.activitySummary()) {

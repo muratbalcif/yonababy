@@ -42,7 +42,7 @@ final class ScreenCaptureTests: XCTestCase {
             ("baby", AnyView(BabyView(home: shell.homeScreen, baby: shell.babyScreen, shell: shell))),
             ("spiritual", AnyView(SpiritualJourneyView(spirit: shell.spiritScreen, shell: shell))),
             ("profile", AnyView(ProfileView(profile: shell.profileScreen, activity: shell.profileActivity, shell: shell))),
-            ("settings", AnyView(SettingsView(profile: shell.profileScreen, activity: shell.profileActivity, shell: shell))),
+            ("settings", AnyView(SettingsView(profile: shell.profileScreen, shell: shell))),
             ("preferences", AnyView(SettingsPreferenceView(profile: shell.profileScreen, shell: shell))),
             ("notifications", AnyView(SettingsNoticeView(profile: shell.profileScreen, shell: shell))),
             ("support", AnyView(SettingsSupportView(shell: shell))),
@@ -256,6 +256,66 @@ final class ScreenCaptureTests: XCTestCase {
         }
     }
 
+    func testProfileAndSettingsFitNarrowAndLargeTextViewports() async throws {
+        let shell = AppModel(tokens: MemoryTokenStore(), transport: LayoutProfileTransport())
+        let profile = shell.profileScreen
+        _ = await profile.load()
+        await shell.profileActivity.open(guest: false, userId: "u1")
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let previous = scene.windows.first { $0.isKeyWindow }
+        let screens: [(String, AnyView)] = [
+            ("profile", AnyView(ProfileView(profile: profile, activity: shell.profileActivity, shell: shell))),
+            ("settings", AnyView(NavigationStack { SettingsView(profile: profile, shell: shell) })),
+            ("settings-account", AnyView(NavigationStack { SettingsAccountView(profile: profile, shell: shell) })),
+            ("settings-edit", AnyView(NavigationStack { ProfileNameEdit(profile: profile, shell: shell) })),
+            ("settings-notices", AnyView(NavigationStack { SettingsNoticeView(profile: profile, shell: shell) })),
+            ("settings-preferences", AnyView(NavigationStack { SettingsPreferenceView(profile: profile, shell: shell) })),
+            ("settings-privacy", AnyView(NavigationStack { SettingsPrivacyView(shell: shell) })),
+            ("settings-support", AnyView(NavigationStack { SettingsSupportView(shell: shell) })),
+            ("settings-about", AnyView(NavigationStack { SettingsAboutView() })),
+        ]
+        for (width, size) in [(402, UIContentSizeCategory.large), (320, .accessibilityMedium)] {
+            for (name, view) in screens {
+                let controller = UIHostingController(rootView: view)
+                let window = UIWindow(windowScene: scene)
+                window.frame = CGRect(x: 0, y: 0, width: width, height: 1400)
+                window.traitOverrides.preferredContentSizeCategory = size
+                window.rootViewController = controller
+                window.makeKeyAndVisible()
+                defer { window.isHidden = true; previous?.makeKeyAndVisible() }
+                try await Task.sleep(for: .milliseconds(700))
+                for scroll in descendants(controller.view).compactMap({ $0 as? UIScrollView }) where scroll.contentSize.height > scroll.bounds.height + 1 {
+                    XCTAssertLessThanOrEqual(scroll.contentSize.width, scroll.bounds.width + 1, name)
+                }
+                let attachment = XCTAttachment(image: UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+                    window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+                })
+                attachment.name = "\(name)-\(width)"
+                attachment.lifetime = .keepAlways
+                add(attachment)
+            }
+        }
+    }
+
+    func testAccountScreenAsksBeforeTheDeletionRequest() async throws {
+        let shell = AppModel(tokens: MemoryTokenStore(), transport: LayoutProfileTransport())
+        _ = await shell.profileScreen.load()
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let previous = scene.windows.first { $0.isKeyWindow }
+        let controller = UIHostingController(rootView: NavigationStack { SettingsAccountView(profile: shell.profileScreen, shell: shell) })
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; previous?.makeKeyAndVisible() }
+        try await Task.sleep(for: .milliseconds(500))
+        shell.profileScreen.confirmDeletion = true
+        try await Task.sleep(for: .milliseconds(900))
+        let alert = try XCTUnwrap(controller.presentedViewController as? UIAlertController)
+        XCTAssertEqual(alert.message, ProfileCopy.deletionNote)
+        XCTAssertNil(shell.profileScreen.account?.deletionRequest)
+        await withCheckedContinuation { done in alert.dismiss(animated: false) { done.resume() } }
+    }
+
     func testLongArabicIsCutOnlyBetweenWords() {
         let words = Array(repeating: "مَعَ الْعُسْرِ", count: 40).joined(separator: " ")
         let shown = SpiritualJourneyCopy.arabicPreview(words)
@@ -335,6 +395,21 @@ final class ScreenCaptureTests: XCTestCase {
 private struct LayoutOfflineTransport: HTTPTransport {
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         throw URLError(.notConnectedToInternet)
+    }
+}
+
+private struct LayoutProfileTransport: HTTPTransport {
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let path = request.url?.path ?? ""
+        let body = switch path {
+        case "/api/v1/me": #"{"id":"u1","email":"ornek@example.com","displayName":"Örnek Kullanıcı","status":"active","emailVerified":false,"hasPassword":true,"hasGoogle":false}"#
+        case "/api/v1/pregnancy": #"{"week":14,"day":1,"trimester":2,"dueDate":"2027-06-10"}"#
+        case "/api/v1/forum/me/summary": #"{"nickname":"ornekanne","topicCount":3,"replyCount":12,"unreadReplyCount":1}"#
+        case "/api/v1/forum/me/replies": #"{"items":[{"id":"r1","topicId":"t1","topicTitle":"Örnek konu başlığı","body":"Örnek yanıt metni burada en fazla üç satır görünür.","author":{"nickname":"örneküye"},"read":false,"createdAt":"2026-12-03T08:00:00Z"}],"page":1,"hasMore":false}"#
+        case "/api/v1/daily/categories": #"{"categories":{}}"#
+        default: "{}"
+        }
+        return (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
     }
 }
 

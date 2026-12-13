@@ -129,6 +129,10 @@ enum ProfileCopy {
         }
     }
 
+    static func canRequestDeletion(_ status: String?) -> Bool {
+        status == nil || status == "rejected" || status == "cancelled"
+    }
+
     static func deletionStatus(_ status: String) -> String {
         switch status {
         case "pending": L10n.profilemodelsSilmeTalebiBekliyor

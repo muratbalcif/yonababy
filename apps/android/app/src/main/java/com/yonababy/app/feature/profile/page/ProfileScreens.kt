@@ -12,6 +12,7 @@ import com.yonababy.core.designsystem.theme.BodyLarge
 import com.yonababy.core.designsystem.theme.BodySmall
 import com.yonababy.core.designsystem.theme.ButtonLabel
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -80,13 +81,6 @@ fun ProfileHubScreen(
     onHospitalBag: () -> Unit = {},
     onPrenatal: () -> Unit = {},
 ) {
-    val copyEditProfile = stringResource(R.string.edit_profile)
-    val copySettings1 = stringResource(R.string.settings)
-    val copyFrequentlyAskedQuestions2 = stringResource(R.string.frequently_asked_questions)
-    val pregnancy = state.pregnancy
-    val week = pregnancy?.week
-    val day = pregnancy?.day
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -103,13 +97,11 @@ fun ProfileHubScreen(
         state.notice?.let { InfoCard(it) }
         state.error?.let { Text(it, style = BodySmall, color = ErrorRed) }
 
+        CoupleCard(enabled = !state.busy, onClick = onCouple)
+
         ProfileCommunitySection(community, onCommunity, onCommunityRetry, onOpenTopic, onUnfollow, onLoadMore)
 
-        AccountCard(
-            state = state,
-            onRegister = onRegister,
-            onLogin = onLogin,
-        )
+        if (state.role == "guest") AccountCard(state = state, onRegister = onRegister, onLogin = onLogin)
         if (showsSignOut(state.role)) {
             SecondaryButton(stringResource(R.string.sign_out), enabled = !state.busy, onClick = onSignOut)
         }
@@ -135,7 +127,7 @@ private fun ProfileHeader(state: UiState, forumName: String?, onEdit: () -> Unit
                 maxLines = 2,
             )
             if (state.role != "guest" && !forumName.isNullOrBlank()) {
-                Text(stringResource(R.string.profile_forum_name, forumName), style = BodySmall, color = MutedInk, maxLines = 1)
+                Text(stringResource(R.string.profile_forum_name, forumName), style = BodySmall, color = MutedInk, maxLines = 2)
             }
             val week = state.pregnancy?.week
             val trimester = state.pregnancy?.trimester
@@ -259,7 +251,6 @@ private fun PregnancyCard(
 @Composable
 internal fun ProfileSettingsMenus(
     state: UiState,
-    onCouple: () -> Unit,
     onPregnancy: () -> Unit,
     onStory: () -> Unit,
     onBirth: () -> Unit,
@@ -275,13 +266,10 @@ internal fun ProfileSettingsMenus(
     onAccount: () -> Unit,
     onSupport: () -> Unit,
     onAbout: () -> Unit,
-    onDeletion: () -> Unit,
-    onCommunity: (ProfileCommunityTab) -> Unit,
 ) {
     val pregnancy = state.pregnancy
     val week = pregnancy?.week
     val day = pregnancy?.day
-    CoupleCard(enabled = !state.busy, onClick = onCouple)
     SectionTitle(stringResource(R.string.profile_group_journey))
     PregnancyCard(
         week = week,
@@ -302,25 +290,15 @@ internal fun ProfileSettingsMenus(
         MenuRow(stringResource(R.string.profile_menu_journal), enabled = !state.busy, onClick = onJournal)
         MenuRow(stringResource(R.string.profile_menu_favorites), enabled = !state.busy, onClick = onFavorites)
     }
-    SectionTitle(stringResource(R.string.profile_group_community))
-    SettingsCard {
-        MenuRow(stringResource(R.string.profile_community_title), enabled = !state.busy) { onCommunity(ProfileCommunityTab.Replies) }
-        MenuRow(stringResource(R.string.profile_stat_topics), enabled = !state.busy) { onCommunity(ProfileCommunityTab.Topics) }
-        MenuRow(stringResource(R.string.profile_stat_comments), enabled = !state.busy) { onCommunity(ProfileCommunityTab.Comments) }
-        MenuRow(stringResource(R.string.profile_tab_following), enabled = !state.busy) { onCommunity(ProfileCommunityTab.Following) }
-    }
     SectionTitle(stringResource(R.string.profile_group_account))
     SettingsCard {
         MenuRow(stringResource(R.string.edit_profile), enabled = !state.busy, onClick = onEdit)
         MenuRow(stringResource(R.string.account_security), enabled = !state.busy, onClick = onAccount)
-        MenuRow(stringResource(R.string.profile_menu_notifications), enabled = !state.busy, onClick = onNotifications)
+        MenuRow(stringResource(R.string.notifications), enabled = !state.busy, onClick = onNotifications)
         MenuRow(stringResource(R.string.app_preferences), enabled = !state.busy, onClick = onPreferences)
-        MenuRow(stringResource(R.string.profile_menu_privacy), enabled = !state.busy, onClick = onPrivacy)
-        MenuRow(stringResource(R.string.frequently_asked_questions), enabled = !state.busy, onClick = onSupport)
+        MenuRow(stringResource(R.string.privacy), enabled = !state.busy, onClick = onPrivacy)
+        MenuRow(stringResource(R.string.help_support), enabled = !state.busy, onClick = onSupport)
         MenuRow(stringResource(R.string.about), enabled = !state.busy, onClick = onAbout)
-        if (state.role != "guest") {
-            MenuRow(stringResource(R.string.profile_menu_delete), enabled = !state.busy, onClick = onDeletion)
-        }
     }
 }
 
@@ -330,6 +308,7 @@ private fun CoupleCard(enabled: Boolean, onClick: () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        border = BorderStroke(1.dp, Border),
         onClick = onClick,
         enabled = enabled,
     ) {
@@ -362,36 +341,23 @@ private fun AccountCard(
     onRegister: () -> Unit,
     onLogin: () -> Unit,
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
-            if (state.role == "guest") {
-                MenuRow(stringResource(R.string.create_account), enabled = !state.busy, onClick = onRegister)
-                QuietLink(stringResource(R.string.already_have_account_sign), onClick = onLogin)
-            } else {
-                Text(
-                    if (state.hasGoogle) localized("loc_profilescreens_google_hesabi_bagli") else localized("loc_profilescreens_hesabin_aktif"), style = BodySmall,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
-                    color = MutedInk,
-                )
-            }
+    Column {
+        SettingsCard {
+            MenuRow(stringResource(R.string.create_account), enabled = !state.busy, onClick = onRegister)
         }
+        QuietLink(stringResource(R.string.already_have_account_sign), onClick = onLogin)
     }
 }
 
 @Composable
-private fun SettingsCard(content: @Composable () -> Unit) {
+internal fun SettingsCard(content: @Composable () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        border = BorderStroke(1.dp, Border),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
-            content()
-        }
+        content()
     }
 }
 
@@ -444,7 +410,6 @@ fun ProfileEditScreen(state: UiState, onSave: (String, String) -> Unit) {
     ) {
         if (state.busy) Text(stringResource(R.string.loc_settingsscreens_kaydediliyor), style = BodyLarge, color = MutedInk)
 
-        Text(stringResource(R.string.profile), style = ScreenTitle, color = Ink)
         Text(
             stringResource(R.string.keep_details_current_so_pregnancy_journey), style = BodySmall,
             color = MutedInk,
@@ -460,11 +425,6 @@ fun ProfileEditScreen(state: UiState, onSave: (String, String) -> Unit) {
                 Text(it, style = BodySmall, color = MutedInk)
             }
         }
-
-        Text(
-            stringResource(R.string.profile_photo_not_uploaded_default_image), style = BodySmall,
-            color = MutedInk,
-        )
 
         state.error?.let { Text(it, style = BodySmall, color = ErrorRed) }
 

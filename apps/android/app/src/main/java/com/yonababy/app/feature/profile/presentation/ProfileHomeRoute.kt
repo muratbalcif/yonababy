@@ -35,9 +35,7 @@ fun ProfileHomeRoute(
     val model: ProfileCommunityViewModel = hiltViewModel()
     val community by model.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.role, state.userId) {
-        val tab = LaunchInbox.communityTab
-        LaunchInbox.communityTab = null
-        model.open(state.role == "guest", state.userId, tab)
+        model.open(state.role == "guest", state.userId)
     }
     ProfileHubScreen(
         state = state,

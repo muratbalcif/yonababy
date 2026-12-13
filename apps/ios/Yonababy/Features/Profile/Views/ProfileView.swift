@@ -30,12 +30,13 @@ struct ProfileView: View {
                                 .background(YonababyColor.sageWash)
                                 .clipShape(RoundedRectangle(cornerRadius: 14))
                         }
+                        coupleCard
                         ProfileActivitySection(activity: activity, userId: profile.account?.id ?? "") { topic, reply in
                             shell.forumReply = reply
                             shell.forumTopic = topic
                             shell.tab = .community
                         }
-                        accountCard
+                        if profile.isGuest { accountCard }
                         if profile.showsSignOut {
                             SecondaryButton(title: L10n.settingsaccountviewCikisYap, enabled: !shell.busy && !profile.saving) {
                                 Task { await shell.leave() }
@@ -54,7 +55,7 @@ struct ProfileView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink {
-                        SettingsView(profile: profile, activity: activity, shell: shell)
+                        SettingsView(profile: profile, shell: shell)
                     } label: {
                         Image(systemName: "gearshape")
                             .foregroundStyle(YonababyColor.muted)
@@ -115,15 +116,6 @@ struct ProfileView: View {
                         .foregroundStyle(YonababyColor.muted)
                         .lineLimit(2)
                 }
-                Button {
-                    shell.coupleOpen = true
-                } label: {
-                    Text(L10n.profileviewEsiniDavetEt)
-                        .font(YonababyFont.button)
-                        .foregroundStyle(YonababyColor.deepFuchsia)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("profile.couple")
                 if profile.isGuest == false {
                     NavigationLink {
                         ProfileNameEdit(profile: profile, shell: shell)
@@ -137,34 +129,49 @@ struct ProfileView: View {
             }
             Spacer(minLength: 0)
         }
-        .accessibilityElement(children: .combine)
+    }
+
+    private var coupleCard: some View {
+        Button {
+            shell.coupleOpen = true
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "heart.fill")
+                    .foregroundStyle(YonababyColor.deepFuchsia)
+                    .frame(width: 46, height: 46)
+                    .background(YonababyColor.fuchsiaWash)
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L10n.profileviewEsiniDavetEt)
+                        .font(YonababyFont.cardTitle)
+                        .foregroundStyle(YonababyColor.ink)
+                    Text(L10n.profileviewGebelikYolculugunuEsinlePaylas)
+                        .font(YonababyFont.bodySmall)
+                        .foregroundStyle(YonababyColor.muted)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Text(L10n.commonDisclosure)
+                    .font(YonababyFont.rowChevron)
+                    .foregroundStyle(YonababyColor.deepFuchsia)
+                    .accessibilityHidden(true)
+            }
+            .padding(16)
+            .settingsCard()
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("profile.couple")
     }
 
     private var accountCard: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if profile.isGuest {
-                Button {
-                    shell.openAccountEntry(.register)
-                } label: {
-                    menuLabel(L10n.onboardingviewHesapOlustur)
-                }
-                .buttonStyle(.plain)
-                QuietLink(title: L10n.profileviewZatenHesabimVarGirisYap, enabled: !shell.busy) {
-                    shell.openAccountEntry(.login)
-                }
-            } else {
-                Text(profile.account?.hasGoogle == true ? L10n.profileviewGoogleHesabiBagli : L10n.profileviewHesabinAktif)
-                    .font(YonababyFont.bodySmall)
-                    .foregroundStyle(YonababyColor.muted)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 14)
+            MenuRow(title: L10n.onboardingviewHesapOlustur) { shell.openAccountEntry(.register) }
+                .settingsCard()
+            QuietLink(title: L10n.profileviewZatenHesabimVarGirisYap, enabled: !shell.busy) {
+                shell.openAccountEntry(.login)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 4)
-        .padding(.vertical, 4)
-        .background(YonababyColor.white)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
     private func reload() async {
@@ -179,6 +186,7 @@ struct ProfileNameEdit: View {
     @Bindable var shell: AppModel
     @State private var given = ""
     @State private var family = ""
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         ScrollView {
@@ -188,18 +196,11 @@ struct ProfileNameEdit: View {
                         .font(YonababyFont.bodyLarge)
                         .foregroundStyle(YonababyColor.muted)
                 }
-                Text(L10n.yonababyappProfil)
-                    .font(YonababyFont.screenTitle)
-                    .foregroundStyle(YonababyColor.ink)
                 Text(L10n.profileviewSeniVeGebelikYolculugunuDogruSekildeKarsilamakIcin)
                     .font(YonababyFont.bodySmall)
                     .foregroundStyle(YonababyColor.muted)
-                TextField(L10n.profileviewAd, text: $given)
-                    .yonababyField()
-                    .textInputAutocapitalization(.words)
-                TextField(L10n.profileviewSoyad, text: $family)
-                    .yonababyField()
-                    .textInputAutocapitalization(.words)
+                field(L10n.profileviewAd, text: $given)
+                field(L10n.profileviewSoyad, text: $family)
                 if profile.isGuest == false {
                     Text(profile.account?.email?.nilIfEmpty ?? L10n.settingscatalogEPostaKayitliDegil)
                         .font(YonababyFont.bodyLarge)
@@ -210,9 +211,6 @@ struct ProfileNameEdit: View {
                             .foregroundStyle(YonababyColor.muted)
                     }
                 }
-                Text(L10n.profileviewProfilGorseliYuklenmezVarsayilanGorselKullanilir)
-                    .font(YonababyFont.bodySmall)
-                    .foregroundStyle(YonababyColor.muted)
                 if let notice = profile.notice?.nilIfEmpty {
                     Text(notice)
                         .font(YonababyFont.bodySmall)
@@ -228,7 +226,22 @@ struct ProfileNameEdit: View {
         .navigationTitle(L10n.settingsviewProfiliDuzenle)
         .navigationBarTitleDisplayMode(.inline)
         .yonababyBars()
-        .onAppear(perform: split)
+        .onAppear {
+            profile.notice = nil
+            split()
+        }
+    }
+
+    private func field(_ title: String, text: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(YonababyFont.bodySmall)
+                .foregroundStyle(YonababyColor.muted)
+                .accessibilityHidden(true)
+            TextField(title, text: text)
+                .yonababyField()
+                .textInputAutocapitalization(.words)
+        }
     }
 
     private func split() {
@@ -253,6 +266,7 @@ struct ProfileNameEdit: View {
             .joined(separator: " ")
         if await profile.saveName() {
             shell.rememberName(profile.account?.displayName)
+            dismiss()
         }
     }
 }
