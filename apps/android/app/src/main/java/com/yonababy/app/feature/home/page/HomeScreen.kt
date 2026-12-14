@@ -32,9 +32,7 @@ import com.yonababy.core.designsystem.color.HomeBackground
 import com.yonababy.core.designsystem.color.HomeBag
 import com.yonababy.core.designsystem.color.HomeCalendar
 import com.yonababy.core.designsystem.color.HomeHealth
-import com.yonababy.core.designsystem.color.HomeSpirit
 import com.yonababy.core.designsystem.color.HomeSurfaceBlue
-import com.yonababy.core.designsystem.color.HomeSurfaceGreen
 import com.yonababy.core.designsystem.color.HomeSurfaceLavender
 import com.yonababy.core.designsystem.color.HomeSurfacePink
 import com.yonababy.core.designsystem.color.HomeText
@@ -94,15 +92,11 @@ fun HomeScreen(
     val development = state.homeArticle?.let { it.summary.ifBlank { it.babyDevelopment } }?.takeIf { it.isNotBlank() }
     val articles = homeGuideCards(guideCards)
     val ads = LocalAdsSettings.current
-    // Manevi ve Topluluk alt menüde, isimler Bebeğim ekranında durduğu için burada tekrarlanmaz.
+    // Manevi ve Topluluk alt menüde, isimler ve anı defteri kendi kartında durduğu için burada tekrarlanmaz.
     val actions = buildList {
         add(QuickAction(stringResource(R.string.prenatal_home), R.drawable.ic_home_calendar, HomeCalendar, HomeSurfaceLavender, onPrenatal))
         add(QuickAction(stringResource(R.string.home_health), R.drawable.ic_home_mother, HomeHealth, HomeSurfacePink, onReminders))
-        add(
-            if (week != null) QuickAction(stringResource(R.string.hospital_bag_title), R.drawable.ic_home_bag, HomeBag, HomeSurfaceBlue, onHospitalBag)
-            else QuickAction(stringResource(R.string.home_menu_names), R.drawable.ic_heart, HomeBag, HomeSurfaceBlue, onBabyName),
-        )
-        add(QuickAction(stringResource(R.string.home_menu_journal), R.drawable.ic_home_journal, HomeSpirit, HomeSurfaceGreen, onOpenJournal))
+        if (week != null) add(QuickAction(stringResource(R.string.hospital_bag_title), R.drawable.ic_home_bag, HomeBag, HomeSurfaceBlue, onHospitalBag))
     }
 
     LazyColumn(
@@ -131,6 +125,7 @@ fun HomeScreen(
                 else -> TodayDatePrompt(homeCopy(pregnancy).note, onEditDate)
             }
         }
+        item("memories") { HomeRows(listOf({ NameRow(pregnancy?.babyName, onBabyName) }, { JournalRow(onOpenJournal) })) }
         item("actions") { QuickActionsSection(actions) }
         item("today") {
             DailyEngagementSection(

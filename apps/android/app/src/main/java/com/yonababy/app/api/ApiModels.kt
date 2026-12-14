@@ -88,8 +88,10 @@ data class BabyTraitListWire(val items: List<BabyTraitWire>? = null)
 data class BabyNameItemWire(
     val id: String? = null,
     val name: String? = null,
+    val gender: String? = null,
+    val origin: String? = null,
+    val meaning: String? = null,
     val traitNames: List<String>? = null,
-    val callout: String? = null,
     val favorited: Boolean? = null,
 )
 data class BabyNamePageWire(
@@ -787,7 +789,15 @@ fun BabyNamePageWire.toPage(): BabyNamePage = BabyNamePage(
     items.orEmpty().mapNotNull { row ->
         val id = row.id.blankToNull() ?: return@mapNotNull null
         val name = row.name.blankToNull() ?: return@mapNotNull null
-        BabyNameCard(id, name, row.traitNames.orEmpty(), row.callout.blankToNull(), row.favorited == true)
+        BabyNameCard(
+            id = id,
+            name = name,
+            gender = row.gender.blankToNull(),
+            origin = row.origin.blankToNull(),
+            meaning = row.meaning.blankToNull(),
+            traitNames = row.traitNames.orEmpty(),
+            favorited = row.favorited == true,
+        )
     },
     nextCursor.blankToNull(),
     hasMore == true,

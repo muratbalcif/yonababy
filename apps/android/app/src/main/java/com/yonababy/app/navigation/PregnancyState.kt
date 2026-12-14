@@ -44,7 +44,7 @@ fun pregnancyState(state: UiState): PregnancyUiState? {
             )
         },
         failure = if (!loading && failure != null) failureNote(failure, page.cached) else null,
-        future = if (!loading && failure == null) futureNote(payload?.timing) else null,
+        future =  null,
         status = when {
             loading -> null
             failure != null -> content?.summary

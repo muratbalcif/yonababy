@@ -1,5 +1,6 @@
 package com.yonababy.app.feature.pregnancy.components
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
@@ -151,6 +152,7 @@ private fun BabyArt(week: Int) {
 
 private data class Measure(val icon: Int, val tinted: Boolean, val value: String, val label: String, val description: String)
 
+@SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
 private fun BabyMeasurementRow(week: Int, size: PregnancySizeUi?) {
     val fruit = WeekFruit.forWeek(week)
@@ -219,8 +221,7 @@ private fun EstimateNote(size: PregnancySizeUi?) {
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         ) {
             Icon(Icons.Outlined.Info, contentDescription = null, tint = HomePrimaryDark, modifier = Modifier.size(16.dp))
-            Text(stringResource(R.string.week_estimate_note), style = HomeLabel, color = HomePrimaryDark)
-        }
+         }
         if (open) {
             val lines = listOfNotNull(stringResource(R.string.illustration_development_not_medical_image_measurement), size?.measurementLine, size?.disclaimer, size?.sourceLine)
             Text(lines.joinToString("\n"), style = HomeLabel, color = HomePrimaryDark)

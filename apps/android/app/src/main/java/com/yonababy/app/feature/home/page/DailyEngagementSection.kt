@@ -125,3 +125,16 @@ internal fun EngagementRow(icon: Int, tint: Color, wash: Color, title: String, n
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = HomeTextSecondary)
     }
 }
+
+@Composable
+internal fun NameRow(babyName: String?, onOpen: () -> Unit) {
+    val name = babyName?.trim().orEmpty()
+    EngagementRow(
+        R.drawable.ic_home_book, HomeCalendar, HomeSurfaceLavender, stringResource(R.string.world_names),
+        if (name.isEmpty()) stringResource(R.string.world_names_note) else stringResource(R.string.world_names_chosen, name), onOpen,
+    )
+}
+
+@Composable
+internal fun JournalRow(onOpen: () -> Unit) =
+    EngagementRow(R.drawable.ic_home_journal, HomeHealth, HomeSurfacePink, stringResource(R.string.world_journal), stringResource(R.string.world_journal_note), onOpen)

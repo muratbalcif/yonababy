@@ -24,12 +24,6 @@ class WeekSession @javax.inject.Inject constructor() {
 
     fun cached(week: Int): WeekPayload? = memory[week]
 
-    fun remember(week: Int, payload: WeekPayload) {
-        if (inflight[week] == null) {
-            memory[week] = payload
-        }
-    }
-
     fun current(week: Int): CompletableDeferred<WeekPayload>? = inflight[week]
 
     fun begin(week: Int, force: Boolean): WeekTicket {
