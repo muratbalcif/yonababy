@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "tr",
   "strings" : {
+    "%@, %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
     "%lld" : {
 
     },
@@ -429,160 +439,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Köken"
-          }
-        }
-      }
-    },
-    "names.kesfet" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keşfet"
-          }
-        }
-      }
-    },
-    "names.begendiklerim" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beğendiklerim"
-          }
-        }
-      }
-    },
-    "names.ara_veya_yaz" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "İsim ara veya kendi ismini yaz"
-          }
-        }
-      }
-    },
-    "names.listede_yok" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Listede yok, yine de seçebilirsin."
-          }
-        }
-      }
-    },
-    "names.sec" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seç"
-          }
-        }
-      }
-    },
-    "names.tumu" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tümü"
-          }
-        }
-      }
-    },
-    "names.begendiklerim_bos" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kalbe dokunduğun isimler burada toplanır."
-          }
-        }
-      }
-    },
-    "names.cagristirdiklari" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Çağrıştırdıkları"
-          }
-        }
-      }
-    },
-    "names.begendiklerime_ekle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beğendiklerime ekle"
-          }
-        }
-      }
-    },
-    "names.begendiklerimden_cikar" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beğendiklerimden çıkar"
-          }
-        }
-      }
-    },
-    "names.bebegimin_ismi_olsun" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bebeğimin ismi olsun"
-          }
-        }
-      }
-    },
-    "names.bebegimin_ismi" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bebeğimin ismi"
-          }
-        }
-      }
-    },
-    "names.kiz_ismi" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kız ismi"
-          }
-        }
-      }
-    },
-    "names.erkek_ismi" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erkek ismi"
           }
         }
       }
@@ -6501,6 +6357,160 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geri al"
+          }
+        }
+      }
+    },
+    "names.ara_veya_yaz" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İsim ara veya kendi ismini yaz"
+          }
+        }
+      }
+    },
+    "names.bebegimin_ismi" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bebeğimin ismi"
+          }
+        }
+      }
+    },
+    "names.bebegimin_ismi_olsun" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bebeğimin ismi olsun"
+          }
+        }
+      }
+    },
+    "names.begendiklerim" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beğendiklerim"
+          }
+        }
+      }
+    },
+    "names.begendiklerim_bos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalbe dokunduğun isimler burada toplanır."
+          }
+        }
+      }
+    },
+    "names.begendiklerimden_cikar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beğendiklerimden çıkar"
+          }
+        }
+      }
+    },
+    "names.begendiklerime_ekle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beğendiklerime ekle"
+          }
+        }
+      }
+    },
+    "names.cagristirdiklari" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çağrıştırdıkları"
+          }
+        }
+      }
+    },
+    "names.erkek_ismi" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erkek ismi"
+          }
+        }
+      }
+    },
+    "names.kesfet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keşfet"
+          }
+        }
+      }
+    },
+    "names.kiz_ismi" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kız ismi"
+          }
+        }
+      }
+    },
+    "names.listede_yok" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listede yok, yine de seçebilirsin."
+          }
+        }
+      }
+    },
+    "names.sec" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seç"
+          }
+        }
+      }
+    },
+    "names.tumu" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tümü"
           }
         }
       }

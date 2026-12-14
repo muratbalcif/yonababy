@@ -30,7 +30,7 @@ android {
         applicationId = "com.yonababy.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 20
+        versionCode = 21
         versionName = "1.1.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         val apiBaseUrl = providers.gradleProperty("yonababy.apiBaseUrl").get()
