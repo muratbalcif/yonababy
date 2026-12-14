@@ -72,12 +72,10 @@ struct BabyNameQuery: Equatable {
     var gender: String
     var traits: [String]
     var search: String
+    var favorites = false
     var cursor: String?
     var limit = 20
 
-    var identity: String {
-        "\(seed)|\(gender)|\(traits.joined(separator: ","))|\(search)"
-    }
 }
 
 struct FavoriteBabyNameBody: Encodable {
@@ -94,7 +92,7 @@ struct SaveBabyNameBody: Encodable {
 
 enum BabyNameRules {
     static let pageSize = 20
-    static let genders = ["female", "male", "unisex", "unknown"]
+    static let genders = ["unknown", "female", "male"]
 
     static func toggle(_ selected: [String], key: String) -> [String]? {
         if selected.contains(key) {
@@ -126,22 +124,12 @@ enum BabyNameRules {
         }
     }
 
-    static func genderLabel(_ key: String) -> String {
-        switch key {
-        case "female": L10n.babynamemodelsKiz
-        case "male": L10n.babynamemodelsErkek
-        case "unisex": L10n.babynamemodelsUnisex
-        case "unknown": L10n.babynamemodelsHenuzBilmiyorum
-        default: ""
-        }
-    }
-
-    static func marks(keys: [String], names: [String]) -> [String] {
-        names.enumerated().map { index, name in
-            let key = index < keys.count ? keys[index] : ""
-            guard !key.isEmpty else { return name }
-            return L10n.homeviewFormattedValue8d677d(String(describing: emoji(key)), String(describing: name))
-        }
+    /// Aranan isim listede yoksa olduğu gibi kaydedilebilir. Kural sunucudaki isim kuralıyla aynıdır.
+    static func ownName(_ search: String, listed: [BabyNameCard]) -> String? {
+        let clean = search.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        guard clean.range(of: "^\\p{L}[\\p{L}'’.\\- ]{1,39}$", options: .regularExpression) != nil else { return nil }
+        let turkish = Locale(identifier: "tr")
+        return listed.contains { $0.name.lowercased(with: turkish) == clean.lowercased(with: turkish) } ? nil : clean
     }
 
     static func seed() -> String {
@@ -150,11 +138,8 @@ enum BabyNameRules {
 }
 
 enum BabyNameCopy {
-    static let needTrait = L10n.babynamemodelsEnAzBirOzellikSec
-    static let loading = L10n.babynamemodelsYeniIsimlerGeliyor
     static let empty = L10n.babynamemodelsBuSecimeUygunYayindakiIsimYok
     static let emptySearch = L10n.babynamemodelsBuAramayaUygunYayindakiIsimYok
-    static let end = L10n.babynamemodelsSimdilikTumOnerileriGordun
     static let failed = L10n.babynamemodelsIsimlerAlinamadi
 
     static func message(_ error: Error) -> String {

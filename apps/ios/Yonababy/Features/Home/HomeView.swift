@@ -16,6 +16,10 @@ struct HomeView: View {
                 }
                 if let board = home.board {
                     journeyCard(board)
+                    VStack(alignment: .leading, spacing: 0) {
+                        NameAndJournalRows(babyName: board.babyName, onNames: { shell.openNames() }, onJournal: { shell.openJournal() })
+                    }
+                    .homeSurface(radius: 18)
                     QuickActionsSection(items: quickActions(board))
                     today(board)
                     // Sunucudaki yerleşim 1 ise reklam yazılardan önce, daha büyükse sonra durur; 0 kapatır.
@@ -164,13 +168,11 @@ struct HomeView: View {
         .padding(.top, 12)
     }
 
-    /// Manevi ve Topluluk alt menüde durduğu için burada tekrarlanmaz. iOS'ta hatırlatma ekranı yoktur.
+    /// Manevi ve Topluluk alt menüde, isimler ve anı defteri kendi kartında durduğu için burada tekrarlanmaz. iOS'ta hatırlatma ekranı yoktur.
     private func quickActions(_ board: HomeBoard) -> [QuickAction] {
         [
             QuickAction(title: L10n.homeviewYaklasanKontroller, icon: Image(systemName: "calendar"), tint: YonababyColor.homeCalendar, wash: YonababyColor.homeSurfaceLavender) { shell.openPrenatal() },
             QuickAction(title: L10n.hospitalbagviewDogumCantam, icon: Image(systemName: "checklist"), tint: YonababyColor.homeBag, wash: YonababyColor.homeSurfaceBlue) { shell.openBag() },
-            QuickAction(title: L10n.settingsviewAniDefterim, icon: Image(systemName: "book.closed"), tint: YonababyColor.homeHealth, wash: YonababyColor.homeSurfacePink) { shell.openJournal() },
-            QuickAction(title: L10n.homeviewBebekIsimleri, icon: Image(systemName: "heart"), tint: YonababyColor.homeSpirit, wash: YonababyColor.homeSurfaceGreen) { shell.openNames() },
         ]
     }
 }

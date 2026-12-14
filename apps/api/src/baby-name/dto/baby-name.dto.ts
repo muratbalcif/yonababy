@@ -30,4 +30,9 @@ export class BabyNameQueryDto {
   @IsString()
   @Matches(/^[a-zA-Z0-9]{8,64}$/)
   seed?: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^true$/)
+  favorites?: 'true';
 }

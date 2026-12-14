@@ -587,8 +587,6 @@ final class AppModel {
         if profileScreen.pregnancy != nil {
             profileScreen.pregnancy?.babyName = profile.babyName
         }
-        namesOpen = false
-        tab = .home
     }
 
     func openBirth(correcting: Bool) {

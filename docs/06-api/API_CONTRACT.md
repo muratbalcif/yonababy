@@ -48,7 +48,7 @@ API REST yaklaşımıyla ve `/api/v1` altında sürümlenir. OpenAPI ile endpoin
 | GET/DELETE | `/api/v1/prenatal-tests/attachments/{id}` | Sahibin dosyasını özel olarak açar veya siler. Başka kullanıcı 404 |
 | GET/POST/PATCH | `/api/v1/admin/prenatal-tests` | Tanım kataloğu. `content.view` okur, `content.edit` yazar. Kullanıcı notu ve dosyası yoktur |
 | GET | `/api/v1/baby-names/traits` | İsim karakterleri. `key` ve Türkçe `name` |
-| GET | `/api/v1/baby-names` | Yalnız `isActive` isimler. `limit` en fazla 20. `cursor`, `gender`, `traits` (en fazla 3), `search`, `seed`. Cinsiyet gönderilmezse kız, erkek ve unisex birlikte gelir. Sıra eşleşme puanı, sonra oturum tohumudur. Yanıt `items`, `nextCursor`, `hasMore`. Kaydırma imi geçersizse 400 |
+| GET | `/api/v1/baby-names` | Yalnız `isActive` isimler. `limit` en fazla 20. `cursor`, `gender`, `traits` (en fazla 3), `search`, `seed`, `favorites=true`. `favorites=true` yalnız kullanıcının beğendiği isimleri verir. Özellik seçilince hiç eşleşmeyen isim gelmez. `meaning`, tohumla gelen ve editörün değiştirmediği metinlerde null döner. Cinsiyet gönderilmezse kız, erkek ve unisex birlikte gelir. Sıra eşleşme puanı, sonra oturum tohumudur. Yanıt `items`, `nextCursor`, `hasMore`. Kaydırma imi geçersizse 400 |
 | PUT | `/api/v1/baby-names/{id}/favorite` | `{ favorite: boolean }`. Misafir ve hesap aynı kullanıcı satırına yazar. Yayında olmayan isim 404 |
 | GET/POST/PATCH | `/api/v1/admin/baby-names` | İsim taslağı. `content.view` listeler, `content.edit` yazar. `GET /{id}` tek kaydı okur. Yeni kayıt yayında değildir. Anlam boşsa null kalır. Aynı normalize isim 409 |
 | POST | `/api/v1/admin/baby-names/{id}/publish` ve `/archive` | `content.publish` yayına alır, `content.archive` yayından çeker |

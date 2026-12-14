@@ -3,6 +3,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { babyNameTraits, normalizeBabyName, type BabyNameGender } from '@yonababy/shared';
 import { PrismaClient } from '../generated/prisma/client.js';
 import { babyNameCatalog } from './baby-name-catalog.js';
+import { BABY_NAME_SEED_SOURCE } from './reviewed-meaning.js';
 
 type SeedRow = {
   name: string;
@@ -73,7 +74,7 @@ try {
       },
     });
 
-    const sourceName = 'NUR catalog seed';
+    const sourceName = BABY_NAME_SEED_SOURCE;
     const sourceNameId = normalizeBabyName(row.name);
 
     const existingSource = await prisma.babyNameSource.findFirst({

@@ -94,75 +94,47 @@ enum L10n {
 
     static var babynamedetailviewKoken: String { text("babynamedetailview.koken") }
 
-    static func babynameflowviewBebegim(_ value0: String) -> String {
-        String(format: text("babynameflowview.bebegim"), locale: locale, arguments: [value0])
-    }
+    static var namesKesfet: String { text("names.kesfet") }
 
-    static func babynameflowviewBebeginAdi(_ value0: String) -> String {
-        String(format: text("babynameflowview.bebegin_adi"), locale: locale, arguments: [value0])
-    }
+    static var namesBegendiklerim: String { text("names.begendiklerim") }
 
-    static func babynameflowviewBebeginIcinSecildi(_ value0: String) -> String {
-        String(format: text("babynameflowview.bebegin_icin_secildi"), locale: locale, arguments: [value0])
-    }
+    static var namesAraVeyaYaz: String { text("names.ara_veya_yaz") }
 
-    static var babynameflowviewBebegineBirIsimVer: String { text("babynameflowview.bebegine_bir_isim_ver") }
+    static var namesListedeYok: String { text("names.listede_yok") }
 
-    static var babynameflowviewBebeginiNasilHayalEdiyorsun: String { text("babynameflowview.bebegini_nasil_hayal_ediyorsun") }
+    static var namesSec: String { text("names.sec") }
 
-    static var babynameflowviewBuIsmiKaydet: String { text("babynameflowview.bu_ismi_kaydet") }
+    static var namesTumu: String { text("names.tumu") }
 
-    static var babynameflowviewCinsiyet: String { text("babynameflowview.cinsiyet") }
+    static var namesBegendiklerimBos: String { text("names.begendiklerim_bos") }
 
-    static var babynameflowviewHenuzBirIsimBelirlemediysenSanaUygunIsimleriBirlikte: String { text("babynameflowview.henuz_bir_isim_belirlemediysen_sana_uygun_isimleri_birlikte") }
+    static var namesCagristirdiklari: String { text("names.cagristirdiklari") }
 
-    static var babynameflowviewIsim: String { text("babynameflowview.isim") }
+    static var namesBegendiklerimeEkle: String { text("names.begendiklerime_ekle") }
 
-    static var babynameflowviewIsimKesfi: String { text("babynameflowview.isim_kesfi") }
+    static var namesBegendiklerimdenCikar: String { text("names.begendiklerimden_cikar") }
 
-    static var babynameflowviewIsimleriGor: String { text("babynameflowview.isimleri_gor") }
+    static var namesBebegiminIsmiOlsun: String { text("names.bebegimin_ismi_olsun") }
 
-    static var babynameflowviewSanaEnYakinGelenOzellikleriSecBunaGore: String { text("babynameflowview.sana_en_yakin_gelen_ozellikleri_sec_buna_gore") }
+    static var namesBebegiminIsmi: String { text("names.bebegimin_ismi") }
 
-    static var babynameflowviewYeniBirIsimYazabilirVeyaAsagidanKesfedebilirsin: String { text("babynameflowview.yeni_bir_isim_yazabilir_veya_asagidan_kesfedebilirsin") }
+    static var namesKizIsmi: String { text("names.kiz_ismi") }
+
+    static var namesErkekIsmi: String { text("names.erkek_ismi") }
 
     static var babynamemodelsBuAramayaUygunYayindakiIsimYok: String { text("babynamemodels.bu_aramaya_uygun_yayindaki_isim_yok") }
 
     static var babynamemodelsBuSecimeUygunYayindakiIsimYok: String { text("babynamemodels.bu_secime_uygun_yayindaki_isim_yok") }
 
-    static var babynamemodelsEnAzBirOzellikSec: String { text("babynamemodels.en_az_bir_ozellik_sec") }
-
     static var babynamemodelsErkek: String { text("babynamemodels.erkek") }
-
-    static var babynamemodelsHenuzBilmiyorum: String { text("babynamemodels.henuz_bilmiyorum") }
 
     static var babynamemodelsIsimlerAlinamadi: String { text("babynamemodels.isimler_alinamadi") }
 
     static var babynamemodelsKiz: String { text("babynamemodels.kiz") }
 
-    static var babynamemodelsSimdilikTumOnerileriGordun: String { text("babynamemodels.simdilik_tum_onerileri_gordun") }
-
     static var babynamemodelsUnisex: String { text("babynamemodels.unisex") }
 
-    static var babynamemodelsYeniIsimlerGeliyor: String { text("babynamemodels.yeni_isimler_geliyor") }
-
-    static var babynameresultsviewAyrinti: String { text("babynameresultsview.ayrinti") }
-
-    static var babynameresultsviewBuIsimleDegistir: String { text("babynameresultsview.bu_isimle_degistir") }
-
-    static var babynameresultsviewBuIsmiSec: String { text("babynameresultsview.bu_ismi_sec") }
-
     static var babynameresultsviewDahaFazlaIsim: String { text("babynameresultsview.daha_fazla_isim") }
-
-    static var babynameresultsviewFavoridenCikar: String { text("babynameresultsview.favoriden_cikar") }
-
-    static var babynameresultsviewFavoriyeEkle: String { text("babynameresultsview.favoriye_ekle") }
-
-    static var babynameresultsviewIsimAra: String { text("babynameresultsview.isim_ara") }
-
-    static var babynameresultsviewSectiginOzelliklereUygunIsimler: String { text("babynameresultsview.sectigin_ozelliklere_uygun_isimler") }
-
-    static var babynameresultsviewSeninIcinSectik: String { text("babynameresultsview.senin_icin_sectik") }
 
     static var babyview20260115: String { text("babyview.2026_01_15") }
 

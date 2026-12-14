@@ -91,12 +91,13 @@ struct CommunityIntroduction: View {
 }
 
 struct CommunitySearchField: View {
+    var hint = L10n.communityTopluluktaAra
     @Binding var text: String
 
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass").foregroundStyle(YonababyColor.homeTextSecondary)
-            TextField(L10n.communityTopluluktaAra, text: $text)
+            TextField(hint, text: $text)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
             if !text.isEmpty {

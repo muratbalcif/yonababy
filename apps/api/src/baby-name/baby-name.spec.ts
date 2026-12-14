@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   babyNameMatchScore,
   mapBabyNameTrait,
@@ -9,6 +9,8 @@ import {
   rankBabyNames,
   type BabyNameCandidate,
 } from '@yonababy/shared';
+import type { PrismaService } from '../prisma/prisma.service.js';
+import { BabyNameService } from './baby-name.service.js';
 
 function name(id: string, traits: string[], label = id): BabyNameCandidate {
   return {
@@ -85,5 +87,35 @@ describe('baby name catalog', () => {
     }
     expect(prepareAdminBabyName({ name: 'Atlas', gender: 'male', traits: ['strong', 'brave', 'wise', 'free'] }).ok).toBe(false);
     expect(prepareAdminBabyName({ name: 'A', gender: 'female' }).ok).toBe(false);
+  });
+});
+
+describe('baby name page', () => {
+  const row = (id: string, meaning: string | null, sourceMeaning: string | null, trait: string) => ({
+    id: `00000000-0000-4000-8000-00000000000${id}`,
+    name: `İsim${id}`,
+    gender: 'female',
+    origin: null,
+    meaning,
+    traits: [{ trait: { key: trait } }],
+    sources: [{ sourceName: 'NUR catalog seed', sourceMeaning }],
+    favorites: [],
+  });
+
+  it('hides seeded meanings, filters by trait and narrows to favorites', async () => {
+    const findMany = vi.fn().mockResolvedValue([
+      row('1', 'tohum', 'tohum', 'strong'),
+      row('2', 'editör metni', 'tohum', 'strong'),
+      row('3', null, 'tohum', 'peaceful'),
+    ]);
+    const service = new BabyNameService({ babyName: { findMany } } as unknown as PrismaService);
+
+    const page = await service.page('u1', { traits: 'strong', favorites: 'true' });
+    expect(Object.fromEntries(page.items.map((item) => [item.name, item.meaning]))).toEqual({ İsim1: null, İsim2: 'editör metni' });
+    expect(findMany.mock.calls[0]?.[0].where.favorites).toEqual({ some: { userId: 'u1' } });
+
+    const all = await service.page('u1', {});
+    expect(all.items).toHaveLength(3);
+    expect(findMany.mock.calls[1]?.[0].where.favorites).toBeUndefined();
   });
 });
