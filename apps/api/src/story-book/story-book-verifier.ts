@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { JWT } from 'google-auth-library';
 import { importPKCS8, SignJWT } from 'jose';
+import { verifyAppleSignedTransaction, type AppleSignedTransaction } from './apple-jws.js';
 import { storeConfigured, type StoryBookConfig } from './story-book-config.js';
 import type { StoryStoreName } from './story-book.store.js';
 
@@ -13,7 +14,7 @@ export type StoryVerifyInput = {
 
 export type StoryVerifyResult =
   | { ok: true; transactionId: string; productId: string }
-  | { ok: false; reason: 'not_configured' | 'invalid' | 'product_mismatch' };
+  | { ok: false; reason: 'not_configured' | 'invalid' | 'product_mismatch' | 'revoked' };
 
 export type StoryFetch = (url: string, init: { headers: Record<string, string> }) => Promise<{
   status: number;
@@ -25,7 +26,11 @@ export interface StoryStoreVerifier {
   verify(input: StoryVerifyInput): Promise<StoryVerifyResult>;
 }
 
-export function createStoryStoreVerifier(config: StoryBookConfig, fetchImpl: StoryFetch = defaultFetch): StoryStoreVerifier {
+export function createStoryStoreVerifier(
+  config: StoryBookConfig,
+  fetchImpl: StoryFetch = defaultFetch,
+  appleRoots?: readonly string[],
+): StoryStoreVerifier {
   return {
     configured(store) {
       return storeConfigured(config, store);
@@ -35,43 +40,82 @@ export function createStoryStoreVerifier(config: StoryBookConfig, fetchImpl: Sto
         return { ok: false, reason: 'not_configured' };
       }
       if (input.store === 'app_store') {
-        return verifyApple(config, input, fetchImpl);
+        return verifyApple(config, input, fetchImpl, appleRoots);
       }
       return verifyPlay(config, input, fetchImpl);
     },
   };
 }
 
-async function verifyApple(config: StoryBookConfig, input: StoryVerifyInput, fetchImpl: StoryFetch): Promise<StoryVerifyResult> {
+async function verifyApple(
+  config: StoryBookConfig,
+  input: StoryVerifyInput,
+  fetchImpl: StoryFetch,
+  appleRoots?: readonly string[],
+): Promise<StoryVerifyResult> {
   const apple = config.apple;
   if (!apple || input.productId !== config.iosProductId) {
     return { ok: false, reason: 'product_mismatch' };
   }
-  const token = await appleToken(apple);
-  // Production credentials can verify sandbox purchases by retrying against Apple's sandbox API.
-  // Until the app's first App Store release the production API answers 401 even with a valid key, so App Review
-  // purchases only exist in sandbox. A bad key is refused by sandbox too.
+  const logger = new Logger('StoryBookVerifier');
+  let token: string | null = null;
+  try {
+    token = await appleToken(apple);
+  } catch {
+    logger.warn('story_book_apple_token_failed');
+  }
   const transactionPath = `/inApps/v1/transactions/${encodeURIComponent(input.transactionId)}`;
-  let response = await fetchImpl(`${apple.host}${transactionPath}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  const productionStatus = response.status;
-  if ((productionStatus === 404 || productionStatus === 401) && apple.host === 'https://api.storekit.itunes.apple.com') {
-    response = await fetchImpl(`https://api.storekit-sandbox.itunes.apple.com${transactionPath}`, {
+  let productionStatus = 0;
+  let responseStatus = 0;
+  if (token) {
+    // Production credentials can verify sandbox purchases by retrying against Apple's sandbox API.
+    // Until the app's first App Store release the production API answers 401 even with a valid key, so App Review
+    // purchases only exist in sandbox. A bad key is refused by sandbox too; the signed StoreKit transaction still counts.
+    let response = await fetchImpl(`${apple.host}${transactionPath}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
+    productionStatus = response.status;
+    if ((productionStatus === 404 || productionStatus === 401) && apple.host === 'https://api.storekit.itunes.apple.com') {
+      response = await fetchImpl(`https://api.storekit-sandbox.itunes.apple.com${transactionPath}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    }
+    responseStatus = response.status;
+    if (responseStatus >= 200 && responseStatus < 300) {
+      const body = await response.json() as { signedTransactionInfo?: unknown };
+      const payload = typeof body.signedTransactionInfo === 'string' ? decodeJwsPayload(body.signedTransactionInfo) : null;
+      return appleDecision(config, input, payload);
+    }
   }
-  if (response.status < 200 || response.status >= 300) {
-    new Logger('StoryBookVerifier').warn(`story_book_apple_rejected first=${productionStatus} last=${response.status}`);
-    return { ok: false, reason: 'invalid' };
+  if (!token || responseStatus === 401) {
+    const signed = await verifyAppleSignedTransaction(input.receipt, appleRoots);
+    const decision = signed ? appleDecision(config, input, signed) : null;
+    if (decision?.ok) {
+      logger.warn(`story_book_apple_key_rejected first=${productionStatus} last=${responseStatus}`);
+      return decision;
+    }
+    if (decision && !decision.ok) {
+      return decision;
+    }
   }
-  const body = await response.json() as { signedTransactionInfo?: unknown };
-  const payload = typeof body.signedTransactionInfo === 'string' ? decodeJwsPayload(body.signedTransactionInfo) : null;
-  if (!payload) {
+  logger.warn(`story_book_apple_rejected first=${productionStatus} last=${responseStatus}`);
+  return { ok: false, reason: 'invalid' };
+}
+
+function appleDecision(
+  config: StoryBookConfig,
+  input: StoryVerifyInput,
+  payload: { bundleId?: unknown; productId?: unknown; transactionId?: unknown; revoked?: boolean } | AppleSignedTransaction | null,
+): StoryVerifyResult {
+  const apple = config.apple;
+  if (!apple || !payload) {
     return { ok: false, reason: 'invalid' };
   }
   if (payload.bundleId !== apple.bundleId || payload.productId !== config.iosProductId) {
     return { ok: false, reason: 'product_mismatch' };
+  }
+  if (payload.revoked === true) {
+    return { ok: false, reason: 'revoked' };
   }
   if (typeof payload.transactionId !== 'string' || payload.transactionId !== input.transactionId) {
     return { ok: false, reason: 'invalid' };
@@ -115,16 +159,23 @@ async function appleToken(apple: NonNullable<StoryBookConfig['apple']>): Promise
     .sign(key);
 }
 
-function decodeJwsPayload(jws: string): { productId?: unknown; bundleId?: unknown; transactionId?: unknown } | null {
+function decodeJwsPayload(jws: string): { productId?: unknown; bundleId?: unknown; transactionId?: unknown; revoked?: boolean } | null {
   const part = jws.split('.')[1];
   if (!part) {
     return null;
   }
   try {
-    return JSON.parse(Buffer.from(part, 'base64url').toString('utf8')) as {
+    const payload = JSON.parse(Buffer.from(part, 'base64url').toString('utf8')) as {
       productId?: unknown;
       bundleId?: unknown;
       transactionId?: unknown;
+      revocationDate?: unknown;
+    };
+    return {
+      productId: payload.productId,
+      bundleId: payload.bundleId,
+      transactionId: payload.transactionId,
+      revoked: typeof payload.revocationDate === 'number',
     };
   } catch {
     return null;

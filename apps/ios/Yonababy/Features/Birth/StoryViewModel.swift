@@ -184,6 +184,8 @@ final class StoryViewModel {
         purchaseBusy = true
         defer { if ticket == generation { purchaseBusy = false } }
         do {
+            try await checkout.syncStore()
+            guard ticket == generation else { return }
             let receipts = try await checkout.restore(productId: productId)
             guard ticket == generation else { return }
             guard !receipts.isEmpty else {
@@ -203,6 +205,9 @@ final class StoryViewModel {
         } catch let failure as APIFailure {
             guard ticket == generation else { return }
             purchaseNotice = failure.message
+        } catch StoryCheckoutError.cancelled {
+            guard ticket == generation else { return }
+            purchaseNotice = nil
         } catch {
             guard ticket == generation else { return }
             purchaseNotice = L10n.storyviewmodelSatinAlmaDogrulanamadi

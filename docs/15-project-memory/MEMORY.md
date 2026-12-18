@@ -21,6 +21,8 @@ Temel kullanım ücretsiz, premium ana gelir. 129 TL aylık, 999 TL yıllık ve 
 
 ## Mevcut durum
 
+17 Aralık 2026 Apple anı kitabı: Mağaza anahtarı canlı ve sandbox adresinde 401 dönerse sunucu, cihazın StoreKit imzasını Apple kök sertifikasıyla doğrular. İade tarihi kayıtlı hakkı kapatır. Anahtar, App Store Connect In-App Purchase anahtarı olmalıdır. Geri yükleme Apple hesabını eşitler. Sonraki adım: TestFlight’ta sandbox satın alma ve geri yükleme.
+
 14 Aralık 2026 İsim Rehberi: Android ve iOS’ta tek ekrana indi; liste hemen açılır, Beğendiklerim sekmesi ve kendi ismini seçme eklendi. API `favorites=true` alır ve kontrol edilmemiş tohum anlamlarını gizler. Canlıya alınmadı; API, uygulamadan önce yayınlanmalıdır. Sonraki adım: isim anlamlarını kaynaklı olarak admin panelinden yazmak.
 14 Aralık 2026 ana sayfa: İsim Rehberi ve Anı Defterim gebelik kartının hemen altında tam genişlikte durur (Android ve iOS); hızlı eylemlerden çıkarıldı. Sonraki adım: iki platformda ekranda kontrol ve mağaza ana sayfa görselini yenilemek.
 14 Aralık 2026 Android haftalık boy ve ağırlık: cihazda saklı hafta sunucuya yeniden sorulmuyordu; sonradan yayımlanan ölçüler görünmüyordu. Saklı kopya artık yalnız istek başarısız olunca kullanılır. iOS'ta mevcut hafta her açılışta yenilenir, diğer haftalarda aynı sorun durur. Sonraki adım: yeni Android sürümünde telefonda kontrol.

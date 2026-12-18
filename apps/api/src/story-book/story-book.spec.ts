@@ -124,6 +124,20 @@ describe('story book', () => {
     expect(books.purchases).toHaveLength(1);
   });
 
+  it('closes the stored right when the store reports a refund', async () => {
+    const books = book();
+    let refunded = false;
+    const story = service(books, new FakeVerifier(() => (refunded
+      ? { ok: false, reason: 'revoked' }
+      : { ok: true, transactionId: 'tx-1', productId: 'story.book' })));
+    await story.verify('ada', receipt('tx-1'));
+    expect((await story.status('ada')).entitled).toBe(true);
+    refunded = true;
+    await expect(story.verify('ada', receipt('tx-1'))).rejects.toMatchObject({ status: 400 });
+    expect((await story.status('ada')).entitled).toBe(false);
+    expect(books.purchases.map((row) => row.status)).toEqual(['revoked']);
+  });
+
   it('keeps the purchase when pdf rendering fails', async () => {
     const books = book();
     const story = service(books, new FakeVerifier(() => ({ ok: true, transactionId: 'tx-2', productId: 'story.book' })), async () => {

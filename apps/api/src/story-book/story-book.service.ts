@@ -123,6 +123,10 @@ export class StoryBookService {
       if (result.reason === 'product_mismatch') {
         throw new ApiError(400, 'validation_error', 'Ürün bu kitap için değil.');
       }
+      if (result.reason === 'revoked') {
+        await this.books.revokePurchase(input.store, input.transactionId);
+        throw new ApiError(400, 'validation_error', 'Bu satın alma iade edildi.');
+      }
       throw new ApiError(400, 'validation_error', 'Satın alma doğrulanamadı.');
     }
     const existing = await this.books.findByTransaction(input.store, result.transactionId);

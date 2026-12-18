@@ -18,7 +18,7 @@ export type StoryPurchase = {
   store: StoryStoreName;
   productId: string;
   transactionId: string;
-  status: 'verified';
+  status: 'verified' | 'revoked';
 };
 
 export class StoryPurchaseExists extends Error {
@@ -44,4 +44,5 @@ export interface StoryBookStore {
   findPurchase(userId: string, pregnancyId: string): Promise<StoryPurchase | null>;
   findByTransaction(store: StoryStoreName, transactionId: string): Promise<StoryPurchase | null>;
   insertPurchase(row: StoryPurchase): Promise<StoryPurchase>;
+  revokePurchase(store: StoryStoreName, transactionId: string): Promise<void>;
 }
