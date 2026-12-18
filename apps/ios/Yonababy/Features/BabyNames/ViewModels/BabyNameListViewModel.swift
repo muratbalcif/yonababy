@@ -6,106 +6,75 @@ import Observation
 final class BabyNameListViewModel {
     private let namesStore: any BabyNamesRepositoryProtocol
 
-    var step = "intro"
+    var favorites = false
     var currentName: String?
-    var typed = ""
+    var searchText = ""
     var gender = "unknown"
     var traits: [BabyTrait] = []
     var selected: [String] = []
     var names: [BabyNameCard] = []
-    var cursor: String?
     var hasMore = false
-    var seed = ""
-    var searchText = ""
     var loading = false
     var loadingMore = false
+    var saving = false
     var error: String?
-    var notice: String?
-    var chosen: String?
-    var saved: PregnancyProfile?
     var detail: BabyNameDetailViewModel?
 
+    private var cursor: String?
+    private var seed = ""
     private var generation = 0
-    private var loadedQuery: String?
 
     init(names: any BabyNamesRepositoryProtocol) {
         self.namesStore = names
     }
 
+    var ownName: String? {
+        favorites || loading ? nil : BabyNameRules.ownName(searchText, listed: names)
+    }
+
+    var emptyCopy: String {
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? BabyNameCopy.empty : BabyNameCopy.emptySearch
+    }
+
     func open(currentName: String?) async {
-        let clean = currentName?.nilIfEmpty
-        self.currentName = clean
-        step = "intro"
-        chosen = nil
-        saved = nil
-        error = nil
-        notice = nil
-        detail = nil
-        guard traits.isEmpty else { return }
+        reset()
+        self.currentName = currentName?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+        seed = BabyNameRules.seed()
+        await reload()
         await loadTraits()
     }
 
-    func type(_ value: String) {
-        typed = String(value.prefix(40))
-        error = nil
+    func showFavorites(_ value: Bool) async {
+        guard value != favorites else { return }
+        favorites = value
+        await reload()
     }
 
     func selectGender(_ value: String) async {
         guard BabyNameRules.genders.contains(value), value != gender else { return }
         gender = value
-        guard step == "results" else { return }
         await reload()
     }
 
-    func toggle(_ key: String) {
+    func toggle(_ key: String) async {
         guard let next = BabyNameRules.toggle(selected, key: key) else { return }
         selected = next
-        if next.count >= 3 {
-            notice = nil
-        }
-    }
-
-    func traitsStep() {
-        step = "traits"
-        error = nil
-        notice = nil
-    }
-
-    func discover() async {
-        guard !selected.isEmpty else {
-            notice = BabyNameCopy.needTrait
-            return
-        }
-        seed = BabyNameRules.seed()
-        step = "results"
-        loadedQuery = nil
         await reload()
     }
 
-    func applySearch() async {
-        guard step == "results" else { return }
-        await reload()
+    func applySearch(pause: Duration = .milliseconds(350)) async {
+        await reload(pause: pause)
     }
 
     func more() async {
-        guard hasMore, !loading, !loadingMore, step == "results" else { return }
-        generation += 1
-        let ticket = generation
-        let query = makeQuery(cursor: cursor)
+        guard hasMore, !loading, !loadingMore else { return }
         loadingMore = true
-        error = nil
-        defer { if ticket == generation { loadingMore = false } }
-        do {
-            let page = try await namesStore.names(query)
-            guard ticket == generation else { return }
-            let known = Set(names.map(\.id))
-            names.append(contentsOf: page.items.filter { !known.contains($0.id) })
-            cursor = page.nextCursor
-            hasMore = page.hasMore
-        } catch {
-            guard ticket == generation else { return }
-            self.error = BabyNameCopy.message(error)
-        }
+        await load()
+    }
+
+    func retry() async {
+        if names.isEmpty { await reload() } else { await more() }
+        await loadTraits()
     }
 
     func show(_ card: BabyNameCard) {
@@ -113,6 +82,7 @@ final class BabyNameListViewModel {
         detail.onFavorite = { [weak self] id, favorite in
             self?.applyFavorite(id, favorite)
         }
+        error = nil
         self.detail = detail
     }
 
@@ -124,153 +94,101 @@ final class BabyNameListViewModel {
         guard let card = names.first(where: { $0.id == id }) else { return }
         do {
             let saved = try await namesStore.favorite(id: id, favorite: !card.favorited)
+            error = nil
             applyFavorite(id, saved)
         } catch {
             self.error = BabyNameCopy.message(error)
         }
     }
 
-    func saveTyped() async -> PregnancyProfile? {
-        await save(typed)
-    }
-
     func choose(_ name: String) async -> PregnancyProfile? {
-        await save(name)
-    }
-
-    func retry() async {
-        if traits.isEmpty {
-            await loadTraits()
-        }
-        if step == "results" {
-            loadedQuery = nil
-            await reload()
-        }
-    }
-
-    func back() -> Bool {
-        if detail != nil {
-            detail = nil
-            return true
-        }
-        let previous: String
-        switch step {
-        case "chosen": previous = "results"
-        case "results": previous = "traits"
-        case "traits": previous = "intro"
-        default: return false
-        }
-        step = previous
+        guard !saving else { return nil }
+        saving = true
         error = nil
-        notice = nil
-        return true
+        detail?.notice = nil
+        defer { saving = false }
+        do {
+            let profile = try await namesStore.save(name: name)
+            currentName = profile.babyName
+            detail = nil
+            return profile
+        } catch {
+            let message = BabyNameCopy.message(error)
+            if let detail { detail.notice = message } else { self.error = message }
+            return nil
+        }
     }
 
     func reset() {
         generation += 1
-        step = "intro"
+        favorites = false
         currentName = nil
-        typed = ""
+        searchText = ""
         gender = "unknown"
         traits = []
         selected = []
         names = []
         cursor = nil
         hasMore = false
-        seed = ""
-        searchText = ""
         loading = false
         loadingMore = false
+        saving = false
         error = nil
-        notice = nil
-        chosen = nil
-        saved = nil
         detail = nil
-        loadedQuery = nil
-    }
-
-    var emptyCopy: String {
-        searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? BabyNameCopy.empty : BabyNameCopy.emptySearch
-    }
-
-    private func save(_ raw: String) async -> PregnancyProfile? {
-        let clean = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard clean.count >= 2 else { return nil }
-        generation += 1
-        let ticket = generation
-        loading = true
-        error = nil
-        defer { if ticket == generation { loading = false } }
-        do {
-            let profile = try await namesStore.save(name: clean)
-            guard ticket == generation else { return nil }
-            saved = profile
-            chosen = profile.babyName
-            currentName = profile.babyName
-            step = "chosen"
-            detail = nil
-            return profile
-        } catch {
-            guard ticket == generation else { return nil }
-            self.error = BabyNameCopy.message(error)
-            return nil
-        }
     }
 
     private func loadTraits() async {
-        generation += 1
-        let ticket = generation
-        loading = true
-        error = nil
-        defer { if ticket == generation { loading = false } }
+        guard traits.isEmpty else { return }
         do {
-            let loaded = try await namesStore.traits()
-            guard ticket == generation else { return }
-            traits = loaded
+            traits = try await namesStore.traits()
         } catch {
-            guard ticket == generation else { return }
             self.error = BabyNameCopy.message(error)
         }
     }
 
-    private func reload() async {
-        let query = makeQuery(cursor: nil)
-        if loadedQuery == query.identity, error == nil {
-            return
-        }
-        generation += 1
-        let ticket = generation
+    private func reload(pause: Duration = .zero) async {
         loading = true
         loadingMore = false
-        error = nil
         names = []
         cursor = nil
         hasMore = false
-        defer { if ticket == generation { loading = false } }
-        do {
-            let page = try await namesStore.names(query)
-            guard ticket == generation else { return }
-            var seen = Set<String>()
-            names = page.items.filter { seen.insert($0.id).inserted }
-            cursor = page.nextCursor
-            hasMore = page.hasMore
-            loadedQuery = query.identity
-        } catch {
-            guard ticket == generation else { return }
-            names = []
-            loadedQuery = nil
-            self.error = BabyNameCopy.message(error)
-        }
+        await load(pause: pause)
     }
 
-    private func makeQuery(cursor: String?) -> BabyNameQuery {
-        BabyNameQuery(
+    /// Filtre değişince eski istek düşer; geç gelen yanıt yeni listeyi ezmez.
+    private func load(pause: Duration = .zero) async {
+        generation += 1
+        let ticket = generation
+        error = nil
+        if pause > .zero {
+            try? await Task.sleep(for: pause)
+            guard ticket == generation else { return }
+        }
+        do {
+            let page = try await namesStore.names(makeQuery())
+            guard ticket == generation else { return }
+            var seen = Set(names.map(\.id))
+            names += page.items.filter { seen.insert($0.id).inserted }
+            cursor = page.nextCursor
+            hasMore = page.hasMore
+        } catch {
+            guard ticket == generation else { return }
+            self.error = BabyNameCopy.message(error)
+        }
+        loading = false
+        loadingMore = false
+    }
+
+    private func makeQuery() -> BabyNameQuery {
+        if favorites {
+            return BabyNameQuery(seed: seed, gender: "unknown", traits: [], search: "", favorites: true, cursor: cursor)
+        }
+        return BabyNameQuery(
             seed: seed,
             gender: gender,
             traits: selected,
             search: searchText.trimmingCharacters(in: .whitespacesAndNewlines),
-            cursor: cursor,
-            limit: BabyNameRules.pageSize
+            cursor: cursor
         )
     }
 

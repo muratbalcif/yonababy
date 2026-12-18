@@ -79,6 +79,13 @@ export class PrismaStoryBookStore implements StoryBookStore {
     const created = await this.prisma.storyBookPurchase.create({ data: row });
     return toPurchase(created);
   }
+
+  async revokePurchase(store: StoryStoreName, transactionId: string): Promise<void> {
+    await this.prisma.storyBookPurchase.updateMany({
+      where: { store, transactionId, status: 'verified' },
+      data: { status: 'revoked' },
+    });
+  }
 }
 
 function toPurchase(row: {
@@ -97,7 +104,7 @@ function toPurchase(row: {
     store: row.store as StoryStoreName,
     productId: row.productId,
     transactionId: row.transactionId,
-    status: 'verified',
+    status: row.status === 'revoked' ? 'revoked' : 'verified',
   };
 }
 

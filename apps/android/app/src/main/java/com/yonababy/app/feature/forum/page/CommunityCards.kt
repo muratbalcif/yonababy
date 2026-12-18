@@ -156,7 +156,7 @@ internal fun ForumTopicCard(
                     Text(preview, style = BodySmall, color = HomeTextSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
             }
-            if (showArt) CommunityIllustration(theme.art, Modifier.size(72.dp))
+            if (showArt) CommunityIllustration(theme.art, Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)).background(theme.wash))
         }
         HorizontalDivider(color = HomeBorder, thickness = 1.dp)
         Row(verticalAlignment = Alignment.CenterVertically) {

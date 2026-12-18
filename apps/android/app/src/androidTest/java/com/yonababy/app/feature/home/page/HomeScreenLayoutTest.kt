@@ -66,7 +66,7 @@ class HomeScreenLayoutTest {
     fun narrowScreenWithLargeTextKeepsEveryAction() {
         show(active, 320, 1.5f)
         capture("home-320-large")
-        for (id in listOf(R.string.prenatal_home, R.string.home_health, R.string.hospital_bag_title, R.string.home_menu_journal)) {
+        for (id in listOf(R.string.world_names, R.string.world_journal, R.string.prenatal_home, R.string.home_health, R.string.hospital_bag_title)) {
             scrollTo(text(id))
             compose.onNodeWithText(text(id)).assertIsDisplayed()
         }

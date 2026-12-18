@@ -377,7 +377,6 @@ final class ScreenCaptureTests: XCTestCase {
     private var namesBoard: some View {
         let screen = BabyNameListViewModel(names: ShotNames())
         screen.names = [BabyNameCard(id: "n1", name: "Elif", gender: "female", meaning: "sıcak", traitNames: ["Sevgi Dolu"])]
-        screen.step = "results"
         return BabyNameResultsView(names: screen)
             .frame(width: 390, height: 700)
             .background(YonababyColor.background)

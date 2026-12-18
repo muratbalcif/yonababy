@@ -124,6 +124,9 @@ enum Endpoint {
         if !search.isEmpty {
             items.append(URLQueryItem(name: "search", value: String(search.prefix(40))))
         }
+        if query.favorites {
+            items.append(URLQueryItem(name: "favorites", value: "true"))
+        }
         if let cursor = query.cursor?.trimmingCharacters(in: .whitespacesAndNewlines), !cursor.isEmpty {
             items.append(URLQueryItem(name: "cursor", value: cursor))
         }

@@ -3,79 +3,65 @@ import XCTest
 
 @MainActor
 final class BabyNameModelTests: XCTestCase {
-    func testTraitsLoadOnceAndFailureStaysEmpty() async {
+    func testOpenShowsNamesAtOnceAndFailureIsShown() async {
         let repository = FakeBabyNames()
         repository.traitsList = [BabyTrait(key: "wise", name: "Bilge")]
+        repository.pages[""] = BabyNamePage(items: [sampleName("a", "Aylin")], nextCursor: nil, hasMore: false)
         let screen = BabyNameListViewModel(names: repository)
         await screen.open(currentName: " Nur ")
         XCTAssertEqual(screen.currentName, "Nur")
         XCTAssertEqual(screen.traits.map(\.name), ["Bilge"])
-        await screen.open(currentName: "Nur")
-        XCTAssertEqual(repository.traitCalls, 1)
+        XCTAssertEqual(screen.names.map(\.name), ["Aylin"])
 
-        screen.reset()
         repository.failure = APIFailure(status: 503, message: "alınamadı")
         await screen.open(currentName: nil)
-        XCTAssertTrue(screen.traits.isEmpty)
         XCTAssertEqual(screen.error, "alınamadı")
         XCTAssertTrue(screen.names.isEmpty)
+        XCTAssertFalse(screen.loading)
     }
 
-    func testSearchGenderAndEmptyResult() async {
+    func testFiltersSearchAndFavoritesReachTheQuery() async {
         let repository = FakeBabyNames()
-        repository.traitsList = [BabyTrait(key: "loving", name: "Sevgi Dolu")]
         let screen = BabyNameListViewModel(names: repository)
         await screen.open(currentName: nil)
-        screen.toggle("loving")
-        XCTAssertEqual(screen.selected, ["loving"])
+        await screen.toggle("loving")
         await screen.selectGender("female")
         screen.searchText = "yok"
-        await screen.discover()
+        await screen.applySearch(pause: .zero)
         XCTAssertEqual(screen.names, [])
         XCTAssertEqual(screen.emptyCopy, BabyNameCopy.emptySearch)
-        XCTAssertNil(screen.error)
+        XCTAssertEqual(screen.ownName, "yok")
         XCTAssertEqual(repository.queries.last?.gender, "female")
         XCTAssertEqual(repository.queries.last?.search, "yok")
         XCTAssertEqual(repository.queries.last?.traits, ["loving"])
         XCTAssertEqual(repository.queries.last?.limit, 20)
-        let calls = repository.queries.count
-        await screen.applySearch()
-        XCTAssertEqual(repository.queries.count, calls)
+        await screen.showFavorites(true)
+        XCTAssertEqual(repository.queries.last?.favorites, true)
+        XCTAssertEqual(repository.queries.last?.traits, [])
+        XCTAssertNil(screen.ownName)
     }
 
     func testPagingDropsDuplicatesAndLateSearchLoses() async {
         let repository = FakeBabyNames()
-        repository.traitsList = [BabyTrait(key: "wise", name: "Bilge")]
-        repository.pages[""] = BabyNamePage(
-            items: [sampleName("a", "Aylin"), sampleName("b", "Bade")],
-            nextCursor: "next",
-            hasMore: true
-        )
-        repository.pages["next"] = BabyNamePage(
-            items: [sampleName("b", "Bade"), sampleName("c", "Cemre")],
-            nextCursor: nil,
-            hasMore: false
-        )
+        repository.pages[""] = BabyNamePage(items: [sampleName("a", "Aylin"), sampleName("b", "Bade")], nextCursor: "next", hasMore: true)
+        repository.pages["next"] = BabyNamePage(items: [sampleName("b", "Bade"), sampleName("c", "Cemre")], nextCursor: nil, hasMore: false)
         let screen = BabyNameListViewModel(names: repository)
         await screen.open(currentName: nil)
-        screen.toggle("wise")
-        await screen.discover()
         await screen.more()
         XCTAssertEqual(screen.names.map(\.id), ["a", "b", "c"])
-        XCTAssertEqual(repository.queries.map(\.limit), [20, 20])
 
         let pause = BabyNamePause()
         repository.pauseSearch = "ay"
         repository.pause = pause
         repository.named = ["ay": sampleName("1", "Aylin"), "el": sampleName("2", "Elif")]
-        screen.searchText = "ay"
         let started = expectation(description: "eski arama")
         repository.onPage = { started.fulfill() }
-        let first = Task { await screen.applySearch() }
+        screen.searchText = "ay"
+        let first = Task { await screen.applySearch(pause: .zero) }
         await fulfillment(of: [started], timeout: 1)
         repository.onPage = nil
         screen.searchText = "el"
-        await screen.applySearch()
+        await screen.applySearch(pause: .zero)
         XCTAssertEqual(screen.names.map(\.name), ["Elif"])
         pause.resume()
         await first.value
@@ -88,8 +74,7 @@ final class BabyNameModelTests: XCTestCase {
         let detail = BabyNameDetailViewModel(card: card, names: repository)
         XCTAssertEqual(detail.card.meaning, "ışık")
         XCTAssertEqual(detail.card.origin, "Arapça")
-        XCTAssertEqual(detail.marks, ["✨ Işıltılı"])
-        XCTAssertEqual(detail.genderText, "Kız")
+        XCTAssertEqual(detail.genderText, "Kız ismi")
         XCTAssertNil(BabyNameDetailViewModel(card: sampleName("2", "Boş", meaning: nil, keys: [], names: []), names: repository).card.meaning)
 
         repository.favoriteError = APIFailure(status: 404, message: "İsim bulunamadı.")
@@ -102,28 +87,22 @@ final class BabyNameModelTests: XCTestCase {
         XCTAssertTrue(detail.card.favorited)
     }
 
-    func testTraitLimitAndTypedSave() async {
+    func testTraitLimitAndOwnNameSave() async {
         let repository = FakeBabyNames()
-        repository.traitsList = [
-            BabyTrait(key: "wise", name: "Bilge"),
-            BabyTrait(key: "brave", name: "Cesur"),
-            BabyTrait(key: "free", name: "Özgür"),
-            BabyTrait(key: "loving", name: "Sevgi Dolu"),
-        ]
         let screen = BabyNameListViewModel(names: repository)
         await screen.open(currentName: nil)
-        screen.toggle("wise")
-        screen.toggle("brave")
-        screen.toggle("free")
-        screen.toggle("loving")
+        for key in ["wise", "brave", "free", "loving"] { await screen.toggle(key) }
         XCTAssertEqual(screen.selected, ["wise", "brave", "free"])
-        screen.type("E")
-        let rejected = await screen.saveTyped()
-        XCTAssertNil(rejected)
-        screen.type("Elif")
-        let saved = await screen.saveTyped()
+
+        let listed = [sampleName("1", "Işıl")]
+        XCTAssertEqual(BabyNameRules.ownName("  Ayla  Su ", listed: listed), "Ayla Su")
+        XCTAssertNil(BabyNameRules.ownName("ışıl", listed: listed))
+        XCTAssertNil(BabyNameRules.ownName("A", listed: listed))
+        XCTAssertNil(BabyNameRules.ownName("Ada1", listed: listed))
+
+        let saved = await screen.choose("Elif")
         XCTAssertEqual(saved?.babyName, "Elif")
-        XCTAssertEqual(screen.step, "chosen")
+        XCTAssertEqual(screen.currentName, "Elif")
         XCTAssertEqual(repository.savedName, "Elif")
     }
 }

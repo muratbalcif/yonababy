@@ -46,4 +46,11 @@ export class InMemoryStoryBookStore implements StoryBookStore {
     this.purchases.push({ ...row });
     return { ...row };
   }
+
+  async revokePurchase(store: StoryStoreName, transactionId: string): Promise<void> {
+    const row = this.purchases.find((item) => item.store === store && item.transactionId === transactionId);
+    if (row) {
+      row.status = 'revoked';
+    }
+  }
 }

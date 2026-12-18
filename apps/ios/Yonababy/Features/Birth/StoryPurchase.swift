@@ -38,10 +38,12 @@ protocol StoryCheckout {
     func restore(productId: String) async throws -> [StoryReceipt]
     func finish(transactionId: String) async
     func displayPrice(productId: String) async -> String?
+    func syncStore() async throws
 }
 
 extension StoryCheckout {
     func displayPrice(productId: String) async -> String? { nil }
+    func syncStore() async throws {}
 }
 
 struct UnavailableStoryPurchaseRepository: StoryPurchaseRepository {
@@ -143,6 +145,14 @@ final class StoreKitStoryCheckout: StoryCheckout {
             throw StoryCheckoutError.pending
         @unknown default:
             throw StoryCheckoutError.failed(L10n.storyviewmodelSatinAlmaDogrulanamadi)
+        }
+    }
+
+    func syncStore() async throws {
+        do {
+            try await AppStore.sync()
+        } catch StoreKitError.userCancelled {
+            throw StoryCheckoutError.cancelled
         }
     }
 

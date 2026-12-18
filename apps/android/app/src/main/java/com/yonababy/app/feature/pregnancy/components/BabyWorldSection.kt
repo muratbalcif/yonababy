@@ -3,6 +3,8 @@ package com.yonababy.app.feature.pregnancy.components
 import com.yonababy.core.designsystem.color.HomeSecondary
 import com.yonababy.app.feature.home.page.HomeRows
 import com.yonababy.app.feature.home.page.EngagementRow
+import com.yonababy.app.feature.home.page.JournalRow
+import com.yonababy.app.feature.home.page.NameRow
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,10 +35,7 @@ import com.yonababy.app.feature.journal.model.JournalEntry
 import com.yonababy.app.feature.journal.model.journalListDate
 import com.yonababy.app.feature.journal.page.decodeJournalPreview
 import com.yonababy.app.feature.journal.state.WeekMemoryUi
-import com.yonababy.core.designsystem.color.HomeCalendar
-import com.yonababy.core.designsystem.color.HomeHealth
 import com.yonababy.core.designsystem.color.HomePrimary
-import com.yonababy.core.designsystem.color.HomeSurfaceLavender
 import com.yonababy.core.designsystem.color.HomeSurfacePink
 import com.yonababy.core.designsystem.color.HomeText
 import com.yonababy.core.designsystem.color.HomeTextSecondary
@@ -57,18 +56,12 @@ fun BabyWorldSection(
     onOpenMemories: () -> Unit,
     onRetryMemories: () -> Unit,
 ) {
-    val name = babyName?.trim().orEmpty()
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.baby_world_title), style = HomeSectionTitle, color = HomeText, modifier = Modifier.semantics { heading() })
         HomeRows(
             listOf(
-                {
-                    EngagementRow(
-                        R.drawable.ic_home_book, HomeCalendar, HomeSurfaceLavender, stringResource(R.string.world_names),
-                        if (name.isEmpty()) stringResource(R.string.world_names_note) else stringResource(R.string.world_names_chosen, name), onChooseName,
-                    )
-                },
-                { EngagementRow(R.drawable.ic_home_journal, HomeHealth, HomeSurfacePink, stringResource(R.string.world_journal), stringResource(R.string.world_journal_note), onOpenJournal) },
+                { NameRow(babyName, onChooseName) },
+                { JournalRow(onOpenJournal) },
                 { WeekMemory(memories, onAddMemory, onOpenMemory, onOpenMemories, onRetryMemories) },
             ),
         )

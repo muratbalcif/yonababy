@@ -17,6 +17,6 @@ fun BabyNameRoute(
     val model: BabyNameViewModel = hiltViewModel()
     val pregnancy: PregnancyViewModel = hiltViewModel()
     val state by model.state.collectAsStateWithLifecycle()
-    LaunchedEffect(currentName) { model.open(currentName) }
+    LaunchedEffect(Unit) { model.open(currentName) }
     BabyNameScreen(state, model, onLeave, pregnancy::applyBabyName)
 }

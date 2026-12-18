@@ -16,14 +16,13 @@ final class BabyNameDetailViewModel {
         self.names = names
     }
 
-    var marks: [String] {
-        BabyNameRules.marks(keys: card.traitKeys, names: card.traitNames)
-    }
-
     var genderText: String? {
-        guard let gender = card.gender?.nilIfEmpty else { return nil }
-        let label = BabyNameRules.genderLabel(gender)
-        return label.isEmpty ? nil : label
+        switch card.gender {
+        case "female": L10n.namesKizIsmi
+        case "male": L10n.namesErkekIsmi
+        case "unisex": L10n.babynamemodelsUnisex
+        default: nil
+        }
     }
 
     func toggleFavorite() async {

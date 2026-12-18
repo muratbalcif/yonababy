@@ -11,18 +11,13 @@ struct BabyWorldSection: View {
     var onRetryMemories: () -> Void
 
     var body: some View {
-        let name = babyName?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
         VStack(alignment: .leading, spacing: 12) {
             Text(L10n.babyworldviewBebegiminDunyasi)
                 .font(YonababyFont.homeSection)
                 .foregroundStyle(YonababyColor.homeText)
                 .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 0) {
-                HomeRow(icon: Image(systemName: "book"), tint: YonababyColor.homeCalendar, wash: YonababyColor.homeSurfaceLavender,
-                        title: L10n.babyIsimRehberi, note: name.map { L10n.babySecilenIsim($0) } ?? L10n.babyIsimRehberiNot, action: onChooseName)
-                RowDivider()
-                HomeRow(icon: Image(systemName: "heart.text.square"), tint: YonababyColor.homeHealth,
-                        title: L10n.babyAniDefterim, note: L10n.babyAniDefterimNot, action: onOpenJournal)
+                NameAndJournalRows(babyName: babyName, onNames: onChooseName, onJournal: onOpenJournal)
                 RowDivider()
                 memory
             }
@@ -109,5 +104,21 @@ struct BabyWorldSection: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading))
+    }
+}
+
+/// Ana sayfa ve Bebeğim ekranı aynı iki satırı gösterir.
+struct NameAndJournalRows: View {
+    var babyName: String?
+    var onNames: () -> Void
+    var onJournal: () -> Void
+
+    var body: some View {
+        let name = babyName?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+        HomeRow(icon: Image(systemName: "book"), tint: YonababyColor.homeCalendar, wash: YonababyColor.homeSurfaceLavender,
+                title: L10n.babyIsimRehberi, note: name.map { L10n.babySecilenIsim($0) } ?? L10n.babyIsimRehberiNot, action: onNames)
+        RowDivider()
+        HomeRow(icon: Image(systemName: "heart.text.square"), tint: YonababyColor.homeHealth,
+                title: L10n.babyAniDefterim, note: L10n.babyAniDefterimNot, action: onJournal)
     }
 }

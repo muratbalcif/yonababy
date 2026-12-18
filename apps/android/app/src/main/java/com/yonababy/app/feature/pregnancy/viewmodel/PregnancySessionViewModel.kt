@@ -215,7 +215,7 @@ class PregnancyViewModel @Inject constructor(
 
     fun applyBabyName(saved: PregnancySnapshot) {
         pregnancyRepo.saveOnboarding(saved, shell.flow.value.preferences)
-        shell.flow.update { it.copy(pregnancy = saved, route = Route.Home, error = null, notice = null) }
+        shell.flow.update { it.copy(pregnancy = saved, error = null, notice = null) }
     }
 
     fun refreshForNewDay() {
@@ -404,13 +404,10 @@ class PregnancyViewModel @Inject constructor(
         }
     }
 
+    // Cihazdaki kopya yalnız istek başarısız olunca kullanılır; yoksa sonradan yayımlanan ölçüler hiç görünmez.
     private suspend fun fetchWeek(week: Int, force: Boolean): WeekPayload {
         if (!force) {
             weekSession.cached(week)?.let { return it }
-            pregnancyRepo.readCachedWeek(week)?.let { cached ->
-                weekSession.remember(week, cached)
-                return cached
-            }
             weekSession.current(week)?.let { return it.await() }
         }
         val ticket = weekSession.begin(week, force)
@@ -457,7 +454,7 @@ class PregnancyViewModel @Inject constructor(
             } else {
                 localized("loc_pregnancysessionviewmodel_gelisim_notu_alinamadi_son_kaydedilen_not_gosteriliyor")
             }
-            HomeNote(text, cached)
+            pregnancyRepo.readCachedWeek(week)?.let { noteFrom(it).copy(text = text) } ?: HomeNote(text, cached)
         }
     }
 

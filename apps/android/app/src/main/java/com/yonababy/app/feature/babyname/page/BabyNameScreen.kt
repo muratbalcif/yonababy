@@ -1,57 +1,75 @@
 package com.yonababy.app.feature.babyname.page
 
-import com.yonababy.core.watchface.localization.localized
-
-import androidx.compose.ui.res.stringResource
-import com.yonababy.app.R
-import com.yonababy.core.designsystem.theme.ScreenTitle
-import com.yonababy.core.designsystem.theme.SectionTitle
-import com.yonababy.core.designsystem.theme.CardTitle
-import com.yonababy.core.designsystem.theme.BodyLarge
-import com.yonababy.core.designsystem.theme.Body
-import com.yonababy.core.designsystem.theme.BodySmall
-
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.yonababy.app.R
 import com.yonababy.app.feature.babyname.model.BabyNameCard
 import com.yonababy.app.feature.babyname.model.babyTraitEmoji
-import com.yonababy.app.feature.babyname.state.BabyNameUi
+import com.yonababy.app.feature.babyname.model.ownBabyName
 import com.yonababy.app.feature.babyname.presentation.BabyNameActions
+import com.yonababy.app.feature.babyname.state.BabyNameUi
+import com.yonababy.app.feature.forum.page.CommunitySearchBar
+import com.yonababy.app.feature.home.page.HomeLargeShape
+import com.yonababy.app.feature.home.page.HomeSmallShape
+import com.yonababy.app.feature.home.page.homeSurface
 import com.yonababy.app.feature.pregnancy.model.PregnancySnapshot
-import com.yonababy.app.ui.aboveKeyboard
-import com.yonababy.app.ui.Border
 import com.yonababy.app.ui.ErrorRed
-import com.yonababy.app.ui.Fuchsia
-import com.yonababy.app.ui.FuchsiaWash
-import com.yonababy.app.ui.Page
 import com.yonababy.app.ui.PrimaryButton
 import com.yonababy.app.ui.ScreenToolbar
 import com.yonababy.app.ui.SecondaryButton
-import com.yonababy.app.ui.TextPrimary
-import com.yonababy.app.ui.TextSecondary
 import com.yonababy.app.ui.White
-
-private val cardShape = RoundedCornerShape(20.dp)
-private val genders get() = listOf("female" to localized("loc_babynamescreen_kiz"), "male" to localized("loc_babynamescreen_erkek"), "unisex" to localized("loc_babynamescreen_unisex"), "unknown" to localized("loc_babynamescreen_henuz_bilmiyorum"))
+import com.yonababy.core.designsystem.color.HomeBackground
+import com.yonababy.core.designsystem.color.HomePrimary
+import com.yonababy.core.designsystem.color.HomeSurfacePink
+import com.yonababy.core.designsystem.color.HomeText
+import com.yonababy.core.designsystem.color.HomeTextSecondary
+import com.yonababy.core.designsystem.theme.Body
+import com.yonababy.core.designsystem.theme.BodySmall
+import com.yonababy.core.designsystem.theme.CardTitle
+import com.yonababy.core.designsystem.theme.Display
+import com.yonababy.core.designsystem.theme.HomeSectionTitle
 
 @Composable
 fun BabyNameScreen(
@@ -60,144 +78,263 @@ fun BabyNameScreen(
     onLeave: () -> Unit,
     onSaved: (PregnancySnapshot) -> Unit,
 ) {
-    BackHandler {
-        if (!actions.backStep()) onLeave()
+    val detail = state.detail
+    val back = if (detail != null) actions::closeDetail else onLeave
+    BackHandler(onBack = back)
+    // Liste konumu ayrıntıdan dönünce korunsun diye burada tutulur.
+    val listState = rememberLazyListState()
+    LaunchedEffect(state.favorites, state.gender, state.selected, state.search) {
+        if (state.loading) listState.scrollToItem(0)
     }
-    Column(Modifier.fillMaxSize().background(Page)) {
-        ScreenToolbar(stringResource(R.string.discovering_names), { if (!actions.backStep()) onLeave() }, inset = false)
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp),
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(HomeSurfacePink, HomeBackground, HomeBackground)))) {
+        ScreenToolbar(stringResource(R.string.world_names), back, inset = false)
+        if (detail != null) {
+            NameDetail(detail, state, actions, onSaved)
+            return@Column
+        }
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (state.step != "chosen") {
-                state.currentName?.let { name ->
-                    Text(stringResource(R.string.loc_babynamescreen_bebegin_adi, name), style = SectionTitle, color = TextPrimary)
+            item("top") { NameFilters(state, actions) }
+            nameOf(state)?.let { name -> item("current") { CurrentName(name) } }
+            val own = if (state.favorites || state.loading) null else ownBabyName(state.search, state.names)
+            if (own != null) item("own") { OwnNameRow(own, !state.saving) { actions.choose(own, onSaved) } }
+            items(state.names, key = { it.id }) { card -> NameCard(card, state, actions, onSaved) }
+            item("end") { ListEnd(state, own != null, actions) }
+        }
+    }
+}
+
+private fun nameOf(state: BabyNameUi) = state.currentName?.ifBlank { null }
+
+@Composable
+private fun NameFilters(state: BabyNameUi, actions: BabyNameActions) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NameTab(stringResource(R.string.names_tab_discover), !state.favorites, Modifier.weight(1f)) { actions.showFavorites(false) }
+            NameTab(stringResource(R.string.names_tab_favorites), state.favorites, Modifier.weight(1f)) { actions.showFavorites(true) }
+        }
+        if (!state.favorites) {
+            CommunitySearchBar(state.search, stringResource(R.string.names_search_hint), actions::search)
+            ChipRow {
+                NameChip(stringResource(R.string.common_all), state.gender == "unknown") { actions.gender("unknown") }
+                NameChip(stringResource(R.string.loc_babynamescreen_kiz), state.gender == "female") { actions.gender("female") }
+                NameChip(stringResource(R.string.loc_babynamescreen_erkek), state.gender == "male") { actions.gender("male") }
+            }
+            if (state.traits.isNotEmpty()) {
+                ChipRow {
+                    state.traits.forEach { trait ->
+                        NameChip("${babyTraitEmoji(trait.key)} ${trait.name}", trait.key in state.selected) { actions.toggle(trait.key) }
+                    }
                 }
             }
-            when (state.step) {
-                "traits" -> TraitStep(state, actions)
-                "results" -> ResultStep(state, actions)
-                "chosen" -> ChosenStep(state.chosen.orEmpty()) { actions.finish(onSaved) }
-                else -> IntroStep(state, actions)
-            }
-            state.notice?.let { Text(it, style = BodySmall, color = TextSecondary) }
-            state.error?.let { Text(it, style = BodySmall, color = ErrorRed) }
         }
     }
 }
 
 @Composable
-private fun IntroStep(state: BabyNameUi, actions: BabyNameActions) {
+private fun ChipRow(content: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+}
+
+@Composable
+private fun NameTab(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Text(
-        if (state.currentName.isNullOrBlank()) localized("loc_babynamescreen_bebegine_bir_isim_ver") else localized("change_name"), style = ScreenTitle,
-        color = TextPrimary,
+        label,
+        style = CardTitle,
+        color = if (selected) White else HomePrimary,
+        textAlign = TextAlign.Center,
+        modifier = modifier
+            .clip(HomeSmallShape)
+            .background(if (selected) HomePrimary else White)
+            .selectable(selected, role = Role.Tab, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .wrapContentHeight()
+            .padding(horizontal = 8.dp),
     )
+}
+
+@Composable
+private fun NameChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Text(
-        if (state.currentName.isNullOrBlank()) {
-            localized("loc_babynamescreen_henuz_bir_isim_belirlemediysen_sana_uygun_isimleri_birlikte_kesfe")
-        } else {
-            localized("loc_babynamescreen_yeni_bir_isim_yazabilir_veya_asagidan_kesfedebilirsin")
-        }, style = BodyLarge,
-        color = TextSecondary,
+        label,
+        style = BodySmall,
+        maxLines = 1,
+        color = if (selected) White else HomeText,
+        modifier = Modifier
+            .clip(HomeLargeShape)
+            .background(if (selected) HomePrimary else White)
+            .toggleable(selected, role = Role.Checkbox) { onClick() }
+            .heightIn(min = 48.dp)
+            .wrapContentHeight()
+            .padding(horizontal = 16.dp),
     )
-    OutlinedTextField(
-        value = state.typed,
-        onValueChange = actions::type,
-        modifier = Modifier.fillMaxWidth().aboveKeyboard(),
-        label = { Text(stringResource(R.string.name)) },
-        singleLine = true,
+}
+
+@Composable
+private fun CurrentName(name: String) {
+    Row(
+        Modifier.fillMaxWidth().clip(HomeSmallShape).background(HomePrimary).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(Icons.Filled.Favorite, contentDescription = null, tint = White)
+        Text(stringResource(R.string.world_names_chosen, name), style = CardTitle, color = White)
+    }
+}
+
+@Composable
+private fun OwnNameRow(name: String, enabled: Boolean, onChoose: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().homeSurface(HomeSmallShape).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(name, style = HomeSectionTitle, color = HomeText)
+            Text(stringResource(R.string.names_own_note), style = BodySmall, color = HomeTextSecondary)
+        }
+        ChoosePill(enabled, onChoose)
+    }
+}
+
+@Composable
+private fun ChoosePill(enabled: Boolean, onClick: () -> Unit) {
+    Text(
+        stringResource(R.string.names_pick),
+        style = CardTitle,
+        color = HomePrimary,
+        modifier = Modifier
+            .clip(HomeLargeShape)
+            .background(HomeSurfacePink)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .wrapContentHeight()
+            .padding(horizontal = 18.dp),
     )
-    PrimaryButton(
-        if (state.currentName.isNullOrBlank()) localized("loc_babynamescreen_bu_ismi_kaydet") else localized("change_name"),
-        enabled = state.typed.trim().length >= 2 && !state.loading,
-        onClick = actions::saveTyped,
-    )
-    SecondaryButton(stringResource(R.string.explore_names), enabled = !state.loading, onClick = actions::traitsStep)
+}
+
+@Composable
+private fun NameCard(card: BabyNameCard, state: BabyNameUi, actions: BabyNameActions, onSaved: (PregnancySnapshot) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .homeSurface(HomeSmallShape, elevation = 2.dp)
+            .clickable(role = Role.Button) { actions.openDetail(card.id) }
+            .padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
+            Text(card.name, style = HomeSectionTitle, color = HomeText)
+            val note = card.meaning ?: card.traitNames.joinToString(" · ")
+            if (note.isNotBlank()) Text(note, style = BodySmall, color = HomeTextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        when {
+            !state.favorites -> Heart(card) { actions.favorite(card.id, it) }
+            card.name == state.currentName -> Icon(
+                Icons.Filled.Check,
+                contentDescription = stringResource(R.string.names_is_chosen),
+                tint = HomePrimary,
+                modifier = Modifier.padding(12.dp),
+            )
+            else -> ChoosePill(!state.saving) { actions.choose(card.name, onSaved) }
+        }
+    }
+}
+
+@Composable
+private fun Heart(card: BabyNameCard, onChange: (Boolean) -> Unit) {
+    IconToggleButton(card.favorited, onChange) {
+        Icon(
+            if (card.favorited) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+            contentDescription = stringResource(R.string.names_favorite_label, card.name),
+            tint = HomePrimary,
+        )
+    }
+}
+
+@Composable
+private fun ListEnd(state: BabyNameUi, offersOwn: Boolean, actions: BabyNameActions) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val error = state.error
+        when {
+            error != null -> {
+                Text(error, style = Body, color = ErrorRed, textAlign = TextAlign.Center)
+                SecondaryButton(stringResource(R.string.common_retry), onClick = actions::retry)
+            }
+            state.loading || state.loadingMore -> CircularProgressIndicator(color = HomePrimary, modifier = Modifier.padding(16.dp))
+            state.hasMore -> SecondaryButton(stringResource(R.string.more_names), onClick = actions::more)
+            state.names.isEmpty() && state.favorites -> {
+                Text(stringResource(R.string.names_favorites_empty), style = Body, color = HomeTextSecondary, textAlign = TextAlign.Center)
+                SecondaryButton(stringResource(R.string.explore_names), onClick = { actions.showFavorites(false) })
+            }
+            state.names.isEmpty() && !offersOwn ->
+                Text(stringResource(R.string.no_published_name_matches_choice), style = Body, color = HomeTextSecondary, textAlign = TextAlign.Center)
+        }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TraitStep(state: BabyNameUi, actions: BabyNameActions) {
-    Text(stringResource(R.string.how_do_picture_baby), style = ScreenTitle, color = TextPrimary)
-    Text(stringResource(R.string.choose_qualities_feel_closest_names_will), style = BodyLarge, color = TextSecondary)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        state.traits.forEach { trait ->
-            val selected = state.selected.contains(trait.key)
-            Text(
-                localized("loc_homelayout_", babyTraitEmoji(trait.key), trait.name), style = Body,
-                color = if (selected) Fuchsia else TextPrimary,
-                modifier = Modifier
-                    .background(if (selected) FuchsiaWash else White, RoundedCornerShape(20.dp))
-                    .border(1.dp, if (selected) Fuchsia else Border, RoundedCornerShape(20.dp))
-                    .clickable { actions.toggle(trait.key) }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+private fun NameDetail(card: BabyNameCard, state: BabyNameUi, actions: BabyNameActions, onSaved: (PregnancySnapshot) -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(
+                Modifier.fillMaxWidth().homeSurface(HomeLargeShape).padding(horizontal = 16.dp, vertical = 40.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(card.name, style = Display, color = HomePrimary, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+                genderLabel(card.gender)?.let { Text(it, style = Body, color = HomeTextSecondary) }
+            }
+            card.meaning?.let { DetailCard(stringResource(R.string.names_meaning)) { Text(it, style = Body, color = HomeText) } }
+            card.origin?.let { DetailCard(stringResource(R.string.names_origin)) { Text(it, style = Body, color = HomeText) } }
+            if (card.traitNames.isNotEmpty()) {
+                DetailCard(stringResource(R.string.names_evokes)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        card.traitNames.forEach { trait ->
+                            Box(Modifier.clip(HomeLargeShape).background(HomeSurfacePink).padding(horizontal = 14.dp, vertical = 8.dp)) {
+                                Text(trait, style = BodySmall, color = HomeText)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            state.error?.let { Text(it, style = BodySmall, color = ErrorRed) }
+            SecondaryButton(
+                stringResource(if (card.favorited) R.string.names_favorite_remove else R.string.names_favorite_add),
+                onClick = { actions.favorite(card.id, !card.favorited) },
+            )
+            val chosen = card.name == state.currentName
+            PrimaryButton(
+                stringResource(if (chosen) R.string.names_is_chosen else R.string.names_choose),
+                enabled = !chosen && !state.saving,
+                onClick = { actions.choose(card.name, onSaved) },
             )
         }
     }
-    Text(stringResource(R.string.gender), style = CardTitle, color = TextPrimary)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        genders.forEach { (key, label) ->
-            val selected = state.gender == key
-            Text(
-                label,
-                color = if (selected) Fuchsia else TextPrimary,
-                modifier = Modifier
-                    .background(if (selected) FuchsiaWash else White, RoundedCornerShape(20.dp))
-                    .border(1.dp, if (selected) Fuchsia else Border, RoundedCornerShape(20.dp))
-                    .clickable { actions.gender(key) }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-            )
-        }
-    }
-    PrimaryButton(stringResource(R.string.see_names), enabled = state.selected.isNotEmpty() && !state.loading, onClick = actions::discover)
 }
 
 @Composable
-private fun ResultStep(state: BabyNameUi, actions: BabyNameActions) {
-    Text(stringResource(R.string.chosen), style = ScreenTitle, color = TextPrimary)
-    Text(stringResource(R.string.names_fit_qualities_chose), style = BodyLarge, color = TextSecondary)
-    if (state.loading && state.names.isEmpty()) {
-        CircularProgressIndicator(color = Fuchsia)
-        Text(stringResource(R.string.new_names_coming), style = Body, color = TextSecondary)
-    }
-    state.names.forEach { card -> NameCard(card, state.currentName, actions) }
-    when {
-        state.loadingMore -> Text(stringResource(R.string.new_names_coming), style = Body, color = TextSecondary)
-        state.hasMore -> SecondaryButton(stringResource(R.string.more_names), onClick = actions::more)
-        state.names.isNotEmpty() -> Text(stringResource(R.string.have_seen_every_suggestion_now), style = Body, color = TextSecondary)
-        !state.loading -> Text(stringResource(R.string.no_published_name_matches_choice), style = Body, color = TextSecondary)
+private fun DetailCard(title: String, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().homeSurface(HomeSmallShape, elevation = 2.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, style = CardTitle, color = HomeText, modifier = Modifier.semantics { heading() })
+        content()
     }
 }
 
 @Composable
-private fun NameCard(card: BabyNameCard, currentName: String?, actions: BabyNameActions) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(if (card.favorited) FuchsiaWash else White, cardShape)
-            .border(1.dp, if (card.favorited) Fuchsia else Border, cardShape)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(card.name, style = ScreenTitle, color = TextPrimary)
-        if (card.traitNames.isNotEmpty()) {
-            Text(card.traitNames.joinToString(" · "), style = BodySmall, color = TextSecondary)
-        }
-        card.callout?.let { Text(it, style = Body, color = TextPrimary) }
-        Text(
-            if (card.favorited) localized("loc_babynamescreen_") else localized("loc_accountscreens__2"), style = ScreenTitle,
-            color = Fuchsia,
-            modifier = Modifier.clickable { actions.favorite(card.id, !card.favorited) },
-        )
-        SecondaryButton(
-            if (currentName.isNullOrBlank()) localized("loc_babynamescreen_bu_ismi_sec") else localized("loc_babynamescreen_bu_isimle_degistir"),
-            onClick = { actions.choose(card.name) },
-        )
-    }
-}
-
-@Composable
-private fun ChosenStep(name: String, onDone: () -> Unit) {
-    Text(stringResource(R.string.loc_babynamescreen_bebegin_icin_secildi, name), style = ScreenTitle, color = TextPrimary)
-    PrimaryButton(if (name.isBlank()) localized("my_baby") else localized("loc_babynamescreen_bebegim", name), onClick = onDone)
+private fun genderLabel(gender: String?): String? = when (gender) {
+    "female" -> stringResource(R.string.names_girl)
+    "male" -> stringResource(R.string.names_boy)
+    "unisex" -> stringResource(R.string.loc_babynamescreen_unisex)
+    else -> null
 }

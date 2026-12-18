@@ -86,8 +86,7 @@ internal fun CommunityIntroduction(onInfo: () -> Unit) {
 }
 
 @Composable
-internal fun CommunitySearchBar(value: String, onValue: (String) -> Unit) {
-    val hint = stringResource(R.string.forum_search_hint)
+internal fun CommunitySearchBar(value: String, hint: String = stringResource(R.string.forum_search_hint), onValue: (String) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()

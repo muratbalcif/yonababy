@@ -11,6 +11,7 @@ import {
 } from '@yonababy/shared';
 import { ApiError } from '../common/api-error.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { reviewedMeaning } from './reviewed-meaning.js';
 
 const genders = new Set<BabyNameGender>(['female', 'male', 'unisex', 'unknown']);
 
@@ -22,7 +23,7 @@ export class BabyNameService {
     return babyNameTraits.map((trait) => ({ key: trait.key, name: trait.name }));
   }
 
-  async page(userId: string, query: { limit?: string; cursor?: string; gender?: string; traits?: string; search?: string; seed?: string }) {
+  async page(userId: string, query: { limit?: string; cursor?: string; gender?: string; traits?: string; search?: string; seed?: string; favorites?: string }) {
     const selected = parseTraits(query.traits);
     const gender = parseGender(query.gender);
     const seed = query.seed?.trim() || 'yonababy';
@@ -34,8 +35,10 @@ export class BabyNameService {
         ...(query.search?.trim()
           ? { normalizedName: { contains: query.search.normalize('NFC').trim().toLocaleLowerCase('tr') } }
           : {}),
+        ...(query.favorites === 'true' ? { favorites: { some: { userId } } } : {}),
       },
       include: {
+        sources: { select: { sourceName: true, sourceMeaning: true } },
         traits: { include: { trait: true } },
         favorites: { where: { userId }, select: { userId: true } },
       },
@@ -48,13 +51,14 @@ export class BabyNameService {
         name: row.name,
         gender: genders.has(row.gender as BabyNameGender) ? (row.gender as BabyNameGender) : 'unknown',
         origin: row.origin,
-        meaning: row.meaning,
+        meaning: reviewedMeaning(row.meaning, row.sources),
         traitKeys,
         traitNames,
         favorited: row.favorites.length > 0,
       };
     });
-    const page = pageBabyNames(rankBabyNames(candidates, selected, seed), query.cursor ?? null, limit);
+    const ranked = rankBabyNames(candidates, selected, seed).filter((item) => selected.length === 0 || item.score > 0);
+    const page = pageBabyNames(ranked, query.cursor ?? null, limit);
     if (!page) {
       throw new ApiError(400, 'validation_error', 'Sayfa imi geçersiz.');
     }

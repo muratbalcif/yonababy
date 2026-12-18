@@ -5,6 +5,7 @@ import com.yonababy.core.watchface.localization.localized
 import com.yonababy.app.feature.auth.data.api.AuthApi
 import com.yonababy.app.feature.babyname.data.api.BabyNameApi
 import com.yonababy.app.feature.babyname.model.BabyNamePage
+import com.yonababy.app.feature.babyname.model.BabyNameQuery
 import com.yonababy.app.feature.babyname.model.BabyTrait
 import com.yonababy.app.feature.babyname.model.babyNamePageSize
 import com.yonababy.app.feature.couple.data.api.CoupleApi
@@ -128,11 +129,17 @@ class YonababyApi @Inject constructor(
 
     suspend fun babyNameTraits(): List<BabyTrait> = required { babyNameApi.babyNameTraits() }.toTraits()
 
-    suspend fun babyNames(seed: String, gender: String, traits: List<String>, cursor: String?): BabyNamePage {
-        val genderQuery = gender.takeIf { it == "female" || it == "male" || it == "unisex" }
-        val traitQuery = traits.take(3).joinToString(",").ifBlank { null }
-        return required { babyNameApi.babyNames(babyNamePageSize, seed, genderQuery, traitQuery, cursor) }.toPage()
-    }
+    suspend fun babyNames(query: BabyNameQuery, cursor: String?): BabyNamePage = required {
+        babyNameApi.babyNames(
+            limit = babyNamePageSize,
+            seed = query.seed,
+            gender = query.gender.takeIf { it == "female" || it == "male" || it == "unisex" },
+            traits = query.traits.take(3).joinToString(",").ifBlank { null },
+            search = query.search.trim().take(40).ifBlank { null },
+            favorites = if (query.favorites) "true" else null,
+            cursor = cursor,
+        )
+    }.toPage()
 
     suspend fun favoriteBabyName(id: String, favorite: Boolean) {
         skip { babyNameApi.favoriteBabyName(id, FavoriteBody(favorite)) }

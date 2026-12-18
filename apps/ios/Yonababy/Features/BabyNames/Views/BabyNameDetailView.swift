@@ -3,61 +3,67 @@ import SwiftUI
 struct BabyNameDetailView: View {
     @Bindable var detail: BabyNameDetailViewModel
     var currentName: String?
+    var saving = false
     var onChoose: () -> Void
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(detail.card.name)
-                    .font(YonababyFont.display)
-                    .foregroundStyle(YonababyColor.ink)
-                    .accessibilityAddTraits(.isHeader)
-                if let gender = detail.genderText {
-                    Text(gender).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.muted)
+            VStack(spacing: 12) {
+                VStack(spacing: 8) {
+                    Text(detail.card.name)
+                        .font(YonababyFont.display)
+                        .foregroundStyle(YonababyColor.homePrimary)
+                        .multilineTextAlignment(.center)
+                        .accessibilityAddTraits(.isHeader)
+                    if let gender = detail.genderText {
+                        Text(gender).font(YonababyFont.body).foregroundStyle(YonababyColor.homeTextSecondary)
+                    }
                 }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 40)
+                .padding(.horizontal, 16)
+                .homeSurface(radius: 26)
                 if let meaning = detail.card.meaning?.nilIfEmpty {
                     labeled(L10n.babynamedetailviewAnlam, meaning)
                 }
                 if let origin = detail.card.origin?.nilIfEmpty {
                     labeled(L10n.babynamedetailviewKoken, origin)
                 }
-                if !detail.marks.isEmpty {
-                    Text(detail.marks.joined(separator: "  "))
-                        .font(YonababyFont.bodyLarge)
-                        .foregroundStyle(YonababyColor.ink)
-                        .accessibilityLabel(detail.card.traitNames.joined(separator: ", "))
+                if !detail.card.traitNames.isEmpty {
+                    labeled(L10n.namesCagristirdiklari, detail.card.traitNames.joined(separator: " · "))
                 }
-                if let callout = detail.card.callout?.nilIfEmpty {
-                    Text(callout).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.ink)
-                }
-                Button(detail.card.favorited ? L10n.babynameresultsviewFavoridenCikar : L10n.babynameresultsviewFavoriyeEkle) {
-                    Task { await detail.toggleFavorite() }
-                }
-                .font(YonababyFont.cardTitle)
-                .frame(minHeight: 44)
-                .foregroundStyle(YonababyColor.accent)
-                .disabled(detail.busy)
-                if let notice = detail.notice {
-                    Text(notice).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.error)
-                }
-                SecondaryButton(
-                    title: currentName?.nilIfEmpty == nil ? L10n.babynameresultsviewBuIsmiSec : L10n.babynameresultsviewBuIsimleDegistir,
-                    enabled: !detail.busy,
-                    action: onChoose
-                )
             }
-            .padding(20)
+            .padding(16)
         }
-        .background(YonababyColor.background)
+        .safeAreaInset(edge: .bottom) { actions }
+        .background(BabyNameFlowView.backdrop)
         .navigationTitle(detail.card.name)
         .navigationBarTitleDisplayMode(.inline)
     }
 
+    private var actions: some View {
+        let chosen = detail.card.name == currentName
+        return VStack(spacing: 8) {
+            if let notice = detail.notice {
+                Text(notice).font(YonababyFont.bodySmall).foregroundStyle(YonababyColor.error)
+            }
+            SecondaryButton(title: detail.card.favorited ? L10n.namesBegendiklerimdenCikar : L10n.namesBegendiklerimeEkle, enabled: !detail.busy) {
+                Task { await detail.toggleFavorite() }
+            }
+            PrimaryButton(title: chosen ? L10n.namesBebegiminIsmi : L10n.namesBebegiminIsmiOlsun, enabled: !chosen && !saving, action: onChoose)
+        }
+        .padding(16)
+        .background(YonababyColor.homeBackground)
+    }
+
     private func labeled(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(YonababyFont.badge).foregroundStyle(YonababyColor.muted)
-            Text(value).font(YonababyFont.bodyLarge).foregroundStyle(YonababyColor.ink)
+            Text(title).font(YonababyFont.cardTitle).foregroundStyle(YonababyColor.homeText)
+            Text(value).font(YonababyFont.body).foregroundStyle(YonababyColor.homeTextSecondary)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .homeSurface(radius: 18)
         .accessibilityElement(children: .combine)
     }
 }

@@ -20,6 +20,8 @@ interface BabyNameApi {
         @Query("seed") seed: String,
         @Query("gender") gender: String?,
         @Query("traits") traits: String?,
+        @Query("search") search: String?,
+        @Query("favorites") favorites: String?,
         @Query("cursor") cursor: String?,
     ): BabyNamePageWire
 

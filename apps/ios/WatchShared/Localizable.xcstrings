@@ -1,6 +1,19 @@
 {
   "sourceLanguage" : "tr",
   "strings" : {
+    "%@, %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%lld" : {
+
+    },
     "apiclient.adres_kurulamadi" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -430,149 +443,6 @@
         }
       }
     },
-    "babynameflowview.bebegim" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bebeğim %1$@"
-          }
-        }
-      }
-    },
-    "babynameflowview.bebegin_adi" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bebeğin adı: %1$@"
-          }
-        }
-      }
-    },
-    "babynameflowview.bebegin_icin_secildi" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ bebeğin için seçildi 💗"
-          }
-        }
-      }
-    },
-    "babynameflowview.bebegine_bir_isim_ver" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bebeğine bir isim ver 💗"
-          }
-        }
-      }
-    },
-    "babynameflowview.bebegini_nasil_hayal_ediyorsun" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bebeğini nasıl hayal ediyorsun?"
-          }
-        }
-      }
-    },
-    "babynameflowview.bu_ismi_kaydet" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu ismi kaydet"
-          }
-        }
-      }
-    },
-    "babynameflowview.cinsiyet" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cinsiyet"
-          }
-        }
-      }
-    },
-    "babynameflowview.henuz_bir_isim_belirlemediysen_sana_uygun_isimleri_birlikte" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Henüz bir isim belirlemediysen sana uygun isimleri birlikte keşfedelim."
-          }
-        }
-      }
-    },
-    "babynameflowview.isim" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "İsim"
-          }
-        }
-      }
-    },
-    "babynameflowview.isim_kesfi" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "İsim keşfi"
-          }
-        }
-      }
-    },
-    "babynameflowview.isimleri_gor" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "İsimleri gör"
-          }
-        }
-      }
-    },
-    "babynameflowview.sana_en_yakin_gelen_ozellikleri_sec_buna_gore" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sana en yakın gelen özellikleri seç. Buna göre isimler önereceğiz."
-          }
-        }
-      }
-    },
-    "babynameflowview.yeni_bir_isim_yazabilir_veya_asagidan_kesfedebilirsin" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yeni bir isim yazabilir veya aşağıdan keşfedebilirsin."
-          }
-        }
-      }
-    },
     "babynamemodels.bu_aramaya_uygun_yayindaki_isim_yok" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -595,17 +465,6 @@
         }
       }
     },
-    "babynamemodels.en_az_bir_ozellik_sec" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En az bir özellik seç."
-          }
-        }
-      }
-    },
     "babynamemodels.erkek" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -613,17 +472,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erkek"
-          }
-        }
-      }
-    },
-    "babynamemodels.henuz_bilmiyorum" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Henüz bilmiyorum"
           }
         }
       }
@@ -650,17 +498,6 @@
         }
       }
     },
-    "babynamemodels.simdilik_tum_onerileri_gordun" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Şimdilik tüm önerileri gördün."
-          }
-        }
-      }
-    },
     "babynamemodels.unisex" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -672,50 +509,6 @@
         }
       }
     },
-    "babynamemodels.yeni_isimler_geliyor" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yeni isimler geliyor..."
-          }
-        }
-      }
-    },
-    "babynameresultsview.ayrinti" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ayrıntı"
-          }
-        }
-      }
-    },
-    "babynameresultsview.bu_isimle_degistir" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu isimle değiştir"
-          }
-        }
-      }
-    },
-    "babynameresultsview.bu_ismi_sec" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu ismi seç"
-          }
-        }
-      }
-    },
     "babynameresultsview.daha_fazla_isim" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -723,61 +516,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Daha fazla isim"
-          }
-        }
-      }
-    },
-    "babynameresultsview.favoriden_cikar" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Favoriden çıkar"
-          }
-        }
-      }
-    },
-    "babynameresultsview.favoriye_ekle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Favoriye ekle"
-          }
-        }
-      }
-    },
-    "babynameresultsview.isim_ara" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "İsim ara"
-          }
-        }
-      }
-    },
-    "babynameresultsview.sectigin_ozelliklere_uygun_isimler" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seçtiğin özelliklere uygun isimler."
-          }
-        }
-      }
-    },
-    "babynameresultsview.senin_icin_sectik" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Senin için seçtik 💗"
           }
         }
       }
@@ -6619,6 +6357,160 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geri al"
+          }
+        }
+      }
+    },
+    "names.ara_veya_yaz" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İsim ara veya kendi ismini yaz"
+          }
+        }
+      }
+    },
+    "names.bebegimin_ismi" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bebeğimin ismi"
+          }
+        }
+      }
+    },
+    "names.bebegimin_ismi_olsun" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bebeğimin ismi olsun"
+          }
+        }
+      }
+    },
+    "names.begendiklerim" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beğendiklerim"
+          }
+        }
+      }
+    },
+    "names.begendiklerim_bos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalbe dokunduğun isimler burada toplanır."
+          }
+        }
+      }
+    },
+    "names.begendiklerimden_cikar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beğendiklerimden çıkar"
+          }
+        }
+      }
+    },
+    "names.begendiklerime_ekle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beğendiklerime ekle"
+          }
+        }
+      }
+    },
+    "names.cagristirdiklari" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çağrıştırdıkları"
+          }
+        }
+      }
+    },
+    "names.erkek_ismi" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erkek ismi"
+          }
+        }
+      }
+    },
+    "names.kesfet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keşfet"
+          }
+        }
+      }
+    },
+    "names.kiz_ismi" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kız ismi"
+          }
+        }
+      }
+    },
+    "names.listede_yok" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listede yok, yine de seçebilirsin."
+          }
+        }
+      }
+    },
+    "names.sec" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seç"
+          }
+        }
+      }
+    },
+    "names.tumu" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tümü"
           }
         }
       }

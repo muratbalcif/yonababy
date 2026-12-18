@@ -4,7 +4,9 @@ import com.yonababy.app.api.ApiException
 import com.yonababy.app.api.DeletionGlance
 import com.yonababy.app.api.UserGlance
 import com.yonababy.app.feature.babyname.domain.repository.BabyNameRepository
+import com.yonababy.app.feature.babyname.model.BabyNameCard
 import com.yonababy.app.feature.babyname.model.BabyNamePage
+import com.yonababy.app.feature.babyname.model.BabyNameQuery
 import com.yonababy.app.feature.babyname.model.BabyTrait
 import com.yonababy.app.feature.babyname.viewmodel.BabyNameViewModel
 import com.yonababy.app.feature.couple.domain.repository.CoupleRepository
@@ -41,6 +43,7 @@ import com.yonababy.app.feature.pregnancy.model.ContentPreferences
 import com.yonababy.app.feature.pregnancy.model.PregnancySnapshot
 import com.yonababy.app.feature.pregnancy.model.WeekContent
 import com.yonababy.app.feature.pregnancy.model.WeekPayload
+import com.yonababy.app.feature.pregnancy.model.WeekSizeView
 import com.yonababy.app.feature.pregnancy.model.millisUntilNextIstanbulDay
 import com.yonababy.app.feature.pregnancy.viewmodel.PregnancyViewModel
 import com.yonababy.app.feature.profile.domain.repository.UserRepository
@@ -171,6 +174,25 @@ class PresentationViewModelTest {
         model.saveOnboarding("due", "bugun", ContentPreferences())
         assertEquals(0, repo.saves)
         assertTrue(model.let { repo.saves == 0 })
+    }
+
+    @Test
+    fun savedWeekIsRefreshedFromTheServerAndOnlyUsedWhenTheRequestFails() {
+        val saved = WeekPayload(20, 20, "current", null, null)
+        val fresh = saved.copy(size = WeekSizeView("Muz", 25.6, "crown_heel", 300.0, null, "Kaynak"))
+        var failure: ApiException? = null
+        val repo = object : PregnancyRepository by FakePregnancy() {
+            override suspend fun week(week: Int): WeekPayload = failure?.let { throw it } ?: fresh
+            override fun readCachedWeek(week: Int): WeekPayload = saved
+        }
+        val shell = ShellState()
+        val model = PregnancyViewModel(shell, harness().first, repo, WeekSession())
+        model.changeWeek(20)
+        assertEquals(fresh, shell.flow.value.week?.payload)
+        failure = ApiException(null, "baglanti")
+        model.retryWeek()
+        assertEquals(saved, shell.flow.value.week?.payload)
+        assertTrue(shell.flow.value.week?.cached == true)
     }
 
     @Test
@@ -346,12 +368,31 @@ class PresentationViewModelTest {
     }
 
     @Test
-    fun babyNameOpenLoadsTraitsAndSurfacesFailure() {
+    fun babyNamesLoadOnOpenFilterAndSurfaceFailure() {
         val names = FakeNames()
         val model = BabyNameViewModel(names)
-        model.open("Ada")
+        model.open(" Ada ")
         assertEquals("Ada", model.state.value.currentName)
         assertEquals(1, model.state.value.traits.size)
+        assertEquals(listOf("Nehir"), model.state.value.names.map { it.name })
+
+        model.toggle("calm")
+        model.gender("female")
+        assertEquals(listOf("calm"), names.queries.last().traits)
+        assertEquals("female", names.queries.last().gender)
+
+        model.showFavorites(true)
+        assertTrue(names.queries.last().favorites)
+        assertTrue(names.queries.last().traits.isEmpty())
+
+        model.openDetail("n1")
+        var saved: PregnancySnapshot? = null
+        model.choose("Nehir") { saved = it }
+        assertNull(saved)
+        assertEquals("yok", model.state.value.error)
+        assertEquals("n1", model.state.value.detail?.id)
+        assertFalse(model.state.value.saving)
+
         names.fail = ApiException(500, "isim")
         val again = BabyNameViewModel(names)
         again.open(null)
@@ -533,8 +574,12 @@ private class FakeCouples : CoupleRepository {
 private class FakeNames : BabyNameRepository {
     var fail: ApiException? = null
     override suspend fun babyNameTraits(): List<BabyTrait> = fail?.let { throw it } ?: listOf(BabyTrait("calm", "Sakin"))
-    override suspend fun babyNames(seed: String, gender: String, traits: List<String>, cursor: String?): BabyNamePage =
-        BabyNamePage(emptyList(), null, false)
+    val queries = mutableListOf<BabyNameQuery>()
+    override suspend fun babyNames(query: BabyNameQuery, cursor: String?): BabyNamePage {
+        fail?.let { throw it }
+        queries += query
+        return BabyNamePage(listOf(BabyNameCard("n1", "Nehir", "female", null, null, emptyList(), false)), null, false)
+    }
     override suspend fun favoriteBabyName(id: String, favorite: Boolean) = Unit
     override suspend fun saveBabyName(name: String): PregnancySnapshot = throw ApiException(500, "yok")
 }
